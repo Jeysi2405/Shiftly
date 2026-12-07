@@ -29,31 +29,13 @@ class ShiftlyDailyWorker(
         val now = LocalDateTime.now()
         val today = now.toLocalDate()
         val todayEpoch = today.toEpochDay()
-        val zone = ZoneId.systemDefault()
 
-        // 1. Auto-post any due recurring bills & legacy entries
-        runCatching {
-            repository.processDueRecurringEntries(today)
-        }
-
-        // 2. Credit any reached Duties cutoff windows into Allowance
-        runCatching {
-            repository.processDueCutoffAllowances(today)
-        }
-
-        // 3. Schedule exact-delay worker for the earliest upcoming recurring bill due timestamp
-        runCatching {
-            val allBills = repository.allRecurringBills.first()
-            val earliestDue = RecurringEngine.earliestNextDueDateTime(allBills)
-            scheduleNextRecurringCheck(applicationContext, earliestDue)
-        }
-
-        // 4. Prune aged orphaned receipt files, stale export cache, and legacy profile dir
+        // 1. Prune aged orphaned receipt files, stale export cache, and legacy profile dir
         runCatching {
             repository.pruneOrphanedStorage()
         }
 
-        // 5. Evaluate the 3 allowed reminders + in-app inbox sync
+        // 2. Evaluate shift reminder + in-app inbox sync
         val settings = repository.settingsSnapshot.first()
         if (!settings.notificationsEnabled) return Result.success()
 
@@ -67,35 +49,7 @@ class ShiftlyDailyWorker(
 
         val lastDays = repository.getNotificationLastDays()
 
-        // (a) Recurring bills due within < 24 hours
-        if (settings.billReminderEnabled && lastDays.lastBillDay < todayEpoch) {
-            val allBills = repository.allRecurringBills.first()
-            val dueSoonBills = RecurringEngine.findBillsDueWithinOneDay(
-                bills = allBills,
-                now = now
-            )
-            if (dueSoonBills.isNotEmpty()) {
-                val currency = repository.currencySymbol.first()
-                if (ShiftlyNotificationHelper.showRecurringBillReminder(
-                        context = applicationContext,
-                        dueBills = dueSoonBills,
-                        currencySymbol = currency
-                    )
-                ) {
-                    repository.markBillNotified(todayEpoch)
-                    val copy = ShiftlyNotificationHelper.formatRecurringBillReminderCopy(dueSoonBills, currency)
-                    val billKey = dueSoonBills.map { "${it.id}_${it.dueEpochDay}" }.sorted().joinToString("_")
-                    repository.recordInAppNotification(
-                        eventKey = "bill_due_${todayEpoch}_$billKey",
-                        type = InAppNotificationType.BILL_DUE,
-                        title = copy.title,
-                        message = copy.message
-                    )
-                }
-            }
-        }
-
-        // (b) Log shift reminder
+        // Log shift reminder
         val shifts = repository.allShifts.first()
         val hasLoggedToday = shifts.any { it.dateEpochDay == todayEpoch }
         val hour = LocalTime.now().hour
@@ -114,45 +68,6 @@ class ShiftlyDailyWorker(
                 repository.recordInAppNotification(
                     eventKey = "shift_reminder_$todayEpoch",
                     type = InAppNotificationType.SHIFT_REMINDER,
-                    title = copy.title,
-                    message = copy.message
-                )
-            }
-        }
-
-        // (c) Log saving & add deposit reminder (payday cutoff or daily reminder)
-        val goals = repository.allSavingsGoals.first()
-        val activeGoal = goals.firstOrNull { it.goal.isActive } ?: goals.firstOrNull()
-        val hasDepositedToday = goals.any { g ->
-            g.deposits.any { dep ->
-                Instant.ofEpochMilli(dep.timestampMillis).atZone(zone).toLocalDate() == today
-            }
-        }
-        val isPayday = RecurringEngine.isPaydayToday(settings.cutoffScheduleConfig(), today)
-
-        if (lastDays.lastSavingsDay < todayEpoch &&
-            RecurringEngine.shouldSendSavingsDepositReminder(
-                settings = settings,
-                isPaydayToday = isPayday,
-                hasDepositedToday = hasDepositedToday,
-                hourOfDay = hour
-            )
-        ) {
-            val activeGoalTitle = activeGoal?.goal?.title.orEmpty()
-            if (ShiftlyNotificationHelper.showSavingsDepositReminder(
-                    context = applicationContext,
-                    activeGoalTitle = activeGoalTitle,
-                    isPayday = isPayday
-                )
-            ) {
-                repository.markSavingsNotified(todayEpoch)
-                val copy = ShiftlyNotificationHelper.formatSavingsDepositReminderCopy(
-                    activeGoalTitle = activeGoalTitle,
-                    isPayday = isPayday
-                )
-                repository.recordInAppNotification(
-                    eventKey = "savings_reminder_$todayEpoch",
-                    type = InAppNotificationType.SAVINGS_REMINDER,
                     title = copy.title,
                     message = copy.message
                 )

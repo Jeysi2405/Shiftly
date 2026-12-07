@@ -170,7 +170,6 @@ import com.example.shiftly.ui.components.icons.QuickShiftIcon
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.screens.AnalyticsScreen
 import com.example.shiftly.ui.screens.HomeActiveLoanItem
 import com.example.shiftly.ui.screens.HomeLoanPaymentFormContent
 import com.example.shiftly.ui.screens.HomeScreen
@@ -193,7 +192,6 @@ import com.example.shiftly.ui.screens.smokedDarkGlass
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.screens.ToolsScreen
 import com.example.shiftly.ui.screens.WelcomeScreen
-import com.example.shiftly.ui.screens.allowance.AllowanceScreen
 import com.example.shiftly.ui.screens.duties.DutiesScreen
 import com.example.shiftly.ui.screens.duties.DutiesViewModel
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
@@ -204,7 +202,6 @@ import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
 import com.example.shiftly.ui.screens.lock.AppLockGateScreen
 import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
 import com.example.shiftly.ui.screens.profile.ProfileScreen
-import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
 import com.example.shiftly.ui.theme.GlassHairlineRim
 import com.example.shiftly.ui.theme.IosOrange
@@ -220,7 +217,6 @@ import com.example.shiftly.ui.theme.TextSecondary
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
-import com.example.shiftly.utils.RecurringEngine
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
@@ -265,7 +261,7 @@ private val MAIN_TAB_TOUR_STEPS by lazy {
     listOf(
         MainTourStep(
             title = "Home Overview",
-            description = "Check your net balance, cutoff shift earnings, budget cap, and recent activity at a glance.",
+            description = "Check your cash flow, cutoff shift earnings, active loans, and recent activity at a glance.",
             targetScreen = Screen.Home,
             highlightQuickAddFab = false
         ),
@@ -277,13 +273,13 @@ private val MAIN_TAB_TOUR_STEPS by lazy {
         ),
         MainTourStep(
             title = "Tools",
-            description = "Open trackers and planning tools: Duties, Expenses, Split Bill, IOUs, Loans, Budgets, Goals, Recurring, Allowance, Paycheck, and Calendar.",
+            description = "Open trackers: Duties, Expenses, Split Bill, Utang, and Loans.",
             targetScreen = Screen.Tools,
             highlightQuickAddFab = false
         ),
         MainTourStep(
             title = "Profile & Settings",
-            description = "Tap your profile card to edit name or rate, and manage currency, budgets, app lock, theme, backups, or replay this tutorial.",
+            description = "Tap your profile card to edit name or rate, and manage currency, app lock, backups, or replay this tutorial.",
             targetScreen = Screen.Profile,
             highlightQuickAddFab = false
         )
@@ -449,9 +445,7 @@ private fun MainDashboardShell(
     val currentRoute = currentDestination?.route
     val isSubScreen = currentRoute == Screen.Duties.route ||
         currentRoute == Screen.Expense.route ||
-        currentRoute == Screen.SplitBill.route ||
-        currentRoute == Screen.RecurringBills.route ||
-        currentRoute == Screen.Allowance.route
+        currentRoute == Screen.SplitBill.route
 
     val hasSeenAppTutorial by repository.hasSeenAppTutorial
         .collectAsStateWithLifecycle(initialValue = null)
@@ -475,14 +469,7 @@ private fun MainDashboardShell(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 scope.launch(Dispatchers.IO) {
-                    repository.processDueRecurringEntries()
-                    repository.processDueCutoffAllowances()
                     repository.syncInAppNotifications()
-                    val bills = repository.allRecurringBills.first()
-                    ShiftlyDailyWorker.scheduleNextRecurringCheck(
-                        context = context,
-                        nextDue = RecurringEngine.earliestNextDueDateTime(bills)
-                    )
                 }
             }
         }
@@ -560,9 +547,7 @@ private fun MainDashboardShell(
             if (screen == Screen.Tools && (
                     currentRoute == Screen.Duties.route ||
                     currentRoute == Screen.Expense.route ||
-                    currentRoute == Screen.SplitBill.route ||
-                    currentRoute == Screen.RecurringBills.route ||
-                    currentRoute == Screen.Allowance.route
+                    currentRoute == Screen.SplitBill.route
                 )
             ) {
                 val popped = navController.popBackStack(Screen.Tools.route, inclusive = false)
@@ -586,7 +571,6 @@ private fun MainDashboardShell(
     val onNavigateToExpense = remember(navigateToTab) { { navigateToTab(Screen.Expense) } }
     val onNavigateToSplitBill = remember(navigateToTab) { { navigateToTab(Screen.SplitBill) } }
     val onNavigateToProfile = remember(navigateToTab) { { navigateToTab(Screen.Profile) } }
-    val onNavigateToAnalytics = remember(navigateToTab) { { navigateToTab(Screen.Analytics) } }
     val onPopBack: () -> Unit = remember(navController) { { navController.popBackStack() } }
     val onOpenDuties = remember(navController) {
         { navController.navigate(Screen.Duties.route) { launchSingleTop = true } }
@@ -596,12 +580,6 @@ private fun MainDashboardShell(
     }
     val onOpenSplitBill = remember(navController) {
         { navController.navigate(Screen.SplitBill.route) { launchSingleTop = true } }
-    }
-    val onOpenRecurringBills = remember(navController) {
-        { navController.navigate(Screen.RecurringBills.route) { launchSingleTop = true } }
-    }
-    val onOpenAllowance = remember(navController) {
-        { navController.navigate(Screen.Allowance.route) { launchSingleTop = true } }
     }
 
     ShiftlyBlueGradientBackground {
@@ -723,20 +701,7 @@ private fun MainDashboardShell(
                                 onNavigateToDuties = onNavigateToDuties,
                                 onNavigateToExpense = onNavigateToExpense,
                                 onNavigateToSplitBill = onNavigateToSplitBill,
-                                onNavigateToRecurringBills = onOpenRecurringBills,
-                                onNavigateToAllowance = onOpenAllowance,
                                 onNavigateToProfile = onNavigateToProfile,
-                                onNavigateToAnalytics = onNavigateToAnalytics,
-                                onShowMessage = showMessage
-                            )
-                        }
-                    }
-                    composable(Screen.Analytics.route) {
-                        Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
-                            AnalyticsScreen(
-                                repository = repository,
-                                onBack = onPopBack,
-                                onNavigateToSplitBill = onNavigateToSplitBill,
                                 onShowMessage = showMessage
                             )
                         }
@@ -748,8 +713,6 @@ private fun MainDashboardShell(
                                 onOpenDuties = onOpenDuties,
                                 onOpenExpense = onOpenExpense,
                                 onOpenSplitBill = onOpenSplitBill,
-                                onOpenRecurringBills = onOpenRecurringBills,
-                                onOpenAllowance = onOpenAllowance,
                                 onShowMessage = showMessage
                             )
                         }
@@ -776,25 +739,6 @@ private fun MainDashboardShell(
                     composable(Screen.SplitBill.route) {
                         Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
                             SplitBillScreen(
-                                repository = repository,
-                                onBack = onPopBack,
-                                onShowMessage = showMessage
-                            )
-                        }
-                    }
-                    composable(Screen.RecurringBills.route) {
-                        Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
-                            RecurringBillsScreen(
-                                repository = repository,
-                                onBack = onPopBack,
-                                onShowMessage = showMessage,
-                                onShowUndoMessage = showUndoMessage
-                            )
-                        }
-                    }
-                    composable(Screen.Allowance.route) {
-                        Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
-                            AllowanceScreen(
                                 repository = repository,
                                 onBack = onPopBack,
                                 onShowMessage = showMessage

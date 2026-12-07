@@ -76,7 +76,6 @@ private enum class ActiveSettingsSheet {
     ACCOUNT,
     CURRENCY,
     NOTIFICATIONS,
-    BUDGETS,
     APP_LOCK,
     BACKUP_EXPORT,
     FEATURE_GUIDE,
@@ -398,48 +397,23 @@ fun ProfileScreen(
             ) {
                 NotificationsSheetContent(
                     notificationsEnabled = state.settings.notificationsEnabled,
-                    billReminderEnabled = state.settings.billReminderEnabled,
+                    billReminderEnabled = false,
                     shiftReminderEnabled = state.settings.shiftReminderEnabled,
-                    savingsReminderEnabled = state.settings.savingsReminderEnabled,
-                    onSave = { enabled, bills, shifts, savings ->
-                        if (enabled && (bills || shifts || savings)) {
+                    savingsReminderEnabled = false,
+                    onSave = { enabled, _, shifts, _ ->
+                        if (enabled && shifts) {
                             ensureNotificationPermissionThen {
-                                viewModel.updateNotificationPreferences(enabled, bills, shifts, savings)
+                                viewModel.updateNotificationPreferences(enabled, false, shifts, false)
                                 activeSheet = null
                                 onShowMessage("Notification preferences saved")
                             }
                         } else {
-                            viewModel.updateNotificationPreferences(enabled, bills, shifts, savings)
+                            viewModel.updateNotificationPreferences(enabled, false, shifts, false)
                             activeSheet = null
                             onShowMessage("Notification preferences saved")
                         }
                     },
                     onDismiss = { activeSheet = null },
-                    actionState = sheetActionState
-                )
-            }
-        }
-
-        ActiveSettingsSheet.BUDGETS -> {
-            SettingsSheetContainer(
-                title = "Budgets",
-                onDismiss = { activeSheet = null },
-                actionLabel = "Save",
-                actionEnabled = sheetActionState.enabled,
-                onAction = { sheetActionState.onSave?.invoke() }
-            ) {
-                BudgetsEditorSheetContent(
-                    currencySymbol = state.currencySymbol,
-                    currentMonthlyBudget = state.monthlyBudget,
-                    currentCategoryBudgets = state.settings.categoryBudgets,
-                    managedCategories = state.settings.managedCategories,
-                    onDismiss = { activeSheet = null },
-                    onSave = { monthly, categoryList, managedList ->
-                        viewModel.updateBudgets(monthly, categoryList)
-                        viewModel.updateManagedCategories(managedList)
-                        activeSheet = null
-                        onShowMessage("Budgets saved")
-                    },
                     actionState = sheetActionState
                 )
             }
@@ -701,17 +675,6 @@ private fun ProfileScreenContent(
                         checked = state.settings.notificationsEnabled,
                         onCheckedChange = onToggleNotifications,
                         onRowClick = { onOpenSheet(ActiveSettingsSheet.NOTIFICATIONS) }
-                    )
-                    ProfilePitchBlackRow(
-                        iconRes = R.drawable.ic_lucide_wallet,
-                        iconTint = Color(0xFFFFFFFF),
-                        title = "Budgets",
-                        trailingText = if (state.monthlyBudget > 0.0) {
-                            ShiftlyFormatters.formatCurrency(currency, state.monthlyBudget)
-                        } else {
-                            "Off"
-                        },
-                        onClick = { onOpenSheet(ActiveSettingsSheet.BUDGETS) }
                     )
                     ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_rotate_ccw,

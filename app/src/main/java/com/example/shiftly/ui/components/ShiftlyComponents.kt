@@ -33,6 +33,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +64,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -95,15 +98,18 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -117,11 +123,17 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.R
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.screens.OledCanvasBlack
+import com.example.shiftly.ui.screens.OledFlatSurface
+import com.example.shiftly.ui.screens.OledHairlineBorder
 import com.example.shiftly.ui.screens.OledInputGray
 import com.example.shiftly.ui.screens.OledInputGrayBorder
+import com.example.shiftly.ui.screens.OledPureWhite
+import com.example.shiftly.ui.screens.OledSecondaryFlat
 import com.example.shiftly.ui.screens.ShiftlyCloseRed
 import com.example.shiftly.ui.screens.ShiftlySaveBlue
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.GlassHairlineRim
 import com.example.shiftly.ui.theme.PureWhite
@@ -316,7 +328,8 @@ fun ShiftlySheetHeader(
     actionLabel: String? = "Done",
     actionEnabled: Boolean = true,
     onAction: (() -> Unit)? = null,
-    onHelpClick: (() -> Unit)? = null
+    onHelpClick: (() -> Unit)? = null,
+    trailingContent: (@Composable RowScope.() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     Row(
@@ -340,14 +353,22 @@ fun ShiftlySheetHeader(
                 .weight(1f)
                 .semantics { heading() }
         )
-        if (onHelpClick != null) {
-            ShiftlyHelpIconButton(onClick = onHelpClick)
+        if (trailingContent != null || onHelpClick != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                trailingContent?.invoke(this)
+                if (onHelpClick != null) {
+                    ShiftlyHelpIconButton(onClick = onHelpClick)
+                }
+            }
         }
     }
 }
 
 /**
- * Standardized Material 3 modal bottom sheet shell supporting an optional help button.
+ * Standardized Material 3 modal bottom sheet shell supporting optional trailing header actions and help button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -355,6 +376,7 @@ fun ShiftlyToolSheetContainer(
     title: String,
     onDismiss: () -> Unit,
     onHelpClick: (() -> Unit)? = null,
+    trailingContent: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -383,9 +405,125 @@ fun ShiftlyToolSheetContainer(
             ) {
                 ShiftlySheetHeader(
                     title = title,
-                    onHelpClick = onHelpClick
+                    onHelpClick = onHelpClick,
+                    trailingContent = trailingContent
                 )
                 content()
+            }
+        }
+    }
+}
+
+/**
+ * Sliding pill segmented toggle matching the Quick Action (+) bottom sheet switcher style.
+ */
+@Composable
+fun <T> ShiftlySegmentedToggle(
+    options: List<T>,
+    selectedOption: T,
+    optionLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    optionIconVector: ((T) -> ImageVector?)? = null
+) {
+    if (options.isEmpty()) return
+    val haptics = LocalHapticFeedback.current
+    val selectedIndex = options.indexOf(selectedOption).coerceAtLeast(0)
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .oledFlatSurface(
+                shape = CircleShape,
+                backgroundColor = OledFlatSurface,
+                borderColor = OledHairlineBorder
+            )
+            .padding(4.dp)
+            .selectableGroup()
+    ) {
+        val slotWidth = maxWidth / options.size
+        val thumbOffsetX by animateDpAsState(
+            targetValue = slotWidth * selectedIndex,
+            animationSpec = spring(
+                dampingRatio = 0.78f,
+                stiffness = 540f
+            ),
+            label = "shiftlySegmentedThumbOffset"
+        )
+
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffsetX)
+                .width(slotWidth)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(OledPureWhite, CircleShape)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEach { option ->
+                val isSelected = option == selectedOption
+                val label = optionLabel(option)
+                val iconVector = optionIconVector?.invoke(option)
+                val interactionSource = remember { MutableInteractionSource() }
+                val contentColor by animateColorAsState(
+                    targetValue = if (isSelected) OledCanvasBlack else OledSecondaryFlat,
+                    animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                    label = "shiftlySegmentedContentColor"
+                )
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .shiftlyPressEffect(interactionSource)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Tab
+                        ) {
+                            if (!isSelected) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(option)
+                            }
+                        }
+                        .padding(horizontal = 8.dp)
+                        .semantics(mergeDescendants = true) {
+                            selected = isSelected
+                            contentDescription = label
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (iconVector != null) {
+                        Icon(
+                            imageVector = iconVector,
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        ),
+                        color = contentColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -656,7 +794,8 @@ fun ShiftlyIosSegmentedControl(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -664,9 +803,12 @@ fun ShiftlyIosSegmentedControl(
                     text = selectedOption,
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Start,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
                     ),
                     color = colors.textPrimary,
+                    textAlign = TextAlign.Start,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -1763,7 +1905,7 @@ private val SHIFTLY_FEATURE_GUIDE_CATEGORIES = listOf(
         features = listOf(
             FeatureGuideItem(
                 title = "Easy Shift Logging",
-                description = "Tap Log Shift or a calendar date with quick time presets."
+                description = "Tap Log Shift or a date with quick time presets."
             ),
             FeatureGuideItem(
                 title = "Automatic Pay Computation",
@@ -1772,47 +1914,21 @@ private val SHIFTLY_FEATURE_GUIDE_CATEGORIES = listOf(
             FeatureGuideItem(
                 title = "Upcoming Shift Reminders",
                 description = "Get reminders before upcoming shifts."
-            ),
-            FeatureGuideItem(
-                title = "Monthly Work Goals",
-                description = "Track monthly hours and earnings targets."
             )
         )
     ),
     FeatureGuideCategory(
-        title = "Daily Spending & Budgets",
+        title = "Daily Spending",
         iconRes = R.drawable.ic_lucide_wallet,
         features = listOf(
             FeatureGuideItem(
                 title = "Simple Expense Tracking",
                 description = "Log expenses with receipt photos; swipe to edit or delete."
-            ),
-            FeatureGuideItem(
-                title = "Flexible Monthly Budgets",
-                description = "Set overall monthly and category spending caps."
-            ),
-            FeatureGuideItem(
-                title = "Daily Safe-to-Spend Guide",
-                description = "See your daily safe-to-spend remaining limit."
             )
         )
     ),
     FeatureGuideCategory(
-        title = "Allowance & Take-Home Pay",
-        iconRes = R.drawable.ic_lucide_banknote,
-        features = listOf(
-            FeatureGuideItem(
-                title = "Allowance & Extra Income",
-                description = "Track allowances, cutoffs, stipends, and side income."
-            ),
-            FeatureGuideItem(
-                title = "Take-Home Pay Estimator",
-                description = "Estimate net pay after statutory deductions."
-            )
-        )
-    ),
-    FeatureGuideCategory(
-        title = "Shared Bills & Savings",
+        title = "Shared Bills, Utang & Loans",
         iconRes = R.drawable.ic_lucide_split,
         features = listOf(
             FeatureGuideItem(
@@ -1820,42 +1936,26 @@ private val SHIFTLY_FEATURE_GUIDE_CATEGORIES = listOf(
                 description = "Split group bills cleanly and track who paid."
             ),
             FeatureGuideItem(
-                title = "Borrow & Lend Tracker (IOUs)",
-                description = "Track who owes whom offline."
+                title = "Utang Tracker (Pautang & Humiram)",
+                description = "Track Pautang and Humiram entries with dedicated history."
             ),
             FeatureGuideItem(
                 title = "Installment Loan Tracker",
-                description = "Add Monthly % or Total % interest and record custom payments."
-            ),
-            FeatureGuideItem(
-                title = "Recurring Bills",
-                description = "Auto-log repeating bills to Expenses on schedule."
-            ),
-            FeatureGuideItem(
-                title = "Personal Savings Goals",
-                description = "Save toward personal targets with daily pace."
+                description = "Add loans with Monthly % or Total % interest and pay loans easily."
             )
         )
     ),
     FeatureGuideCategory(
-        title = "Clear Insights & Calendar",
-        iconRes = R.drawable.ic_lucide_chart_column,
+        title = "Home Overview & Quick Add",
+        iconRes = R.drawable.ic_lucide_house,
         features = listOf(
             FeatureGuideItem(
                 title = "Calm Home Overview",
-                description = "View net balance, cutoff pay, and activity with privacy toggle."
+                description = "View cash flow, cutoff pay, active loans, and recent activity."
             ),
             FeatureGuideItem(
                 title = "Quick Add & Docked Navigation",
                 description = "Tap the plus button on the right of the bottom bar for fast logging from any screen."
-            ),
-            FeatureGuideItem(
-                title = "Visual Spending & Earning Trends",
-                description = "Compare income, expenses, and patterns clearly."
-            ),
-            FeatureGuideItem(
-                title = "All-in-One Activity Calendar",
-                description = "Inspect logged shifts and expenses on one calendar."
             )
         )
     ),
@@ -2567,7 +2667,8 @@ fun ShiftlyFormTextField(
         fontFamily = UrbanistFontFamily,
         fontWeight = FontWeight.Medium,
         color = colors.textPrimary,
-        textAlign = TextAlign.Start
+        textAlign = TextAlign.Start,
+        platformStyle = PlatformTextStyle(includeFontPadding = false)
     )
     val resolvedStyle = if (isTabular) {
         baseStyle.copy(fontFeatureSettings = "tnum")
@@ -2599,7 +2700,8 @@ fun ShiftlyFormTextField(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -2672,7 +2774,8 @@ fun ShiftlyFormSelectorField(
         fontFamily = UrbanistFontFamily,
         fontWeight = FontWeight.Medium,
         color = colors.textPrimary,
-        textAlign = TextAlign.Start
+        textAlign = TextAlign.Start,
+        platformStyle = PlatformTextStyle(includeFontPadding = false)
     ).let { if (isTabular) it.copy(fontFeatureSettings = "tnum") else it }
 
     Column(
@@ -2701,7 +2804,8 @@ fun ShiftlyFormSelectorField(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -2723,6 +2827,7 @@ fun ShiftlyFormSelectorField(
                     Text(
                         text = value,
                         style = valueStyle,
+                        textAlign = TextAlign.Start,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

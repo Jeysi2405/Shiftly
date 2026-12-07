@@ -1860,24 +1860,10 @@ fun NotificationsSheetContent(
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 NotificationToggleRow(
-                    title = "Bill Reminders",
-                    checked = billsEnabled,
-                    enabled = masterEnabled,
-                    onCheckedChange = { billsEnabled = it }
-                )
-                ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-                NotificationToggleRow(
                     title = "Shift Reminders",
                     checked = shiftsEnabled,
                     enabled = masterEnabled,
                     onCheckedChange = { shiftsEnabled = it }
-                )
-                ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-                NotificationToggleRow(
-                    title = "Goal Check-Ins",
-                    checked = savingsEnabled,
-                    enabled = masterEnabled,
-                    onCheckedChange = { savingsEnabled = it }
                 )
             }
         }
@@ -3311,7 +3297,7 @@ private fun termsClauses(): List<LegalClause> = listOf(
 private fun privacyClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "100% Offline & Local-First",
-        body = "Shiftly runs completely offline with no accounts, analytics trackers, or cloud sync. Every shift, allowance, budget, recurring bill, split bill, and expense entry stays strictly on your device and is never uploaded to external servers."
+        body = "Shiftly runs completely offline with no accounts, tracking, or cloud sync. Every shift, split bill, utang, loan, and expense entry stays strictly on your device and is never uploaded to external servers."
     ),
     LegalClause(
         heading = "Receipts & Biometric Lock",
@@ -3322,7 +3308,7 @@ private fun privacyClauses(): List<LegalClause> = listOf(
 private fun disclaimerClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Reference Estimates Only",
-        body = "Shift pay calculations, night differential, overtime and holiday multipliers, and Philippine statutory deduction estimates (SSS, PhilHealth, Pag-IBIG, and Withholding Tax) are provided strictly for personal reference."
+        body = "Shift pay calculations, night differential, overtime and holiday multipliers, and loan installment estimates are provided strictly for personal reference."
     ),
     LegalClause(
         heading = "Not Official Payroll or Tax Advice",

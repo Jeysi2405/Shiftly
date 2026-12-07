@@ -338,9 +338,9 @@ class ToolsViewModel(
             val netIou = unsettledIou.sumOf { if (it.isLent) it.amount else -it.amount }
             val iouSummaryText = when {
                 unsettledIou.isEmpty() -> "All settled"
-                netIou > 0.0 -> "${ShiftlyFormatters.formatCurrency(currencySymbol, netIou)} owed to you"
-                netIou < 0.0 -> "${ShiftlyFormatters.formatCurrency(currencySymbol, -netIou)} you owe"
-                else -> "Balanced debts"
+                netIou > 0.0 -> "${ShiftlyFormatters.formatCurrency(currencySymbol, netIou)} Pautang"
+                netIou < 0.0 -> "${ShiftlyFormatters.formatCurrency(currencySymbol, -netIou)} Humiram"
+                else -> "Balanced"
             }
 
             val activeLoans = installmentLoans.filter { !it.actualIsCompleted }

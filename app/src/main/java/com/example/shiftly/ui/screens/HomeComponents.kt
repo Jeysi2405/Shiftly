@@ -99,6 +99,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -282,7 +283,7 @@ fun Modifier.smokedDarkGlass(
     }
 
 /**
- * Flat OLED modal bottom sheet surface (#0C0C0E) with 24dp top radii and a crisp 1dp hairline outline.
+ * Flat OLED modal bottom sheet surface (#0C0C0E) with 24dp top radii and zero outline.
  */
 @Suppress("UNUSED_PARAMETER")
 fun Modifier.smokedGlassSheet(
@@ -295,11 +296,6 @@ fun Modifier.smokedGlassSheet(
 ): Modifier = this
     .clip(shape)
     .background(OledFlatSheetSurface, shape)
-    .border(
-        width = 1.dp,
-        color = OledFlatSheetBorder,
-        shape = shape
-    )
 
 /**
  * Flat dark OLED surface (#111111 or #1A1A1A) with a crisp 1dp #2E2E2E hairline border.
@@ -510,12 +506,14 @@ fun ShiftlyBoldSelectorField(
                     backgroundColor = OledInputGray,
                     borderColor = OledInputGrayBorder
                 )
-                .shiftlyPressClickable(role = Role.Button, onClick = onClick)
+                .shiftlyPressClickable(role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.CenterStart
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -546,9 +544,12 @@ fun ShiftlyBoldSelectorField(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
+                            textAlign = TextAlign.Start,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
                             fontFeatureSettings = if (isTabular) "tnum" else null
                         ),
                         color = valueColor,
+                        textAlign = TextAlign.Start,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -587,6 +588,7 @@ fun ShiftlyBoldTextField(
         fontSize = 15.sp,
         color = valueColor,
         textAlign = TextAlign.Start,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
         fontFeatureSettings = if (isTabular) "tnum" else null
     )
     Column(
@@ -614,12 +616,14 @@ fun ShiftlyBoldTextField(
                     shape = HomeInputBoxShape,
                     backgroundColor = OledInputGray,
                     borderColor = OledInputGrayBorder
-                )
+                ),
+            contentAlignment = Alignment.CenterStart
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -647,7 +651,8 @@ fun ShiftlyBoldTextField(
                                     style = inputTextStyle.copy(
                                         fontWeight = FontWeight.Normal,
                                         color = OledSecondaryFlat
-                                    )
+                                    ),
+                                    textAlign = TextAlign.Start
                                 )
                             }
                             innerTextField()
@@ -2002,6 +2007,8 @@ fun HomeRecentActivityBottomSheet(
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
                     color = OledPureWhite,
+                    textAlign = TextAlign.Start,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
                     fontFeatureSettings = "tnum"
                 )
                 Row(
@@ -2701,7 +2708,8 @@ private fun LoanPaymentSelectorBox(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -2721,9 +2729,12 @@ private fun LoanPaymentSelectorBox(
                         text = value,
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Start,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
                         ).tabular(),
                         color = colors.textPrimary,
+                        textAlign = TextAlign.Start,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

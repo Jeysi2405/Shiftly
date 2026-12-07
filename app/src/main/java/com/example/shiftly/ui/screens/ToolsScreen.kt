@@ -15,15 +15,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,9 +39,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,38 +55,25 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.R
-import com.example.shiftly.data.local.AllowanceEntryEntity
 import com.example.shiftly.data.local.CutoffScheduleConfig
 import com.example.shiftly.data.local.ExpenseEntity
-import com.example.shiftly.data.local.RecurringBillEntity
-import com.example.shiftly.data.local.SavingsGoalWithDeposits
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyScreenTutorialSheet
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
-import com.example.shiftly.ui.components.icons.isSystemAnimationEnabled
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.screens.loans.InstallmentLoansBottomSheet
-import com.example.shiftly.ui.screens.profile.BudgetsEditorSheetContent
-import com.example.shiftly.ui.screens.profile.ManageCategoriesSheetContent
-import com.example.shiftly.ui.screens.profile.ShiftlySheetActionState
-import com.example.shiftly.ui.screens.savings.AddSavingsGoalSheet
-import com.example.shiftly.ui.screens.savings.SavingsGoalDetailSheet
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 
 private enum class ActiveToolTutorial {
-    BUDGETS,
-    CATEGORIES,
-    PAYCHECK,
-    IOU,
-    INSTALLMENT_LOANS,
-    CALENDAR
+    UTANG,
+    INSTALLMENT_LOANS
 }
 
 @Composable
@@ -90,176 +82,72 @@ fun ToolsScreen(
     onOpenDuties: () -> Unit,
     onOpenExpense: () -> Unit,
     onOpenSplitBill: () -> Unit,
-    onOpenRecurringBills: () -> Unit = {},
-    onOpenAllowance: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val viewModel: ToolsViewModel = viewModel(factory = ToolsViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val haptics = LocalHapticFeedback.current
 
-    var showBudgetsSheet by remember { mutableStateOf(false) }
-    var showManageCategoriesSheet by remember { mutableStateOf(false) }
-    var showAddSavingsGoalSheet by remember { mutableStateOf(false) }
-    var showSavingsGoalDetailSheet by remember { mutableStateOf(false) }
-    var showPaycheckEstimatorSheet by remember { mutableStateOf(false) }
-    var showIouSheet by remember { mutableStateOf(false) }
+    var showUtangSheet by remember { mutableStateOf(false) }
+    var showUtangHistorySheet by remember { mutableStateOf(false) }
     var showInstallmentLoansSheet by remember { mutableStateOf(false) }
-    var showActivityCalendarSheet by remember { mutableStateOf(false) }
     var activeTutorial by remember { mutableStateOf<ActiveToolTutorial?>(null) }
 
-    val onOpenBudgets = remember { { showBudgetsSheet = true } }
-    val onOpenSavingsGoals = remember(state.savingsGoals.isEmpty()) {
-        {
-            if (state.savingsGoals.isEmpty()) {
-                showAddSavingsGoalSheet = true
-            } else {
-                showSavingsGoalDetailSheet = true
-            }
-        }
-    }
-    val onOpenPaycheckEstimator = remember { { showPaycheckEstimatorSheet = true } }
-    val onOpenIouTracker = remember { { showIouSheet = true } }
+    val onOpenUtangTracker = remember { { showUtangSheet = true } }
     val onOpenInstallmentLoans = remember { { showInstallmentLoansSheet = true } }
-    val onOpenActivityCalendar = remember { { showActivityCalendarSheet = true } }
 
     ToolsScreenContent(
         state = state,
         onOpenDuties = onOpenDuties,
         onOpenExpense = onOpenExpense,
         onOpenSplitBill = onOpenSplitBill,
-        onOpenBudgets = onOpenBudgets,
-        onOpenSavingsGoals = onOpenSavingsGoals,
-        onOpenRecurringBills = onOpenRecurringBills,
-        onOpenAllowance = onOpenAllowance,
-        onOpenPaycheckEstimator = onOpenPaycheckEstimator,
-        onOpenIouTracker = onOpenIouTracker,
-        onOpenInstallmentLoans = onOpenInstallmentLoans,
-        onOpenActivityCalendar = onOpenActivityCalendar
+        onOpenUtangTracker = onOpenUtangTracker,
+        onOpenInstallmentLoans = onOpenInstallmentLoans
     )
 
-    if (showBudgetsSheet) {
-        val budgetsActionState = remember { ShiftlySheetActionState() }
+    if (showUtangSheet) {
         ShiftlyToolSheetContainer(
-            title = "Monthly Limits",
-            onDismiss = {
-                showManageCategoriesSheet = false
-                showBudgetsSheet = false
+            title = "Utang",
+            onDismiss = { showUtangSheet = false },
+            trailingContent = {
+                IconButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showUtangHistorySheet = true
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.History,
+                        contentDescription = "Utang History",
+                        tint = TrensitToolsPureWhite,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             },
-            onHelpClick = { activeTutorial = ActiveToolTutorial.BUDGETS }
+            onHelpClick = { activeTutorial = ActiveToolTutorial.UTANG }
         ) {
-            BudgetsEditorSheetContent(
-                currencySymbol = state.currencySymbol,
-                currentMonthlyBudget = state.monthlyBudget,
-                currentCategoryBudgets = state.settings.categoryBudgets,
-                managedCategories = state.settings.managedCategories,
-                onDismiss = { showBudgetsSheet = false },
-                onSave = { monthly, categoryList, managedList ->
-                    viewModel.updateBudgets(monthly, categoryList)
-                    viewModel.updateManagedCategories(managedList)
-                    showBudgetsSheet = false
-                    onShowMessage("Budgets saved")
-                },
-                actionState = budgetsActionState
-            )
-        }
-    }
-
-    if (showManageCategoriesSheet) {
-        val categoriesActionState = remember { ShiftlySheetActionState() }
-        ShiftlyToolSheetContainer(
-            title = "Manage Categories",
-            onDismiss = { showManageCategoriesSheet = false },
-            onHelpClick = { activeTutorial = ActiveToolTutorial.CATEGORIES }
-        ) {
-            ManageCategoriesSheetContent(
-                currentCategories = state.settings.managedCategories,
-                onDismiss = { showManageCategoriesSheet = false },
-                onSave = { updated ->
-                    viewModel.updateManagedCategories(updated)
-                    showManageCategoriesSheet = false
-                    onShowMessage("Categories updated")
-                },
-                actionState = categoriesActionState
-            )
-        }
-    }
-
-    if (showSavingsGoalDetailSheet) {
-        val activeGoalId = remember(state.savingsGoals) {
-            (state.savingsGoals.firstOrNull { it.goal.isActive }
-                ?: state.savingsGoals.firstOrNull())?.goal?.id
-        }
-        SavingsGoalDetailSheet(
-            goals = state.savingsGoals,
-            initialGoalId = activeGoalId,
-            currencySymbol = state.currencySymbol,
-            onDismiss = { showSavingsGoalDetailSheet = false },
-            onSelectActiveGoal = { goalId -> viewModel.setActiveSavingsGoal(goalId) },
-            onOpenAddNewGoal = {
-                showSavingsGoalDetailSheet = false
-                showAddSavingsGoalSheet = true
-            },
-            onAddDeposit = { goal, amount, note ->
-                viewModel.addSavingsDeposit(goal, amount, note)
-                onShowMessage("Saved ${ShiftlyFormatters.formatCurrency(state.currencySymbol, amount)}")
-            },
-            onDeleteDeposit = { dep ->
-                viewModel.deleteSavingsDeposit(dep)
-                onShowMessage("Savings deposit removed")
-            },
-            onDeleteGoal = { goal ->
-                viewModel.deleteSavingsGoal(goal)
-                onShowMessage("Savings goal deleted")
-            }
-        )
-    }
-
-    if (showAddSavingsGoalSheet) {
-        AddSavingsGoalSheet(
-            currencySymbol = state.currencySymbol,
-            onDismiss = { showAddSavingsGoalSheet = false },
-            onCreateGoal = { title, targetAmount, targetDateEpochDay ->
-                viewModel.createSavingsGoal(title, targetAmount, targetDateEpochDay)
-                showAddSavingsGoalSheet = false
-                onShowMessage("Savings goal \"$title\" added")
-            }
-        )
-    }
-
-    if (showPaycheckEstimatorSheet) {
-        ShiftlyToolSheetContainer(
-            title = "Paycheck Estimator",
-            onDismiss = { showPaycheckEstimatorSheet = false },
-            onHelpClick = { activeTutorial = ActiveToolTutorial.PAYCHECK }
-        ) {
-            PaycheckEstimatorSheetContent(
-                currencySymbol = state.currencySymbol,
-                grossPay = state.monthShiftEarnings,
-                deductions = state.paycheckDeductions,
-                onSaveDeductions = { updated ->
-                    viewModel.updatePaycheckDeductions(updated)
-                },
-                onDismiss = { showPaycheckEstimatorSheet = false }
-            )
-        }
-    }
-
-    if (showIouSheet) {
-        ShiftlyToolSheetContainer(
-            title = "Personal IOUs",
-            onDismiss = { showIouSheet = false },
-            onHelpClick = { activeTutorial = ActiveToolTutorial.IOU }
-        ) {
-            IouTrackerSheetContent(
+            UtangSheetContent(
                 currencySymbol = state.currencySymbol,
                 entries = state.iouEntries,
                 onSaveEntries = { updated ->
                     viewModel.updateIouEntries(updated)
-                    onShowMessage("IOU entries saved")
+                    onShowMessage("Utang saved")
                 },
-                onDismiss = { showIouSheet = false }
+                onDismiss = { showUtangSheet = false }
             )
         }
+    }
+
+    if (showUtangHistorySheet) {
+        UtangHistoryBottomSheet(
+            currencySymbol = state.currencySymbol,
+            entries = state.iouEntries,
+            onSaveEntries = { updated ->
+                viewModel.updateIouEntries(updated)
+            },
+            onDismiss = { showUtangHistorySheet = false }
+        )
     }
 
     if (showInstallmentLoansSheet) {
@@ -276,7 +164,7 @@ fun ToolsScreen(
                     amountPaid = amountPaid,
                     datePaidMillis = datePaidMillis
                 )
-                onShowMessage("Payment recorded")
+                onShowMessage("Loan payment saved")
             },
             onUpdateLoanPayment = { payment, newAmount, newTime ->
                 viewModel.updateLoanPayment(payment, newAmount, newTime)
@@ -295,69 +183,15 @@ fun ToolsScreen(
         )
     }
 
-    if (showActivityCalendarSheet) {
-        ShiftlyToolSheetContainer(
-            title = "Activity Calendar",
-            onDismiss = { showActivityCalendarSheet = false },
-            onHelpClick = { activeTutorial = ActiveToolTutorial.CALENDAR }
-        ) {
-            ActivityCalendarSheetContent(
-                currencySymbol = state.currencySymbol,
-                shifts = state.shifts,
-                expenses = state.expenses,
-                onDismiss = { showActivityCalendarSheet = false }
-            )
-        }
-    }
-
     when (activeTutorial) {
-        ActiveToolTutorial.BUDGETS -> {
+        ActiveToolTutorial.UTANG -> {
             ShiftlyScreenTutorialSheet(
-                title = "Budgets Guide",
+                title = "Utang Guide",
                 subtitle = null,
                 steps = listOf(
-                    "Set monthly limit" to "Add an overall monthly spending cap.",
-                    "Assign category caps" to "Set optional limits per spending category.",
-                    "Manage categories" to "Enable or add custom expense categories."
-                ),
-                onDismiss = { activeTutorial = null }
-            )
-        }
-
-        ActiveToolTutorial.CATEGORIES -> {
-            ShiftlyScreenTutorialSheet(
-                title = "Manage Categories Guide",
-                subtitle = null,
-                steps = listOf(
-                    "Toggle categories" to "Hide categories you rarely use.",
-                    "Add custom categories" to "Create categories tailored to your routine.",
-                    "Save changes" to "Tap Save to update your category list."
-                ),
-                onDismiss = { activeTutorial = null }
-            )
-        }
-
-        ActiveToolTutorial.PAYCHECK -> {
-            ShiftlyScreenTutorialSheet(
-                title = "Paycheck Estimator Guide",
-                subtitle = null,
-                steps = listOf(
-                    "Gross shift pay" to "Pulls current month shift earnings automatically.",
-                    "Adjust deductions" to "Set SSS, PhilHealth, Pag-IBIG, or tax amounts.",
-                    "Net take-home" to "Preview estimated net pay after deductions."
-                ),
-                onDismiss = { activeTutorial = null }
-            )
-        }
-
-        ActiveToolTutorial.IOU -> {
-            ShiftlyScreenTutorialSheet(
-                title = "Personal IOUs Guide",
-                subtitle = null,
-                steps = listOf(
-                    "Add borrow or lend" to "Enter person, amount, and who owes whom.",
-                    "Mark as settled" to "Settle paid entries to update your net total.",
-                    "Stored offline" to "All IOU records stay privately on your device."
+                    "Choose Pautang or Humiram" to "Toggle Pautang when you lent money or Humiram when you borrowed.",
+                    "View History" to "Tap the History icon in the upper right to check, settle, or delete past records.",
+                    "Stored offline" to "All Utang records stay privately on your device."
                 ),
                 onDismiss = { activeTutorial = null }
             )
@@ -368,22 +202,9 @@ fun ToolsScreen(
                 title = "Installment Loans Guide",
                 subtitle = null,
                 steps = listOf(
-                    "Add contract & rate" to "Enter item price, downpayment, Monthly % or Total % interest, terms, and due day.",
-                    "Record Payment" to "Open a loan card to log custom Amount Paid, Date Paid, and Time Paid.",
-                    "Due status & balance" to "Remaining balance updates automatically with due soon and overdue badges."
-                ),
-                onDismiss = { activeTutorial = null }
-            )
-        }
-
-        ActiveToolTutorial.CALENDAR -> {
-            ShiftlyScreenTutorialSheet(
-                title = "Activity Calendar Guide",
-                subtitle = null,
-                steps = listOf(
-                    "Colored dots" to "Green marks shifts; red marks recorded expenses.",
-                    "Tap any date" to "Inspect shifts, hours, and expenses for that day.",
-                    "Monthly overview" to "Compare work days and spending days side by side."
+                    "Add contract & rate" to "Enter product name, cash price, downpayment, Monthly % or Total % interest, terms, and due date.",
+                    "Check Active Loans" to "Tap Active Loans in the upper right to select a loan and view its breakdown.",
+                    "Pay Loan" to "Tap Pay Loan on a specific loan to log your payment amount, date, and time."
                 ),
                 onDismiss = { activeTutorial = null }
             )
@@ -399,24 +220,15 @@ fun ToolsScreenContent(
     onOpenDuties: () -> Unit,
     onOpenExpense: () -> Unit,
     onOpenSplitBill: () -> Unit,
-    onOpenBudgets: () -> Unit = {},
-    onOpenSavingsGoals: () -> Unit = {},
-    onOpenRecurringBills: () -> Unit = {},
-    onOpenAllowance: () -> Unit = {},
-    onOpenPaycheckEstimator: () -> Unit = {},
-    onOpenIouTracker: () -> Unit = {},
+    onOpenUtangTracker: () -> Unit = {},
     onOpenInstallmentLoans: () -> Unit = {},
-    onOpenActivityCalendar: () -> Unit = {},
     listState: LazyListState = rememberLazyListState()
 ) {
     val currencySymbol = state.currencySymbol
-    val context = LocalContext.current
-    val animationsEnabled = remember(context) { isSystemAnimationEnabled(context) }
     var activeSpotlight by remember { mutableStateOf<ToolSpotlightRequest?>(null) }
     val spotlightProgress = remember { Animatable(0f) }
     var containerOriginInRoot by remember { mutableStateOf(Offset.Zero) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
-    var launchSequence by remember { mutableLongStateOf(0L) }
 
     fun launchWithSpotlight(
         @Suppress("UNUSED_PARAMETER") rowKey: String,
@@ -546,13 +358,13 @@ fun ToolsScreenContent(
                                 modifier = Modifier.weight(1f)
                             )
                             ToolActionCard(
-                                title = "IOUs",
+                                title = "Utang",
                                 metric = state.iouSummaryText,
                                 iconRes = R.drawable.ic_lucide_banknote,
                                 metricColor = TrensitToolsPureWhite,
-                                isSpotlightHidden = activeSpotlight?.rowKey == "ious",
+                                isSpotlightHidden = activeSpotlight?.rowKey == "utang",
                                 onClickWithBounds = { bounds ->
-                                    launchWithSpotlight("ious", R.drawable.ic_lucide_banknote, bounds, isBottomSheet = true, onOpenIouTracker)
+                                    launchWithSpotlight("utang", R.drawable.ic_lucide_banknote, bounds, isBottomSheet = true, onOpenUtangTracker)
                                 },
                                 modifier = Modifier.weight(1f)
                             )
@@ -569,102 +381,6 @@ fun ToolsScreenContent(
                             isSpotlightHidden = activeSpotlight?.rowKey == "loans",
                             onClickWithBounds = { bounds ->
                                 launchWithSpotlight("loans", R.drawable.ic_lucide_file_text, bounds, isBottomSheet = true, onOpenInstallmentLoans)
-                            }
-                        )
-                    }
-                }
-
-                item(key = "tools_planning_group", contentType = "tool_group") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        ToolsSectionHeader(text = "Planning")
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            ToolActionCard(
-                                title = "Budgets",
-                                metric = if (state.monthlyBudget > 0.0) ShiftlyFormatters.formatCurrency(currencySymbol, state.monthlyBudget) else "Set Budget",
-                                iconRes = R.drawable.ic_lucide_tags,
-                                metricColor = TrensitToolsPureWhite,
-                                isSpotlightHidden = activeSpotlight?.rowKey == "budgets",
-                                onClickWithBounds = { bounds ->
-                                    launchWithSpotlight("budgets", R.drawable.ic_lucide_tags, bounds, isBottomSheet = true, onOpenBudgets)
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                            ToolActionCard(
-                                title = "Goals",
-                                metric = state.activeGoalTitle ?: "Add Goal",
-                                iconRes = R.drawable.ic_lucide_piggy_bank,
-                                metricColor = TrensitToolsPureWhite,
-                                isSpotlightHidden = activeSpotlight?.rowKey == "goals",
-                                onClickWithBounds = { bounds ->
-                                    launchWithSpotlight("goals", R.drawable.ic_lucide_piggy_bank, bounds, isBottomSheet = true, onOpenSavingsGoals)
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            ToolActionCard(
-                                title = "Recurring",
-                                metric = "${state.enabledRecurringCount} active",
-                                iconRes = R.drawable.ic_lucide_repeat,
-                                metricColor = if (state.enabledRecurringCount > 0) TrensitToolsPureWhite else TrensitToolsMutedGray,
-                                isSpotlightHidden = activeSpotlight?.rowKey == "recurring",
-                                onClickWithBounds = { bounds ->
-                                    launchWithSpotlight("recurring", R.drawable.ic_lucide_repeat, bounds, isBottomSheet = false, onOpenRecurringBills)
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                            ToolActionCard(
-                                title = "Allowance",
-                                metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.totalAllowanceAmount),
-                                iconRes = R.drawable.ic_lucide_wallet,
-                                metricColor = if (state.totalAllowanceAmount > 0.0) TrensitToolsPureWhite else TrensitToolsMutedGray,
-                                isSpotlightHidden = activeSpotlight?.rowKey == "allowance",
-                                onClickWithBounds = { bounds ->
-                                    launchWithSpotlight("allowance", R.drawable.ic_lucide_wallet, bounds, isBottomSheet = false, onOpenAllowance)
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        ToolStandaloneCard(
-                            title = "Paycheck",
-                            metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.netPayTakeHome),
-                            iconRes = R.drawable.ic_lucide_banknote,
-                            metricColor = TrensitToolsGainGreen,
-                            isSpotlightHidden = activeSpotlight?.rowKey == "paycheck",
-                            onClickWithBounds = { bounds ->
-                                launchWithSpotlight("paycheck", R.drawable.ic_lucide_banknote, bounds, isBottomSheet = true, onOpenPaycheckEstimator)
-                            }
-                        )
-                    }
-                }
-
-                item(key = "tools_calendar_group", contentType = "tool_group") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        ToolsSectionHeader(text = "Calendar")
-                        ToolStandaloneCard(
-                            title = "Calendar",
-                            metric = "Monthly View",
-                            iconRes = R.drawable.ic_lucide_calendar,
-                            metricColor = TrensitToolsPureWhite,
-                            isSpotlightHidden = activeSpotlight?.rowKey == "calendar",
-                            onClickWithBounds = { bounds ->
-                                launchWithSpotlight("calendar", R.drawable.ic_lucide_calendar, bounds, isBottomSheet = true, onOpenActivityCalendar)
                             }
                         )
                     }
@@ -688,44 +404,30 @@ fun ToolsScreenContent(
     shifts: List<ShiftEntity>,
     expenses: List<ExpenseEntity>,
     splitBills: List<SplitBillWithParticipants>,
-    monthlyBudget: Double,
-    savingsGoals: List<SavingsGoalWithDeposits> = emptyList(),
-    recurringBills: List<RecurringBillEntity> = emptyList(),
-    allowanceEntries: List<AllowanceEntryEntity> = emptyList(),
     cutoffScheduleLabel: String = CutoffScheduleConfig().displayLabel(),
     onOpenDuties: () -> Unit,
     onOpenExpense: () -> Unit,
     onOpenSplitBill: () -> Unit,
-    onOpenBudgets: () -> Unit = {},
-    onOpenSavingsGoals: () -> Unit = {},
-    onOpenRecurringBills: () -> Unit = {},
-    onOpenAllowance: () -> Unit = {},
-    onOpenPaycheckEstimator: () -> Unit = {},
-    onOpenIouTracker: () -> Unit = {},
-    onOpenInstallmentLoans: () -> Unit = {},
-    onOpenActivityCalendar: () -> Unit = {}
+    onOpenUtangTracker: () -> Unit = {},
+    onOpenInstallmentLoans: () -> Unit = {}
 ) {
     val state = remember(
         currencySymbol,
         shifts,
         expenses,
         splitBills,
-        monthlyBudget,
-        savingsGoals,
-        recurringBills,
-        allowanceEntries,
         cutoffScheduleLabel
     ) {
         ToolsViewModel.computeToolsUiState(
             currencySymbol = currencySymbol,
-            monthlyBudget = monthlyBudget,
+            monthlyBudget = 0.0,
             settings = ShiftlySettingsSnapshot(),
             shifts = shifts,
             expenses = expenses,
             splitBills = splitBills,
-            savingsGoals = savingsGoals,
-            recurringBills = recurringBills,
-            allowanceEntries = allowanceEntries
+            savingsGoals = emptyList(),
+            recurringBills = emptyList(),
+            allowanceEntries = emptyList()
         ).copy(cutoffScheduleLabel = cutoffScheduleLabel)
     }
 
@@ -734,14 +436,8 @@ fun ToolsScreenContent(
         onOpenDuties = onOpenDuties,
         onOpenExpense = onOpenExpense,
         onOpenSplitBill = onOpenSplitBill,
-        onOpenBudgets = onOpenBudgets,
-        onOpenSavingsGoals = onOpenSavingsGoals,
-        onOpenRecurringBills = onOpenRecurringBills,
-        onOpenAllowance = onOpenAllowance,
-        onOpenPaycheckEstimator = onOpenPaycheckEstimator,
-        onOpenIouTracker = onOpenIouTracker,
-        onOpenInstallmentLoans = onOpenInstallmentLoans,
-        onOpenActivityCalendar = onOpenActivityCalendar
+        onOpenUtangTracker = onOpenUtangTracker,
+        onOpenInstallmentLoans = onOpenInstallmentLoans
     )
 }
 
@@ -770,7 +466,6 @@ private fun ToolsScreenPreview() {
                 ),
                 expenses = emptyList(),
                 splitBills = emptyList(),
-                monthlyBudget = 0.0,
                 onOpenDuties = {},
                 onOpenExpense = {},
                 onOpenSplitBill = {}

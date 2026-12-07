@@ -277,7 +277,6 @@ fun WelcomeScreen(
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         var nameInput by rememberSaveable { mutableStateOf("") }
         var rateInput by rememberSaveable { mutableStateOf("") }
-        var budgetInput by rememberSaveable { mutableStateOf("") }
         var selectedCurrency by rememberSaveable { mutableStateOf("₱") }
         var selectedCutoff by rememberSaveable { mutableStateOf("15th & 30th") }
         var showCurrencyPicker by remember { mutableStateOf(false) }
@@ -287,11 +286,6 @@ fun WelcomeScreen(
         val submitSetup: () -> Unit = {
             val cleanName = nameInput.trim()
             val parsedRate = rateInput.toDoubleOrNull()
-            val parsedBudget = if (budgetInput.isBlank()) {
-                0.0
-            } else {
-                budgetInput.toDoubleOrNull()
-            }
 
             when {
                 cleanName.isEmpty() -> {
@@ -300,22 +294,19 @@ fun WelcomeScreen(
                 parsedRate == null || !parsedRate.isFinite() || parsedRate <= 0.0 -> {
                     validationError = "Please enter a valid hourly rate above 0."
                 }
-                parsedBudget == null || !parsedBudget.isFinite() || parsedBudget < 0.0 -> {
-                    validationError = "Please enter a valid monthly budget."
-                }
                 else -> {
                     showSetupSheet = false
                     pendingSetupProfile = PendingSetupProfile(
                         name = cleanName,
                         rate = parsedRate,
-                        monthlyBudget = parsedBudget,
+                        monthlyBudget = 0.0,
                         currencySymbol = selectedCurrency,
                         cutoffSchedule = selectedCutoff
                     )
                     onSaveSetupProfile(
                         cleanName,
                         parsedRate,
-                        parsedBudget,
+                        0.0,
                         selectedCurrency,
                         selectedCutoff
                     )
@@ -363,19 +354,6 @@ fun WelcomeScreen(
                         validationError = null
                     },
                     placeholder = "0.00",
-                    leadingPrefix = selectedCurrency,
-                    keyboardType = KeyboardType.Decimal,
-                    isTabular = true
-                )
-
-                ShiftlyFormTextField(
-                    label = "Monthly Budget",
-                    value = budgetInput,
-                    onValueChange = {
-                        budgetInput = filterDecimal(it, budgetInput)
-                        validationError = null
-                    },
-                    placeholder = "Optional",
                     leadingPrefix = selectedCurrency,
                     keyboardType = KeyboardType.Decimal,
                     isTabular = true

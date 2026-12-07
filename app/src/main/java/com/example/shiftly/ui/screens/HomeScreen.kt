@@ -51,10 +51,7 @@ fun HomeScreen(
     onLogShift: () -> Unit = {},
     onNavigateToExpense: () -> Unit = {},
     onNavigateToSplitBill: () -> Unit = {},
-    onNavigateToRecurringBills: () -> Unit = {},
-    onNavigateToAllowance: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
-    onNavigateToAnalytics: () -> Unit = {},
     onShowMessage: (String) -> Unit = {},
 ) {
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repository))
@@ -72,12 +69,10 @@ fun HomeScreen(
         viewModel.markNotificationRead(item.id)
         isInboxOpen = false
         when (item.type) {
-            InAppNotificationType.BILL_DUE -> onNavigateToRecurringBills()
             InAppNotificationType.BILL_POSTED -> onNavigateToExpense()
             InAppNotificationType.SHIFT_REMINDER -> onNavigateToDuties()
-            InAppNotificationType.SAVINGS_REMINDER -> onNavigateToAllowance()
-            InAppNotificationType.PAYDAY_CUTOFF -> onNavigateToAllowance()
             InAppNotificationType.SPLIT_BILL -> onNavigateToSplitBill()
+            else -> Unit
         }
     }
 
@@ -116,14 +111,12 @@ fun HomeScreen(
         onOpenPendingSplits = onNavigateToSplitBill,
         onNavigateToDuties = onNavigateToDuties,
         onOpenLoans = { isLoansSheetOpen = true },
-        onNavigateToRecurringBills = onNavigateToRecurringBills,
-        onNavigateToAllowance = onNavigateToAllowance,
         onTimelineItemClick = { item ->
             isHistoryOpen = false
             when (item) {
                 is TimelineActivityItem.ShiftActivity -> onNavigateToDuties()
                 is TimelineActivityItem.ExpenseActivity -> onNavigateToExpense()
-                is TimelineActivityItem.ExtraIncomeActivity -> onNavigateToAllowance()
+                is TimelineActivityItem.ExtraIncomeActivity -> Unit
                 is TimelineActivityItem.LoanPaymentActivity -> {
                     state.activeLoans.firstOrNull { it.id == item.loanId }?.let { activeLoan ->
                         payingLoan = activeLoan
@@ -176,7 +169,7 @@ fun HomeScreen(
                 }
                 onShowMessage("Loan contract deleted")
             },
-            onHelpClick = {},
+            onHelpClick = null,
             onDismiss = { isLoansSheetOpen = false }
         )
     }
@@ -220,33 +213,17 @@ fun HomeScreenContent(
     onTimelineItemClick: (TimelineActivityItem) -> Unit = {},
     onNavigateToDuties: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
-    onNavigateToRecurringBills: () -> Unit = {},
-    onNavigateToAllowance: () -> Unit = {},
     notificationReferenceTimeMillis: Long? = null,
     listState: LazyListState = rememberLazyListState()
 ) {
     val currency = state.currencySymbol
 
     val attentionItems = remember(
-        state.upcomingBillBanner,
         state.pendingSplitsOwed,
         state.pendingSplitBillCount,
-        state.paydayCutoffBanner,
         currency
     ) {
         buildList {
-            state.upcomingBillBanner?.let { bill ->
-                add(
-                    HomeAttentionItem(
-                        id = "upcoming_bill",
-                        title = "Upcoming: ${bill.title}",
-                        subtitle = "${ShiftlyFormatters.formatCurrency(currency, bill.amount)} · Due ${bill.dueDateLabel}",
-                        iconRes = R.drawable.ic_lucide_repeat,
-                        accentColor = OledPureWhite,
-                        onClick = onNavigateToRecurringBills
-                    )
-                )
-            }
             if (state.pendingSplitsOwed > 0.0) {
                 add(
                     HomeAttentionItem(
@@ -260,18 +237,6 @@ fun HomeScreenContent(
                         iconRes = R.drawable.ic_lucide_split,
                         accentColor = OledPureWhite,
                         onClick = onOpenPendingSplits
-                    )
-                )
-            }
-            state.paydayCutoffBanner?.let { payday ->
-                add(
-                    HomeAttentionItem(
-                        id = "payday_cutoff",
-                        title = "Payday cutoff on day ${payday.cutoffDayOfMonth}",
-                        subtitle = "Estimated +${ShiftlyFormatters.formatCurrency(currency, payday.estimatedEarnings)} this cutoff",
-                        iconRes = R.drawable.ic_lucide_wallet,
-                        accentColor = OledPureWhite,
-                        onClick = onNavigateToAllowance
                     )
                 )
             }

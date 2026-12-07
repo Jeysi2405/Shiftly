@@ -266,47 +266,6 @@ fun ExpenseSummaryCard(
                 }
             }
 
-            if (selectedMonth != null && monthlyBudget > 0.0) {
-                val budgetUsed = (monthlyTotal / monthlyBudget).toFloat().coerceIn(0f, 1f)
-                val isOver = monthlyTotal > monthlyBudget
-                val isNear = monthlyTotal >= monthlyBudget * 0.85
-                val remaining = monthlyBudget - monthlyTotal
-
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Monthly Budget",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ).tabular(),
-                            color = colors.textSecondary
-                        )
-                        Text(
-                            text = if (isOver) {
-                                "Over by ${ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotal - monthlyBudget)}"
-                            } else {
-                                "${ShiftlyFormatters.formatCurrency(currencySymbol, remaining)} left"
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ).tabular(),
-                            color = if (isNear) colors.coralTextOnSurface else colors.mintTextOnSurface
-                        )
-                    }
-                    ShiftlyProgressBar(
-                        progress = budgetUsed,
-                        color = if (isNear) colors.coralBright else colors.mintBright,
-                        trackColor = colors.cardElevated
-                    )
-                }
-            }
-
             if (categoryBreakdown.isNotEmpty()) {
                 Row(
                     modifier = Modifier
@@ -352,50 +311,6 @@ fun ExpenseSummaryCard(
                                 ).tabular(),
                                 color = colors.textSecondary
                             )
-                        }
-                    }
-                }
-
-                if (budgetedCategories.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        budgetedCategories.forEach { item ->
-                            val limit = item.monthlyLimit ?: return@forEach
-                            val usedFraction = (item.totalAmount / limit).toFloat().coerceIn(0f, 1f)
-                            val isNearOrOver = item.totalAmount >= limit * 0.85
-                            val isOver = item.totalAmount > limit
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = item.category,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.Medium
-                                        ),
-                                        color = colors.textPrimary
-                                    )
-                                    Text(
-                                        text = if (isOver) {
-                                            "${ShiftlyFormatters.formatCurrency(currencySymbol, item.totalAmount)} / ${ShiftlyFormatters.formatCurrency(currencySymbol, limit)} (Over)"
-                                        } else {
-                                            "${ShiftlyFormatters.formatCurrency(currencySymbol, item.totalAmount)} / ${ShiftlyFormatters.formatCurrency(currencySymbol, limit)}"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.Medium
-                                        ).tabular(),
-                                        color = if (isNearOrOver) colors.coralTextOnSurface else colors.mintTextOnSurface
-                                    )
-                                }
-                                ShiftlyProgressBar(
-                                    progress = usedFraction,
-                                    color = if (isNearOrOver) colors.coralBright else colors.mintBright,
-                                    trackColor = colors.cardElevated
-                                )
-                            }
                         }
                     }
                 }
