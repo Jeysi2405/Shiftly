@@ -11,7 +11,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +55,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -68,6 +72,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -198,13 +203,82 @@ private fun shiftlySheetFieldColors(): androidx.compose.material3.TextFieldColor
     )
 }
 
-private val ProfileGlassCardShape = RoundedCornerShape(20.dp)
-private val ProfileInnerTileShape = RoundedCornerShape(14.dp)
-private val ProfileSecondaryPillColor = SlateSurfaceVariant
+private val TrensitProfilePitchBlack = Color(0xFF000000)
+private val TrensitProfileCardSurface = Color(0xFF121215)
+private val TrensitProfileCardBorder = Color(0xFF2C2C30)
+private val TrensitProfileInnerBorder = Color(0xFF222226)
+private val TrensitProfileBadgeSurface = Color(0xFF1C1C21)
+private val TrensitProfileMutedGray = Color(0xFF8E8E93)
+private val TrensitProfilePureWhite = Color(0xFFFFFFFF)
+private val TrensitProfileGainGreen = Color(0xFF34D399)
+private val TrensitProfileLossCoral = Color(0xFFFB7185)
+
+private val ProfileGlassCardShape = RoundedCornerShape(24.dp)
+private val ProfileInnerTileShape = RoundedCornerShape(16.dp)
 private val PROFILE_CURRENCY_SYMBOLS = listOf("₱", "$", "€", "£", "¥")
 
+private fun Modifier.trensitProfileGlassCard(
+    shape: Shape = ProfileGlassCardShape
+): Modifier = this
+    .clip(shape)
+    .background(TrensitProfileCardSurface, shape)
+    .border(
+        width = 1.dp,
+        color = TrensitProfileCardBorder,
+        shape = shape
+    )
+
+private fun Modifier.trensitProfileInnerBox(
+    shape: Shape = ProfileInnerTileShape
+): Modifier = this
+    .clip(shape)
+    .background(TrensitProfilePitchBlack, shape)
+    .border(
+        width = 1.dp,
+        color = TrensitProfileInnerBorder,
+        shape = shape
+    )
+
+@Composable
+private fun ProfileSectionTitle(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = text.uppercase(Locale.ENGLISH),
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontFamily = UrbanistFontFamily,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp
+        ),
+        color = TrensitProfileMutedGray,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.semantics { heading() }
+    )
+}
+
+@Composable
+private fun TrensitMonochromeSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = TrensitProfilePitchBlack,
+            checkedTrackColor = TrensitProfilePureWhite,
+            checkedBorderColor = TrensitProfilePureWhite,
+            uncheckedThumbColor = TrensitProfileMutedGray,
+            uncheckedTrackColor = TrensitProfileBadgeSurface,
+            uncheckedBorderColor = TrensitProfileCardBorder
+        )
+    )
+}
+
 /**
- * Tappable adaptive frosted glass profile identity card surfacing name, role/workplace,
+ * Tappable Trensit Monochrome OLED profile identity card surfacing name, role/workplace,
  * schedule type, weekly target hours, and default hourly rate.
  */
 @Composable
@@ -219,7 +293,6 @@ fun ProfileIdentityCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
     val trimmedName = userName.trim()
     val initials = remember(trimmedName) {
         trimmedName.split(Regex("\\s+"))
@@ -231,7 +304,7 @@ fun ProfileIdentityCard(
     val roleSummary = remember(jobTitle, workplace) {
         listOf(jobTitle.trim(), workplace.trim())
             .filter { it.isNotEmpty() }
-            .joinToString(" • ")
+            .joinToString(" · ")
     }
     val workMetadata = remember(workType, targetWeeklyHours, currencySymbol, defaultHourlyRate) {
         buildList {
@@ -242,20 +315,20 @@ fun ProfileIdentityCard(
             if (defaultHourlyRate > 0.0) {
                 add("${ShiftlyFormatters.formatCurrency(currencySymbol, defaultHourlyRate)}/hr")
             }
-        }.joinToString(" • ")
+        }.joinToString(" · ")
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minWidth = 48.dp, minHeight = 72.dp)
-            .adaptiveDarkGlass(shape = ProfileGlassCardShape)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 76.dp)
+            .trensitProfileGlassCard(shape = ProfileGlassCardShape)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -263,7 +336,12 @@ fun ProfileIdentityCard(
                 modifier = Modifier
                     .size(50.dp)
                     .clip(CircleShape)
-                    .background(ObsidianBackground),
+                    .background(TrensitProfilePitchBlack, CircleShape)
+                    .border(
+                        width = 1.dp,
+                        color = TrensitProfileCardBorder,
+                        shape = CircleShape
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 if (initials.isNotEmpty()) {
@@ -274,13 +352,13 @@ fun ProfileIdentityCard(
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
-                        color = SoftBlue
+                        color = TrensitProfilePureWhite
                     )
                 } else {
                     ShiftlyAnimatedIcon(
                         iconRes = R.drawable.ic_lucide_user,
                         contentDescription = null,
-                        tint = SoftBlue,
+                        tint = TrensitProfilePureWhite,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -297,7 +375,7 @@ fun ProfileIdentityCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
                     ),
-                    color = PureWhite,
+                    color = TrensitProfilePureWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -305,7 +383,7 @@ fun ProfileIdentityCard(
                     Text(
                         text = roleSummary,
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily),
-                        color = colors.textSecondary,
+                        color = TrensitProfileMutedGray,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -315,9 +393,10 @@ fun ProfileIdentityCard(
                         text = workMetadata,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ).tabular(),
-                        color = SoftBlue,
+                            fontWeight = FontWeight.Medium,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitProfileMutedGray,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -327,7 +406,7 @@ fun ProfileIdentityCard(
             ShiftlyAnimatedIcon(
                 iconRes = R.drawable.ic_lucide_chevron_right,
                 contentDescription = "Edit profile",
-                tint = colors.textSecondary,
+                tint = TrensitProfileMutedGray,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -335,7 +414,7 @@ fun ProfileIdentityCard(
 }
 
 /**
- * Standalone Adaptive OLED Glass card for Shift Rate & Currency controls with 48.dp touch targets.
+ * Standalone Trensit Monochrome OLED Glass card for Shift Rate & Currency controls with 48.dp touch targets.
  */
 @Composable
 fun ProfileWorkRateAndCurrencyCard(
@@ -344,7 +423,6 @@ fun ProfileWorkRateAndCurrencyCard(
     onSaveWorkRateAndCurrency: (currencySymbol: String, hourlyRate: Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
 
     var selectedCurrency by remember(currencySymbol) { mutableStateOf(currencySymbol) }
@@ -357,35 +435,28 @@ fun ProfileWorkRateAndCurrencyCard(
     val inputTextStyle = MaterialTheme.typography.bodyLarge.copy(
         fontFamily = UrbanistFontFamily,
         fontWeight = FontWeight.SemiBold,
-        color = TextPrimary
-    ).tabular()
+        color = TrensitProfilePureWhite,
+        fontFeatureSettings = "tnum"
+    )
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .adaptiveDarkGlass(shape = ProfileGlassCardShape)
+            .trensitProfileGlassCard(shape = ProfileGlassCardShape)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "Shift Rate & Currency",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.semantics { heading() }
-            )
+            ProfileSectionTitle(text = "Shift Rate & Currency")
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 PROFILE_CURRENCY_SYMBOLS.forEach { symbol ->
@@ -393,11 +464,23 @@ fun ProfileWorkRateAndCurrencyCard(
                     val chipInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .height(48.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
-                            .background(if (isSelected) ElectricBlue else ObsidianBackground)
+                            .background(
+                                color = if (isSelected) TrensitProfilePureWhite else TrensitProfilePitchBlack,
+                                shape = CircleShape
+                            )
+                            .then(
+                                if (isSelected) {
+                                    Modifier
+                                } else {
+                                    Modifier.border(
+                                        width = 1.dp,
+                                        color = TrensitProfileInnerBorder,
+                                        shape = CircleShape
+                                    )
+                                }
+                            )
                             .shiftlyPressEffect(chipInteraction)
                             .shiftlyPressClickable(role = Role.Tab) {
                                 if (!isSelected) {
@@ -415,9 +498,10 @@ fun ProfileWorkRateAndCurrencyCard(
                             text = symbol,
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Bold
-                            ).tabular(),
-                            color = if (isSelected) PureWhite else TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = if (isSelected) TrensitProfilePitchBlack else TrensitProfilePureWhite,
                             maxLines = 1
                         )
                     }
@@ -434,36 +518,35 @@ fun ProfileWorkRateAndCurrencyCard(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
                     ),
-                    color = colors.textSecondary
+                    color = TrensitProfileMutedGray
                 )
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
-                        .clip(ProfileInnerTileShape)
-                        .background(ObsidianBackground)
+                        .trensitProfileInnerBox(ProfileInnerTileShape)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = selectedCurrency,
-                        style = inputTextStyle.copy(color = SoftBlue)
+                        style = inputTextStyle.copy(color = TrensitProfilePureWhite)
                     )
                     BasicTextField(
                         value = rateInput,
                         onValueChange = { rateInput = filterSingleDecimalInput(it, rateInput) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        cursorBrush = SolidColor(ElectricBlue),
+                        cursorBrush = SolidColor(TrensitProfilePureWhite),
                         textStyle = inputTextStyle,
                         decorationBox = { innerTextField ->
                             Box(contentAlignment = Alignment.CenterStart) {
                                 if (rateInput.isEmpty()) {
                                     Text(
                                         text = "0.00",
-                                        style = inputTextStyle.copy(color = colors.textMuted)
+                                        style = inputTextStyle.copy(color = TrensitProfileMutedGray)
                                     )
                                 }
                                 innerTextField()
@@ -477,7 +560,7 @@ fun ProfileWorkRateAndCurrencyCard(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
-                        color = colors.textSecondary
+                        color = TrensitProfileMutedGray
                     )
                 }
             }
@@ -492,10 +575,10 @@ fun ProfileWorkRateAndCurrencyCard(
                 interactionSource = saveInteraction,
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ElectricBlue,
-                    contentColor = PureWhite,
-                    disabledContainerColor = ElectricBlue.copy(alpha = 0.4f),
-                    disabledContentColor = PureWhite.copy(alpha = 0.7f)
+                    containerColor = TrensitProfilePureWhite,
+                    contentColor = TrensitProfilePitchBlack,
+                    disabledContainerColor = TrensitProfilePureWhite.copy(alpha = 0.35f),
+                    disabledContentColor = TrensitProfilePitchBlack.copy(alpha = 0.6f)
                 ),
                 elevation = ButtonDefaults.buttonElevation(
                     defaultElevation = 0.dp,
@@ -560,11 +643,9 @@ private fun ProfilePitchBlackStatTile(
     valueColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
     Column(
         modifier = modifier
-            .clip(ProfileInnerTileShape)
-            .background(ObsidianBackground)
+            .trensitProfileInnerBox(ProfileInnerTileShape)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -574,7 +655,7 @@ private fun ProfilePitchBlackStatTile(
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Medium
             ),
-            color = colors.textSecondary,
+            color = TrensitProfileMutedGray,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -583,8 +664,9 @@ private fun ProfilePitchBlackStatTile(
             style = MaterialTheme.typography.titleMedium.copy(
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            ).tabular(),
+                fontSize = 18.sp,
+                fontFeatureSettings = "tnum"
+            ),
             color = valueColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -593,8 +675,8 @@ private fun ProfilePitchBlackStatTile(
 }
 
 /**
- * Unified Adaptive Frosted Glass card combining App Lock (PIN & Biometrics) controls
- * and Offline Backup / Export actions with pitch-black action rows and rounded pill buttons.
+ * Unified Trensit Monochrome OLED Glass card combining App Lock (PIN & Biometrics) controls
+ * and Offline Backup / Export actions with pitch-black action rows and monochrome pill buttons.
  */
 @Composable
 fun ProfileSecurityAndDataCard(
@@ -607,36 +689,26 @@ fun ProfileSecurityAndDataCard(
     onRestoreBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .adaptiveDarkGlass(shape = ProfileGlassCardShape)
+            .trensitProfileGlassCard(shape = ProfileGlassCardShape)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = "Security & Data",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.semantics { heading() }
-            )
+            ProfileSectionTitle(text = "Security & Data")
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 54.dp)
-                    .clip(ProfileInnerTileShape)
-                    .background(ObsidianBackground)
+                    .trensitProfileInnerBox(ProfileInnerTileShape)
                     .shiftlyPressClickable(role = Role.Button, onClick = onConfigureAppLock)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -645,7 +717,7 @@ fun ProfileSecurityAndDataCard(
                 ShiftlyAnimatedIcon(
                     iconRes = R.drawable.ic_lucide_fingerprint,
                     contentDescription = null,
-                    tint = ElectricBlue,
+                    tint = TrensitProfilePureWhite,
                     animateOnMount = false,
                     modifier = Modifier.size(20.dp)
                 )
@@ -656,12 +728,12 @@ fun ProfileSecurityAndDataCard(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
-                    color = PureWhite,
+                    color = TrensitProfilePureWhite,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                ShiftlyIosSwitch(
+                TrensitMonochromeSwitch(
                     checked = appLockEnabled,
                     onCheckedChange = onToggleAppLock
                 )
@@ -671,8 +743,7 @@ fun ProfileSecurityAndDataCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
-                    .clip(ProfileInnerTileShape)
-                    .background(ObsidianBackground)
+                    .trensitProfileInnerBox(ProfileInnerTileShape)
                     .shiftlyPressClickable(role = Role.Button, onClick = onConfigureAppLock)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -681,7 +752,7 @@ fun ProfileSecurityAndDataCard(
                 ShiftlyAnimatedIcon(
                     iconRes = R.drawable.ic_lucide_lock,
                     contentDescription = null,
-                    tint = SoftBlue,
+                    tint = TrensitProfilePureWhite,
                     animateOnMount = false,
                     modifier = Modifier.size(20.dp)
                 )
@@ -692,7 +763,7 @@ fun ProfileSecurityAndDataCard(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
-                    color = PureWhite,
+                    color = TrensitProfilePureWhite,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -701,16 +772,17 @@ fun ProfileSecurityAndDataCard(
                     text = appLockMethod.replace(" Only", ""),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        fontFeatureSettings = "tnum"
                     ),
-                    color = colors.textSecondary,
+                    color = TrensitProfileMutedGray,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 ShiftlyAnimatedIcon(
                     iconRes = R.drawable.ic_lucide_chevron_right,
                     contentDescription = null,
-                    tint = colors.textSecondary,
+                    tint = TrensitProfileMutedGray,
                     animateOnMount = false,
                     modifier = Modifier.size(16.dp)
                 )
@@ -718,10 +790,9 @@ fun ProfileSecurityAndDataCard(
 
             ProfileDataActionTile(
                 iconRes = R.drawable.ic_lucide_cloud_upload,
-                iconTint = ElectricBlue,
                 title = "Export Backup",
                 buttonLabel = "Export",
-                buttonColor = ElectricBlue,
+                isPrimaryPill = true,
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onExportBackup()
@@ -730,10 +801,9 @@ fun ProfileSecurityAndDataCard(
 
             ProfileDataActionTile(
                 iconRes = R.drawable.ic_lucide_file_text,
-                iconTint = EmeraldSuccess,
                 title = "Export CSV",
                 buttonLabel = "Export",
-                buttonColor = ElectricBlue,
+                isPrimaryPill = true,
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onExportCsv()
@@ -742,10 +812,9 @@ fun ProfileSecurityAndDataCard(
 
             ProfileDataActionTile(
                 iconRes = R.drawable.ic_lucide_rotate_ccw,
-                iconTint = SoftBlue,
                 title = "Restore Backup",
                 buttonLabel = "Restore",
-                buttonColor = ProfileSecondaryPillColor,
+                isPrimaryPill = false,
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onRestoreBackup()
@@ -758,10 +827,9 @@ fun ProfileSecurityAndDataCard(
 @Composable
 private fun ProfileDataActionTile(
     @DrawableRes iconRes: Int,
-    iconTint: Color,
     title: String,
     buttonLabel: String,
-    buttonColor: Color,
+    isPrimaryPill: Boolean,
     onClick: () -> Unit
 ) {
     val buttonInteraction = remember { MutableInteractionSource() }
@@ -769,8 +837,7 @@ private fun ProfileDataActionTile(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(ProfileInnerTileShape)
-            .background(ObsidianBackground)
+            .trensitProfileInnerBox(ProfileInnerTileShape)
             .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -778,7 +845,7 @@ private fun ProfileDataActionTile(
         ShiftlyAnimatedIcon(
             iconRes = iconRes,
             contentDescription = null,
-            tint = iconTint,
+            tint = TrensitProfilePureWhite,
             animateOnMount = false,
             modifier = Modifier.size(20.dp)
         )
@@ -789,7 +856,7 @@ private fun ProfileDataActionTile(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
-            color = PureWhite,
+            color = TrensitProfilePureWhite,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -799,9 +866,10 @@ private fun ProfileDataActionTile(
             interactionSource = buttonInteraction,
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = buttonColor,
-                contentColor = PureWhite
+                containerColor = if (isPrimaryPill) TrensitProfilePureWhite else TrensitProfileBadgeSurface,
+                contentColor = if (isPrimaryPill) TrensitProfilePitchBlack else TrensitProfilePureWhite
             ),
+            border = if (isPrimaryPill) null else BorderStroke(1.dp, TrensitProfileCardBorder),
             elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 0.dp,
                 pressedElevation = 0.dp
@@ -824,7 +892,7 @@ private fun ProfileDataActionTile(
 }
 
 /**
- * Compact Adaptive Frosted Glass container for secondary Profile preferences & app links,
+ * Compact Trensit Monochrome OLED Glass container for secondary Profile preferences & app links,
  * using pitch-black inner rows with zero dividers.
  */
 @Composable
@@ -833,32 +901,24 @@ fun ProfileGlassSettingsCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = ShiftlyColors.current
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .adaptiveDarkGlass(shape = ProfileGlassCardShape)
+            .trensitProfileGlassCard(shape = ProfileGlassCardShape)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.semantics { heading() }
-            )
+            ProfileSectionTitle(text = title)
             content()
         }
     }
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun ProfilePitchBlackRow(
     @DrawableRes iconRes: Int,
@@ -867,13 +927,11 @@ fun ProfilePitchBlackRow(
     trailingText: String? = null,
     onClick: () -> Unit
 ) {
-    val colors = ShiftlyColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clip(ProfileInnerTileShape)
-            .background(ObsidianBackground)
+            .trensitProfileInnerBox(ProfileInnerTileShape)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -882,7 +940,7 @@ fun ProfilePitchBlackRow(
         ShiftlyAnimatedIcon(
             iconRes = iconRes,
             contentDescription = null,
-            tint = iconTint,
+            tint = TrensitProfilePureWhite,
             animateOnMount = false,
             modifier = Modifier.size(19.dp)
         )
@@ -893,7 +951,7 @@ fun ProfilePitchBlackRow(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
-            color = PureWhite,
+            color = TrensitProfilePureWhite,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -903,9 +961,10 @@ fun ProfilePitchBlackRow(
                 text = trailingText,
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Medium
-                ).tabular(),
-                color = colors.textSecondary,
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = TrensitProfileMutedGray,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -913,13 +972,14 @@ fun ProfilePitchBlackRow(
         ShiftlyAnimatedIcon(
             iconRes = R.drawable.ic_lucide_chevron_right,
             contentDescription = null,
-            tint = colors.textSecondary,
+            tint = TrensitProfileMutedGray,
             animateOnMount = false,
             modifier = Modifier.size(16.dp)
         )
     }
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun ProfilePitchBlackSwitchRow(
     @DrawableRes iconRes: Int,
@@ -933,8 +993,7 @@ fun ProfilePitchBlackSwitchRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
-            .clip(ProfileInnerTileShape)
-            .background(ObsidianBackground)
+            .trensitProfileInnerBox(ProfileInnerTileShape)
             .shiftlyPressClickable(role = Role.Button, onClick = onRowClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -943,7 +1002,7 @@ fun ProfilePitchBlackSwitchRow(
         ShiftlyAnimatedIcon(
             iconRes = iconRes,
             contentDescription = null,
-            tint = iconTint,
+            tint = TrensitProfilePureWhite,
             animateOnMount = false,
             modifier = Modifier.size(19.dp)
         )
@@ -954,12 +1013,12 @@ fun ProfilePitchBlackSwitchRow(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
-            color = PureWhite,
+            color = TrensitProfilePureWhite,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        ShiftlyIosSwitch(
+        TrensitMonochromeSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange
         )
@@ -974,27 +1033,18 @@ fun ProfileSnapshotGlassCard(
     totalEarnings: Double,
     totalExpenses: Double
 ) {
-    val colors = ShiftlyColors.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .adaptiveDarkGlass(shape = ProfileGlassCardShape)
+            .trensitProfileGlassCard(shape = ProfileGlassCardShape)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "All-Time Snapshot",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.semantics { heading() }
-            )
+            ProfileSectionTitle(text = "All-Time Snapshot")
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -1004,13 +1054,13 @@ fun ProfileSnapshotGlassCard(
                     ProfilePitchBlackStatTile(
                         label = "Shifts Logged",
                         value = totalShifts.toString(),
-                        valueColor = TextPrimary,
+                        valueColor = TrensitProfilePureWhite,
                         modifier = Modifier.weight(1f)
                     )
                     ProfilePitchBlackStatTile(
                         label = "Total Hours",
                         value = ShiftlyFormatters.formatHours(totalHoursWorked, compact = true),
-                        valueColor = TextPrimary,
+                        valueColor = TrensitProfilePureWhite,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -1022,13 +1072,13 @@ fun ProfileSnapshotGlassCard(
                     ProfilePitchBlackStatTile(
                         label = "Shift Earnings",
                         value = ShiftlyFormatters.formatCurrency(currencySymbol, totalEarnings),
-                        valueColor = EmeraldSuccess,
+                        valueColor = TrensitProfileGainGreen,
                         modifier = Modifier.weight(1f)
                     )
                     ProfilePitchBlackStatTile(
                         label = "Tracked Expenses",
                         value = ShiftlyFormatters.formatCurrency(currencySymbol, totalExpenses),
-                        valueColor = RoseAlert,
+                        valueColor = if (totalExpenses > 0.0) TrensitProfileLossCoral else TrensitProfileMutedGray,
                         modifier = Modifier.weight(1f)
                     )
                 }

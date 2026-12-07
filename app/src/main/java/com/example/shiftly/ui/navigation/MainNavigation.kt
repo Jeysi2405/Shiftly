@@ -687,7 +687,7 @@ private fun MainDashboardShell(
                         }
                     ) {
                     composable(Screen.Home.route) {
-                        Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
+                        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
                             HomeScreen(
                                 repository = repository,
                                 onNavigateToDuties = onNavigateToDuties,
@@ -712,7 +712,7 @@ private fun MainDashboardShell(
                         }
                     }
                     composable(Screen.Tools.route) {
-                        Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
+                        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
                             ToolsScreen(
                                 repository = repository,
                                 onOpenDuties = onOpenDuties,
@@ -772,7 +772,7 @@ private fun MainDashboardShell(
                         }
                     }
                     composable(Screen.Profile.route) {
-                        Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
+                        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
                             ProfileScreen(
                                 repository = repository,
                                 onShowMessage = showMessage,
@@ -895,13 +895,13 @@ private fun TourHighlightedBottomBar(
             Box(
                 modifier = Modifier
                     .size(FloatingGlassNavBarHeight)
-                    .adaptiveBlueFabGlass(),
+                    .trensitPureWhiteFab(),
                 contentAlignment = Alignment.Center
             ) {
                 ShiftlyAnimatedIcon(
                     iconRes = R.drawable.ic_lucide_plus,
                     contentDescription = "Quick add action",
-                    tint = PureWhite,
+                    tint = TrensitPitchBlack,
                     animateOnMount = false,
                     repeatIntervalMillis = 0L,
                     modifier = Modifier.size(26.dp)
@@ -919,38 +919,42 @@ private fun TourBottomBarSlot(
     highlighted: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
-
     if (highlighted) {
-        Column(
+        Box(
             modifier = modifier
                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .height(FloatingGlassNavBarHeight),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .height(FloatingGlassNavBarHeight - 12.dp)
+                .clip(FloatingGlassNavIndicatorShape)
+                .background(TrensitPureWhite, FloatingGlassNavIndicatorShape),
+            contentAlignment = Alignment.Center
         ) {
-            ShiftlyAnimatedIcon(
-                iconRes = screen.selectedIconRes,
-                contentDescription = screen.label,
-                tint = PureWhite,
-                animateOnMount = false,
-                repeatIntervalMillis = 0L,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = screen.label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp
-                ),
-                color = PureWhite,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                ShiftlyAnimatedIcon(
+                    iconRes = screen.selectedIconRes,
+                    contentDescription = screen.label,
+                    tint = TrensitPitchBlack,
+                    animateOnMount = false,
+                    repeatIntervalMillis = 0L,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = screen.label,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp
+                    ),
+                    color = TrensitPitchBlack,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     } else {
         Box(
@@ -2064,15 +2068,17 @@ private fun QuickTimePickerDialog(
     }
 }
 
-val FloatingGlassNavBarHeight = 64.dp
+val FloatingGlassNavBarHeight = 68.dp
 val DockedBottomBarHeight = 76.dp
-private val FloatingGlassNavBarShape = RoundedCornerShape(32.dp)
-private val FloatingGlassNavIndicatorShape = RoundedCornerShape(24.dp)
-private val NavInactiveGray = TextSecondary
-private val SaturatedBlueTop = ElectricBlue
-private val SaturatedBlueBottom = Color(0xFF2563EB)
+private val FloatingGlassNavBarShape = RoundedCornerShape(34.dp)
+private val FloatingGlassNavIndicatorShape = CircleShape
+private val TrensitPitchBlack = Color(0xFF000000)
+private val TrensitPureWhite = Color(0xFFFFFFFF)
+private val TrensitNavGlassFill = Color(0xFF141417).copy(alpha = 0.90f)
+private val TrensitNavGlassBorder = Color.White.copy(alpha = 0.18f)
+private val NavInactiveGray = Color(0xFF8E8E93)
 
-private fun Modifier.blackWhiteNavBarGlass(): Modifier = this
+private fun Modifier.trensitFrostedNavBarGlass(): Modifier = this
     .shadow(
         elevation = 12.dp,
         shape = FloatingGlassNavBarShape,
@@ -2081,58 +2087,31 @@ private fun Modifier.blackWhiteNavBarGlass(): Modifier = this
     )
     .clip(FloatingGlassNavBarShape)
     .background(
-        color = SlateSurface,
+        color = TrensitNavGlassFill,
         shape = FloatingGlassNavBarShape
     )
     .border(
         width = 1.dp,
-        color = NavBarHairlineRim,
+        color = TrensitNavGlassBorder,
         shape = FloatingGlassNavBarShape
     )
 
-private fun Modifier.adaptiveBlueFabGlass(): Modifier = this
+private fun Modifier.trensitPureWhiteFab(): Modifier = this
     .shadow(
         elevation = 12.dp,
         shape = CircleShape,
-        ambientColor = SaturatedBlueTop.copy(alpha = 0.35f),
-        spotColor = SaturatedBlueBottom.copy(alpha = 0.45f)
+        ambientColor = Color.Black.copy(alpha = 0.55f),
+        spotColor = Color.Black.copy(alpha = 0.70f)
     )
     .clip(CircleShape)
     .background(
-        brush = Brush.verticalGradient(
-            listOf(SaturatedBlueTop, SaturatedBlueBottom)
-        ),
+        color = TrensitPureWhite,
         shape = CircleShape
     )
-    .drawWithContent {
-        drawContent()
-        val strokePx = 1.dp.toPx()
-        val inset = strokePx / 2f
-        val outline = CircleShape.createOutline(
-            size = Size(
-                width = (size.width - strokePx).coerceAtLeast(0f),
-                height = (size.height - strokePx).coerceAtLeast(0f)
-            ),
-            layoutDirection = layoutDirection,
-            density = this
-        )
-        translate(left = inset, top = inset) {
-            drawOutline(
-                outline = outline,
-                brush = Brush.verticalGradient(
-                    listOf(
-                        SoftBlue.copy(alpha = 0.45f),
-                        ElectricBlue.copy(alpha = 0.20f)
-                    )
-                ),
-                style = Stroke(width = strokePx)
-            )
-        }
-    }
 
 /**
- * Split floating Black & White glass navigation bar with 3 destinations
- * (Home, Tools, Profile) on the left and a separate saturated Blue circular Quick Add (+) FAB on the right.
+ * Split floating Trensit Monochrome OLED frosted glass navigation bar with 3 destinations
+ * (Home, Tools, Profile) on the left and a high-contrast pure white circular Quick Add (+) FAB on the right.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -2156,15 +2135,15 @@ fun FloatingPillBottomBar(
             .padding(bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left Floating Solid Opaque Nav Bar
+        // Left Floating Dark Frosted Capsule Nav Bar
         Row(
             modifier = Modifier
                 .weight(1f)
                 .height(FloatingGlassNavBarHeight)
-                .blackWhiteNavBarGlass()
+                .trensitFrostedNavBarGlass()
                 .selectableGroup()
                 .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { screen ->
@@ -2180,7 +2159,7 @@ fun FloatingPillBottomBar(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // Right Floating Saturated Blue + FAB
+        // Right Floating Pure White + FAB
         val fabInteraction = remember { MutableInteractionSource() }
         val fabPressed by fabInteraction.collectIsPressedAsState()
         val fabScale by animateFloatAsState(
@@ -2189,7 +2168,7 @@ fun FloatingPillBottomBar(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
                 stiffness = Spring.StiffnessMediumLow
             ),
-            label = "blueGlassFabScale"
+            label = "trensitWhiteFabScale"
         )
         val fabRotation by animateFloatAsState(
             targetValue = if (isFabActive) 45f else 0f,
@@ -2197,7 +2176,7 @@ fun FloatingPillBottomBar(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
                 stiffness = Spring.StiffnessMedium
             ),
-            label = "blueGlassFabRotate"
+            label = "trensitWhiteFabRotate"
         )
 
         Box(
@@ -2209,7 +2188,7 @@ fun FloatingPillBottomBar(
                     scaleY = fabScale
                     alpha = if (isFabHidden) 0f else 1f
                 }
-                .adaptiveBlueFabGlass()
+                .trensitPureWhiteFab()
                 .clickable(
                     interactionSource = fabInteraction,
                     indication = null,
@@ -2226,7 +2205,7 @@ fun FloatingPillBottomBar(
             ShiftlyAnimatedIcon(
                 iconRes = R.drawable.ic_lucide_plus,
                 contentDescription = null,
-                tint = PureWhite,
+                tint = TrensitPitchBlack,
                 animateOnMount = false,
                 repeatIntervalMillis = 0L,
                 modifier = Modifier
@@ -2255,23 +2234,23 @@ private fun BottomNavItemSlot(
         ),
         label = "navItemIconScale"
     )
-    val indicatorAlpha by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "navItemIndicatorAlpha"
+    val pillColor by animateColorAsState(
+        targetValue = if (selected) TrensitPureWhite else Color.Transparent,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "navItemPillColor"
     )
-
-    val itemTint = if (selected) TextPrimary else NavInactiveGray
+    val itemTint by animateColorAsState(
+        targetValue = if (selected) TrensitPitchBlack else NavInactiveGray,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "navItemContentTint"
+    )
 
     Box(
         modifier = modifier
             .fillMaxHeight()
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(FloatingGlassNavIndicatorShape)
-            .background(Color.White.copy(alpha = 0.14f * indicatorAlpha))
+            .background(pillColor, FloatingGlassNavIndicatorShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -2322,13 +2301,13 @@ private fun BottomNavItemSlot(
     }
 }
 
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Split Floating Glass Bottom Bar")
+@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Trensit Frosted Floating Bottom Bar")
 @Composable
 private fun FloatingPillBottomBarPreview() {
     ShiftlyTheme {
         Box(
             modifier = Modifier
-                .background(ObsidianBackground)
+                .background(TrensitPitchBlack)
                 .padding(vertical = 8.dp)
         ) {
             FloatingPillBottomBar(

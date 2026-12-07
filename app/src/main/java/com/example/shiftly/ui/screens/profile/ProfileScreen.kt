@@ -10,18 +10,21 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,10 +32,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -45,17 +53,14 @@ import com.example.shiftly.data.local.ManagedCategorySetting
 import com.example.shiftly.data.local.RecurringEntrySetting
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.repository.ShiftlyRepository
-import com.example.shiftly.ui.components.ShiftlyCollapsedTopBar
 import com.example.shiftly.ui.components.ShiftlyFeatureGuideSheet
 import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
-import com.example.shiftly.ui.components.ShiftlyScreenHeader
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
 import com.example.shiftly.ui.screens.lock.canUseBiometrics
-import com.example.shiftly.ui.theme.ObsidianBackground
-import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.workers.ShiftlyDailyWorker
@@ -596,53 +601,54 @@ private fun ProfileScreenContent(
     onReplayTutorial: () -> Unit = {},
     listState: LazyListState = rememberLazyListState()
 ) {
-    val colors = ShiftlyColors.current
     val context = LocalContext.current
     val currency = state.currencySymbol
     val appVersion = remember(context) {
         AppUpdateManager.getInstalledVersionName(context)
     }
 
-    val isTitleCollapsed by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 70
-        }
-    }
-    val headerAlpha by remember {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex > 0) 0f
-            else (1f - listState.firstVisibleItemScrollOffset / 90f).coerceIn(0f, 1f)
-        }
-    }
-
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianBackground)
+            .background(Color(0xFF000000))
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF000000))
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Text(
+                text = "Profile",
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 30.sp,
+                    lineHeight = 36.sp
+                ),
+                color = Color(0xFFFFFFFF),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
+        }
+
         LazyColumn(
             state = listState,
             modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
+                .weight(1f)
+                .fillMaxWidth(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = 12.dp,
+                top = 6.dp,
                 bottom = navBarBottomPadding + 124.dp
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item(key = "profile_header", contentType = "header") {
-                ShiftlyScreenHeader(
-                    title = "Profile",
-                    largeTitle = true,
-                    modifier = Modifier.graphicsLayer { alpha = headerAlpha }
-                )
-            }
-
             item(key = "profile_identity", contentType = "identity") {
                 ProfileIdentityCard(
                     userName = state.userName,
@@ -690,7 +696,7 @@ private fun ProfileScreenContent(
                 ProfileGlassSettingsCard(title = "Preferences & App") {
                     ProfilePitchBlackSwitchRow(
                         iconRes = R.drawable.ic_lucide_bell,
-                        iconTint = colors.iosOrange,
+                        iconTint = Color(0xFFFFFFFF),
                         title = "Notifications",
                         checked = state.settings.notificationsEnabled,
                         onCheckedChange = onToggleNotifications,
@@ -698,7 +704,7 @@ private fun ProfileScreenContent(
                     )
                     ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_wallet,
-                        iconTint = colors.azureAccent,
+                        iconTint = Color(0xFFFFFFFF),
                         title = "Budgets",
                         trailingText = if (state.monthlyBudget > 0.0) {
                             ShiftlyFormatters.formatCurrency(currency, state.monthlyBudget)
@@ -709,62 +715,56 @@ private fun ProfileScreenContent(
                     )
                     ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_rotate_ccw,
-                        iconTint = colors.azureAccent,
+                        iconTint = Color(0xFFFFFFFF),
                         title = "Check for Updates",
                         trailingText = "Version $appVersion",
                         onClick = { onOpenSheet(ActiveSettingsSheet.CHECK_UPDATES) }
                     )
                     ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_file_text,
-                        iconTint = colors.textSecondary,
+                        iconTint = Color(0xFFFFFFFF),
                         title = "View Log",
                         onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
                     )
                     ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_sparkles,
-                        iconTint = colors.azurePrimary,
+                        iconTint = Color(0xFFFFFFFF),
                         title = "Features",
                         onClick = { onOpenSheet(ActiveSettingsSheet.FEATURE_GUIDE) }
                     )
                     ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_rotate_ccw,
-                        iconTint = colors.azurePrimary,
+                        iconTint = Color(0xFFFFFFFF),
                         title = "Tutorial",
                         onClick = onReplayTutorial
                     )
                     ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_message_square,
-                        iconTint = colors.nightDiffPurple,
+                        iconTint = Color(0xFFFFFFFF),
                         title = "Feedback",
                         onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
                     )
                     ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_file_text,
-                        iconTint = colors.textSecondary,
+                        iconTint = Color(0xFFFFFFFF),
                         title = "Terms",
                         onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
                     )
                     ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_lock,
-                        iconTint = colors.mintBright,
+                        iconTint = Color(0xFFFFFFFF),
                         title = "Privacy",
                         onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
                     )
                     ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_info,
-                        iconTint = colors.azurePrimary,
+                        iconTint = Color(0xFFFFFFFF),
                         title = "Disclaimer",
                         onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
                     )
                 }
             }
         }
-
-        ShiftlyCollapsedTopBar(
-            title = "Profile",
-            isCollapsed = isTitleCollapsed,
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
     }
 }
 
@@ -884,14 +884,14 @@ private fun previewProfileState(): ProfileUiState = ProfileUiState(
     )
 )
 
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "3. Profile Snapshot & Settings")
+@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Profile Trensit Monochrome OLED")
 @Composable
 private fun ProfileSnapshotAndBackupPreview() {
     ShiftlyTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(ObsidianBackground)
+                .background(Color(0xFF000000))
         ) {
             ProfileScreenContent(
                 state = previewProfileState(),
@@ -909,14 +909,14 @@ private fun ProfileSnapshotAndBackupPreview() {
     }
 }
 
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "4. Profile Settings List")
+@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Profile Settings List OLED")
 @Composable
 private fun ProfileSettingsListPreview() {
     ShiftlyTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(ObsidianBackground)
+                .background(Color(0xFF000000))
         ) {
             ProfileScreenContent(
                 state = previewProfileState(),

@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,7 +32,6 @@ import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.utils.CutoffShiftSummary
@@ -228,7 +228,7 @@ fun HomeScreenContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianBackground)
+            .background(Color(0xFF000000))
     ) {
         LazyColumn(
             state = listState,
@@ -377,7 +377,7 @@ private fun sampleHomePreviewState(
     )
 }
 
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Home Pitch Black OLED")
+@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Home Trensit Monochrome OLED")
 @Composable
 private fun HomeScreenPreview() {
     val today = LocalDate.of(2026, 12, 8)
@@ -399,7 +399,7 @@ private fun HomeScreenPreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(ObsidianBackground)
+                .background(Color(0xFF000000))
         ) {
             HomeScreenContent(
                 state = sampleHomePreviewState(today, notifications = sampleNotifications),

@@ -11,22 +11,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,15 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -64,14 +59,9 @@ import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.repository.ShiftlyRepository
-import com.example.shiftly.ui.components.ShiftlyCollapsedTopBar
-import com.example.shiftly.ui.components.ShiftlyGroupLabel
-import com.example.shiftly.ui.components.ShiftlyScreenHeader
 import com.example.shiftly.ui.components.ShiftlyScreenTutorialSheet
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
-import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.icons.isSystemAnimationEnabled
-import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.screens.loans.InstallmentLoansBottomSheet
@@ -80,12 +70,8 @@ import com.example.shiftly.ui.screens.profile.ManageCategoriesSheetContent
 import com.example.shiftly.ui.screens.profile.ShiftlySheetActionState
 import com.example.shiftly.ui.screens.savings.AddSavingsGoalSheet
 import com.example.shiftly.ui.screens.savings.SavingsGoalDetailSheet
-import com.example.shiftly.ui.theme.ObsidianBackground
-import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.TextPrimary
 import com.example.shiftly.ui.theme.UrbanistFontFamily
-import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 
@@ -423,7 +409,6 @@ fun ToolsScreenContent(
     onOpenActivityCalendar: () -> Unit = {},
     listState: LazyListState = rememberLazyListState()
 ) {
-    val colors = ShiftlyColors.current
     val currencySymbol = state.currencySymbol
     val context = LocalContext.current
     val animationsEnabled = remember(context) { isSystemAnimationEnabled(context) }
@@ -443,36 +428,22 @@ fun ToolsScreenContent(
         action()
     }
 
-    val isTitleCollapsed by remember(listState) {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 70
-        }
-    }
-    val headerAlpha by remember(listState) {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex > 0) {
-                0f
-            } else {
-                (1f - listState.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
-            }
-        }
-    }
-
     val p = spotlightProgress.value.coerceIn(0f, 1f)
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianBackground)
+            .background(TrensitToolsPitchBlack)
             .onGloballyPositioned { coords ->
                 containerOriginInRoot = coords.positionInRoot()
                 containerSize = coords.size
             }
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(TrensitToolsPitchBlack)
                 .graphicsLayer {
                     if (p > 0f) {
                         val s = lerp(1f, 0.97f, p)
@@ -491,30 +462,47 @@ fun ToolsScreenContent(
                     }
                 )
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(TrensitToolsPitchBlack)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    text = "Tools",
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        lineHeight = 36.sp
+                    ),
+                    color = TrensitToolsPureWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
+
             LazyColumn(
                 state = listState,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding(),
-                contentPadding = PaddingValues(top = 12.dp, bottom = navBarBottomPadding + 124.dp),
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = 6.dp,
+                    end = 16.dp,
+                    bottom = navBarBottomPadding + 124.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                item(key = "tools_header", contentType = "header") {
-                    ShiftlyScreenHeader(
-                        title = "Tools",
-                        largeTitle = true,
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp)
-                            .graphicsLayer { alpha = headerAlpha }
-                    )
-                }
-
                 item(key = "tools_trackers_group", contentType = "tool_group") {
                     Column(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        ShiftlyGroupLabel(text = "Trackers")
+                        ToolsSectionHeader(text = "Trackers")
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -523,7 +511,7 @@ fun ToolsScreenContent(
                                 title = "Duties",
                                 metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.monthShiftEarnings),
                                 iconRes = R.drawable.ic_lucide_clock,
-                                metricColor = colors.mintInk,
+                                metricColor = TrensitToolsGainGreen,
                                 isSpotlightHidden = activeSpotlight?.rowKey == "duties",
                                 onClickWithBounds = { bounds ->
                                     launchWithSpotlight("duties", R.drawable.ic_lucide_clock, bounds, isBottomSheet = false, onOpenDuties)
@@ -534,7 +522,7 @@ fun ToolsScreenContent(
                                 title = "Expenses",
                                 metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.monthSpent),
                                 iconRes = R.drawable.ic_lucide_receipt_text,
-                                metricColor = colors.coralInk,
+                                metricColor = if (state.monthSpent > 0.0) TrensitToolsLossCoral else TrensitToolsMutedGray,
                                 isSpotlightHidden = activeSpotlight?.rowKey == "expenses",
                                 onClickWithBounds = { bounds ->
                                     launchWithSpotlight("expenses", R.drawable.ic_lucide_receipt_text, bounds, isBottomSheet = false, onOpenExpense)
@@ -550,7 +538,7 @@ fun ToolsScreenContent(
                                 title = "Split Bill",
                                 metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.pendingSplitsAmount),
                                 iconRes = R.drawable.ic_lucide_split,
-                                metricColor = colors.azureInk,
+                                metricColor = if (state.pendingSplitsAmount > 0.0) TrensitToolsPureWhite else TrensitToolsMutedGray,
                                 isSpotlightHidden = activeSpotlight?.rowKey == "split_bill",
                                 onClickWithBounds = { bounds ->
                                     launchWithSpotlight("split_bill", R.drawable.ic_lucide_split, bounds, isBottomSheet = false, onOpenSplitBill)
@@ -561,7 +549,7 @@ fun ToolsScreenContent(
                                 title = "IOUs",
                                 metric = state.iouSummaryText,
                                 iconRes = R.drawable.ic_lucide_banknote,
-                                metricColor = if (state.iouSummaryText.contains("you owe", ignoreCase = true)) colors.coralInk else colors.mintInk,
+                                metricColor = TrensitToolsPureWhite,
                                 isSpotlightHidden = activeSpotlight?.rowKey == "ious",
                                 onClickWithBounds = { bounds ->
                                     launchWithSpotlight("ious", R.drawable.ic_lucide_banknote, bounds, isBottomSheet = true, onOpenIouTracker)
@@ -573,12 +561,10 @@ fun ToolsScreenContent(
                             title = "Loans",
                             metric = state.installmentLoanSummaryText,
                             iconRes = R.drawable.ic_lucide_file_text,
-                            metricColor = when {
-                                state.overdueLoanCount > 0 -> colors.coralInk
-                                state.dueSoonLoanCount > 0 -> colors.iosOrange
-                                state.installmentLoans.isNotEmpty() && state.activeInstallmentLoanCount == 0 -> colors.mintInk
-                                state.activeInstallmentLoanCount > 0 -> colors.textPrimary
-                                else -> colors.textSecondary
+                            metricColor = if (state.activeInstallmentLoanCount > 0 || state.installmentLoans.isNotEmpty()) {
+                                TrensitToolsPureWhite
+                            } else {
+                                TrensitToolsMutedGray
                             },
                             isSpotlightHidden = activeSpotlight?.rowKey == "loans",
                             onClickWithBounds = { bounds ->
@@ -590,10 +576,12 @@ fun ToolsScreenContent(
 
                 item(key = "tools_planning_group", contentType = "tool_group") {
                     Column(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        ShiftlyGroupLabel(text = "Planning")
+                        ToolsSectionHeader(text = "Planning")
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -602,7 +590,7 @@ fun ToolsScreenContent(
                                 title = "Budgets",
                                 metric = if (state.monthlyBudget > 0.0) ShiftlyFormatters.formatCurrency(currencySymbol, state.monthlyBudget) else "Set Budget",
                                 iconRes = R.drawable.ic_lucide_tags,
-                                metricColor = colors.textPrimary,
+                                metricColor = TrensitToolsPureWhite,
                                 isSpotlightHidden = activeSpotlight?.rowKey == "budgets",
                                 onClickWithBounds = { bounds ->
                                     launchWithSpotlight("budgets", R.drawable.ic_lucide_tags, bounds, isBottomSheet = true, onOpenBudgets)
@@ -613,7 +601,7 @@ fun ToolsScreenContent(
                                 title = "Goals",
                                 metric = state.activeGoalTitle ?: "Add Goal",
                                 iconRes = R.drawable.ic_lucide_piggy_bank,
-                                metricColor = colors.mintInk,
+                                metricColor = TrensitToolsPureWhite,
                                 isSpotlightHidden = activeSpotlight?.rowKey == "goals",
                                 onClickWithBounds = { bounds ->
                                     launchWithSpotlight("goals", R.drawable.ic_lucide_piggy_bank, bounds, isBottomSheet = true, onOpenSavingsGoals)
@@ -629,7 +617,7 @@ fun ToolsScreenContent(
                                 title = "Recurring",
                                 metric = "${state.enabledRecurringCount} active",
                                 iconRes = R.drawable.ic_lucide_repeat,
-                                metricColor = colors.textPrimary,
+                                metricColor = if (state.enabledRecurringCount > 0) TrensitToolsPureWhite else TrensitToolsMutedGray,
                                 isSpotlightHidden = activeSpotlight?.rowKey == "recurring",
                                 onClickWithBounds = { bounds ->
                                     launchWithSpotlight("recurring", R.drawable.ic_lucide_repeat, bounds, isBottomSheet = false, onOpenRecurringBills)
@@ -640,7 +628,7 @@ fun ToolsScreenContent(
                                 title = "Allowance",
                                 metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.totalAllowanceAmount),
                                 iconRes = R.drawable.ic_lucide_wallet,
-                                metricColor = colors.azureInk,
+                                metricColor = if (state.totalAllowanceAmount > 0.0) TrensitToolsPureWhite else TrensitToolsMutedGray,
                                 isSpotlightHidden = activeSpotlight?.rowKey == "allowance",
                                 onClickWithBounds = { bounds ->
                                     launchWithSpotlight("allowance", R.drawable.ic_lucide_wallet, bounds, isBottomSheet = false, onOpenAllowance)
@@ -652,7 +640,7 @@ fun ToolsScreenContent(
                             title = "Paycheck",
                             metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.netPayTakeHome),
                             iconRes = R.drawable.ic_lucide_banknote,
-                            metricColor = colors.mintInk,
+                            metricColor = TrensitToolsGainGreen,
                             isSpotlightHidden = activeSpotlight?.rowKey == "paycheck",
                             onClickWithBounds = { bounds ->
                                 launchWithSpotlight("paycheck", R.drawable.ic_lucide_banknote, bounds, isBottomSheet = true, onOpenPaycheckEstimator)
@@ -663,15 +651,17 @@ fun ToolsScreenContent(
 
                 item(key = "tools_calendar_group", contentType = "tool_group") {
                     Column(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        ShiftlyGroupLabel(text = "Calendar")
+                        ToolsSectionHeader(text = "Calendar")
                         ToolStandaloneCard(
                             title = "Calendar",
                             metric = "Monthly View",
                             iconRes = R.drawable.ic_lucide_calendar,
-                            metricColor = colors.textSecondary,
+                            metricColor = TrensitToolsPureWhite,
                             isSpotlightHidden = activeSpotlight?.rowKey == "calendar",
                             onClickWithBounds = { bounds ->
                                 launchWithSpotlight("calendar", R.drawable.ic_lucide_calendar, bounds, isBottomSheet = true, onOpenActivityCalendar)
@@ -680,12 +670,6 @@ fun ToolsScreenContent(
                     }
                 }
             }
-
-            ShiftlyCollapsedTopBar(
-                title = "Tools",
-                isCollapsed = isTitleCollapsed,
-                modifier = Modifier.align(Alignment.TopCenter)
-            )
         }
 
         ToolsSpotlightOverlay(
@@ -761,155 +745,7 @@ fun ToolsScreenContent(
     )
 }
 
-private val ToolsGlassCardShape = RoundedCornerShape(20.dp)
-private val ToolsIconBadgeShape = RoundedCornerShape(14.dp)
-
-@Composable
-private fun ToolActionCard(
-    title: String,
-    metric: String,
-    @DrawableRes iconRes: Int,
-    metricColor: Color = ShiftlyColors.current.textPrimary,
-    isSpotlightHidden: Boolean = false,
-    onClickWithBounds: (Rect) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-    var iconBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
-    Box(
-        modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 104.dp)
-            .adaptiveDarkGlass(shape = ToolsGlassCardShape)
-            .shiftlyPressClickable(onClick = { onClickWithBounds(iconBoundsInRoot) })
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(ToolsIconBadgeShape)
-                    .background(ObsidianBackground),
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = iconRes,
-                    contentDescription = null,
-                    tint = TextPrimary,
-                    animateOnMount = false,
-                    repeatIntervalMillis = 0L,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .onGloballyPositioned { iconBoundsInRoot = it.boundsInRoot() }
-                        .graphicsLayer { alpha = if (isSpotlightHidden) 0f else 1f }
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = metric,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.5.sp
-                    ).tabular(),
-                    color = metricColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToolStandaloneCard(
-    title: String,
-    metric: String,
-    @DrawableRes iconRes: Int,
-    metricColor: Color = ShiftlyColors.current.textPrimary,
-    isSpotlightHidden: Boolean = false,
-    onClickWithBounds: (Rect) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-    var iconBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minWidth = 48.dp, minHeight = 64.dp)
-            .adaptiveDarkGlass(shape = ToolsGlassCardShape)
-            .shiftlyPressClickable(onClick = { onClickWithBounds(iconBoundsInRoot) })
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(ToolsIconBadgeShape)
-                    .background(ObsidianBackground),
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = iconRes,
-                    contentDescription = null,
-                    tint = TextPrimary,
-                    animateOnMount = false,
-                    repeatIntervalMillis = 0L,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .onGloballyPositioned { iconBoundsInRoot = it.boundsInRoot() }
-                        .graphicsLayer { alpha = if (isSpotlightHidden) 0f else 1f }
-                )
-            }
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-
-            Text(
-                text = metric,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
-                ).tabular(),
-                color = metricColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Tools Hub")
+@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Tools Trensit Monochrome OLED")
 @Composable
 private fun ToolsScreenPreview() {
     val today = LocalDate.now()
@@ -917,43 +753,35 @@ private fun ToolsScreenPreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(ObsidianBackground)
+                .background(Color(0xFF000000))
         ) {
-                ToolsScreenContent(
-                    currencySymbol = "₱",
-                    shifts = listOf(
-                        ShiftEntity(
-                            id = 1L,
-                            dateEpochDay = today.toEpochDay(),
-                            timeInMillis = 0L,
-                            timeOutMillis = 0L,
-                            durationMinutes = 360,
-                            lockedHourlyRate = 100.0,
-                            totalEarned = 660.0
-                        )
-                    ),
-                    expenses = listOf(
-                        ExpenseEntity(
-                            id = 1L,
-                            title = "Coffee",
-                            amount = 145.0,
-                            category = "Food",
-                            dateEpochDay = today.toEpochDay()
-                        )
-                    ),
-                    splitBills = emptyList(),
-                    monthlyBudget = 3000.0,
-                    onOpenDuties = {},
-                    onOpenExpense = {},
-                    onOpenSplitBill = {}
-                )
-                FloatingPillBottomBar(
-                    items = Screen.bottomNavItems,
-                    isSelected = { it == Screen.Tools },
-                    onSelect = {},
-                    onFabClick = {},
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-            }
+            ToolsScreenContent(
+                currencySymbol = "₱",
+                shifts = listOf(
+                    ShiftEntity(
+                        id = 1L,
+                        dateEpochDay = today.toEpochDay(),
+                        timeInMillis = 0L,
+                        timeOutMillis = 0L,
+                        durationMinutes = 360,
+                        lockedHourlyRate = 100.0,
+                        totalEarned = 3072.0
+                    )
+                ),
+                expenses = emptyList(),
+                splitBills = emptyList(),
+                monthlyBudget = 0.0,
+                onOpenDuties = {},
+                onOpenExpense = {},
+                onOpenSplitBill = {}
+            )
+            FloatingPillBottomBar(
+                items = Screen.bottomNavItems,
+                isSelected = { it == Screen.Tools },
+                onSelect = {},
+                onFabClick = {},
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
+}

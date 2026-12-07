@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -70,6 +71,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
@@ -131,11 +133,21 @@ val ElectricBlue = com.example.shiftly.ui.theme.ElectricBlue
 val SoftBlue = com.example.shiftly.ui.theme.SoftBlue
 val EmeraldSuccess = com.example.shiftly.ui.theme.EmeraldSuccess
 val RoseAlert = com.example.shiftly.ui.theme.RoseAlert
-private val LoanTrackDark = SlateSurfaceVariant
 
-private val CashFlowHeroShape = RoundedCornerShape(20.dp)
-private val GlassCardShape = RoundedCornerShape(20.dp)
-private val GlassSubMetricShape = RoundedCornerShape(14.dp)
+private val TrensitPitchBlack = Color(0xFF000000)
+private val TrensitCardSurface = Color(0xFF121215)
+private val TrensitCardBorder = Color(0xFF2C2C30)
+private val TrensitInnerBorder = Color(0xFF222226)
+private val TrensitBadgeSurface = Color(0xFF1C1C21)
+private val TrensitMutedGray = Color(0xFF8E8E93)
+private val TrensitPureWhite = Color(0xFFFFFFFF)
+private val TrensitGainGreen = Color(0xFF34D399)
+private val TrensitLossCoral = Color(0xFFFB7185)
+private val LoanTrackDark = Color(0xFF222226)
+
+private val CashFlowHeroShape = RoundedCornerShape(24.dp)
+private val GlassCardShape = RoundedCornerShape(24.dp)
+private val GlassSubMetricShape = RoundedCornerShape(16.dp)
 private val RoundedPillButtonShape = CircleShape
 private val HomeInputBoxShape = RoundedCornerShape(14.dp)
 private val NotificationItemShape = RoundedCornerShape(14.dp)
@@ -143,14 +155,14 @@ private val HeadsUpBannerShape = RoundedCornerShape(20.dp)
 private const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
 
 /**
- * Neutral dark OLED surface over pitch-black canvas with a refined 1.dp hairline glass rim.
+ * Monochrome dark charcoal OLED glass surface with a crisp 1.dp light-gray border.
  */
 fun Modifier.adaptiveDarkGlass(
     shape: Shape
 ): Modifier = this
     .clip(shape)
     .background(
-        color = SlateSurface,
+        color = TrensitCardSurface,
         shape = shape
     )
     .drawWithContent {
@@ -168,57 +180,29 @@ fun Modifier.adaptiveDarkGlass(
         translate(left = inset, top = inset) {
             drawOutline(
                 outline = outline,
-                color = GlassHairlineRim,
+                color = TrensitCardBorder,
                 style = Stroke(width = strokePx)
             )
         }
     }
 
 /**
- * Cohesive neutral dark OLED surface with a subtle ElectricBlue accent glow and 1.dp hairline rim.
+ * Unified monochrome OLED card surface kept for internal compatibility.
  */
 internal fun Modifier.adaptiveBlueGlass(
     shape: Shape
+): Modifier = adaptiveDarkGlass(shape = shape)
+
+private fun Modifier.trensitInnerContainer(
+    shape: Shape = GlassSubMetricShape
 ): Modifier = this
     .clip(shape)
-    .background(
-        color = SlateSurface,
+    .background(TrensitPitchBlack, shape)
+    .border(
+        width = 1.dp,
+        color = TrensitInnerBorder,
         shape = shape
     )
-    .background(
-        brush = Brush.verticalGradient(
-            listOf(
-                ElectricBlue.copy(alpha = 0.08f),
-                Color.Transparent
-            )
-        ),
-        shape = shape
-    )
-    .drawWithContent {
-        drawContent()
-        val strokePx = 1.dp.toPx()
-        val inset = strokePx / 2f
-        val outline = shape.createOutline(
-            size = Size(
-                width = (size.width - strokePx).coerceAtLeast(0f),
-                height = (size.height - strokePx).coerceAtLeast(0f)
-            ),
-            layoutDirection = layoutDirection,
-            density = this
-        )
-        translate(left = inset, top = inset) {
-            drawOutline(
-                outline = outline,
-                brush = Brush.verticalGradient(
-                    listOf(
-                        ElectricBlue.copy(alpha = 0.28f),
-                        GlassHairlineRim
-                    )
-                ),
-                style = Stroke(width = strokePx)
-            )
-        }
-    }
 
 @Composable
 private fun Modifier.iconTapScale(interactionSource: MutableInteractionSource): Modifier {
@@ -303,8 +287,8 @@ private fun notificationVisualStyle(type: InAppNotificationType): NotificationVi
 }
 
 /**
- * Top app bar featuring the Shiftly mark and bold title on the upper-left,
- * and two circular AdaptiveDarkGlass icon buttons (History and Notifications) on the upper-right.
+ * Top app bar featuring the crisp pure white Shiftly mark and bold title on the upper-left,
+ * and two circular 48.dp monochrome glass icon buttons (History and Notifications) on the upper-right.
  */
 @Composable
 fun HomeAppBarHeader(
@@ -314,7 +298,6 @@ fun HomeAppBarHeader(
     onHistoryClick: () -> Unit,
     onNotificationClick: () -> Unit
 ) {
-    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
 
     val notificationDescription = remember(unreadCount, isInboxOpen) {
@@ -340,6 +323,7 @@ fun HomeAppBarHeader(
             Image(
                 painter = painterResource(id = R.drawable.ic_shiftly_logo_mark),
                 contentDescription = null,
+                colorFilter = ColorFilter.tint(TrensitPureWhite),
                 modifier = Modifier.size(28.dp)
             )
             Text(
@@ -348,7 +332,7 @@ fun HomeAppBarHeader(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
-                color = colors.textPrimary,
+                color = TrensitPureWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -378,7 +362,7 @@ fun HomeAppBarHeader(
                 Icon(
                     imageVector = Icons.Rounded.History,
                     contentDescription = null,
-                    tint = if (isHistoryOpen) ElectricBlue else colors.textPrimary,
+                    tint = TrensitPureWhite,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -403,7 +387,7 @@ fun HomeAppBarHeader(
                 ShiftlyAnimatedIcon(
                     iconRes = R.drawable.ic_lucide_bell,
                     contentDescription = null,
-                    tint = if (isInboxOpen) ElectricBlue else colors.textPrimary,
+                    tint = TrensitPureWhite,
                     triggerKey = isInboxOpen,
                     modifier = Modifier.size(21.dp)
                 )
@@ -414,7 +398,7 @@ fun HomeAppBarHeader(
                             .padding(top = 11.dp, end = 11.dp)
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(RoseAlert)
+                            .background(TrensitLossCoral)
                     )
                 }
             }
@@ -423,8 +407,8 @@ fun HomeAppBarHeader(
 }
 
 /**
- * Non-clickable Blue-Tinted Adaptive Glass Cash Flow preview card with pitch-black Gain and Loss
- * inner containers, pure white labels, and a period inflow/outflow summary row.
+ * Monochrome OLED Cash Flow card with a solid pure white cutoff pill, pitch-black Gain and Loss
+ * inner containers, and a neutral gray inflow/outflow summary row.
  */
 @Composable
 fun HomeCashFlowHeroCard(
@@ -439,39 +423,58 @@ fun HomeCashFlowHeroCard(
     val cutoffRangeLabel = remember(state.cutoffSummary.window.startDate, state.cutoffSummary.window.endDate) {
         formatCutoffRangeLabel(state.cutoffSummary.window.startDate, state.cutoffSummary.window.endDate)
     }
+    val cutoffPillLabel = remember(cutoffRangeLabel) {
+        cutoffRangeLabel.uppercase(Locale.ENGLISH)
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .adaptiveBlueGlass(shape = CashFlowHeroShape)
+            .adaptiveDarkGlass(shape = CashFlowHeroShape)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(ElectricBlue)
-                )
                 Text(
                     text = "Cash Flow",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = SoftBlue,
+                    color = TrensitPureWhite,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() }
                 )
+
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(TrensitPureWhite, CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = cutoffPillLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitPitchBlack,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
 
             ShiftlyAnimatedCurrencyText(
@@ -481,14 +484,15 @@ fun HomeCashFlowHeroCard(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 36.sp,
-                    lineHeight = 42.sp
-                ).tabular(),
-                color = TextPrimary,
+                    lineHeight = 42.sp,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = TrensitPureWhite,
                 maxLines = 1,
                 softWrap = false
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -498,8 +502,7 @@ fun HomeCashFlowHeroCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(GlassSubMetricShape)
-                        .background(ObsidianBackground)
+                        .trensitInnerContainer(GlassSubMetricShape)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
@@ -509,16 +512,17 @@ fun HomeCashFlowHeroCard(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = PureWhite,
+                        color = TrensitPureWhite,
                         maxLines = 1
                     )
                     Text(
                         text = gainText,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = EmeraldSuccess,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitGainGreen,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -527,8 +531,7 @@ fun HomeCashFlowHeroCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(GlassSubMetricShape)
-                        .background(ObsidianBackground)
+                        .trensitInnerContainer(GlassSubMetricShape)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
@@ -538,23 +541,24 @@ fun HomeCashFlowHeroCard(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = PureWhite,
+                        color = TrensitPureWhite,
                         maxLines = 1
                     )
                     Text(
                         text = lossText,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = RoseAlert,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitLossCoral,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -562,12 +566,13 @@ fun HomeCashFlowHeroCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "$inflowLabel • $outflowLabel",
+                    text = "$inflowLabel · $outflowLabel",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ).tabular(),
-                    color = ShiftlyColors.current.textSecondary,
+                        fontWeight = FontWeight.Medium,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = TrensitMutedGray,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -575,9 +580,10 @@ fun HomeCashFlowHeroCard(
                     text = "Cutoff $cutoffRangeLabel",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold
-                    ).tabular(),
-                    color = SoftBlue,
+                        fontWeight = FontWeight.Medium,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = TrensitMutedGray,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -598,8 +604,8 @@ private fun formatCutoffRangeLabel(startDate: LocalDate, endDate: LocalDate): St
 }
 
 /**
- * Non-clickable Adaptive Dark Frosted Glass preview card for Shift Pay cutoff earnings
- * with expanded logged shifts count, locked hourly rate, and latest shift breakdown.
+ * Monochrome OLED Shift Pay card with recessed hours capsule badge, pitch-black metric
+ * containers for Logged Shifts and Hourly Rate, and the Latest Shift summary row.
  */
 @Composable
 fun HomeShiftPayCard(
@@ -609,10 +615,6 @@ fun HomeShiftPayCard(
     currencySymbol: String,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
-    val cutoffRangeLabel = remember(cutoffSummary.window.startDate, cutoffSummary.window.endDate) {
-        formatCutoffRangeLabel(cutoffSummary.window.startDate, cutoffSummary.window.endDate)
-    }
     val hoursLabel = remember(cutoffSummary.totalHours) {
         ShiftlyFormatters.formatHours(cutoffSummary.totalHours, compact = true)
     }
@@ -637,43 +639,66 @@ fun HomeShiftPayCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = "Shift Pay",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Shift Pay",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = TrensitMutedGray,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(TrensitBadgeSurface, CircleShape)
+                            .border(
+                                width = 1.dp,
+                                color = TrensitCardBorder,
+                                shape = CircleShape
+                            )
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = hoursLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = TrensitPureWhite,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+
                 Text(
                     text = earningsText,
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
-                        lineHeight = 32.sp
-                    ).tabular(),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "$hoursLabel • $cutoffRangeLabel",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ).tabular(),
-                    color = colors.textSecondary,
+                        lineHeight = 32.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = TrensitPureWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -687,9 +712,8 @@ fun HomeShiftPayCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(GlassSubMetricShape)
-                        .background(ObsidianBackground)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .trensitInnerContainer(GlassSubMetricShape)
+                        .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
@@ -698,16 +722,17 @@ fun HomeShiftPayCard(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
-                        color = colors.textSecondary,
+                        color = TrensitMutedGray,
                         maxLines = 1
                     )
                     Text(
                         text = shiftsCountLabel,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitPureWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -716,8 +741,7 @@ fun HomeShiftPayCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(GlassSubMetricShape)
-                        .background(ObsidianBackground)
+                        .trensitInnerContainer(GlassSubMetricShape)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
@@ -727,16 +751,17 @@ fun HomeShiftPayCard(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
-                        color = colors.textSecondary,
+                        color = TrensitMutedGray,
                         maxLines = 1
                     )
                     Text(
                         text = rateLabel,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitPureWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -759,16 +784,17 @@ fun HomeShiftPayCard(
                                 fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = colors.textSecondary,
+                            color = TrensitMutedGray,
                             maxLines = 1
                         )
                         Text(
-                            text = "${latestShiftSummary.dateLabel} • ${latestShiftSummary.timeRange}",
+                            text = "${latestShiftSummary.dateLabel} · ${latestShiftSummary.timeRange}",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ).tabular(),
-                            color = colors.textPrimary,
+                                fontWeight = FontWeight.Medium,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = TrensitPureWhite,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -782,9 +808,10 @@ fun HomeShiftPayCard(
                         ),
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = EmeraldSuccess,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitGainGreen,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -796,7 +823,7 @@ fun HomeShiftPayCard(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
                     ),
-                    color = colors.textSecondary,
+                    color = TrensitMutedGray,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -806,8 +833,8 @@ fun HomeShiftPayCard(
 }
 
 /**
- * Non-clickable Adaptive Dark Frosted Glass preview card for Active Loans showing full balance,
- * due date, monthly installment, and payment progress directly on Home.
+ * Monochrome OLED Active Loans card showing remaining balance, recessed due date badge,
+ * monthly installment, and white-on-dark progress bar directly on Home.
  */
 @Composable
 fun HomeActiveLoansCard(
@@ -815,8 +842,6 @@ fun HomeActiveLoansCard(
     currencySymbol: String,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
-
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -827,8 +852,8 @@ fun HomeActiveLoansCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = "Loans",
@@ -836,7 +861,7 @@ fun HomeActiveLoansCard(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = colors.textSecondary,
+                    color = TrensitMutedGray,
                     maxLines = 1,
                     modifier = Modifier.semantics { heading() }
                 )
@@ -846,7 +871,7 @@ fun HomeActiveLoansCard(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = colors.textPrimary,
+                    color = TrensitPureWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -855,7 +880,7 @@ fun HomeActiveLoansCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
@@ -869,19 +894,35 @@ fun HomeActiveLoansCard(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = colors.textSecondary,
+                        color = TrensitMutedGray,
                         maxLines = 1,
                         modifier = Modifier.semantics { heading() }
                     )
-                    Text(
-                        text = "${activeLoans.size} active",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ).tabular(),
-                        color = colors.textSecondary,
-                        maxLines = 1
-                    )
+
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(TrensitBadgeSurface, CircleShape)
+                            .border(
+                                width = 1.dp,
+                                color = TrensitCardBorder,
+                                shape = CircleShape
+                            )
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "${activeLoans.size} active",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = TrensitPureWhite,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
 
                 activeLoans.forEach { loan ->
@@ -900,7 +941,6 @@ private fun HomeActiveLoanPreviewBlock(
     loan: HomeActiveLoanItem,
     currencySymbol: String
 ) {
-    val colors = ShiftlyColors.current
     val remainingLabel = ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)
     val monthlyAmount = if (loan.monthlyInstallment > 0.0) {
         loan.monthlyInstallment
@@ -908,8 +948,7 @@ private fun HomeActiveLoanPreviewBlock(
         loan.suggestedPayment
     }
     val monthlyLabel = "${ShiftlyFormatters.formatCurrency(currencySymbol, monthlyAmount)}/mo"
-    val dueColor = if (loan.dueStatus == LoanDueStatus.OVERDUE) RoseAlert else SoftBlue
-    val progressColor = if (loan.dueStatus == LoanDueStatus.OVERDUE) RoseAlert else ElectricBlue
+    val dueTextColor = if (loan.dueStatus == LoanDueStatus.OVERDUE) TrensitLossCoral else TrensitPureWhite
     val clampedProgress = loan.progressFraction.coerceIn(0f, 1f)
     val progressPercent = (clampedProgress * 100f).toInt().coerceIn(0, 100)
     val progressText = if (loan.totalMonths > 0) {
@@ -921,8 +960,7 @@ private fun HomeActiveLoanPreviewBlock(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(GlassSubMetricShape)
-            .background(ObsidianBackground)
+            .trensitInnerContainer(GlassSubMetricShape)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -937,22 +975,37 @@ private fun HomeActiveLoanPreviewBlock(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
-                color = TextPrimary,
+                color = TrensitPureWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             if (loan.nextDueDateLabel.isNotBlank()) {
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = loan.nextDueDateLabel,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold
-                    ).tabular(),
-                    color = dueColor,
-                    maxLines = 1
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(TrensitBadgeSurface, CircleShape)
+                        .border(
+                            width = 1.dp,
+                            color = TrensitCardBorder,
+                            shape = CircleShape
+                        )
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = loan.nextDueDateLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = dueTextColor,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
 
@@ -967,9 +1020,10 @@ private fun HomeActiveLoanPreviewBlock(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
-                    lineHeight = 24.sp
-                ).tabular(),
-                color = TextPrimary,
+                    lineHeight = 24.sp,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = TrensitPureWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -977,9 +1031,10 @@ private fun HomeActiveLoanPreviewBlock(
                 text = monthlyLabel,
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ).tabular(),
-                color = colors.textSecondary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = TrensitMutedGray,
                 maxLines = 1
             )
         }
@@ -996,7 +1051,7 @@ private fun HomeActiveLoanPreviewBlock(
                     .fillMaxWidth(fraction = clampedProgress)
                     .height(6.dp)
                     .clip(CircleShape)
-                    .background(progressColor)
+                    .background(TrensitPureWhite)
             )
         }
 
@@ -1009,18 +1064,20 @@ private fun HomeActiveLoanPreviewBlock(
                 text = progressText,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Medium
-                ).tabular(),
-                color = colors.textSecondary,
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = TrensitMutedGray,
                 maxLines = 1
             )
             Text(
                 text = "$progressPercent%",
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ).tabular(),
-                color = colors.textSecondary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = TrensitMutedGray,
                 maxLines = 1
             )
         }
