@@ -27,6 +27,7 @@ import com.example.shiftly.data.local.toUtcMillis
 import com.example.shiftly.data.local.totalInterest
 import com.example.shiftly.data.local.totalPaid
 import com.example.shiftly.ui.screens.ToolsViewModel
+import com.example.shiftly.ui.screens.loans.ordinalMonthlyPayLabel
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -250,6 +251,20 @@ class InstallmentLoanTest {
         assertEquals(1, uiState.overdueLoanCount)
         assertEquals(1, uiState.dueSoonLoanCount)
         assertTrue(uiState.installmentLoanSummaryText.contains("left"))
+    }
+
+    @Test
+    fun ordinalMonthlyPayLabel_formatsOrdinalsCorrectly() {
+        assertEquals("1st Monthly Pay", ordinalMonthlyPayLabel(1))
+        assertEquals("2nd Monthly Pay", ordinalMonthlyPayLabel(2))
+        assertEquals("3rd Monthly Pay", ordinalMonthlyPayLabel(3))
+        assertEquals("4th Monthly Pay", ordinalMonthlyPayLabel(4))
+        assertEquals("11th Monthly Pay", ordinalMonthlyPayLabel(11))
+        assertEquals("12th Monthly Pay", ordinalMonthlyPayLabel(12))
+        assertEquals("13th Monthly Pay", ordinalMonthlyPayLabel(13))
+        assertEquals("21st Monthly Pay", ordinalMonthlyPayLabel(21))
+        assertEquals("22nd Monthly Pay", ordinalMonthlyPayLabel(22))
+        assertEquals("23rd Monthly Pay", ordinalMonthlyPayLabel(23))
     }
 
     @Test

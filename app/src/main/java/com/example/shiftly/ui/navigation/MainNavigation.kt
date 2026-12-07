@@ -55,6 +55,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -125,6 +126,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -733,7 +735,10 @@ private fun UnifiedQuickActionBottomSheet(
                             QuickShiftFormContent(
                                 defaultDate = dutiesState.selectedDutyDate,
                                 savedPresets = dutiesState.shiftTimePresets,
-                                onShowMessage = onShowMessage,
+                                onSavePreset = { startH, startM, endH, endM ->
+                                    dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM)
+                                    onShowMessage("Preset time saved")
+                                },
                                 onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType ->
                                     dutiesViewModel.logManualShift(
                                         date = date,
@@ -982,26 +987,34 @@ private fun QuickExpenseFormContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ShiftlyBoldTextField(
-            label = "Amount",
-            value = amountText,
-            onValueChange = { input ->
-                val filtered = input.filter { it.isDigit() || it == '.' }
-                if (filtered.count { it == '.' } <= 1) amountText = filtered
-            },
-            placeholder = "0.00",
-            leadingPrefix = currencySymbol,
-            prefixColor = OledPureWhite,
-            keyboardType = KeyboardType.Decimal,
-            isTabular = true
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyBoldTextField(
+                label = "Amount",
+                value = amountText,
+                onValueChange = { input ->
+                    val filtered = input.filter { it.isDigit() || it == '.' }
+                    if (filtered.count { it == '.' } <= 1) amountText = filtered
+                },
+                placeholder = "0.00",
+                leadingPrefix = currencySymbol,
+                prefixColor = OledPureWhite,
+                keyboardType = KeyboardType.Decimal,
+                isTabular = true,
+                modifier = Modifier.weight(1f)
+            )
 
-        ShiftlyBoldTextField(
-            label = "Description",
-            value = description,
-            onValueChange = { description = it },
-            placeholder = "Coffee, lunch, or groceries"
-        )
+            ShiftlyBoldTextField(
+                label = "Description",
+                value = description,
+                onValueChange = { description = it },
+                placeholder = "What your expenses for?",
+                modifier = Modifier.weight(1f)
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1014,6 +1027,8 @@ private fun QuickExpenseFormContent(
                 onClick = { showCategoryPrompt = true },
                 leadingIconVector = categoryMaterialIcon(selectedCategory),
                 leadingIconTint = OledPureWhite,
+                showChevron = false,
+                centerContent = true,
                 modifier = Modifier.weight(1f)
             )
             ShiftlyBoldSelectorField(
@@ -1024,6 +1039,7 @@ private fun QuickExpenseFormContent(
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
+                centerContent = true,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -1231,7 +1247,7 @@ private fun QuickExpenseFormContent(
 private fun QuickShiftFormContent(
     defaultDate: LocalDate,
     savedPresets: List<ShiftTimePreset>,
-    onShowMessage: (String) -> Unit = {},
+    onSavePreset: (startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _ -> },
     onSave: (
         date: LocalDate,
         startHour: Int,
@@ -1260,6 +1276,7 @@ private fun QuickShiftFormContent(
     var showEndTimePicker by remember { mutableStateOf(false) }
     var showDayTypePicker by remember { mutableStateOf(false) }
     var showPresetTimePicker by remember { mutableStateOf(false) }
+    var showAddPresetSheet by remember { mutableStateOf(false) }
 
     val availablePresets = remember(savedPresets) {
         savedPresets.map { it.copy(label = sanitizePresetLabel(it.label)) }
@@ -1285,22 +1302,87 @@ private fun QuickShiftFormContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ShiftlyBoldSelectorField(
-            label = "Preset Time",
-            value = matchedPreset?.label ?: if (availablePresets.isNotEmpty()) "Select preset" else "No presets added",
-            valueColor = if (matchedPreset != null) OledPureWhite else OledSecondaryFlat,
-            onClick = {
-                if (availablePresets.isNotEmpty()) {
-                    showPresetTimePicker = true
-                } else {
-                    onShowMessage("Add preset times in Work Shift Settings")
+        if (availablePresets.isNotEmpty()) {
+            ShiftlyBoldSelectorField(
+                label = "Preset Time",
+                value = matchedPreset?.label ?: "Select preset",
+                valueColor = if (matchedPreset != null) OledPureWhite else OledSecondaryFlat,
+                onClick = { showPresetTimePicker = true },
+                leadingIconVector = Icons.Rounded.Schedule,
+                leadingIconTint = OledPureWhite,
+                isTabular = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "PRESET TIME",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        letterSpacing = 0.5.sp
+                    ),
+                    color = OledSecondaryGlass,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                        .heightIn(min = 52.dp)
+                        .oledFlatSurface(
+                            shape = QuickLoanCardShape,
+                            backgroundColor = OledInputGray,
+                            borderColor = OledInputGrayBorder
+                        )
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val addPresetInteraction = remember { MutableInteractionSource() }
+                    Button(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showAddPresetSheet = true
+                        },
+                        interactionSource = addPresetInteraction,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = OledFlatSurfaceElevated,
+                            contentColor = OledPureWhite
+                        ),
+                        border = BorderStroke(1.dp, OledHairlineBorder),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+                            .shiftlyPressEffect(addPresetInteraction)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = OledPureWhite,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Add Preset Time",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            maxLines = 1
+                        )
+                    }
                 }
-            },
-            leadingIconVector = Icons.Rounded.Schedule,
-            leadingIconTint = OledPureWhite,
-            isTabular = true,
-            modifier = Modifier.fillMaxWidth()
-        )
+            }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1315,6 +1397,7 @@ private fun QuickShiftFormContent(
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
+                centerContent = true,
                 modifier = Modifier.weight(1f)
             )
             ShiftlyBoldSelectorField(
@@ -1326,6 +1409,7 @@ private fun QuickShiftFormContent(
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
+                centerContent = true,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -1339,6 +1423,8 @@ private fun QuickShiftFormContent(
                 label = "Day Type",
                 value = dayTypeLabel,
                 onClick = { showDayTypePicker = true },
+                showChevron = false,
+                centerContent = true,
                 modifier = Modifier.weight(1f)
             )
             ShiftlyBoldSelectorField(
@@ -1349,6 +1435,7 @@ private fun QuickShiftFormContent(
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
+                centerContent = true,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -1449,6 +1536,148 @@ private fun QuickShiftFormContent(
                 endMinute = preset.endMinute
             },
             onDismiss = { showPresetTimePicker = false }
+        )
+    }
+
+    if (showAddPresetSheet) {
+        AddPresetTimeBottomSheet(
+            initialStartHour = startHour,
+            initialStartMinute = startMinute,
+            initialEndHour = endHour,
+            initialEndMinute = endMinute,
+            onDismiss = { showAddPresetSheet = false },
+            onSave = { sH, sM, eH, eM ->
+                onSavePreset(sH, sM, eH, eM)
+                startHour = sH
+                startMinute = sM
+                endHour = eH
+                endMinute = eM
+                showAddPresetSheet = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddPresetTimeBottomSheet(
+    initialStartHour: Int,
+    initialStartMinute: Int,
+    initialEndHour: Int,
+    initialEndMinute: Int,
+    onDismiss: () -> Unit,
+    onSave: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val locale = LocalConfiguration.current.locales[0]
+    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
+
+    var startHour by remember { mutableIntStateOf(initialStartHour) }
+    var startMinute by remember { mutableIntStateOf(initialStartMinute) }
+    var endHour by remember { mutableIntStateOf(initialEndHour) }
+    var endMinute by remember { mutableIntStateOf(initialEndMinute) }
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+
+    val startLocal = remember(startHour, startMinute) { LocalTime.of(startHour, startMinute) }
+    val endLocal = remember(endHour, endMinute) { LocalTime.of(endHour, endMinute) }
+    val endsNextDay = !endLocal.isAfter(startLocal)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = QuickActionSheetShape,
+        dragHandle = null
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .smokedGlassSheet(shape = QuickActionSheetShape)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Add Preset Time",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = OledPureWhite,
+                    modifier = Modifier.semantics { heading() }
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    ShiftlyBoldSelectorField(
+                        label = "Start Time",
+                        value = startLocal.format(timeFormatter),
+                        onClick = { showStartPicker = true },
+                        leadingIconVector = Icons.Rounded.AccessTime,
+                        leadingIconTint = OledPureWhite,
+                        isTabular = true,
+                        showChevron = false,
+                        centerContent = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ShiftlyBoldSelectorField(
+                        label = if (endsNextDay) "End Time (+1 day)" else "End Time",
+                        value = endLocal.format(timeFormatter),
+                        onClick = { showEndPicker = true },
+                        labelColor = if (endsNextDay) OledPureWhite else OledSecondaryGlass,
+                        leadingIconVector = Icons.Rounded.AccessTime,
+                        leadingIconTint = OledPureWhite,
+                        isTabular = true,
+                        showChevron = false,
+                        centerContent = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                ShiftlyBlueSaveButton(
+                    text = "Save",
+                    onClick = { onSave(startHour, startMinute, endHour, endMinute) }
+                )
+            }
+        }
+    }
+
+    if (showStartPicker) {
+        QuickTimePickerDialog(
+            title = "Start Time",
+            initialHour = startHour,
+            initialMinute = startMinute,
+            onDismiss = { showStartPicker = false },
+            onConfirm = { h, m ->
+                startHour = h
+                startMinute = m
+                showStartPicker = false
+            }
+        )
+    }
+
+    if (showEndPicker) {
+        QuickTimePickerDialog(
+            title = "End Time",
+            initialHour = endHour,
+            initialMinute = endMinute,
+            onDismiss = { showEndPicker = false },
+            onConfirm = { h, m ->
+                endHour = h
+                endMinute = m
+                showEndPicker = false
+            }
         )
     }
 }
@@ -1634,18 +1863,117 @@ private fun QuickLoanFormContent(
         }
 
         if (showLoanPicker) {
-            ShiftlyBoldOptionPickerSheet(
-                title = "Select Loan",
-                options = activeLoans,
-                selectedOption = selectedLoan,
-                optionLabel = { loan -> loan.name },
-                optionSubtitle = { loan ->
-                    "Remaining ${ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)} · ${loan.nextDueDateLabel}"
+            SelectLoanGridBottomSheet(
+                loans = activeLoans,
+                selectedLoanId = selectedLoan?.id,
+                onSelect = { loan ->
+                    selectedLoanId = loan.id
+                    showLoanPicker = false
                 },
-                equalsPredicate = { a, b -> a.id == b.id },
-                onSelect = { selectedLoanId = it.id },
                 onDismiss = { showLoanPicker = false }
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelectLoanGridBottomSheet(
+    loans: List<HomeActiveLoanItem>,
+    selectedLoanId: Long?,
+    onSelect: (HomeActiveLoanItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val haptics = LocalHapticFeedback.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = QuickActionSheetShape,
+        dragHandle = null
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .smokedGlassSheet(shape = QuickActionSheetShape)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Select Loan",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = OledPureWhite,
+                    modifier = Modifier.semantics { heading() }
+                )
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    loans.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            pair.forEach { loan ->
+                                val isSelected = loan.id == selectedLoanId
+                                val cardInteraction = remember { MutableInteractionSource() }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 60.dp)
+                                        .oledFlatSurface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            backgroundColor = if (isSelected) OledFlatSurfaceElevated else OledInputGray,
+                                            borderColor = if (isSelected) OledPureWhite else Color(0xFF2C2C35)
+                                        )
+                                        .shiftlyPressEffect(cardInteraction)
+                                        .clickable(
+                                            interactionSource = cardInteraction,
+                                            indication = null,
+                                            role = Role.Button
+                                        ) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSelect(loan)
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = loan.name,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = UrbanistFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.sp
+                                        ),
+                                        color = OledPureWhite,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

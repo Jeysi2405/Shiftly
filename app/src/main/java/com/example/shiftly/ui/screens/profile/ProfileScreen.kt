@@ -89,6 +89,8 @@ fun ProfileScreen(
     }
     val scope = rememberCoroutineScope()
     var activeSheet by remember { mutableStateOf<ActiveSettingsSheet?>(null) }
+    var showUpdateSheet by remember { mutableStateOf(false) }
+    var lastAutoShownUpdateVersion by remember { mutableStateOf<String?>(null) }
     var showCsvExportPicker by remember { mutableStateOf(false) }
     var pendingFileRestoreMode by remember { mutableStateOf(RestoreMode.MERGE) }
     var pendingNotificationAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -96,6 +98,14 @@ fun ProfileScreen(
     LaunchedEffect(installedVersion) {
         if (updateState is UpdateState.Idle) {
             viewModel.checkForUpdates(installedVersion)
+        }
+    }
+
+    LaunchedEffect(updateState) {
+        val available = updateState as? UpdateState.Available ?: return@LaunchedEffect
+        if (lastAutoShownUpdateVersion != available.latestVersion) {
+            lastAutoShownUpdateVersion = available.latestVersion
+            showUpdateSheet = true
         }
     }
 
@@ -258,8 +268,15 @@ fun ProfileScreen(
                 onShowMessage("All notifications turned off")
             }
         },
-        onCheckUpdates = { viewModel.checkForUpdates(installedVersion) },
-        onDownloadUpdate = { viewModel.startUpdateDownload(context) },
+        onCheckUpdates = {
+            lastAutoShownUpdateVersion = null
+            viewModel.checkForUpdates(installedVersion)
+        },
+        onOpenUpdateSheet = { showUpdateSheet = true },
+        onDownloadUpdate = {
+            showUpdateSheet = true
+            viewModel.startUpdateDownload(context)
+        },
         onCancelDownload = { viewModel.cancelUpdateDownload(context) },
         onInstallUpdate = { apkFile ->
             val launched = runCatching {
@@ -276,6 +293,24 @@ fun ProfileScreen(
             backupFilePicker.launch(BACKUP_PICKER_MIME_TYPES)
         }
     )
+
+    if (showUpdateSheet) {
+        AppUpdateBottomSheet(
+            state = updateState,
+            onDismiss = { showUpdateSheet = false },
+            onDownload = { viewModel.startUpdateDownload(context) },
+            onCancelDownload = { viewModel.cancelUpdateDownload(context) },
+            onInstall = { apkFile ->
+                val launched = runCatching {
+                    AppUpdateManager.installApk(context, apkFile)
+                }.getOrElse { false }
+                if (!launched) {
+                    onShowMessage("Allow Shiftly to install apps, then tap Install again")
+                }
+            },
+            onRetry = { viewModel.checkForUpdates(installedVersion) }
+        )
+    }
 
     if (showCsvExportPicker) {
         ShiftlyOptionPickerBottomSheet(
@@ -357,6 +392,7 @@ private fun SettingsScreenContent(
     onOpenSheet: (ActiveSettingsSheet) -> Unit,
     onToggleAllNotifications: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit,
+    onOpenUpdateSheet: () -> Unit = {},
     onDownloadUpdate: () -> Unit,
     onCancelDownload: () -> Unit,
     onInstallUpdate: (File) -> Unit,
@@ -405,7 +441,7 @@ private fun SettingsScreenContent(
                 top = 6.dp,
                 bottom = navBarBottomPadding + 124.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "settings_notifications", contentType = "switch_row") {
                 ProfilePitchBlackSwitchRow(
@@ -418,22 +454,12 @@ private fun SettingsScreenContent(
                 )
             }
 
-            item(key = "settings_updates", contentType = "inline_updates") {
-                SettingsInlineUpdateSection(
-                    installedVersion = installedVersion,
-                    state = updateState,
-                    onCheckUpdates = onCheckUpdates,
-                    onDownload = onDownloadUpdate,
-                    onCancelDownload = onCancelDownload,
-                    onInstall = onInstallUpdate
-                )
-            }
-
             item(key = "settings_export_backup", contentType = "action_row") {
                 ProfilePitchBlackRow(
                     iconRes = R.drawable.ic_lucide_cloud_upload,
                     iconTint = Color(0xFFFFFFFF),
                     title = "Export Backup",
+                    outlined = true,
                     onClick = onExportBackup
                 )
             }
@@ -442,7 +468,8 @@ private fun SettingsScreenContent(
                 ProfilePitchBlackRow(
                     iconRes = R.drawable.ic_lucide_file_text,
                     iconTint = Color(0xFFFFFFFF),
-                    title = "Export CSV",
+                    title = "CSV",
+                    outlined = true,
                     onClick = onExportCsv
                 )
             }
@@ -452,43 +479,8 @@ private fun SettingsScreenContent(
                     iconRes = R.drawable.ic_lucide_rotate_ccw,
                     iconTint = Color(0xFFFFFFFF),
                     title = "Restore Backup",
+                    outlined = true,
                     onClick = onRestoreBackup
-                )
-            }
-
-            item(key = "settings_view_log", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_file_text,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "View Log",
-                    onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
-                )
-            }
-
-            item(key = "settings_feedback", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_message_square,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "Feedback",
-                    onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
-                )
-            }
-
-            item(key = "settings_terms", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_file_text,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "Terms",
-                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
-                )
-            }
-
-            item(key = "settings_privacy", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_lock,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "Privacy",
-                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
                 )
             }
 
@@ -497,7 +489,61 @@ private fun SettingsScreenContent(
                     iconRes = R.drawable.ic_lucide_info,
                     iconTint = Color(0xFFFFFFFF),
                     title = "Disclaimer",
+                    outlined = true,
                     onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
+                )
+            }
+
+            item(key = "settings_privacy", contentType = "action_row") {
+                ProfilePitchBlackRow(
+                    iconRes = R.drawable.ic_lucide_lock,
+                    iconTint = Color(0xFFFFFFFF),
+                    title = "Privacy",
+                    outlined = true,
+                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
+                )
+            }
+
+            item(key = "settings_terms", contentType = "action_row") {
+                ProfilePitchBlackRow(
+                    iconRes = R.drawable.ic_lucide_file_text,
+                    iconTint = Color(0xFFFFFFFF),
+                    title = "Terms and Conditions",
+                    outlined = true,
+                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
+                )
+            }
+
+            item(key = "settings_feedback", contentType = "action_row") {
+                ProfilePitchBlackRow(
+                    iconRes = R.drawable.ic_lucide_message_square,
+                    iconTint = Color(0xFFFFFFFF),
+                    title = "Feedback",
+                    outlined = true,
+                    onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
+                )
+            }
+
+            item(key = "settings_view_changelog", contentType = "action_row") {
+                ProfilePitchBlackRow(
+                    iconRes = R.drawable.ic_lucide_file_text,
+                    iconTint = Color(0xFFFFFFFF),
+                    title = "View Changelog",
+                    outlined = true,
+                    onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
+                )
+            }
+
+            item(key = "settings_updates", contentType = "inline_updates") {
+                SettingsInlineUpdateSection(
+                    installedVersion = installedVersion,
+                    state = updateState,
+                    onCheckUpdates = onCheckUpdates,
+                    onOpenUpdateSheet = onOpenUpdateSheet,
+                    onDownload = onDownloadUpdate,
+                    onCancelDownload = onCancelDownload,
+                    onInstall = onInstallUpdate,
+                    outlined = true
                 )
             }
         }

@@ -93,6 +93,8 @@ import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetCloseButton
 import com.example.shiftly.ui.components.ShiftlySheetHeader
+import com.example.shiftly.ui.components.ShiftlySwipeAction
+import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
@@ -158,6 +160,15 @@ fun InstallmentLoansBottomSheet(
             onSelectLoan = { entry ->
                 selectedLoanId = entry.loan.id
             },
+            onEditLoan = { entry ->
+                editingLoan = entry.loan
+            },
+            onDeleteLoan = { entry ->
+                if (selectedLoanId == entry.loan.id) {
+                    selectedLoanId = null
+                }
+                onDeleteLoan(entry.loan)
+            },
             onDismiss = onDismiss
         )
     } else {
@@ -182,6 +193,15 @@ fun InstallmentLoansBottomSheet(
                 today = today,
                 onSelectLoan = { entry ->
                     selectedLoanId = entry.loan.id
+                },
+                onEditLoan = { entry ->
+                    editingLoan = entry.loan
+                },
+                onDeleteLoan = { entry ->
+                    if (selectedLoanId == entry.loan.id) {
+                        selectedLoanId = null
+                    }
+                    onDeleteLoan(entry.loan)
                 },
                 onDismiss = { showActiveLoansSelector = false }
             )
@@ -233,12 +253,15 @@ private fun ActiveLoansSelectionBottomSheet(
     loans: List<InstallmentLoanWithPayments>,
     today: LocalDate,
     onSelectLoan: (InstallmentLoanWithPayments) -> Unit,
+    onEditLoan: (InstallmentLoanWithPayments) -> Unit,
+    onDeleteLoan: (InstallmentLoanWithPayments) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var loanToDelete by remember { mutableStateOf<InstallmentLoanWithPayments?>(null) }
 
     val sortedLoans = remember(loans, today) {
         loans.sortedWith(
@@ -246,6 +269,9 @@ private fun ActiveLoansSelectionBottomSheet(
                 .thenBy { it.loan.nextDueDate() }
                 .thenByDescending { it.loan.id }
         )
+    }
+    val activeCount = remember(sortedLoans) {
+        sortedLoans.count { !it.actualIsCompleted }
     }
     val attentionLoans = remember(sortedLoans, today) {
         sortedLoans.filter { !it.actualIsCompleted && it.loan.needsDueAttention(today) }
@@ -272,7 +298,28 @@ private fun ActiveLoansSelectionBottomSheet(
                     .imePadding()
                     .padding(horizontal = 24.dp, vertical = 20.dp)
             ) {
-                ShiftlySheetHeader(title = "Active Loans")
+                ShiftlySheetHeader(
+                    title = "Active Loans",
+                    trailingContent = {
+                        Text(
+                            text = when {
+                                sortedLoans.isEmpty() -> "0 active"
+                                activeCount == 0 -> "All paid"
+                                else -> "$activeCount active"
+                            },
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ).tabular(),
+                            color = if (activeCount == 0 && sortedLoans.isNotEmpty()) {
+                                colors.mintInk
+                            } else {
+                                colors.textSecondary
+                            }
+                        )
+                    }
+                )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -311,62 +358,29 @@ private fun ActiveLoansSelectionBottomSheet(
                             )
                         }
                     } else {
-                        val activeTotal = remember(sortedLoans) {
-                            sortedLoans.filter { !it.actualIsCompleted }.sumOf { it.actualRemainingBalance }
-                        }
-                        val activeCount = remember(sortedLoans) {
-                            sortedLoans.count { !it.actualIsCompleted }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = colors.cardElevated,
-                            shadowElevation = 0.dp,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                        sortedLoans.forEach { entry ->
+                            ShiftlySwipeActionRow(
+                                shape = RoundedCornerShape(20.dp),
+                                startToEndAction = ShiftlySwipeAction(
+                                    iconRes = R.drawable.ic_lucide_pencil,
+                                    label = "Edit",
+                                    backgroundColor = colors.azurePrimary,
+                                    onTrigger = { onEditLoan(entry) }
+                                ),
+                                endToStartAction = ShiftlySwipeAction(
+                                    iconRes = R.drawable.ic_lucide_trash_2,
+                                    label = "Delete",
+                                    backgroundColor = Color(0xFFE53935),
+                                    onTrigger = { loanToDelete = entry }
+                                )
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "Remaining balance",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.Medium
-                                        ),
-                                        color = colors.textSecondary
-                                    )
-                                    Text(
-                                        text = ShiftlyFormatters.formatCurrency(currencySymbol, activeTotal),
-                                        style = MaterialTheme.typography.headlineSmall.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.Bold
-                                        ).tabular(),
-                                        color = if (activeCount == 0) colors.mintInk else colors.textPrimary
-                                    )
-                                }
-                                Text(
-                                    text = if (activeCount == 0) "All paid" else "$activeCount active",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = UrbanistFontFamily,
-                                        fontWeight = FontWeight.SemiBold
-                                    ).tabular(),
-                                    color = if (activeCount == 0) colors.mintInk else colors.textSecondary
+                                InstallmentLoanSummaryCard(
+                                    entry = entry,
+                                    currencySymbol = currencySymbol,
+                                    today = today,
+                                    onClick = { onSelectLoan(entry) }
                                 )
                             }
-                        }
-
-                        sortedLoans.forEach { entry ->
-                            InstallmentLoanSummaryCard(
-                                entry = entry,
-                                currencySymbol = currencySymbol,
-                                today = today,
-                                dateFormatter = dateFormatter,
-                                onClick = { onSelectLoan(entry) }
-                            )
                         }
                     }
                 }
@@ -379,6 +393,20 @@ private fun ActiveLoansSelectionBottomSheet(
                 )
             }
         }
+    }
+
+    loanToDelete?.let { targetEntry ->
+        ShiftlyDeleteConfirmDialog(
+            title = "Delete Loan Contract?",
+            message = "Delete ${targetEntry.loan.gadgetName} loan?",
+            confirmLabel = "Delete",
+            confirmButtonColor = Color(0xFFE53935),
+            onDismiss = { loanToDelete = null },
+            onConfirm = {
+                loanToDelete = null
+                onDeleteLoan(targetEntry)
+            }
+        )
     }
 }
 
@@ -468,7 +496,6 @@ private fun InstallmentLoanSummaryCard(
     entry: InstallmentLoanWithPayments,
     currencySymbol: String,
     today: LocalDate,
-    dateFormatter: DateTimeFormatter,
     onClick: () -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -482,6 +509,11 @@ private fun InstallmentLoanSummaryCard(
         LoanDueStatus.OVERDUE -> colors.coralBright
         LoanDueStatus.DUE_TODAY, LoanDueStatus.DUE_SOON -> colors.iosOrange
         LoanDueStatus.UPCOMING -> colors.azureAccent
+    }
+    val pillLabel = if (isCompleted) {
+        "Completed"
+    } else {
+        "$monthsLeft mo${if (monthsLeft == 1) "" else "s"} left"
     }
 
     Surface(
@@ -504,34 +536,38 @@ private fun InstallmentLoanSummaryCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                Text(
+                    text = loan.gadgetName,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                )
+
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (isCompleted) colors.mintContainer else colors.surface)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = loan.gadgetName,
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        text = pillLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${ShiftlyFormatters.formatCurrency(currencySymbol, loan.monthlyPay)} / mo",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
-                        color = colors.textSecondary
+                            fontSize = 11.sp
+                        ).tabular(),
+                        color = if (isCompleted) colors.mintInk else colors.textSecondary,
+                        maxLines = 1
                     )
                 }
-
-                LoanStatusBadge(
-                    loan = loan,
-                    isCompleted = isCompleted,
-                    today = today,
-                    dateFormatter = dateFormatter
-                )
             }
 
             Row(
@@ -553,11 +589,7 @@ private fun InstallmentLoanSummaryCard(
                 )
 
                 Text(
-                    text = if (isCompleted) {
-                        "Completed"
-                    } else {
-                        "$monthsLeft mo${if (monthsLeft == 1) "" else "s"} left"
-                    },
+                    text = "${ShiftlyFormatters.formatCurrency(currencySymbol, loan.monthlyPay)} / mo",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
@@ -572,28 +604,6 @@ private fun InstallmentLoanSummaryCard(
                 trackColor = colors.surface,
                 height = 6.dp
             )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${loan.paidMonthsClamped} / ${loan.termsInMonths} months paid",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily).tabular(),
-                    color = colors.textSecondary
-                )
-
-                Text(
-                    text = if (isCompleted) {
-                        "Ended ${loan.contractEndDate().format(dateFormatter)}"
-                    } else {
-                        "Next due ${loan.nextDueDate().format(dateFormatter)}"
-                    },
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily).tabular(),
-                    color = colors.textSecondary
-                )
-            }
         }
     }
 }
@@ -662,6 +672,7 @@ private data class LoanBreakdownItem(
     val valueColor: Color
 )
 
+@Suppress("UNUSED_PARAMETER")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InstallmentLoanDetailsSheet(
@@ -671,8 +682,8 @@ fun InstallmentLoanDetailsSheet(
     onRecordPayment: (Double, Long) -> Unit,
     onUpdateLoanPayment: (LoanPaymentEntity, Double, Long) -> Unit = { _, _, _ -> },
     onDeleteLoanPayment: (LoanPaymentEntity) -> Unit = {},
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
+    onEdit: () -> Unit = {},
+    onDelete: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -681,13 +692,10 @@ fun InstallmentLoanDetailsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
     var confettiTrigger by remember { mutableIntStateOf(0) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
     var showPayLoanSheet by remember { mutableStateOf(false) }
     var showPaymentHistorySheet by remember { mutableStateOf(false) }
     var paymentToEdit by remember { mutableStateOf<LoanPaymentEntity?>(null) }
     var paymentToDelete by remember { mutableStateOf<LoanPaymentEntity?>(null) }
-    var editLoanTapCount by remember { mutableIntStateOf(0) }
-    var deleteLoanTapCount by remember { mutableIntStateOf(0) }
 
     val loan = entry.loan
     val isCompleted = entry.actualIsCompleted
@@ -837,66 +845,20 @@ fun InstallmentLoanDetailsSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
+                    Text(
+                        text = loan.gadgetName,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = loan.gadgetName,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f, fill = false)
-                                .semantics { heading() }
-                        )
-                        val deleteInteraction = remember { MutableInteractionSource() }
-                        val deleteRed = Color(0xFFF44336)
-                        Row(
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .shiftlyPressEffect(deleteInteraction)
-                                .clickable(
-                                    interactionSource = deleteInteraction,
-                                    indication = null,
-                                    role = Role.Button
-                                ) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    deleteLoanTapCount++
-                                    showDeleteConfirm = true
-                                }
-                                .padding(horizontal = 6.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_trash_2,
-                                contentDescription = null,
-                                tint = deleteRed,
-                                triggerKey = deleteLoanTapCount,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "Delete",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = deleteRed,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
+                            .padding(end = 8.dp)
+                            .semantics { heading() }
+                    )
 
                     val historyInteraction = remember { MutableInteractionSource() }
                     Row(
@@ -1034,72 +996,23 @@ fun InstallmentLoanDetailsSheet(
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Financial breakdown",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary
-                            )
-
-                            val editPillInteraction = remember { MutableInteractionSource() }
-                            Row(
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 32.dp)
-                                    .oledFlatSurface(
-                                        shape = CircleShape,
-                                        backgroundColor = OledFlatSurfaceElevated,
-                                        borderColor = OledHairlineBorder
-                                    )
-                                    .shiftlyPressEffect(editPillInteraction)
-                                    .clickable(
-                                        interactionSource = editPillInteraction,
-                                        indication = null,
-                                        role = Role.Button
-                                    ) {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        editLoanTapCount++
-                                        onEdit()
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                ShiftlyAnimatedIcon(
-                                    iconRes = R.drawable.ic_lucide_pencil,
-                                    contentDescription = null,
-                                    tint = colors.azureInk,
-                                    triggerKey = editLoanTapCount,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = "Edit",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = UrbanistFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.sp
-                                    ),
-                                    color = OledPureWhite,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
+                        Text(
+                            text = "Financial breakdown",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
 
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = colors.cardElevated,
+                            border = BorderStroke(1.dp, Color(0xFF2C2C35)),
                             shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1183,18 +1096,6 @@ fun InstallmentLoanDetailsSheet(
         )
     }
 
-    if (showDeleteConfirm) {
-        ShiftlyDeleteConfirmDialog(
-            title = "Delete Loan Contract?",
-            message = "Delete ${loan.gadgetName} loan?",
-            onDismiss = { showDeleteConfirm = false },
-            onConfirm = {
-                showDeleteConfirm = false
-                onDelete()
-            }
-        )
-    }
-
     if (paymentToEdit != null) {
         val targetPayment = paymentToEdit!!
         LoanPaymentEditorBottomSheet(
@@ -1216,6 +1117,7 @@ fun InstallmentLoanDetailsSheet(
             title = "Delete Payment?",
             message = "Delete this payment record?",
             confirmLabel = "Delete",
+            confirmButtonColor = Color(0xFFE53935),
             onConfirm = {
                 onDeleteLoanPayment(paymentToDelete!!)
                 paymentToDelete = null
@@ -1272,7 +1174,8 @@ private fun LoanPaymentHistoryBottomSheet(
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
-    val dateTimeFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy • h:mm a", locale) }
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
+    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("h:mm a", locale) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val zone = remember { ZoneId.systemDefault() }
 
@@ -1331,86 +1234,71 @@ private fun LoanPaymentHistoryBottomSheet(
                     } else {
                         payments.forEach { payment ->
                             val paidZoned = Instant.ofEpochMilli(payment.datePaidMillis).atZone(zone)
-                            Surface(
+                            ShiftlySwipeActionRow(
                                 shape = RoundedCornerShape(14.dp),
-                                color = colors.cardElevated,
-                                shadowElevation = 0.dp,
-                                modifier = Modifier.fillMaxWidth()
+                                startToEndAction = ShiftlySwipeAction(
+                                    iconRes = R.drawable.ic_lucide_pencil,
+                                    label = "Edit",
+                                    backgroundColor = colors.azurePrimary,
+                                    onTrigger = { onEditPayment(payment) }
+                                ),
+                                endToStartAction = ShiftlySwipeAction(
+                                    iconRes = R.drawable.ic_lucide_trash_2,
+                                    label = "Delete",
+                                    backgroundColor = Color(0xFFE53935),
+                                    onTrigger = { onDeletePayment(payment) }
+                                )
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { onEditPayment(payment) }
-                                        .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = colors.cardElevated,
+                                    border = BorderStroke(1.dp, Color(0xFF2C2C35)),
+                                    shadowElevation = 0.dp,
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(end = 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Text(
-                                            text = "Month ${payment.monthNumber}",
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = UrbanistFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 14.sp
-                                            ).tabular(),
-                                            color = colors.textPrimary
-                                        )
-                                        Text(
-                                            text = "Paid on ${paidZoned.format(dateTimeFormatter)}",
-                                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
-                                            color = colors.textSecondary
-                                        )
-                                    }
                                     Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(end = 12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                text = ordinalMonthlyPayLabel(payment.monthNumber),
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = UrbanistFontFamily,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 14.sp
+                                                ).tabular(),
+                                                color = colors.textPrimary
+                                            )
+                                            Text(
+                                                text = paidZoned.format(dateFormatter),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
+                                                color = colors.textSecondary
+                                            )
+                                            Text(
+                                                text = paidZoned.format(timeFormatter),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
+                                                color = colors.textSecondary
+                                            )
+                                        }
                                         Text(
                                             text = ShiftlyFormatters.formatCurrency(currencySymbol, payment.amountPaid),
-                                            style = MaterialTheme.typography.titleSmall.copy(
+                                            style = MaterialTheme.typography.titleMedium.copy(
                                                 fontFamily = UrbanistFontFamily,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp
                                             ).tabular(),
                                             color = colors.mintInk,
-                                            modifier = Modifier.padding(end = 4.dp)
+                                            textAlign = TextAlign.End
                                         )
-                                        var editPayTapCount by remember { mutableIntStateOf(0) }
-                                        var delPayTapCount by remember { mutableIntStateOf(0) }
-                                        IconButton(
-                                            onClick = {
-                                                editPayTapCount++
-                                                onEditPayment(payment)
-                                            },
-                                            modifier = Modifier.size(44.dp)
-                                        ) {
-                                            ShiftlyAnimatedIcon(
-                                                iconRes = R.drawable.ic_lucide_pencil,
-                                                contentDescription = "Edit Payment",
-                                                tint = colors.azureInk,
-                                                triggerKey = editPayTapCount,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                        IconButton(
-                                            onClick = {
-                                                delPayTapCount++
-                                                onDeletePayment(payment)
-                                            },
-                                            modifier = Modifier.size(44.dp)
-                                        ) {
-                                            ShiftlyAnimatedIcon(
-                                                iconRes = R.drawable.ic_lucide_trash_2,
-                                                contentDescription = "Delete Payment",
-                                                tint = colors.coralBright,
-                                                triggerKey = delPayTapCount,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
                                     }
                                 }
                             }
@@ -1425,6 +1313,19 @@ private fun LoanPaymentHistoryBottomSheet(
             }
         }
     }
+}
+
+internal fun ordinalMonthlyPayLabel(monthNumber: Int): String {
+    val n = monthNumber.coerceAtLeast(1)
+    val mod100 = n % 100
+    val suffix = when {
+        mod100 in 11..13 -> "th"
+        n % 10 == 1 -> "st"
+        n % 10 == 2 -> "nd"
+        n % 10 == 3 -> "rd"
+        else -> "th"
+    }
+    return "$n$suffix Monthly Pay"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

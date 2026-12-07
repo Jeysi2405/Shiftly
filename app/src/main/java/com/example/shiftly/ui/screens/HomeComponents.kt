@@ -477,7 +477,8 @@ fun ShiftlyBoldSelectorField(
     labelColor: Color = OledSecondaryGlass,
     valueColor: Color = OledPureWhite,
     isTabular: Boolean = false,
-    showChevron: Boolean = true
+    showChevron: Boolean = true,
+    centerContent: Boolean = false
 ) {
     Column(
         modifier = modifier,
@@ -507,20 +508,20 @@ fun ShiftlyBoldSelectorField(
                     borderColor = OledInputGrayBorder
                 )
                 .shiftlyPressClickable(role = Role.Button, onClick = onClick),
-            contentAlignment = Alignment.CenterStart
+            contentAlignment = if (centerContent) Alignment.Center else Alignment.CenterStart
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = if (centerContent && !showChevron) Arrangement.Center else Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
+                    modifier = if (centerContent && !showChevron) Modifier else Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, if (centerContent) Alignment.CenterHorizontally else Alignment.Start)
                 ) {
                     if (leadingIconVector != null) {
                         Icon(
@@ -544,12 +545,12 @@ fun ShiftlyBoldSelectorField(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
-                            textAlign = TextAlign.Start,
+                            textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
                             platformStyle = PlatformTextStyle(includeFontPadding = false),
                             fontFeatureSettings = if (isTabular) "tnum" else null
                         ),
                         color = valueColor,
-                        textAlign = TextAlign.Start,
+                        textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -652,7 +653,9 @@ fun ShiftlyBoldTextField(
                                         fontWeight = FontWeight.Normal,
                                         color = OledSecondaryFlat
                                     ),
-                                    textAlign = TextAlign.Start
+                                    textAlign = TextAlign.Start,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             innerTextField()

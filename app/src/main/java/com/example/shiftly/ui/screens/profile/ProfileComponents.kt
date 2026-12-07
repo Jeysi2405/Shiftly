@@ -137,11 +137,11 @@ import java.io.File
 import java.util.Locale
 
 private val CURRENCY_OPTIONS = listOf(
-    "â‚±" to "Philippine Peso (PHP)",
+    "₱" to "Philippine Peso (PHP)",
     "$" to "US Dollar (USD)",
-    "â‚¬" to "Euro (EUR)",
-    "Â£" to "British Pound (GBP)",
-    "Â¥" to "Japanese Yen (JPY)"
+    "€" to "Euro (EUR)",
+    "£" to "British Pound (GBP)",
+    "¥" to "Japanese Yen (JPY)"
 )
 
 private val APP_LOCK_METHOD_OPTIONS = listOf(
@@ -214,7 +214,7 @@ private val TrensitProfileLossCoral = Color(0xFFFB7185)
 
 private val ProfileGlassCardShape = RoundedCornerShape(24.dp)
 private val ProfileInnerTileShape = RoundedCornerShape(16.dp)
-private val PROFILE_CURRENCY_SYMBOLS = listOf("â‚±", "$", "â‚¬", "Â£", "Â¥")
+private val PROFILE_CURRENCY_SYMBOLS = listOf("₱", "$", "€", "£", "¥")
 
 private fun Modifier.trensitProfileGlassCard(
     shape: Shape = ProfileGlassCardShape
@@ -303,7 +303,7 @@ fun ProfileIdentityCard(
     val roleSummary = remember(jobTitle, workplace) {
         listOf(jobTitle.trim(), workplace.trim())
             .filter { it.isNotEmpty() }
-            .joinToString(" Â· ")
+            .joinToString(" · ")
     }
     val workMetadata = remember(workType, targetWeeklyHours, currencySymbol, defaultHourlyRate) {
         buildList {
@@ -314,7 +314,7 @@ fun ProfileIdentityCard(
             if (defaultHourlyRate > 0.0) {
                 add("${ShiftlyFormatters.formatCurrency(currencySymbol, defaultHourlyRate)}/hr")
             }
-        }.joinToString(" Â· ")
+        }.joinToString(" · ")
     }
 
     Box(
@@ -924,14 +924,26 @@ fun ProfilePitchBlackRow(
     iconTint: Color,
     title: String,
     trailingText: String? = null,
+    outlined: Boolean = false,
     onClick: () -> Unit
 ) {
+    val boxShape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .then(
+                if (outlined) {
+                    Modifier
+                        .clip(boxShape)
+                        .background(Color(0xFF0A0A0D), boxShape)
+                        .border(1.dp, Color(0xFF2C2C35), boxShape)
+                } else {
+                    Modifier
+                }
+            )
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 12.dp),
+            .padding(horizontal = if (outlined) 14.dp else 4.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1027,16 +1039,37 @@ fun SettingsInlineUpdateSection(
     installedVersion: String,
     state: UpdateState,
     onCheckUpdates: () -> Unit,
+    onOpenUpdateSheet: () -> Unit = {},
     onDownload: () -> Unit,
     onCancelDownload: () -> Unit,
     onInstall: (File) -> Unit,
+    outlined: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
+    val boxShape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+            .then(
+                if (outlined) {
+                    Modifier
+                        .clip(boxShape)
+                        .background(Color(0xFF0A0A0D), boxShape)
+                        .border(1.dp, Color(0xFF2C2C35), boxShape)
+                } else {
+                    Modifier
+                }
+            )
+            .shiftlyPressClickable(role = Role.Button) {
+                when (state) {
+                    is UpdateState.Available,
+                    is UpdateState.Downloading,
+                    is UpdateState.ReadyToInstall -> onOpenUpdateSheet()
+                    else -> onCheckUpdates()
+                }
+            }
+            .padding(horizontal = if (outlined) 14.dp else 4.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
@@ -1071,12 +1104,12 @@ fun SettingsInlineUpdateSection(
                 val statusText = when (state) {
                     UpdateState.Idle -> "Version $installedVersion"
                     UpdateState.Checking -> "Checking for updates..."
-                    is UpdateState.UpToDate -> "Up to date Â· Version ${state.currentVersion}"
+                    is UpdateState.UpToDate -> "Up to date · Version ${state.currentVersion}"
                     is UpdateState.Available -> buildString {
                         append("Version ${state.latestVersion} available")
-                        if (state.sizeBytes > 0L) append(" Â· ${formatMegabytes(state.sizeBytes)}")
+                        if (state.sizeBytes > 0L) append(" · ${formatMegabytes(state.sizeBytes)}")
                     }
-                    is UpdateState.Downloading -> "Downloading v${state.latestVersion} Â· ${state.percent}%"
+                    is UpdateState.Downloading -> "Downloading v${state.latestVersion} · ${state.percent}%"
                     is UpdateState.ReadyToInstall -> "Version ${state.latestVersion} ready to install"
                     is UpdateState.Error -> state.message
                 }
@@ -1588,7 +1621,7 @@ fun AccountEditSheetContent(
     workplace: String = "",
     workType: String = "Full-Time",
     targetWeeklyHours: Double = 40.0,
-    currencySymbol: String = "â‚±",
+    currencySymbol: String = "₱",
     currentHourlyRate: Double = 0.0,
     onSave: (
         name: String,
@@ -3356,7 +3389,12 @@ fun AppUpdateBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Check for Updates",
+                    text = when (state) {
+                        is UpdateState.Available -> "Update Available"
+                        is UpdateState.Downloading -> "Downloading Update"
+                        is UpdateState.ReadyToInstall -> "Update Ready"
+                        else -> "Check for Updates"
+                    },
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
@@ -3537,7 +3575,7 @@ fun AppUpdateBottomSheet(
                             .heightIn(min = 52.dp)
                     ) {
                         Text(
-                            text = "Download Update",
+                            text = "Download",
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
@@ -3792,7 +3830,7 @@ fun ViewLogBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Update Log",
+                    text = "Changelog",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
@@ -3957,7 +3995,7 @@ private fun ReleaseBulletLine(text: String) {
         verticalAlignment = Alignment.Top
     ) {
         Text(
-            text = "â€¢",
+            text = "•",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold

@@ -109,44 +109,30 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.0.8",
+            versionName = "4.1.5",
             publishedDate = "Current Release",
             changes = listOf(
-                "Refined the dark OLED color palette across the entire app for better eye comfort.",
-                "Applied HCI and UI/UX layout, spacing, and touch target improvements across all screens.",
-                "Fixed slow loading when checking for app updates."
+                "Fixed loan interest math so 0% interest stays at zero.",
+                "Updated Edit Loan with 2-column fields and a color-coded summary.",
+                "Refreshed the Loan Details sheet layout."
             )
         ),
         ReleaseLogEntry(
-            versionName = "4.0.2",
+            versionName = "4.1.4",
             publishedDate = "Previous Release",
             changes = listOf(
-                "Redesigned the Home screen with a clean Balance hero and removed Savings and Monthly Budget cards.",
-                "Added a Shift Pay preview card showing cutoff shift earnings, total hours, and cutoff date range.",
-                "Added an Active Loans preview card with quick Pay actions and an Add Loan empty state.",
-                "Added a Loan Payment bottom sheet with Amount, Payment Date, and Payment Time pickers saved directly to Room and Recent Activity."
+                "Switched Home cards to a clean flat dark look.",
+                "Redesigned Tools into a centered 2x2 grid.",
+                "Renamed Duties to Work Shift and simplified Settings."
             )
         ),
         ReleaseLogEntry(
-            versionName = "4.0.1",
+            versionName = "4.0.8",
             publishedDate = "Previous Release",
             changes = listOf(
-                "Switched app typography to the Urbanist font across all screens.",
-                "Modernized input boxes, selection pickers, switches, and cards to Material 3.",
-                "Replaced grouped settings and tools tables with standalone cards.",
-                "Fixed in-app update checking to work reliably without GitHub API rate limits."
-            )
-        ),
-        ReleaseLogEntry(
-            versionName = "4.0.0",
-            publishedDate = "Previous Release",
-            changes = listOf(
-                "Updated the app logo with a minimal open ring clock design.",
-                "Redesigned the bottom navigation bar with static icons and labels.",
-                "Moved the plus quick add button to the far right of the bottom bar.",
-                "Removed analytics from the bottom navigation bar.",
-                "Fixed bottom spacing on the home screen.",
-                "Added check for updates and view log in profile."
+                "Refined dark OLED colors for better eye comfort.",
+                "Improved spacing and touch targets across all screens.",
+                "Fixed slow loading when checking for updates."
             )
         )
     )
@@ -560,7 +546,15 @@ object AppUpdateManager {
     }
 
     private fun sanitizeReleaseLine(rawLine: String): String {
-        val withoutMarkdownLinks = rawLine.replace(Regex("\\[([^\\]]+)]\\([^)]+\\)"), "$1")
+        val withoutBomAndMojibake = rawLine
+            .replace("\uFEFF", "")
+            .replace("\u00E2\u20AC\u00A2", "•")
+            .replace("\u00C2\u00B7", "·")
+            .replace("\u00E2\u201A\u00B1", "₱")
+            .replace("\u00E2\u20AC\u201D", ", ")
+            .replace("\u00E2\u20AC\u201C", "-")
+
+        val withoutMarkdownLinks = withoutBomAndMojibake.replace(Regex("\\[([^\\]]+)]\\([^)]+\\)"), "$1")
         val withoutDashes = withoutMarkdownLinks
             .replace(" \u2014 ", ", ")
             .replace(" \u2013 ", ", ")
@@ -578,17 +572,43 @@ object AppUpdateManager {
             offset += charCount
         }
 
-        return noEmojis.toString()
+        val cleaned = noEmojis.toString()
             .replace("#", "")
             .replace("**", "")
             .replace("__", "")
             .replace("`", "")
             .replace(Regex("^[\\-*+•>\\s]+"), "")
             .replace(Regex("^\\d+[.)]\\s+"), "")
+            .replace(Regex("\\s*\\([^)]{28,}\\)"), "")
             .replace(Regex("\\s+"), " ")
             .trim()
             .trimEnd(':')
             .trim()
+
+        if (cleaned.isBlank()) return ""
+        return simplifyReleaseSentence(cleaned)
+    }
+
+    private fun simplifyReleaseSentence(sentence: String): String {
+        val concise = if (sentence.length > 110) {
+            val cutAtPeriod = sentence.indexOf(". ")
+            if (cutAtPeriod in 20..110) {
+                sentence.substring(0, cutAtPeriod)
+            } else {
+                val lastSpace = sentence.lastIndexOf(' ', 107).takeIf { it > 40 } ?: 107
+                sentence.substring(0, lastSpace).trimEnd(',', ';', ':', ' ')
+            }
+        } else {
+            sentence
+        }
+        val capitalized = concise.replaceFirstChar { ch ->
+            if (ch.isLowerCase()) ch.titlecase(Locale.US) else ch.toString()
+        }
+        return if (capitalized.endsWith('.') || capitalized.endsWith('!') || capitalized.endsWith('?')) {
+            capitalized
+        } else {
+            "$capitalized."
+        }
     }
 
     private fun isEmojiOrSymbol(codePoint: Int): Boolean {

@@ -1767,6 +1767,7 @@ fun ShiftlyDeleteConfirmDialog(
     title: String,
     message: String,
     confirmLabel: String = "Delete",
+    confirmButtonColor: Color = ShiftlyColors.current.coralBright,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1860,7 +1861,7 @@ fun ShiftlyDeleteConfirmDialog(
                         }
                         Surface(
                             shape = PrimaryButtonShape,
-                            color = colors.coralBright,
+                            color = confirmButtonColor,
                             shadowElevation = 0.dp,
                             modifier = Modifier
                                 .weight(1f)
