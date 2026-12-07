@@ -556,7 +556,7 @@ fun ManualShiftBottomSheet(
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        dragHandle = { ShiftlySheetDragHandle() }
+        dragHandle = null
     ) {
         ManualShiftSheetContent(
             selectedDate = selectedDate,
@@ -852,7 +852,7 @@ fun DutiesSettingsSheet(
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        dragHandle = { ShiftlySheetDragHandle() }
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier

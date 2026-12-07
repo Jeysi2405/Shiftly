@@ -101,9 +101,9 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.icons.isSystemAnimationEnabled
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.PinSecurity
 import kotlin.math.roundToInt
@@ -397,7 +397,7 @@ fun AppLockGateScreen(
                 Text(
                     text = "Shiftly Locked",
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary
@@ -453,7 +453,7 @@ fun AppLockGateScreen(
                     Text(
                         text = activeStatusMessage.orEmpty(),
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ).tabular(),
                         color = colors.coralTextOnSurface,
@@ -548,7 +548,7 @@ fun AppLockGateScreen(
                     Text(
                         text = "Unlock with Biometrics",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.onAzurePrimary
@@ -556,7 +556,7 @@ fun AppLockGateScreen(
                 }
                 if (!biometricsSupported && method == "Fingerprint Only") {
                     Text(
-                        text = "No biometrics detected—verify using your device screen lock.",
+                        text = "No biometrics detected. Verify using your device screen lock.",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center
@@ -646,7 +646,7 @@ private fun KeypadDigitKey(
             Text(
                 text = digit,
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 24.sp
                 ),

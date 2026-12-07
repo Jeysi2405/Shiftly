@@ -21,7 +21,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,6 +65,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -114,10 +115,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.R
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.YearMonth
@@ -130,8 +131,8 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.launch
 
-private val PillShape = ShiftlyShapes.Pill
-private val PrimaryButtonShape = ShiftlyShapes.Control
+private val ControlBoxShape = RoundedCornerShape(14.dp)
+private val PrimaryButtonShape = RoundedCornerShape(14.dp)
 private val SheetTopShape = ShiftlyShapes.Sheet
 private val DialogCardShape = ShiftlyShapes.Dialog
 
@@ -169,7 +170,7 @@ fun Modifier.shiftlyPressClickable(
 }
 
 /**
- * Small centered translucent top bar that fades in once a large title has collapsed.
+ * Material 3 collapsed top bar shown once a large screen title scrolls out of view.
  */
 @Composable
 fun ShiftlyCollapsedTopBar(
@@ -179,33 +180,26 @@ fun ShiftlyCollapsedTopBar(
 ) {
     val colors = ShiftlyColors.current
     if (isCollapsed) {
-        Column(
+        Box(
             modifier = modifier
                 .fillMaxWidth()
                 .background(colors.collapsedTopBar)
                 .statusBarsPadding()
+                .height(56.dp)
+                .padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .padding(horizontal = 20.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 17.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
-            }
-            ShiftlyHairlineDivider()
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
         }
     }
 }
@@ -235,24 +229,11 @@ fun ShiftlyBlueGradientBackground(
 }
 
 /**
- * Compact top grabber for anchored sheets and dialogs.
+ * Clean top spacing spacer for Material 3 modal bottom sheets (zero pill drag handles).
  */
 @Composable
 fun ShiftlySheetDragHandle(modifier: Modifier = Modifier) {
-    val colors = ShiftlyColors.current
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 2.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 36.dp, height = 4.dp)
-                .clip(PillShape)
-                .background(colors.textSecondary.copy(alpha = 0.42f))
-        )
-    }
+    Spacer(modifier = modifier.height(12.dp))
 }
 
 /**
@@ -290,8 +271,7 @@ fun ShiftlyHelpIconButton(
 }
 
 /**
- * Standardized sheet title header:
- * Centered bold title with optional trailing `?` quick guide icon (no top corner Cancel/Save buttons).
+ * Material 3 modal sheet header: left-aligned bold Urbanist title with optional trailing help icon.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -306,39 +286,35 @@ fun ShiftlySheetHeader(
     onHelpClick: (() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .padding(vertical = 4.dp),
-        contentAlignment = Alignment.Center
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Bold
             ),
             color = colors.textPrimary,
-            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .then(if (onHelpClick != null) Modifier.padding(horizontal = 48.dp) else Modifier)
+                .weight(1f)
                 .semantics { heading() }
         )
         if (onHelpClick != null) {
-            ShiftlyHelpIconButton(
-                onClick = onHelpClick,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            )
+            ShiftlyHelpIconButton(onClick = onHelpClick)
         }
     }
 }
 
 /**
- * Standardized modal bottom sheet shell for tool sheets supporting an optional `?` tutorial guide button.
+ * Standardized Material 3 modal bottom sheet shell supporting an optional help button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -356,7 +332,7 @@ fun ShiftlyToolSheetContainer(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = SheetTopShape
     ) {
         Column(
@@ -365,9 +341,8 @@ fun ShiftlyToolSheetContainer(
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             ShiftlySheetHeader(
                 title = title,
@@ -379,8 +354,7 @@ fun ShiftlyToolSheetContainer(
 }
 
 /**
- * Standardized sheet bottom button row:
- * Cancel (left, cardElevated fill) | Action (right, azurePrimary fill).
+ * Material 3 sheet bottom action buttons (52dp height, 14dp corners, zero borders).
  */
 @Composable
 fun ShiftlySheetBottomButtons(
@@ -404,16 +378,16 @@ fun ShiftlySheetBottomButtons(
             shadowElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
-                .height(50.dp)
+                .height(52.dp)
                 .clip(PrimaryButtonShape)
-                .shiftlyPressClickable(onClick = onCancel)
+                .shiftlyPressClickable(role = Role.Button, onClick = onCancel)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
                     text = cancelLabel,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Medium,
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
                     color = colors.textPrimary
@@ -427,15 +401,15 @@ fun ShiftlySheetBottomButtons(
             shadowElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
-                .height(50.dp)
+                .height(52.dp)
                 .clip(PrimaryButtonShape)
-                .shiftlyPressClickable(enabled = actionEnabled, onClick = onAction)
+                .shiftlyPressClickable(enabled = actionEnabled, role = Role.Button, onClick = onAction)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
@@ -462,15 +436,15 @@ fun ShiftlySheetCloseButton(
         shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(52.dp)
             .clip(PrimaryButtonShape)
-            .shiftlyPressClickable(onClick = onClick)
+            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ),
@@ -559,8 +533,7 @@ fun ShiftlyDialogShell(
 }
 
 /**
- * iOS-style 51x31dp toggle switch with white thumb, #30D158 when on, dark gray when off,
- * wrapped in a >= 48dp touch target container.
+ * Native Material 3 Switch with Electric Blue checked track and zero border outline.
  */
 @Composable
 fun ShiftlyIosSwitch(
@@ -571,44 +544,35 @@ fun ShiftlyIosSwitch(
 ) {
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
-    val trackColor = if (checked) colors.azurePrimary else colors.switchOffTrack
-    val thumbOffset = if (checked) 22.dp else 2.dp
 
-    Box(
-        modifier = modifier
-            .defaultMinSize(minWidth = 51.dp, minHeight = 48.dp)
-            .clickable(
-                enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Switch,
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onCheckedChange(!checked)
-                }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 51.dp, height = 31.dp)
-                .clip(PillShape)
-                .background(trackColor.copy(alpha = if (enabled) 1f else 0.5f)),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Box(
-                modifier = Modifier
-                    .offset { IntOffset(thumbOffset.roundToPx(), 0) }
-                    .size(27.dp)
-                    .clip(CircleShape)
-                    .background(PureWhite.copy(alpha = if (enabled) 1f else 0.85f))
-            )
-        }
-    }
+    Switch(
+        checked = checked,
+        onCheckedChange = { next ->
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onCheckedChange(next)
+        },
+        enabled = enabled,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = PureWhite,
+            checkedTrackColor = colors.azurePrimary,
+            checkedBorderColor = Color.Transparent,
+            uncheckedThumbColor = PureWhite,
+            uncheckedTrackColor = colors.switchOffTrack,
+            uncheckedBorderColor = Color.Transparent,
+            disabledCheckedThumbColor = PureWhite.copy(alpha = 0.7f),
+            disabledCheckedTrackColor = colors.azurePrimary.copy(alpha = 0.45f),
+            disabledCheckedBorderColor = Color.Transparent,
+            disabledUncheckedThumbColor = PureWhite.copy(alpha = 0.6f),
+            disabledUncheckedTrackColor = colors.switchOffTrack.copy(alpha = 0.45f),
+            disabledUncheckedBorderColor = Color.Transparent
+        ),
+        modifier = modifier.heightIn(min = 48.dp)
+    )
 }
 
 /**
- * iOS-style segmented pill control for switching between compact options.
+ * Uniform Material 3 Selection Box backed by a clean ModalBottomSheet option picker.
+ * Replaces legacy inline segmented controls.
  */
 @Composable
 fun ShiftlyIosSegmentedControl(
@@ -616,55 +580,85 @@ fun ShiftlyIosSegmentedControl(
     selectedOption: String,
     onOptionSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = ShiftlyColors.current.cardElevated
+    containerColor: Color = ShiftlyColors.current.cardElevated,
+    label: String? = null,
+    pickerTitle: String = label ?: "Select Option"
 ) {
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(containerColor)
-            .selectableGroup()
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+    var showPicker by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        options.forEach { option ->
-            val isSelected = selectedOption == option
-            val segmentBg = if (isSelected) colors.azurePrimary else Color.Transparent
-            Box(
+        if (!label.isNullOrBlank()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = UrbanistFontFamily
+                ),
+                color = colors.textSecondary
+            )
+        }
+        Surface(
+            shape = ControlBoxShape,
+            color = containerColor,
+            shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clip(ControlBoxShape)
+                .shiftlyPressClickable(role = Role.Button) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    showPicker = true
+                }
+        ) {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(segmentBg)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.Tab
-                    ) {
-                        if (!isSelected) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onOptionSelected(option)
-                        }
-                    }
-                    .semantics { selected = isSelected },
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = option,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 14.sp
+                    text = selectedOption,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium
                     ),
-                    color = if (isSelected) PureWhite else colors.textSecondary,
+                    color = colors.textPrimary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                ShiftlyAnimatedIcon(
+                    iconRes = R.drawable.ic_lucide_chevron_right,
+                    contentDescription = "Choose option",
+                    tint = colors.textSecondary,
+                    animateOnMount = false,
+                    repeatIntervalMillis = 0L,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
+    }
+
+    if (showPicker) {
+        ShiftlyOptionPickerBottomSheet(
+            title = pickerTitle,
+            options = options,
+            selectedOption = selectedOption,
+            optionLabel = { it },
+            onSelect = { chosen ->
+                if (chosen != selectedOption) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOptionSelected(chosen)
+                }
+            },
+            onDismiss = { showPicker = false }
+        )
     }
 }
 
@@ -798,7 +792,7 @@ fun ShiftlyProgressBar(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(PillShape)
+            .clip(RoundedCornerShape(4.dp))
     )
 }
 
@@ -871,7 +865,7 @@ fun ShiftlyPrimaryPillButton(
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
+            .heightIn(min = 52.dp)
             .shiftlyPressEffect(interactionSource = interactionSource, enabled = enabled)
     ) {
         if (leadingIcon != null) {
@@ -881,7 +875,7 @@ fun ShiftlyPrimaryPillButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold
             ),
             color = if (enabled) colors.onAzurePrimary else colors.disabledContent
@@ -918,7 +912,7 @@ fun ShiftlySecondaryTextButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold
             ),
             color = if (enabled) colors.azureAccent else colors.disabledContent
@@ -971,7 +965,7 @@ fun ShiftlyEmptyState(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -1005,7 +999,7 @@ fun ShiftlyGroupLabel(
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge.copy(
-            fontFamily = InterFontFamily,
+            fontFamily = UrbanistFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp
         ),
@@ -1064,7 +1058,7 @@ fun ShiftlySubScreenTopBar(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = colors.textPrimary,
@@ -1201,7 +1195,7 @@ fun ShiftlyMonthFilterBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            shape = PillShape,
+            shape = ControlBoxShape,
             color = colors.card,
             shadowElevation = 0.dp,
             modifier = Modifier
@@ -1237,7 +1231,7 @@ fun ShiftlyMonthFilterBar(
                 Text(
                     text = monthLabel,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
                     color = colors.textPrimary,
@@ -1268,7 +1262,7 @@ fun ShiftlyMonthFilterBar(
         Box(
             modifier = Modifier
                 .heightIn(min = 48.dp)
-                .clip(PillShape)
+                .clip(ControlBoxShape)
                 .background(if (isAllSelected) colors.azurePrimary else colors.card)
                 .shiftlyPressClickable(role = Role.Tab) {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1281,7 +1275,7 @@ fun ShiftlyMonthFilterBar(
             Text(
                 text = "All",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = if (isAllSelected) FontWeight.SemiBold else FontWeight.Medium
                 ),
                 color = if (isAllSelected) colors.onAzurePrimary else colors.textSecondary
@@ -1324,18 +1318,14 @@ fun ShiftlySectionHeader(
                 modifier = Modifier.semantics { heading() }
             )
             if (count != null) {
-                Surface(
-                    shape = PillShape,
-                    color = countBg,
-                    shadowElevation = 0.dp
-                ) {
-                    Text(
-                        text = count.toString(),
-                        style = MaterialTheme.typography.labelSmall.tabular(),
-                        color = countTextColor,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                    )
-                }
+                Text(
+                    text = count.toString(),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    ).tabular(),
+                    color = countTextColor
+                )
             }
         }
         if (trailingText != null) {
@@ -1343,7 +1333,7 @@ fun ShiftlySectionHeader(
                 Box(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .clip(PillShape)
+                        .clip(RoundedCornerShape(12.dp))
                         .shiftlyPressClickable(onClick = onTrailingClick)
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center
@@ -1351,7 +1341,7 @@ fun ShiftlySectionHeader(
                     Text(
                         text = trailingText,
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.azureInk
@@ -1426,7 +1416,7 @@ fun ShiftlyConfirmDialog(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp
                         ),
@@ -1445,7 +1435,7 @@ fun ShiftlyConfirmDialog(
                     )
                     Text(
                         text = message,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = InterFontFamily),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = UrbanistFontFamily),
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center
                     )
@@ -1470,7 +1460,7 @@ fun ShiftlyConfirmDialog(
                                 Text(
                                     text = noLabel,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 15.sp
                                     ),
@@ -1492,7 +1482,7 @@ fun ShiftlyConfirmDialog(
                                 Text(
                                     text = yesLabel,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 15.sp
                                     ),
@@ -1538,7 +1528,6 @@ fun ShiftlyDeleteConfirmDialog(
             Surface(
                 shape = DialogCardShape,
                 color = colors.surface,
-                border = BorderStroke(0.5.dp, colors.separator),
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = 360.dp)
@@ -1559,7 +1548,7 @@ fun ShiftlyDeleteConfirmDialog(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
@@ -1570,7 +1559,7 @@ fun ShiftlyDeleteConfirmDialog(
                     Text(
                         text = message,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontSize = 13.sp,
                             lineHeight = 18.sp
                         ),
@@ -1598,7 +1587,7 @@ fun ShiftlyDeleteConfirmDialog(
                                 Text(
                                     text = "Cancel",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 15.sp
                                     ),
@@ -1620,7 +1609,7 @@ fun ShiftlyDeleteConfirmDialog(
                                 Text(
                                     text = confirmLabel,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ),
@@ -1736,8 +1725,8 @@ private val SHIFTLY_FEATURE_GUIDE_CATEGORIES = listOf(
                 description = "View net balance, cutoff pay, and activity with privacy toggle."
             ),
             FeatureGuideItem(
-                title = "Quick Add Modal & Floating Nav",
-                description = "Tap the floating + button for fast 1-tap logging from any tab."
+                title = "Quick Add & Docked Navigation",
+                description = "Tap the plus button on the right of the bottom bar for fast logging from any screen."
             ),
             FeatureGuideItem(
                 title = "Visual Spending & Earning Trends",
@@ -1788,7 +1777,7 @@ fun ShiftlyFeatureGuideSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = SheetTopShape
     ) {
         Column(
@@ -1796,8 +1785,7 @@ fun ShiftlyFeatureGuideSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 20.dp)
+                .padding(horizontal = 24.dp, vertical = 20.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -1806,24 +1794,17 @@ fun ShiftlyFeatureGuideSheet(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
+                Text(
+                    text = "What You Can Do Here",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = colors.textPrimary,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp, bottom = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "What You Can Do Here",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
-                        ),
-                        color = colors.textPrimary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                }
+                        .padding(bottom = 4.dp)
+                        .semantics { heading() }
+                )
 
                 SHIFTLY_FEATURE_GUIDE_CATEGORIES.forEachIndexed { index, category ->
                     val isExpanded = index in expandedIndices
@@ -1857,7 +1838,7 @@ fun ShiftlyFeatureGuideSheet(
                     Text(
                         text = primaryButtonText,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -1906,7 +1887,7 @@ private fun FeatureGuideCategoryCard(
                 Text(
                     text = category.title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
@@ -1937,7 +1918,7 @@ private fun FeatureGuideCategoryCard(
                             Text(
                                 text = feature.title,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -1946,7 +1927,7 @@ private fun FeatureGuideCategoryCard(
                             Text(
                                 text = feature.description,
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontSize = 12.sp,
                                     lineHeight = 17.sp
                                 ),
@@ -1980,7 +1961,7 @@ fun ShiftlyScreenTutorialSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = SheetTopShape
     ) {
         Column(
@@ -1988,8 +1969,7 @@ fun ShiftlyScreenTutorialSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 20.dp)
+                .padding(horizontal = 24.dp, vertical = 20.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -1999,33 +1979,25 @@ fun ShiftlyScreenTutorialSheet(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Bold
                         ),
                         color = colors.textPrimary,
-                        textAlign = TextAlign.Center,
                         modifier = Modifier.semantics { heading() }
                     )
                     if (!subtitle.isNullOrBlank()) {
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = InterFontFamily,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp
+                                fontFamily = UrbanistFontFamily
                             ),
-                            color = colors.textSecondary,
-                            textAlign = TextAlign.Center
+                            color = colors.textSecondary
                         )
                     }
                 }
@@ -2059,7 +2031,7 @@ fun ShiftlyScreenTutorialSheet(
                                     Text(
                                         text = "${index + 1}",
                                         style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp
                                         ).tabular(),
@@ -2073,7 +2045,7 @@ fun ShiftlyScreenTutorialSheet(
                                     Text(
                                         text = stepTitle,
                                         style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 14.sp
                                         ),
@@ -2082,7 +2054,7 @@ fun ShiftlyScreenTutorialSheet(
                                     Text(
                                         text = stepDescription,
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontSize = 13.sp,
                                             lineHeight = 18.sp
                                         ),
@@ -2111,7 +2083,7 @@ fun ShiftlyScreenTutorialSheet(
                     Text(
                         text = "Got It",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -2183,22 +2155,14 @@ fun ShiftlyMainTabTourOverlay(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Surface(
-                                shape = PillShape,
-                                color = colors.azureContainer,
-                                shadowElevation = 0.dp
-                            ) {
-                                Text(
-                                    text = "${stepIndex + 1} of $totalSteps",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp
-                                    ).tabular(),
-                                    color = colors.azureAccent,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
+                            Text(
+                                text = "${stepIndex + 1} of $totalSteps",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = UrbanistFontFamily,
+                                    fontWeight = FontWeight.SemiBold
+                                ).tabular(),
+                                color = colors.azureAccent
+                            )
 
                             Box(
                                 modifier = Modifier
@@ -2211,7 +2175,7 @@ fun ShiftlyMainTabTourOverlay(
                                 Text(
                                     text = "Skip",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 14.sp
                                     ),
@@ -2224,7 +2188,7 @@ fun ShiftlyMainTabTourOverlay(
                             Text(
                                 text = title,
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 18.sp
                                 ),
@@ -2234,7 +2198,7 @@ fun ShiftlyMainTabTourOverlay(
                             Text(
                                 text = description,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontSize = 14.sp,
                                     lineHeight = 20.sp
                                 ),
@@ -2264,7 +2228,7 @@ fun ShiftlyMainTabTourOverlay(
                                         Text(
                                             text = "Back",
                                             style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFamily = InterFontFamily,
+                                                fontFamily = UrbanistFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 15.sp
                                             ),
@@ -2288,7 +2252,7 @@ fun ShiftlyMainTabTourOverlay(
                                     Text(
                                         text = if (isLastStep) "Finish" else "Next",
                                         style = MaterialTheme.typography.labelLarge.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 15.sp
                                         ),
@@ -2368,7 +2332,7 @@ fun ShiftlySwipeActionRow(
                     Text(
                         text = startToEndAction.label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = startToEndAction.contentColor
@@ -2391,7 +2355,7 @@ fun ShiftlySwipeActionRow(
                     Text(
                         text = endToStartAction.label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = endToStartAction.contentColor
@@ -2479,8 +2443,8 @@ fun ShiftlyConfettiOverlay(
 }
 
 /**
- * Dedicated full-width stacked input box with label above, `SlateSurfaceVariant` fill,
- * 12.dp corners, minimum 52.dp height, zero borders, and optional leading prefix / trailing suffix.
+ * Modern Material 3 stacked filled input box with top label, `SlateSurfaceVariant` fill,
+ * 14.dp corners, minimum 56.dp height, zero borders, zero dividers, and optional leading prefix / trailing suffix.
  */
 @Composable
 fun ShiftlyFormTextField(
@@ -2500,7 +2464,7 @@ fun ShiftlyFormTextField(
 ) {
     val colors = ShiftlyColors.current
     val baseStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = InterFontFamily,
+        fontFamily = UrbanistFontFamily,
         fontWeight = FontWeight.Medium,
         color = colors.textPrimary,
         textAlign = TextAlign.Start
@@ -2517,25 +2481,24 @@ fun ShiftlyFormTextField(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = UrbanistFontFamily
             ),
             color = colors.textSecondary
         )
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = ControlBoxShape,
             color = containerColor,
             shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
+                .heightIn(min = 56.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -2586,8 +2549,8 @@ fun ShiftlyFormTextField(
 }
 
 /**
- * Uniform full-width selectable field box with label above, `SlateSurfaceVariant` fill,
- * 12.dp corners, minimum 52.dp height, selected value on the left, and trailing chevron.
+ * Uniform Material 3 Selection Box with top label, `SlateSurfaceVariant` fill,
+ * 14.dp corners, minimum 56.dp height, selected value on the left, and trailing chevron.
  */
 @Composable
 fun ShiftlyFormSelectorField(
@@ -2605,7 +2568,7 @@ fun ShiftlyFormSelectorField(
 ) {
     val colors = ShiftlyColors.current
     val valueStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = InterFontFamily,
+        fontFamily = UrbanistFontFamily,
         fontWeight = FontWeight.Medium,
         color = colors.textPrimary,
         textAlign = TextAlign.Start
@@ -2617,27 +2580,26 @@ fun ShiftlyFormSelectorField(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = UrbanistFontFamily
             ),
             color = labelColor
         )
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = ControlBoxShape,
             color = containerColor,
             shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .shiftlyPressClickable(onClick = onClick)
+                .heightIn(min = 56.dp)
+                .clip(ControlBoxShape)
+                .shiftlyPressClickable(role = Role.Button, onClick = onClick)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -2651,6 +2613,8 @@ fun ShiftlyFormSelectorField(
                             iconRes = leadingIconRes,
                             contentDescription = null,
                             tint = leadingIconTint,
+                            animateOnMount = false,
+                            repeatIntervalMillis = 0L,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -2665,6 +2629,8 @@ fun ShiftlyFormSelectorField(
                     iconRes = trailingIconRes,
                     contentDescription = "Select $label",
                     tint = trailingIconTint,
+                    animateOnMount = false,
+                    repeatIntervalMillis = 0L,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -2673,8 +2639,8 @@ fun ShiftlyFormSelectorField(
 }
 
 /**
- * Clean `ModalBottomSheet` option picker with >= 48.dp row height, `ElectricBlue` highlight +
- * checkmark for the active option, zero borders, zero dividers, zero pills, zero animations.
+ * Clean Material 3 `ModalBottomSheet` option picker with >= 48.dp row height, `ElectricBlue` highlight +
+ * checkmark for the active option, zero borders, zero dividers, zero pills.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -2697,7 +2663,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = SheetTopShape
     ) {
         Column(
@@ -2706,9 +2672,8 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             ShiftlySheetHeader(title = title)
 
@@ -2716,7 +2681,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 options.forEach { option ->
                     val isSelected = equalsPredicate(option, selectedOption)
@@ -2726,7 +2691,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(ControlBoxShape)
                             .background(if (isSelected) colors.azureContainer else colors.cardElevated)
                             .shiftlyPressClickable(role = Role.RadioButton) {
                                 onSelect(option)
@@ -2735,7 +2700,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                             .semantics(mergeDescendants = true) {
                                 selected = isSelected
                             }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -2751,6 +2716,8 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                                     iconRes = iconRes,
                                     contentDescription = null,
                                     tint = if (isSelected) colors.azurePrimary else colors.textSecondary,
+                                    animateOnMount = false,
+                                    repeatIntervalMillis = 0L,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -2758,7 +2725,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                                 Text(
                                     text = optionLabel(option),
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                                     ),
                                     color = if (isSelected) colors.azurePrimary else colors.textPrimary
@@ -2767,7 +2734,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                                     Text(
                                         text = subtitle,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontWeight = FontWeight.Medium
                                         ),
                                         color = colors.textSecondary
@@ -2781,6 +2748,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                                 contentDescription = "Selected",
                                 tint = colors.azurePrimary,
                                 animateOnMount = false,
+                                repeatIntervalMillis = 0L,
                                 modifier = Modifier.size(18.dp)
                             )
                         }

@@ -124,7 +124,7 @@ fun AddSavingsGoalSheet(
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        dragHandle = { ShiftlySheetDragHandle() }
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier
@@ -325,7 +325,7 @@ fun SavingsGoalDetailSheet(
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        dragHandle = { ShiftlySheetDragHandle() }
+        dragHandle = null
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
         Column(

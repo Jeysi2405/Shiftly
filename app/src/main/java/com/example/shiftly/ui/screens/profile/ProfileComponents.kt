@@ -84,6 +84,7 @@ import com.example.shiftly.R
 import com.example.shiftly.data.local.CategoryBudgetSetting
 import com.example.shiftly.data.local.ManagedCategorySetting
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyGroupLabel
 import com.example.shiftly.ui.components.ShiftlyHairlineDivider
@@ -428,20 +429,13 @@ fun SettingsGroupCard(
     groupTitle: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = ShiftlyColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ShiftlyGroupLabel(text = groupTitle)
-        Surface(
-            shape = ShiftlyShapes.Card,
-            color = colors.card,
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                content = content
-            )
-        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            content = content
+        )
     }
 }
 
@@ -484,76 +478,74 @@ fun SettingsChevronRow(
 ) {
     val colors = ShiftlyColors.current
     var tapCount by remember { mutableIntStateOf(0) }
-    Row(
+    Surface(
+        shape = ShiftlyShapes.Card,
+        color = colors.surface,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .clip(ShiftlyShapes.Card)
             .shiftlyPressClickable(onClick = {
                 tapCount++
                 onClick()
             })
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingsRowIconTile(iconRes = iconRes, iconTint = iconTint, triggerKey = tapCount)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp
-                ),
-                color = colors.textPrimary
-            )
-            if (!subtitle.isNullOrBlank()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SettingsRowIconTile(iconRes = iconRes, iconTint = iconTint, triggerKey = tapCount)
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp
+                    ),
+                    color = colors.textPrimary
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (!trailingBadge.isNullOrBlank()) {
+                Text(
+                    text = trailingBadge,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = colors.azureAccent
+                )
+            }
+            if (!trailingText.isNullOrBlank()) {
+                Text(
+                    text = trailingText,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
-        if (trailingBadge != null) {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = colors.surface,
-                shadowElevation = 0.dp
-            ) {
-                Text(
-                    text = trailingBadge,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ).tabular(),
-                    color = colors.textPrimary,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                )
-            }
-        }
-        if (!trailingText.isNullOrBlank()) {
-            Text(
-                text = trailingText,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 15.sp,
-                    fontFeatureSettings = "tnum"
-                ),
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        ShiftlyAnimatedIcon(
-            iconRes = R.drawable.ic_lucide_chevron_right,
-            contentDescription = null,
-            tint = colors.textSecondary,
-            modifier = Modifier.size(18.dp)
-        )
     }
 }
 
@@ -570,42 +562,52 @@ fun SettingsSwitchRow(
     iconTint: Color = iconBg
 ) {
     val colors = ShiftlyColors.current
-    Row(
+    Surface(
+        shape = ShiftlyShapes.Card,
+        color = colors.surface,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .clip(ShiftlyShapes.Card)
             .let { mod ->
                 if (onRowClick != null) mod.shiftlyPressClickable(onClick = onRowClick) else mod
             }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingsRowIconTile(iconRes = iconRes, iconTint = iconTint)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp
-                ),
-                color = colors.textPrimary
-            )
-            if (!subtitle.isNullOrBlank()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SettingsRowIconTile(iconRes = iconRes, iconTint = iconTint)
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp
+                    ),
+                    color = colors.textPrimary
                 )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
+            ShiftlyIosSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange
+            )
         }
-        ShiftlyIosSwitch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
     }
 }
 
@@ -667,7 +669,7 @@ fun SettingsSheetContainer(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(
@@ -676,9 +678,8 @@ fun SettingsSheetContainer(
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             ShiftlySheetHeader(
                 title = title,
@@ -826,111 +827,59 @@ fun AccountEditSheetContent(
         }
     }
 
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = colors.cardElevated,
-        shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            ProfileInsetRow(
-                label = "Display Name",
-                value = nameInput,
-                onValueChange = { nameInput = it },
-                placeholder = "Your name"
-            )
+        ShiftlyFormTextField(
+            label = "Display Name",
+            value = nameInput,
+            onValueChange = { nameInput = it },
+            placeholder = "Your name"
+        )
 
-            ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+        ShiftlyFormTextField(
+            label = "Job Title",
+            value = jobTitleInput,
+            onValueChange = { jobTitleInput = it },
+            placeholder = "Role or Job Title"
+        )
 
-            ProfileInsetRow(
-                label = "Job Title",
-                value = jobTitleInput,
-                onValueChange = { jobTitleInput = it },
-                placeholder = "Role / Job Title"
-            )
+        ShiftlyFormTextField(
+            label = "Workplace",
+            value = workplaceInput,
+            onValueChange = { workplaceInput = it },
+            placeholder = "Company or Workplace"
+        )
 
-            ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+        ShiftlyFormTextField(
+            label = "Default Hourly Rate",
+            value = hourlyRateInput,
+            onValueChange = { hourlyRateInput = filterSingleDecimalInput(it, hourlyRateInput) },
+            placeholder = "0.00",
+            leadingPrefix = currencySymbol,
+            trailingSuffix = "/hr",
+            keyboardType = KeyboardType.Decimal,
+            isTabular = true
+        )
 
-            ProfileInsetRow(
-                label = "Workplace",
-                value = workplaceInput,
-                onValueChange = { workplaceInput = it },
-                placeholder = "Company / Workplace"
-            )
+        ShiftlyIosSegmentedControl(
+            label = "Work Type",
+            pickerTitle = "Select Work Type",
+            options = WORK_TYPE_OPTIONS,
+            selectedOption = selectedWorkType,
+            onOptionSelected = { selectedWorkType = it }
+        )
 
-            ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-            ProfileNumericInsetRow(
-                label = "Default Hourly Rate",
-                value = hourlyRateInput,
-                onValueChange = { hourlyRateInput = filterSingleDecimalInput(it, hourlyRateInput) },
-                placeholder = "0.00",
-                prefix = currencySymbol,
-                suffix = "/hr"
-            )
-
-            ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "Work Type",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = colors.textPrimary
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(colors.surface)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    WORK_TYPE_OPTIONS.forEach { option ->
-                        val isSelected = selectedWorkType.equals(option, ignoreCase = true)
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(if (isSelected) colors.azurePrimary else Color.Transparent)
-                                .shiftlyPressClickable(role = Role.Tab) { selectedWorkType = option },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = option,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    fontSize = 13.sp
-                                ),
-                                color = if (isSelected) PureWhite else colors.textSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-
-            ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-            ProfileNumericInsetRow(
-                label = "Target Hours",
-                value = hoursInput,
-                onValueChange = { hoursInput = filterSingleDecimalInput(it, hoursInput) },
-                placeholder = "40",
-                suffix = "hrs/wk"
-            )
-        }
+        ShiftlyFormTextField(
+            label = "Target Weekly Hours",
+            value = hoursInput,
+            onValueChange = { hoursInput = filterSingleDecimalInput(it, hoursInput) },
+            placeholder = "40",
+            trailingSuffix = "hrs/wk",
+            keyboardType = KeyboardType.Decimal,
+            isTabular = true
+        )
     }
 
     ShiftlySheetBottomButtons(
@@ -1217,27 +1166,13 @@ fun CurrencyPickerSheetContent(
                 color = colors.textPrimary,
                 modifier = Modifier.padding(top = 4.dp)
             )
-            OutlinedTextField(
+            ShiftlyFormTextField(
+                label = "Exchange Rate (1 $currentCurrency = ? $targetSymbol)",
                 value = rateInput,
                 onValueChange = { input -> rateInput = filterSingleDecimalInput(input, rateInput) },
-                label = {
-                    Text(
-                        "Exchange Rate (1 $currentCurrency = ? $targetSymbol)",
-                        fontFamily = InterFontFamily
-                    )
-                },
-                placeholder = {
-                    Text(
-                        text = "e.g. 0.018 or 56.0",
-                        style = MaterialTheme.typography.bodyLarge.copy(fontFamily = InterFontFamily),
-                        color = colors.textSecondary
-                    )
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                shape = RoundedCornerShape(14.dp),
-                colors = shiftlySheetFieldColors(),
-                modifier = Modifier.fillMaxWidth()
+                placeholder = "e.g. 0.018 or 56.0",
+                keyboardType = KeyboardType.Decimal,
+                isTabular = true
             )
             if (parsedRate != null && parsedRate.isFinite() && parsedRate > 0.0) {
                 val sample = 100.0 * parsedRate
@@ -1991,16 +1926,14 @@ fun ManageCategoriesSheetContent(
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Bottom
     ) {
-        OutlinedTextField(
+        ShiftlyFormTextField(
+            label = "Add Category",
             value = newCategoryName,
             onValueChange = { newCategoryName = it },
-            label = { Text("Add Category", fontFamily = InterFontFamily) },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp),
-            colors = shiftlySheetFieldColors(),
+            placeholder = "Category name",
             modifier = Modifier.weight(1f)
         )
         Button(
@@ -2014,12 +1947,12 @@ fun ManageCategoriesSheetContent(
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = colors.azurePrimary, contentColor = PureWhite),
             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
-            modifier = Modifier.heightIn(min = 52.dp)
+            modifier = Modifier.height(56.dp)
         ) {
             ShiftlyAnimatedIcon(
                 iconRes = R.drawable.ic_lucide_plus,
                 contentDescription = "Add",
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
     }
@@ -2033,25 +1966,32 @@ fun ManageCategoriesSheetContent(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
                 .background(colors.cardElevated)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                value = item.name,
-                onValueChange = { updated -> list[idx] = item.copy(name = updated) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedBorderColor = colors.azureAccent,
-                    focusedTextColor = colors.textPrimary,
-                    unfocusedTextColor = colors.textPrimary,
-                    focusedContainerColor = colors.surface,
-                    unfocusedContainerColor = colors.surface
-                ),
-                modifier = Modifier.weight(1f)
-            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surface)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                BasicTextField(
+                    value = item.name,
+                    onValueChange = { updated -> list[idx] = item.copy(name = updated) },
+                    singleLine = true,
+                    cursorBrush = SolidColor(colors.azureAccent),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.textPrimary
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             if (isCustomCategory) {
                 IconButton(
                     onClick = { pendingDeleteCategory = item },
@@ -2652,56 +2592,42 @@ fun BackupAndExportSheetContent(
 
     ShiftlyGroupLabel(text = "Backup")
 
-    Surface(
-        shape = ShiftlyShapes.Card,
-        color = colors.cardElevated,
-        shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            ExportOptionInsetRow(
-                iconRes = R.drawable.ic_lucide_cloud_upload,
-                label = "Export JSON",
-                iconTint = colors.azureAccent,
-                onClick = onExportJson
-            )
-
-            ShiftlyHairlineDivider(startInset = 42.dp, endInset = 14.dp)
-
-            ExportOptionInsetRow(
-                iconRes = R.drawable.ic_lucide_rotate_ccw,
-                label = "Restore Backup",
-                iconTint = colors.azureAccent,
-                onClick = onRestoreBackup
-            )
-        }
+        ExportOptionInsetRow(
+            iconRes = R.drawable.ic_lucide_cloud_upload,
+            label = "Export JSON",
+            iconTint = colors.azureAccent,
+            onClick = onExportJson
+        )
+        ExportOptionInsetRow(
+            iconRes = R.drawable.ic_lucide_rotate_ccw,
+            label = "Restore Backup",
+            iconTint = colors.azureAccent,
+            onClick = onRestoreBackup
+        )
     }
 
     ShiftlyGroupLabel(text = "Spreadsheets")
 
-    Surface(
-        shape = ShiftlyShapes.Card,
-        color = colors.cardElevated,
-        shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            ExportOptionInsetRow(
-                iconRes = R.drawable.ic_lucide_file_spreadsheet,
-                label = "Shifts CSV",
-                iconTint = colors.mintInk,
-                onClick = onExportShiftsCsv
-            )
-
-            ShiftlyHairlineDivider(startInset = 42.dp, endInset = 14.dp)
-
-            ExportOptionInsetRow(
-                iconRes = R.drawable.ic_lucide_file_spreadsheet,
-                label = "Expenses CSV",
-                iconTint = colors.coralInk,
-                onClick = onExportExpensesCsv
-            )
-        }
+        ExportOptionInsetRow(
+            iconRes = R.drawable.ic_lucide_file_spreadsheet,
+            label = "Shifts CSV",
+            iconTint = colors.mintInk,
+            onClick = onExportShiftsCsv
+        )
+        ExportOptionInsetRow(
+            iconRes = R.drawable.ic_lucide_file_spreadsheet,
+            label = "Expenses CSV",
+            iconTint = colors.coralInk,
+            onClick = onExportExpensesCsv
+        )
     }
 
     ShiftlySheetCloseButton(
@@ -2720,44 +2646,44 @@ private fun ExportOptionInsetRow(
 ) {
     val colors = ShiftlyColors.current
     var tapCount by remember { mutableIntStateOf(0) }
-    Row(
+    Surface(
+        shape = ShiftlyShapes.Card,
+        color = colors.cardElevated,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
+            .clip(ShiftlyShapes.Card)
             .shiftlyPressClickable(onClick = {
                 tapCount++
                 onClick()
             })
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 54.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             ShiftlyAnimatedIcon(
                 iconRes = iconRes,
                 contentDescription = null,
                 tint = iconTint,
                 triggerKey = tapCount,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.SemiBold
                 ),
-                color = colors.textPrimary
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f)
             )
         }
-        ShiftlyAnimatedIcon(
-            iconRes = R.drawable.ic_lucide_chevron_right,
-            contentDescription = null,
-            tint = colors.textSecondary,
-            modifier = Modifier.size(16.dp)
-        )
     }
 }
 
@@ -2837,7 +2763,7 @@ fun LegalInfoBottomSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(
@@ -2947,7 +2873,7 @@ fun FeedbackBottomSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(
@@ -2963,51 +2889,40 @@ fun FeedbackBottomSheet(
             ShiftlySheetHeader(title = "Send Feedback")
 
             ShiftlyIosSegmentedControl(
+                label = "Feedback Type",
+                pickerTitle = "Select Feedback Type",
                 options = FEEDBACK_TYPE_OPTIONS,
                 selectedOption = selectedType,
                 onOptionSelected = { selectedType = it }
             )
 
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    FeedbackInsetTextField(
-                        label = "Subject",
-                        value = subjectInput,
-                        onValueChange = { subjectInput = it },
-                        placeholder = "Short summary (e.g., Feature idea or UI bug)",
-                        singleLine = true,
-                        capitalization = KeyboardCapitalization.Sentences
-                    )
+            FeedbackInsetTextField(
+                label = "Subject",
+                value = subjectInput,
+                onValueChange = { subjectInput = it },
+                placeholder = "Short summary (e.g., Feature idea or UI bug)",
+                singleLine = true,
+                capitalization = KeyboardCapitalization.Sentences
+            )
 
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+            FeedbackInsetTextField(
+                label = "Name (Optional)",
+                value = nameInput,
+                onValueChange = { nameInput = it },
+                placeholder = "Your name (optional)",
+                singleLine = true,
+                capitalization = KeyboardCapitalization.Words
+            )
 
-                    FeedbackInsetTextField(
-                        label = "Name (Optional)",
-                        value = nameInput,
-                        onValueChange = { nameInput = it },
-                        placeholder = "Your name (optional)",
-                        singleLine = true,
-                        capitalization = KeyboardCapitalization.Words
-                    )
-
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                    FeedbackInsetTextField(
-                        label = "Details",
-                        value = detailsInput,
-                        onValueChange = { detailsInput = it },
-                        placeholder = "Describe your suggestion or the steps to reproduce the bug...",
-                        singleLine = false,
-                        minHeight = 110.dp,
-                        capitalization = KeyboardCapitalization.Sentences
-                    )
-                }
-            }
+            FeedbackInsetTextField(
+                label = "Details",
+                value = detailsInput,
+                onValueChange = { detailsInput = it },
+                placeholder = "Describe your suggestion or the steps to reproduce the bug...",
+                singleLine = false,
+                minHeight = 110.dp,
+                capitalization = KeyboardCapitalization.Sentences
+            )
 
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -3074,54 +2989,64 @@ private fun FeedbackInsetTextField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     singleLine: Boolean,
-    minHeight: Dp = 48.dp,
+    minHeight: Dp = 56.dp,
     capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences
 ) {
     val colors = ShiftlyColors.current
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = minHeight)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = InterFontFamily
             ),
             color = colors.textSecondary
         )
-        Box(modifier = Modifier.fillMaxWidth()) {
-            if (value.isEmpty()) {
-                Text(
-                    text = placeholder,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = InterFontFamily,
-                        lineHeight = 20.sp
-                    ),
-                    color = colors.textSecondary.copy(alpha = 0.72f)
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = singleLine,
-                keyboardOptions = KeyboardOptions(capitalization = capitalization),
-                cursorBrush = SolidColor(colors.azureAccent),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    color = colors.textPrimary,
-                    lineHeight = 20.sp
-                ),
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = colors.cardElevated,
+            shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = minHeight)
+        ) {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .let { mod ->
-                        if (!singleLine) mod.heightIn(min = minHeight - 36.dp) else mod
-                    }
-            )
+                    .padding(horizontal = 16.dp, vertical = 16.dp)
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontFamily = InterFontFamily,
+                            lineHeight = 20.sp
+                        ),
+                        color = colors.textMuted
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = singleLine,
+                    keyboardOptions = KeyboardOptions(capitalization = capitalization),
+                    cursorBrush = SolidColor(colors.azureAccent),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.textPrimary,
+                        lineHeight = 20.sp
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .let { mod ->
+                            if (!singleLine) mod.heightIn(min = (minHeight - 32.dp).coerceAtLeast(64.dp)) else mod
+                        }
+                )
+            }
         }
     }
 }

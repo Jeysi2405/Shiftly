@@ -152,7 +152,7 @@ fun InstallmentLoansBottomSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = SheetTopRoundedShape
     ) {
         Column(
@@ -637,7 +637,7 @@ fun InstallmentLoanDetailsSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = SheetTopRoundedShape
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -1388,7 +1388,7 @@ fun AddEditInstallmentLoanSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = SheetTopRoundedShape
     ) {
         Column(

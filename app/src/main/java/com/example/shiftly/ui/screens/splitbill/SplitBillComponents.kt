@@ -81,7 +81,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
-private val SplitPillShape = RoundedCornerShape(50)
+private val SplitPillShape = RoundedCornerShape(12.dp)
 private val SplitPrimaryButtonShape = RoundedCornerShape(14.dp)
 private val SplitItemShape = RoundedCornerShape(18.dp)
 private val SplitRowShape = RoundedCornerShape(12.dp)
@@ -209,7 +209,7 @@ fun NewSplitBillBottomSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = SplitSheetTopShape
     ) {
         NewSplitBillSheetContent(

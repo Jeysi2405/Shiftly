@@ -271,21 +271,14 @@ fun RecurringBillItemCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = colors.azureContainer,
-                            shadowElevation = 0.dp
-                        ) {
-                            Text(
-                                text = bill.frequency,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = colors.azureInk,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
+                        Text(
+                            text = bill.frequency,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = colors.azureInk
+                        )
                         Text(
                             text = bill.category,
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = InterFontFamily),
@@ -294,21 +287,14 @@ fun RecurringBillItemCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         if (isDueSoon) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = colors.coralContainer,
-                                shadowElevation = 0.dp
-                            ) {
-                                Text(
-                                    text = "Due soon",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = colors.coralInk,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                )
-                            }
+                            Text(
+                                text = "Due soon",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = colors.coralInk
+                            )
                         }
                     }
                 }
@@ -496,7 +482,7 @@ fun AddEditRecurringBillBottomSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(

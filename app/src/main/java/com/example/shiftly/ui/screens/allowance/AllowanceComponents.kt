@@ -412,21 +412,14 @@ fun AllowanceHistoryItemCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = chipBg,
-                        shadowElevation = 0.dp
-                    ) {
-                        Text(
-                            text = if (isAutoFromDuties) "Auto from Duties" else shortSourceLabel(entry.source),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = chipTint,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
+                    Text(
+                        text = if (isAutoFromDuties) "Auto from Duties" else shortSourceLabel(entry.source),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = chipTint
+                    )
                     Text(
                         text = formattedDate,
                         style = MaterialTheme.typography.bodySmall.tabular(),
@@ -528,7 +521,7 @@ fun AddAllowanceBottomSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(
@@ -711,7 +704,7 @@ fun ChangeCutoffScheduleSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(
@@ -803,7 +796,7 @@ fun ChangeCutoffScheduleSheet(
                         }
 
                         DayStepperRow(
-                            label = "Monthly Payday (1–31)",
+                            label = "Monthly Payday (1 to 31)",
                             valueLabel = CutoffScheduleConfig.formatDayLabel(day1),
                             canDecrease = day1 > 1,
                             canIncrease = day1 < CutoffScheduleConfig.END_OF_MONTH_DAY,

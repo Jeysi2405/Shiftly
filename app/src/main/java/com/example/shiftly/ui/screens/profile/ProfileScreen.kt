@@ -652,7 +652,6 @@ private fun ProfileScreenContent(
                         iconTint = colors.mintBright,
                         onClick = { onOpenSheet(ActiveSettingsSheet.CURRENCY) }
                     )
-                    ShiftlyHairlineDivider(startInset = 62.dp)
                     SettingsChevronRow(
                         iconRes = R.drawable.ic_lucide_wallet,
                         title = "Budgets",
@@ -664,7 +663,6 @@ private fun ProfileScreenContent(
                         iconTint = colors.azureAccent,
                         onClick = { onOpenSheet(ActiveSettingsSheet.BUDGETS) }
                     )
-                    ShiftlyHairlineDivider(startInset = 62.dp)
                     SettingsSwitchRow(
                         iconRes = R.drawable.ic_lucide_bell,
                         title = "Notifications",
@@ -673,7 +671,6 @@ private fun ProfileScreenContent(
                         onRowClick = { onOpenSheet(ActiveSettingsSheet.NOTIFICATIONS) },
                         iconTint = colors.iosOrange
                     )
-                    ShiftlyHairlineDivider(startInset = 62.dp)
                     SettingsChevronRow(
                         iconRes = R.drawable.ic_lucide_palette,
                         title = "Theme",
@@ -703,7 +700,6 @@ private fun ProfileScreenContent(
                         onRowClick = { onOpenSheet(ActiveSettingsSheet.APP_LOCK) },
                         iconTint = colors.nightDiffPurple
                     )
-                    ShiftlyHairlineDivider(startInset = 62.dp)
                     SettingsChevronRow(
                         iconRes = R.drawable.ic_lucide_cloud_upload,
                         title = "Backup",
@@ -721,14 +717,12 @@ private fun ProfileScreenContent(
                         iconTint = colors.azurePrimary,
                         onClick = { onOpenSheet(ActiveSettingsSheet.FEATURE_GUIDE) }
                     )
-                    ShiftlyHairlineDivider(startInset = 62.dp)
                     SettingsChevronRow(
                         iconRes = R.drawable.ic_lucide_rotate_ccw,
                         title = "Tutorial",
                         iconTint = colors.azurePrimary,
                         onClick = onReplayTutorial
                     )
-                    ShiftlyHairlineDivider(startInset = 62.dp)
                     SettingsChevronRow(
                         iconRes = R.drawable.ic_lucide_message_square,
                         title = "Feedback",
@@ -746,14 +740,12 @@ private fun ProfileScreenContent(
                         iconTint = colors.textSecondary,
                         onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
                     )
-                    ShiftlyHairlineDivider(startInset = 62.dp)
                     SettingsChevronRow(
                         iconRes = R.drawable.ic_lucide_lock,
                         title = "Privacy",
                         iconTint = colors.mintBright,
                         onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
                     )
-                    ShiftlyHairlineDivider(startInset = 62.dp)
                     SettingsChevronRow(
                         iconRes = R.drawable.ic_lucide_info,
                         title = "Disclaimer",

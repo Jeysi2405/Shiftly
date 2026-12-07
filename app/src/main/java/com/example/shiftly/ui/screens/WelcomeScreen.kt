@@ -73,10 +73,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.example.shiftly.R
 import com.example.shiftly.ui.components.ShiftlyFeatureGuideSheet
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
-import com.example.shiftly.ui.components.ShiftlyIosSegmentedControl
+import com.example.shiftly.ui.components.ShiftlyFormSelectorField
+import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
-import com.example.shiftly.ui.components.ShiftlySheetDragHandle
+import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.icons.isSystemAnimationEnabled
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
@@ -89,6 +90,7 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.TextLightSecondary
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -197,7 +199,7 @@ fun WelcomeScreen(
                     )
 
                     Text(
-                        text = "Shifts, cutoffs, expenses, and split bills — organized offline.",
+                        text = "Shifts, cutoffs, expenses, and split bills, organized offline.",
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontFamily = InterFontFamily,
                             fontSize = 15.sp,
@@ -278,6 +280,8 @@ fun WelcomeScreen(
         var budgetInput by rememberSaveable { mutableStateOf("") }
         var selectedCurrency by rememberSaveable { mutableStateOf("₱") }
         var selectedCutoff by rememberSaveable { mutableStateOf("15th & 30th") }
+        var showCurrencyPicker by remember { mutableStateOf(false) }
+        var showCutoffPicker by remember { mutableStateOf(false) }
         var validationError by remember { mutableStateOf<String?>(null) }
 
         val submitSetup: () -> Unit = {
@@ -327,7 +331,7 @@ fun WelcomeScreen(
             scrimColor = shiftlySheetScrimColor(),
             tonalElevation = 0.dp,
             shape = ShiftlyShapes.Sheet,
-            dragHandle = { ShiftlySheetDragHandle() }
+            dragHandle = null
         ) {
             Column(
                 modifier = Modifier
@@ -335,163 +339,58 @@ fun WelcomeScreen(
                     .navigationBarsPadding()
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 24.dp),
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Set Up Tracker",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp
-                        ),
-                        color = colors.textPrimary,
-                        textAlign = TextAlign.Center
-                    )
-                }
+                ShiftlySheetHeader(title = "Set Up Tracker")
 
-                // Unified iOS Inset-Grouped Form Container
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.cardElevated,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                    ) {
-                        // Row 1: Display Name
-                        TrackerFormInsetRow(
-                            label = "Display Name",
-                            value = nameInput,
-                            onValueChange = {
-                                nameInput = it
-                                validationError = null
-                            },
-                            placeholder = "Your name"
-                        )
+                ShiftlyFormTextField(
+                    label = "Display Name",
+                    value = nameInput,
+                    onValueChange = {
+                        nameInput = it
+                        validationError = null
+                    },
+                    placeholder = "Your name"
+                )
 
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+                ShiftlyFormTextField(
+                    label = "Hourly Rate",
+                    value = rateInput,
+                    onValueChange = {
+                        rateInput = filterDecimal(it, rateInput)
+                        validationError = null
+                    },
+                    placeholder = "0.00",
+                    leadingPrefix = selectedCurrency,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true
+                )
 
-                        // Row 2: Hourly Rate
-                        TrackerFormInsetRow(
-                            label = "Hourly Rate",
-                            value = rateInput,
-                            onValueChange = {
-                                rateInput = filterDecimal(it, rateInput)
-                                validationError = null
-                            },
-                            placeholder = "$selectedCurrency 0.00",
-                            prefix = selectedCurrency,
-                            isNumeric = true
-                        )
+                ShiftlyFormTextField(
+                    label = "Monthly Budget",
+                    value = budgetInput,
+                    onValueChange = {
+                        budgetInput = filterDecimal(it, budgetInput)
+                        validationError = null
+                    },
+                    placeholder = "Optional",
+                    leadingPrefix = selectedCurrency,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true
+                )
 
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+                ShiftlyFormSelectorField(
+                    label = "Currency",
+                    value = selectedCurrency,
+                    onClick = { showCurrencyPicker = true }
+                )
 
-                        // Row 3: Monthly Budget
-                        TrackerFormInsetRow(
-                            label = "Monthly Budget",
-                            value = budgetInput,
-                            onValueChange = {
-                                budgetInput = filterDecimal(it, budgetInput)
-                                validationError = null
-                            },
-                            placeholder = "$selectedCurrency Optional",
-                            prefix = selectedCurrency,
-                            isNumeric = true
-                        )
-
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                        // Row 4: Currency Selector (below Monthly Budget)
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "Currency",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp
-                                ),
-                                color = colors.textPrimary
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .selectableGroup(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                SETUP_CURRENCY_OPTIONS.forEach { symbol ->
-                                    val isSelected = selectedCurrency == symbol
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (isSelected) colors.azurePrimary else colors.surface,
-                                        shadowElevation = 0.dp,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .shiftlyPressClickable(role = Role.RadioButton) {
-                                                selectedCurrency = symbol
-                                            }
-                                            .semantics { selected = isSelected }
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                text = symbol,
-                                                style = MaterialTheme.typography.titleSmall.copy(
-                                                    fontFamily = InterFontFamily,
-                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                    fontSize = 15.sp
-                                                ),
-                                                color = if (isSelected) PureWhite else colors.textPrimary
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                        // Row 5: Payday Cutoff Schedule (below Currency)
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "Payday Cutoff",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp
-                                ),
-                                color = colors.textPrimary
-                            )
-                            ShiftlyIosSegmentedControl(
-                                options = SETUP_CUTOFF_OPTIONS,
-                                selectedOption = selectedCutoff,
-                                onOptionSelected = { selectedCutoff = it },
-                                containerColor = colors.surface
-                            )
-                        }
-                    }
-                }
+                ShiftlyFormSelectorField(
+                    label = "Payday Cutoff",
+                    value = selectedCutoff,
+                    onClick = { showCutoffPicker = true }
+                )
 
                 if (!validationError.isNullOrBlank()) {
                     Text(
@@ -507,6 +406,37 @@ fun WelcomeScreen(
                     actionLabel = "Save"
                 )
             }
+        }
+
+        if (showCurrencyPicker) {
+            ShiftlyOptionPickerBottomSheet(
+                title = "Select Currency",
+                options = SETUP_CURRENCY_OPTIONS,
+                selectedOption = selectedCurrency,
+                optionLabel = { symbol ->
+                    when (symbol) {
+                        "₱" -> "Philippine Peso (₱)"
+                        "$" -> "US Dollar ($)"
+                        "€" -> "Euro (€)"
+                        "£" -> "British Pound (£)"
+                        "¥" -> "Japanese Yen (¥)"
+                        else -> symbol
+                    }
+                },
+                onSelect = { selectedCurrency = it },
+                onDismiss = { showCurrencyPicker = false }
+            )
+        }
+
+        if (showCutoffPicker) {
+            ShiftlyOptionPickerBottomSheet(
+                title = "Payday Cutoff",
+                options = SETUP_CUTOFF_OPTIONS,
+                selectedOption = selectedCutoff,
+                optionLabel = { it },
+                onSelect = { selectedCutoff = it },
+                onDismiss = { showCutoffPicker = false }
+            )
         }
     }
 

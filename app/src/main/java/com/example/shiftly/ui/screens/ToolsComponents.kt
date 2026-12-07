@@ -170,10 +170,10 @@ fun PaycheckEstimatorSheetContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "ESTIMATED NET TAKE-HOME PAY",
-                    style = MaterialTheme.typography.labelSmall.copy(
+                    text = "Estimated Net Take-Home Pay",
+                    style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = InterFontFamily,
-                        letterSpacing = 0.5.sp
+                        fontWeight = FontWeight.SemiBold
                     ),
                     color = colors.mintInk
                 )
@@ -207,10 +207,10 @@ fun PaycheckEstimatorSheetContent(
         }
 
         Text(
-            text = "DEDUCTIONS BREAKDOWN",
-            style = MaterialTheme.typography.labelSmall.copy(
+            text = "Deductions Breakdown",
+            style = MaterialTheme.typography.labelLarge.copy(
                 fontFamily = InterFontFamily,
-                letterSpacing = 0.5.sp
+                fontWeight = FontWeight.Medium
             ),
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 4.dp)
@@ -773,7 +773,7 @@ fun AddIouBottomSheet(
         containerColor = colors.surface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        dragHandle = { ShiftlySheetDragHandle() },
+        dragHandle = null,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(

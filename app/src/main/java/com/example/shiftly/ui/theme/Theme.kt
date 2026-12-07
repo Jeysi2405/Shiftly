@@ -114,7 +114,7 @@ fun ShiftlyTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = AppTypography,
+            typography = ShiftlyTypography,
             content = content
         )
     }

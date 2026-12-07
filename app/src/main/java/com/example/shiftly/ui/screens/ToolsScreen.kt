@@ -79,10 +79,10 @@ import com.example.shiftly.ui.screens.profile.ManageCategoriesSheetContent
 import com.example.shiftly.ui.screens.profile.ShiftlySheetActionState
 import com.example.shiftly.ui.screens.savings.AddSavingsGoalSheet
 import com.example.shiftly.ui.screens.savings.SavingsGoalDetailSheet
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
@@ -508,170 +508,171 @@ fun ToolsScreenContent(
                 item(key = "tools_trackers_group", contentType = "tool_group") {
                     Column(
                         modifier = Modifier.padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ShiftlyGroupLabel(text = "Trackers")
-                        ShiftlyGlassCard(
-                            cornerRadius = 16.dp,
-                            contentPadding = PaddingValues(0.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                ToolGroupedRow(
-                                    title = "Duties",
-                                    metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.monthShiftEarnings),
-                                    iconRes = R.drawable.ic_lucide_clock,
-                                    metricColor = colors.mintInk,
-                                    isSpotlightHidden = activeSpotlight?.rowKey == "duties",
-                                    onClickWithBounds = { bounds ->
-                                        launchWithSpotlight("duties", R.drawable.ic_lucide_clock, bounds, isBottomSheet = false, onOpenDuties)
-                                    }
-                                )
-                                ShiftlyHairlineDivider(startInset = 62.dp)
-                                ToolGroupedRow(
-                                    title = "Expenses",
-                                    metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.monthSpent),
-                                    iconRes = R.drawable.ic_lucide_receipt_text,
-                                    metricColor = colors.coralInk,
-                                    isSpotlightHidden = activeSpotlight?.rowKey == "expenses",
-                                    onClickWithBounds = { bounds ->
-                                        launchWithSpotlight("expenses", R.drawable.ic_lucide_receipt_text, bounds, isBottomSheet = false, onOpenExpense)
-                                    }
-                                )
-                                ShiftlyHairlineDivider(startInset = 62.dp)
-                                ToolGroupedRow(
-                                    title = "Split Bill",
-                                    metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.pendingSplitsAmount),
-                                    iconRes = R.drawable.ic_lucide_split,
-                                    metricColor = colors.azureInk,
-                                    isSpotlightHidden = activeSpotlight?.rowKey == "split_bill",
-                                    onClickWithBounds = { bounds ->
-                                        launchWithSpotlight("split_bill", R.drawable.ic_lucide_split, bounds, isBottomSheet = false, onOpenSplitBill)
-                                    }
-                                )
-                                ShiftlyHairlineDivider(startInset = 62.dp)
-                                ToolGroupedRow(
-                                    title = "IOUs",
-                                    metric = state.iouSummaryText,
-                                    iconRes = R.drawable.ic_lucide_banknote,
-                                    metricColor = if (state.iouSummaryText.contains("you owe", ignoreCase = true)) colors.coralInk else colors.mintInk,
-                                    isSpotlightHidden = activeSpotlight?.rowKey == "ious",
-                                    onClickWithBounds = { bounds ->
-                                        launchWithSpotlight("ious", R.drawable.ic_lucide_banknote, bounds, isBottomSheet = true, onOpenIouTracker)
-                                    }
-                                )
-                                ShiftlyHairlineDivider(startInset = 62.dp)
-                                ToolGroupedRow(
-                                    title = "Loans",
-                                    metric = state.installmentLoanSummaryText,
-                                    iconRes = R.drawable.ic_lucide_file_text,
-                                    metricColor = when {
-                                        state.overdueLoanCount > 0 -> colors.coralInk
-                                        state.dueSoonLoanCount > 0 -> colors.iosOrange
-                                        state.installmentLoans.isNotEmpty() && state.activeInstallmentLoanCount == 0 -> colors.mintInk
-                                        state.activeInstallmentLoanCount > 0 -> colors.textPrimary
-                                        else -> colors.textSecondary
-                                    },
-                                    isSpotlightHidden = activeSpotlight?.rowKey == "loans",
-                                    onClickWithBounds = { bounds ->
-                                        launchWithSpotlight("loans", R.drawable.ic_lucide_file_text, bounds, isBottomSheet = true, onOpenInstallmentLoans)
-                                    }
-                                )
-                            }
+                            ToolActionCard(
+                                title = "Duties",
+                                metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.monthShiftEarnings),
+                                iconRes = R.drawable.ic_lucide_clock,
+                                metricColor = colors.mintInk,
+                                isSpotlightHidden = activeSpotlight?.rowKey == "duties",
+                                onClickWithBounds = { bounds ->
+                                    launchWithSpotlight("duties", R.drawable.ic_lucide_clock, bounds, isBottomSheet = false, onOpenDuties)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            ToolActionCard(
+                                title = "Expenses",
+                                metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.monthSpent),
+                                iconRes = R.drawable.ic_lucide_receipt_text,
+                                metricColor = colors.coralInk,
+                                isSpotlightHidden = activeSpotlight?.rowKey == "expenses",
+                                onClickWithBounds = { bounds ->
+                                    launchWithSpotlight("expenses", R.drawable.ic_lucide_receipt_text, bounds, isBottomSheet = false, onOpenExpense)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            ToolActionCard(
+                                title = "Split Bill",
+                                metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.pendingSplitsAmount),
+                                iconRes = R.drawable.ic_lucide_split,
+                                metricColor = colors.azureInk,
+                                isSpotlightHidden = activeSpotlight?.rowKey == "split_bill",
+                                onClickWithBounds = { bounds ->
+                                    launchWithSpotlight("split_bill", R.drawable.ic_lucide_split, bounds, isBottomSheet = false, onOpenSplitBill)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            ToolActionCard(
+                                title = "IOUs",
+                                metric = state.iouSummaryText,
+                                iconRes = R.drawable.ic_lucide_banknote,
+                                metricColor = if (state.iouSummaryText.contains("you owe", ignoreCase = true)) colors.coralInk else colors.mintInk,
+                                isSpotlightHidden = activeSpotlight?.rowKey == "ious",
+                                onClickWithBounds = { bounds ->
+                                    launchWithSpotlight("ious", R.drawable.ic_lucide_banknote, bounds, isBottomSheet = true, onOpenIouTracker)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        ToolStandaloneCard(
+                            title = "Loans",
+                            metric = state.installmentLoanSummaryText,
+                            iconRes = R.drawable.ic_lucide_file_text,
+                            metricColor = when {
+                                state.overdueLoanCount > 0 -> colors.coralInk
+                                state.dueSoonLoanCount > 0 -> colors.iosOrange
+                                state.installmentLoans.isNotEmpty() && state.activeInstallmentLoanCount == 0 -> colors.mintInk
+                                state.activeInstallmentLoanCount > 0 -> colors.textPrimary
+                                else -> colors.textSecondary
+                            },
+                            isSpotlightHidden = activeSpotlight?.rowKey == "loans",
+                            onClickWithBounds = { bounds ->
+                                launchWithSpotlight("loans", R.drawable.ic_lucide_file_text, bounds, isBottomSheet = true, onOpenInstallmentLoans)
+                            }
+                        )
                     }
                 }
 
                 item(key = "tools_planning_group", contentType = "tool_group") {
                     Column(
                         modifier = Modifier.padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ShiftlyGroupLabel(text = "Planning")
-                        ShiftlyGlassCard(
-                            cornerRadius = 16.dp,
-                            contentPadding = PaddingValues(0.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                ToolGroupedRow(
-                                    title = "Budgets",
-                                    metric = if (state.monthlyBudget > 0.0) ShiftlyFormatters.formatCurrency(currencySymbol, state.monthlyBudget) else "Set Budget",
-                                    iconRes = R.drawable.ic_lucide_tags,
-                                    metricColor = colors.textPrimary,
-                                    isSpotlightHidden = activeSpotlight?.rowKey == "budgets",
-                                    onClickWithBounds = { bounds ->
-                                        launchWithSpotlight("budgets", R.drawable.ic_lucide_tags, bounds, isBottomSheet = true, onOpenBudgets)
-                                    }
-                                )
-                                ShiftlyHairlineDivider(startInset = 62.dp)
-                                ToolGroupedRow(
-                                    title = "Goals",
-                                    metric = state.activeGoalTitle ?: "Add Goal",
-                                    iconRes = R.drawable.ic_lucide_piggy_bank,
-                                    metricColor = colors.mintInk,
-                                    isSpotlightHidden = activeSpotlight?.rowKey == "goals",
-                                    onClickWithBounds = { bounds ->
-                                        launchWithSpotlight("goals", R.drawable.ic_lucide_piggy_bank, bounds, isBottomSheet = true, onOpenSavingsGoals)
-                                    }
-                                )
-                                ShiftlyHairlineDivider(startInset = 62.dp)
-                                ToolGroupedRow(
-                                    title = "Recurring",
-                                    metric = "${state.enabledRecurringCount} active",
-                                    iconRes = R.drawable.ic_lucide_repeat,
-                                    metricColor = colors.textPrimary,
-                                    isSpotlightHidden = activeSpotlight?.rowKey == "recurring",
-                                    onClickWithBounds = { bounds ->
-                                        launchWithSpotlight("recurring", R.drawable.ic_lucide_repeat, bounds, isBottomSheet = false, onOpenRecurringBills)
-                                    }
-                                )
-                                ShiftlyHairlineDivider(startInset = 62.dp)
-                                ToolGroupedRow(
-                                    title = "Allowance",
-                                    metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.totalAllowanceAmount),
-                                    iconRes = R.drawable.ic_lucide_wallet,
-                                    metricColor = colors.azureInk,
-                                    isSpotlightHidden = activeSpotlight?.rowKey == "allowance",
-                                    onClickWithBounds = { bounds ->
-                                        launchWithSpotlight("allowance", R.drawable.ic_lucide_wallet, bounds, isBottomSheet = false, onOpenAllowance)
-                                    }
-                                )
-                                ShiftlyHairlineDivider(startInset = 62.dp)
-                                ToolGroupedRow(
-                                    title = "Paycheck",
-                                    metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.netPayTakeHome),
-                                    iconRes = R.drawable.ic_lucide_banknote,
-                                    metricColor = colors.mintInk,
-                                    isSpotlightHidden = activeSpotlight?.rowKey == "paycheck",
-                                    onClickWithBounds = { bounds ->
-                                        launchWithSpotlight("paycheck", R.drawable.ic_lucide_banknote, bounds, isBottomSheet = true, onOpenPaycheckEstimator)
-                                    }
-                                )
-                            }
+                            ToolActionCard(
+                                title = "Budgets",
+                                metric = if (state.monthlyBudget > 0.0) ShiftlyFormatters.formatCurrency(currencySymbol, state.monthlyBudget) else "Set Budget",
+                                iconRes = R.drawable.ic_lucide_tags,
+                                metricColor = colors.textPrimary,
+                                isSpotlightHidden = activeSpotlight?.rowKey == "budgets",
+                                onClickWithBounds = { bounds ->
+                                    launchWithSpotlight("budgets", R.drawable.ic_lucide_tags, bounds, isBottomSheet = true, onOpenBudgets)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            ToolActionCard(
+                                title = "Goals",
+                                metric = state.activeGoalTitle ?: "Add Goal",
+                                iconRes = R.drawable.ic_lucide_piggy_bank,
+                                metricColor = colors.mintInk,
+                                isSpotlightHidden = activeSpotlight?.rowKey == "goals",
+                                onClickWithBounds = { bounds ->
+                                    launchWithSpotlight("goals", R.drawable.ic_lucide_piggy_bank, bounds, isBottomSheet = true, onOpenSavingsGoals)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            ToolActionCard(
+                                title = "Recurring",
+                                metric = "${state.enabledRecurringCount} active",
+                                iconRes = R.drawable.ic_lucide_repeat,
+                                metricColor = colors.textPrimary,
+                                isSpotlightHidden = activeSpotlight?.rowKey == "recurring",
+                                onClickWithBounds = { bounds ->
+                                    launchWithSpotlight("recurring", R.drawable.ic_lucide_repeat, bounds, isBottomSheet = false, onOpenRecurringBills)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            ToolActionCard(
+                                title = "Allowance",
+                                metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.totalAllowanceAmount),
+                                iconRes = R.drawable.ic_lucide_wallet,
+                                metricColor = colors.azureInk,
+                                isSpotlightHidden = activeSpotlight?.rowKey == "allowance",
+                                onClickWithBounds = { bounds ->
+                                    launchWithSpotlight("allowance", R.drawable.ic_lucide_wallet, bounds, isBottomSheet = false, onOpenAllowance)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        ToolStandaloneCard(
+                            title = "Paycheck",
+                            metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.netPayTakeHome),
+                            iconRes = R.drawable.ic_lucide_banknote,
+                            metricColor = colors.mintInk,
+                            isSpotlightHidden = activeSpotlight?.rowKey == "paycheck",
+                            onClickWithBounds = { bounds ->
+                                launchWithSpotlight("paycheck", R.drawable.ic_lucide_banknote, bounds, isBottomSheet = true, onOpenPaycheckEstimator)
+                            }
+                        )
                     }
                 }
 
                 item(key = "tools_calendar_group", contentType = "tool_group") {
                     Column(
                         modifier = Modifier.padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ShiftlyGroupLabel(text = "Calendar")
-                        ShiftlyGlassCard(
-                            cornerRadius = 16.dp,
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            ToolGroupedRow(
-                                title = "Calendar",
-                                metric = "Monthly View",
-                                iconRes = R.drawable.ic_lucide_calendar,
-                                metricColor = colors.textSecondary,
-                                isSpotlightHidden = activeSpotlight?.rowKey == "calendar",
-                                onClickWithBounds = { bounds ->
-                                    launchWithSpotlight("calendar", R.drawable.ic_lucide_calendar, bounds, isBottomSheet = true, onOpenActivityCalendar)
-                                }
-                            )
-                        }
+                        ToolStandaloneCard(
+                            title = "Calendar",
+                            metric = "Monthly View",
+                            iconRes = R.drawable.ic_lucide_calendar,
+                            metricColor = colors.textSecondary,
+                            isSpotlightHidden = activeSpotlight?.rowKey == "calendar",
+                            onClickWithBounds = { bounds ->
+                                launchWithSpotlight("calendar", R.drawable.ic_lucide_calendar, bounds, isBottomSheet = true, onOpenActivityCalendar)
+                            }
+                        )
                     }
                 }
             }
@@ -757,77 +758,153 @@ fun ToolsScreenContent(
 }
 
 @Composable
-private fun ToolGroupedRow(
+private fun ToolActionCard(
     title: String,
     metric: String,
     @DrawableRes iconRes: Int,
     metricColor: Color = ShiftlyColors.current.textPrimary,
     isSpotlightHidden: Boolean = false,
-    onClickWithBounds: (Rect) -> Unit
+    onClickWithBounds: (Rect) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
     var iconBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
+    androidx.compose.material3.Surface(
+        shape = ShiftlyShapes.Card,
+        color = colors.surface,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
+        modifier = modifier
+            .heightIn(min = 104.dp)
+            .clip(ShiftlyShapes.Card)
             .shiftlyPressClickable(onClick = { onClickWithBounds(iconBoundsInRoot) })
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(colors.iconNeutralContainer),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ShiftlyAnimatedIcon(
-                iconRes = iconRes,
-                contentDescription = null,
-                tint = colors.iconNeutral,
+            Box(
                 modifier = Modifier
-                    .size(18.dp)
-                    .onGloballyPositioned { iconBoundsInRoot = it.boundsInRoot() }
-                    .graphicsLayer { alpha = if (isSpotlightHidden) 0f else 1f }
-            )
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.iconNeutralContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                ShiftlyAnimatedIcon(
+                    iconRes = iconRes,
+                    contentDescription = null,
+                    tint = colors.iconNeutral,
+                    animateOnMount = false,
+                    repeatIntervalMillis = 0L,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .onGloballyPositioned { iconBoundsInRoot = it.boundsInRoot() }
+                        .graphicsLayer { alpha = if (isSpotlightHidden) 0f else 1f }
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = metric,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp
+                    ).tabular(),
+                    color = metricColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
+    }
+}
 
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                letterSpacing = (-0.25).sp
-            ),
-            color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-
+@Composable
+private fun ToolStandaloneCard(
+    title: String,
+    metric: String,
+    @DrawableRes iconRes: Int,
+    metricColor: Color = ShiftlyColors.current.textPrimary,
+    isSpotlightHidden: Boolean = false,
+    onClickWithBounds: (Rect) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    var iconBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
+    androidx.compose.material3.Surface(
+        shape = ShiftlyShapes.Card,
+        color = colors.surface,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .clip(ShiftlyShapes.Card)
+            .shiftlyPressClickable(onClick = { onClickWithBounds(iconBoundsInRoot) })
+    ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.iconNeutralContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                ShiftlyAnimatedIcon(
+                    iconRes = iconRes,
+                    contentDescription = null,
+                    tint = colors.iconNeutral,
+                    animateOnMount = false,
+                    repeatIntervalMillis = 0L,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .onGloballyPositioned { iconBoundsInRoot = it.boundsInRoot() }
+                        .graphicsLayer { alpha = if (isSpotlightHidden) 0f else 1f }
+                )
+            }
+
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+
             Text(
                 text = metric,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = InterFontFamily,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.5.sp
+                    fontSize = 14.sp
                 ).tabular(),
                 color = metricColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
-            )
-            ShiftlyAnimatedIcon(
-                iconRes = R.drawable.ic_lucide_chevron_right,
-                contentDescription = "Open $title",
-                tint = colors.textSecondary,
-                modifier = Modifier.size(17.dp)
             )
         }
     }

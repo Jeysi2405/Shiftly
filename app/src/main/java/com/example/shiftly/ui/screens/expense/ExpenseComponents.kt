@@ -119,7 +119,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val ExpensePillShape = ShiftlyShapes.Pill
+private val ExpensePillShape = RoundedCornerShape(12.dp)
 private val ExpenseItemShape = ShiftlyShapes.Card
 private val ExpenseFieldShape = ShiftlyShapes.Control
 private val ExpenseChipShape = RoundedCornerShape(10.dp)
@@ -690,7 +690,7 @@ fun AddExpenseBottomSheet(
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         shape = ExpenseSheetTopShape,
-        dragHandle = { ShiftlySheetDragHandle() }
+        dragHandle = null
     ) {
         AddExpenseSheetContent(
             currencySymbol = currencySymbol,

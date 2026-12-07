@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import com.example.shiftly.R
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.ui.components.ShiftlyEmptyState
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
@@ -234,32 +235,15 @@ fun DutiesWageRateCard(
                     overflow = TextOverflow.Ellipsis
                 )
             } else {
-                OutlinedTextField(
+                ShiftlyFormTextField(
+                    label = "Hourly Rate",
                     value = hourlyInput,
                     onValueChange = { hourlyInput = filterWageDecimalInput(it, hourlyInput) },
-                    label = { Text("Hourly ($currencySymbol/hr)", fontFamily = InterFontFamily) },
-                    placeholder = {
-                        Text(
-                            text = "0",
-                            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = InterFontFamily),
-                            color = colors.textSecondary
-                        )
-                    },
-                    prefix = {
-                        Text(
-                            text = currencySymbol,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = colors.textPrimary
-                        )
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth()
+                    placeholder = "0.00",
+                    leadingPrefix = currencySymbol,
+                    trailingSuffix = "/hr",
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true
                 )
 
                 ShiftlyPrimaryPillButton(
@@ -311,16 +295,15 @@ fun DayTypePromptSheet(
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        dragHandle = { ShiftlySheetDragHandle() }
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             ShiftlySheetHeader(
                 title = "Select Day Type",
@@ -332,9 +315,8 @@ fun DayTypePromptSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
                     .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 val options = DayType.orderedForSelection
                 options.forEach { dayType ->
@@ -343,6 +325,7 @@ fun DayTypePromptSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
+                            .clip(RoundedCornerShape(14.dp))
                             .background(if (isSelected) colors.azureContainer else colors.cardElevated)
                             .clickable(role = Role.RadioButton) {
                                 onSelect(dayType)
@@ -366,24 +349,17 @@ fun DayTypePromptSheet(
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
-                                color = colors.textPrimary
+                                color = if (isSelected) colors.azurePrimary else colors.textPrimary
                             )
                             dayType.holidayBadge?.let { badge ->
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = colors.coralContainer,
-                                    shadowElevation = 0.dp
-                                ) {
-                                    Text(
-                                        text = badge,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = InterFontFamily,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = colors.coralInk,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                    )
-                                }
+                                Text(
+                                    text = badge,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = colors.coralInk
+                                )
                             }
                         }
                         if (isSelected) {
@@ -391,7 +367,7 @@ fun DayTypePromptSheet(
                                 iconRes = R.drawable.ic_lucide_check,
                                 contentDescription = "Selected",
                                 tint = colors.azurePrimary,
-                                animateOnMount = true,
+                                animateOnMount = false,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -455,7 +431,7 @@ fun TimeBreakdownCard(
                             Modifier
                                 .heightIn(min = 48.dp)
                                 .widthIn(min = 48.dp)
-                                .clip(RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable(onClick = onOpenSettings)
                         } else {
                             Modifier
@@ -463,7 +439,7 @@ fun TimeBreakdownCard(
                         contentAlignment = Alignment.CenterEnd
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(50),
+                            shape = RoundedCornerShape(12.dp),
                             color = if (hasRate) colors.cardElevated else colors.azureContainer,
                             shadowElevation = 0.dp
                         ) {
@@ -817,7 +793,7 @@ fun ShiftHistoryItemCard(
     val timeRangeText = remember(shift.timeInMillis, shift.timeOutMillis, timeFormatter) {
         val start = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime().format(timeFormatter)
         val end = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime().format(timeFormatter)
-        "$start – $end"
+        "$start to $end"
     }
     val dayTypeLabel = remember(shift.dayType) {
         runCatching { DayType.valueOf(shift.dayType).shortLabel }.getOrNull() ?: shift.dayType
