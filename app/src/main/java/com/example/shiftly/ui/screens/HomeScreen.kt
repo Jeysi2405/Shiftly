@@ -1,8 +1,6 @@
 package com.example.shiftly.ui.screens
 
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,24 +32,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.R
 import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InAppNotificationType
-import com.example.shiftly.data.local.SavingsGoalEntity
-import com.example.shiftly.data.local.SavingsGoalWithDeposits
+import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.repository.ShiftlyRepository
-import com.example.shiftly.ui.components.ShiftlyScreenTutorialSheet
-import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.navigation.DockedBottomBarHeight
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.screens.expense.CategorySpendSummary
-import com.example.shiftly.ui.screens.profile.BudgetsEditorSheetContent
-import com.example.shiftly.ui.screens.profile.ShiftlySheetActionState
-import com.example.shiftly.ui.screens.savings.AddSavingsGoalSheet
-import com.example.shiftly.ui.screens.savings.SavingsGoalDetailSheet
+import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.CutoffWindow
-import com.example.shiftly.utils.SavingsGoalMath
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.ZoneId
@@ -73,11 +63,8 @@ fun HomeScreen(
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    var showAddGoalSheet by remember { mutableStateOf(false) }
-    var viewingGoalId by remember { mutableStateOf<Long?>(null) }
-    var showGoalDetailSheet by remember { mutableStateOf(false) }
-    var showBudgetsSheet by remember { mutableStateOf(false) }
-    var showBudgetsTutorial by remember { mutableStateOf(false) }
+    var payingLoan by remember { mutableStateOf<HomeActiveLoanItem?>(null) }
+    var showAddLoanSheet by remember { mutableStateOf(false) }
     var isInboxOpen by remember { mutableStateOf(false) }
 
     PredictiveBackHandler(enabled = isInboxOpen) { progress ->
@@ -97,10 +84,7 @@ fun HomeScreen(
             InAppNotificationType.BILL_DUE -> onNavigateToRecurringBills()
             InAppNotificationType.BILL_POSTED -> onNavigateToExpense()
             InAppNotificationType.SHIFT_REMINDER -> onNavigateToDuties()
-            InAppNotificationType.SAVINGS_REMINDER -> {
-                viewingGoalId = null
-                showGoalDetailSheet = true
-            }
+            InAppNotificationType.SAVINGS_REMINDER -> onNavigateToAllowance()
             InAppNotificationType.PAYDAY_CUTOFF -> onNavigateToAllowance()
             InAppNotificationType.SPLIT_BILL -> onNavigateToSplitBill()
         }
@@ -130,127 +114,79 @@ fun HomeScreen(
             viewModel.markNotificationToastShown(id)
         },
         onOpenPendingSplits = onNavigateToSplitBill,
-        onViewInsights = onNavigateToAnalytics,
         onToggleBalancePrivacy = { viewModel.toggleBalancePrivacy() },
-        onOpenBudgetSettings = { showBudgetsSheet = true },
         onNavigateToDuties = onNavigateToDuties,
         onNavigateToRecurringBills = onNavigateToRecurringBills,
         onNavigateToAllowance = onNavigateToAllowance,
-        onOpenGoalDetail = { goalId ->
-            viewingGoalId = goalId
-            showGoalDetailSheet = true
-        },
-        onOpenAddGoal = { showAddGoalSheet = true },
-        onSelectActiveGoal = { goalId -> viewModel.setActiveSavingsGoal(goalId) },
+        onPayLoan = { loan -> payingLoan = loan },
+        onAddLoan = { showAddLoanSheet = true },
         onTimelineItemClick = { item ->
             when (item) {
                 is TimelineActivityItem.ShiftActivity -> onNavigateToDuties()
                 is TimelineActivityItem.ExpenseActivity -> onNavigateToExpense()
                 is TimelineActivityItem.ExtraIncomeActivity -> onNavigateToAllowance()
+                is TimelineActivityItem.LoanPaymentActivity -> {
+                    state.activeLoans.firstOrNull { it.id == item.loanId }?.let { activeLoan ->
+                        payingLoan = activeLoan
+                    }
+                }
             }
         }
     )
 
-    if (showGoalDetailSheet) {
-        val detailGoals = remember(state.savingsGoals) {
-            state.savingsGoals.map { it.goalWithDeposits }
-        }
-        SavingsGoalDetailSheet(
-            goals = detailGoals,
-            initialGoalId = viewingGoalId,
+    payingLoan?.let { activeLoan ->
+        HomeLoanPaymentBottomSheet(
+            loan = activeLoan,
             currencySymbol = state.currencySymbol,
-            onDismiss = { showGoalDetailSheet = false },
-            onSelectActiveGoal = { goalId -> viewModel.setActiveSavingsGoal(goalId) },
-            onOpenAddNewGoal = {
-                showGoalDetailSheet = false
-                showAddGoalSheet = true
-            },
-            onAddDeposit = { goal, amount, note ->
-                viewModel.addSavingsDeposit(goal, amount, note)
-                onShowMessage("Saved ${ShiftlyFormatters.formatCurrency(state.currencySymbol, amount)} & logged expense")
-            },
-            onDeleteDeposit = { dep ->
-                viewModel.deleteSavingsDeposit(dep)
-                onShowMessage("Savings deposit removed")
-            },
-            onDeleteGoal = { goal ->
-                viewModel.deleteSavingsGoal(goal)
-                onShowMessage("Savings goal deleted")
+            onDismiss = { payingLoan = null },
+            onSave = { amountPaid, datePaidMillis ->
+                viewModel.recordLoanPayment(
+                    loanId = activeLoan.id,
+                    amountPaid = amountPaid,
+                    datePaidMillis = datePaidMillis
+                ) { saved ->
+                    if (saved) {
+                        onShowMessage(
+                            "Paid ${ShiftlyFormatters.formatCurrency(state.currencySymbol, amountPaid)} for ${activeLoan.name}"
+                        )
+                    }
+                }
+                payingLoan = null
             }
         )
     }
 
-    if (showAddGoalSheet) {
-        AddSavingsGoalSheet(
+    if (showAddLoanSheet) {
+        AddEditInstallmentLoanSheet(
             currencySymbol = state.currencySymbol,
-            onDismiss = { showAddGoalSheet = false },
-            onCreateGoal = { title, targetAmount, targetDateEpochDay ->
-                viewModel.createSavingsGoal(title, targetAmount, targetDateEpochDay)
-                showAddGoalSheet = false
-                onShowMessage("Savings goal \"$title\" added")
+            editingLoan = null,
+            onDismiss = { showAddLoanSheet = false },
+            onSave = { newLoan ->
+                viewModel.addInstallmentLoan(newLoan)
+                showAddLoanSheet = false
+                onShowMessage("Loan \"${newLoan.gadgetName}\" added")
             }
-        )
-    }
-
-    if (showBudgetsSheet) {
-        val budgetsActionState = remember { ShiftlySheetActionState() }
-        ShiftlyToolSheetContainer(
-            title = "Monthly Limits",
-            onDismiss = { showBudgetsSheet = false },
-            onHelpClick = { showBudgetsTutorial = true }
-        ) {
-            BudgetsEditorSheetContent(
-                currencySymbol = state.currencySymbol,
-                currentMonthlyBudget = state.monthlyBudget,
-                currentCategoryBudgets = state.categoryBudgets,
-                managedCategories = state.managedCategories,
-                onDismiss = { showBudgetsSheet = false },
-                onSave = { monthly, categoryList, managedList ->
-                    viewModel.updateBudgets(monthly, categoryList)
-                    viewModel.updateManagedCategories(managedList)
-                    showBudgetsSheet = false
-                    onShowMessage("Budgets saved")
-                },
-                actionState = budgetsActionState
-            )
-        }
-    }
-
-    if (showBudgetsTutorial) {
-        ShiftlyScreenTutorialSheet(
-            title = "Budgets Guide",
-            subtitle = null,
-            steps = listOf(
-                "Set monthly limit" to "Add an overall monthly spending cap.",
-                "Assign category caps" to "Set optional limits per spending category.",
-                "Manage categories" to "Enable or add custom expense categories."
-            ),
-            onDismiss = { showBudgetsTutorial = false }
         )
     }
 }
 
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun HomeScreenContent(
     state: HomeUiState,
     onNotificationClick: () -> Unit,
     onOpenPendingSplits: () -> Unit,
-    onViewInsights: () -> Unit,
     isInboxOpen: Boolean = false,
     onDismissInbox: () -> Unit = {},
     onClearAllNotifications: () -> Unit = {},
     onNotificationItemClick: (InAppNotificationItem) -> Unit = {},
     onDismissHeadsUpToast: (String) -> Unit = {},
-    onOpenGoalDetail: (Long?) -> Unit = {},
-    onOpenAddGoal: () -> Unit = {},
-    onSelectActiveGoal: (Long) -> Unit = {},
     onTimelineItemClick: (TimelineActivityItem) -> Unit = {},
     onToggleBalancePrivacy: () -> Unit = {},
-    onOpenBudgetSettings: () -> Unit = {},
     onNavigateToDuties: () -> Unit = {},
     onNavigateToRecurringBills: () -> Unit = {},
     onNavigateToAllowance: () -> Unit = {},
+    onPayLoan: (HomeActiveLoanItem) -> Unit = {},
+    onAddLoan: () -> Unit = {},
     todayOverride: LocalDate? = null,
     greetingHourOverride: Int? = null,
     notificationReferenceTimeMillis: Long? = null,
@@ -266,9 +202,10 @@ fun HomeScreenContent(
         when (selectedActivityFilter) {
             ActivityFilter.ALL -> state.timelineItems
             ActivityFilter.SHIFTS -> state.timelineItems.filterIsInstance<TimelineActivityItem.ShiftActivity>()
-            ActivityFilter.EXPENSES -> state.timelineItems
-                .filterIsInstance<TimelineActivityItem.ExpenseActivity>()
-                .filterNot { it.isSavings }
+            ActivityFilter.EXPENSES -> state.timelineItems.filter {
+                it is TimelineActivityItem.ExpenseActivity ||
+                    it is TimelineActivityItem.LoanPaymentActivity
+            }
         }
     }
 
@@ -292,7 +229,7 @@ fun HomeScreenContent(
                     HomeAttentionItem(
                         id = "upcoming_bill",
                         title = "Upcoming: ${bill.title}",
-                        subtitle = "${ShiftlyFormatters.formatCurrency(currency, bill.amount)} · Due ${bill.dueDateLabel}",
+                        subtitle = "${ShiftlyFormatters.formatCurrency(currency, bill.amount)} • Due ${bill.dueDateLabel}",
                         iconRes = R.drawable.ic_lucide_repeat,
                         accentColor = colors.iosOrange,
                         onClick = onNavigateToRecurringBills
@@ -357,27 +294,34 @@ fun HomeScreenContent(
                 }
             }
 
-            item(key = "hero_open_canvas", contentType = "hero_open_canvas") {
+            item(key = "balance_hero", contentType = "balance_hero") {
                 Box(modifier = Modifier.padding(bottom = 16.dp)) {
-                    HomeOpenCanvasHero(
+                    HomeBalanceHero(
                         state = state,
-                        onOpenGoalDetail = onOpenGoalDetail,
-                        onOpenAddGoal = onOpenAddGoal,
                         onToggleBalancePrivacy = onToggleBalancePrivacy
                     )
                 }
             }
 
-            item(key = "summary_tiles_row", contentType = "summary_tiles_row") {
-                Box(modifier = Modifier.padding(bottom = 16.dp)) {
-                    HomeSummaryTilesRow(
-                        mtdExpenses = state.mtdExpenses,
-                        monthlyBudget = state.monthlyBudget,
-                        isBalanceHidden = state.isBalanceHidden,
+            item(key = "shift_pay_card", contentType = "shift_pay_card") {
+                Box(modifier = Modifier.padding(bottom = 12.dp)) {
+                    HomeShiftPayCard(
                         cutoffSummary = state.cutoffSummary,
                         currencySymbol = currency,
-                        onOpenBudgetSettings = onOpenBudgetSettings,
+                        isBalanceHidden = state.isBalanceHidden,
                         onNavigateToDuties = onNavigateToDuties
+                    )
+                }
+            }
+
+            item(key = "active_loans_card", contentType = "active_loans_card") {
+                Box(modifier = Modifier.padding(bottom = 16.dp)) {
+                    HomeActiveLoansCard(
+                        activeLoans = state.activeLoans,
+                        currencySymbol = currency,
+                        isBalanceHidden = state.isBalanceHidden,
+                        onPayLoan = onPayLoan,
+                        onAddLoan = onAddLoan
                     )
                 }
             }
@@ -395,9 +339,7 @@ fun HomeScreenContent(
             }
 
             item(key = "recent_activity_header", contentType = "recent_activity_header") {
-                Box(
-                    modifier = Modifier.padding(bottom = 4.dp)
-                ) {
+                Box(modifier = Modifier.padding(bottom = 4.dp)) {
                     HomeRecentActivityHeader(
                         totalCount = filteredTimeline.size,
                         selectedFilter = selectedActivityFilter,
@@ -432,6 +374,8 @@ fun HomeScreenContent(
                             is TimelineActivityItem.ExpenseActivity -> "expense_${item.id}"
                             is TimelineActivityItem.ExtraIncomeActivity ->
                                 "extra_${item.subtitleTag}_${item.id}_${item.sortTimestamp}"
+                            is TimelineActivityItem.LoanPaymentActivity ->
+                                "loan_payment_${item.loanId}_${item.id}"
                         }
                     },
                     contentType = { _, item ->
@@ -439,12 +383,11 @@ fun HomeScreenContent(
                             is TimelineActivityItem.ShiftActivity -> "timeline_shift"
                             is TimelineActivityItem.ExpenseActivity -> "timeline_expense"
                             is TimelineActivityItem.ExtraIncomeActivity -> "timeline_extra"
+                            is TimelineActivityItem.LoanPaymentActivity -> "timeline_loan_payment"
                         }
                     }
                 ) { _, item ->
-                    Box(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
                         HomeTimelineRow(
                             item = item,
                             currencySymbol = currency
@@ -478,13 +421,6 @@ private fun sampleHomePreviewState(
     notifications: List<InAppNotificationItem> = emptyList(),
     pendingHeadsUp: InAppNotificationItem? = null
 ): HomeUiState {
-    val goal = SavingsGoalEntity(
-        id = 1L,
-        title = "Motor",
-        targetAmount = 5000.0,
-        targetDateEpochDay = today.plusDays(20).toEpochDay(),
-        isActive = true
-    )
     return HomeUiState(
         userName = "James",
         currencySymbol = "₱",
@@ -492,9 +428,6 @@ private fun sampleHomePreviewState(
         totalBalance = 2781.92,
         totalIncome = 3373.30,
         totalExpenses = 591.38,
-        mtdIncome = 3373.30,
-        mtdExpenses = 591.38,
-        monthlyBudget = 3000.0,
         pendingSplitsOwed = 720.0,
         pendingSplitBillCount = 1,
         notifications = notifications,
@@ -502,52 +435,63 @@ private fun sampleHomePreviewState(
         pendingHeadsUpNotification = pendingHeadsUp,
         cutoffSummary = CutoffShiftSummary(
             window = CutoffWindow(
-                startDate = LocalDate.of(2026, 11, 16),
-                endDate = LocalDate.of(2026, 11, 30),
-                isFirstCutoff = false,
-                label = "2nd Cutoff • Nov 16-30"
+                startDate = LocalDate.of(2026, 12, 1),
+                endDate = LocalDate.of(2026, 12, 15),
+                isFirstCutoff = true,
+                label = "1st Cutoff • Dec 1 to 15"
             ),
             totalEarnings = 1493.89,
             shiftDaysCount = 4,
             totalHours = 15.5
         ),
-        savingsGoals = listOf(
-            SavingsGoalCardItem(
-                goalWithDeposits = SavingsGoalWithDeposits(goal = goal, deposits = emptyList()),
-                progress = SavingsGoalMath.computeProgress(1500.0, 5000.0, today.plusDays(20), today),
-                targetDate = today.plusDays(20)
+        activeLoans = listOf(
+            HomeActiveLoanItem(
+                id = 1L,
+                name = "Laptop Installment",
+                remainingBalance = 12000.0,
+                suggestedPayment = 2000.0,
+                nextDueDateLabel = "Due Dec 15",
+                nextDueEpochDay = today.plusDays(8).toEpochDay(),
+                dueStatus = LoanDueStatus.UPCOMING
+            ),
+            HomeActiveLoanItem(
+                id = 2L,
+                name = "Phone Plan",
+                remainingBalance = 3500.0,
+                suggestedPayment = 1166.67,
+                nextDueDateLabel = "Due Tomorrow",
+                nextDueEpochDay = today.plusDays(1).toEpochDay(),
+                dueStatus = LoanDueStatus.DUE_SOON
             )
-        ),
-        currentMonthName = "November",
-        monthlyTopCategories = listOf(
-            CategorySpendSummary("Food", 320.0, 0.54f),
-            CategorySpendSummary("Transport", 150.0, 0.25f),
-            CategorySpendSummary("Supplies", 121.38, 0.21f)
-        ),
-        monthlyHoursSummary = MonthlyHoursSummary(
-            totalHours = 42.5,
-            nightDiffHours = 6.0,
-            overtimeHours = 3.5
         ),
         timelineItems = listOf(
             TimelineActivityItem.ShiftActivity(
                 id = 1,
-                title = "Campus Café Shift",
+                title = "Campus Cafe Shift",
                 timeRange = "2:00 PM to 6:00 PM",
                 durationLabel = "4h",
                 amount = 385.52,
                 epochDay = today.toEpochDay(),
                 timestamp = 3L,
-                dateLabel = "Nov 17"
+                dateLabel = "Dec 7"
+            ),
+            TimelineActivityItem.LoanPaymentActivity(
+                id = 10,
+                loanId = 1L,
+                title = "Laptop Installment",
+                timeLabel = "Dec 7 • 02:15 PM",
+                amount = 2000.0,
+                epochDay = today.toEpochDay(),
+                timestamp = 2L
             ),
             TimelineActivityItem.ExpenseActivity(
                 id = 2,
-                title = "Tapsilog & Iced Coffee",
+                title = "Tapsilog and Iced Coffee",
                 category = "Food",
-                timeLabel = "Today",
+                timeLabel = "Dec 7",
                 amount = 145.0,
                 epochDay = today.toEpochDay(),
-                timestamp = 2L
+                timestamp = 1L
             )
         )
     )
@@ -556,7 +500,7 @@ private fun sampleHomePreviewState(
 @Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Home Dashboard")
 @Composable
 private fun HomeScreenPreview() {
-    val today = LocalDate.of(2026, 11, 17)
+    val today = LocalDate.of(2026, 12, 7)
     val nowMillis = today.atTime(10, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     val sampleNotifications = listOf(
         InAppNotificationItem(
@@ -581,7 +525,6 @@ private fun HomeScreenPreview() {
                 state = sampleHomePreviewState(today, notifications = sampleNotifications),
                 onNotificationClick = {},
                 onOpenPendingSplits = {},
-                onViewInsights = {},
                 todayOverride = today,
                 greetingHourOverride = 10,
                 notificationReferenceTimeMillis = nowMillis
@@ -599,7 +542,7 @@ private fun HomeScreenPreview() {
 @Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Home Notification Inbox Open")
 @Composable
 private fun HomeScreenInboxOpenPreview() {
-    val today = LocalDate.of(2026, 11, 17)
+    val today = LocalDate.of(2026, 12, 7)
     val nowMillis = today.atTime(10, 30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     val sampleNotifications = listOf(
         InAppNotificationItem(
@@ -621,16 +564,6 @@ private fun HomeScreenInboxOpenPreview() {
             timestampMillis = nowMillis - 42 * 60_000L,
             isRead = false,
             hasShownToast = true
-        ),
-        InAppNotificationItem(
-            id = "n3",
-            eventKey = "cutoff_1",
-            type = InAppNotificationType.PAYDAY_CUTOFF,
-            title = "Payday Cutoff Credited",
-            message = "₱1,493.89 from 1st Cutoff added to Allowance.",
-            timestampMillis = nowMillis - 26 * 3_600_000L,
-            isRead = true,
-            hasShownToast = true
         )
     )
 
@@ -645,52 +578,6 @@ private fun HomeScreenInboxOpenPreview() {
                 isInboxOpen = true,
                 onNotificationClick = {},
                 onOpenPendingSplits = {},
-                onViewInsights = {},
-                todayOverride = today,
-                greetingHourOverride = 10,
-                notificationReferenceTimeMillis = nowMillis
-            )
-            FloatingPillBottomBar(
-                items = Screen.bottomNavItems,
-                isSelected = { it == Screen.Home },
-                onSelect = {},
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
-    }
-}
-
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Home Heads-Up Toast Banner")
-@Composable
-private fun HomeScreenHeadsUpToastPreview() {
-    val today = LocalDate.of(2026, 11, 17)
-    val nowMillis = today.atTime(10, 30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    val toastItem = InAppNotificationItem(
-        id = "n_toast",
-        eventKey = "bill_due_toast",
-        type = InAppNotificationType.BILL_DUE,
-        title = "Bill Due Soon: Dorm Wi-Fi",
-        message = "₱599.00 is due soon (6:00 PM).",
-        timestampMillis = nowMillis - 12_000L,
-        isRead = false,
-        hasShownToast = false
-    )
-
-    ShiftlyTheme {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(ShiftlyColors.current.background)
-        ) {
-            HomeScreenContent(
-                state = sampleHomePreviewState(
-                    today = today,
-                    notifications = listOf(toastItem),
-                    pendingHeadsUp = toastItem
-                ),
-                onNotificationClick = {},
-                onOpenPendingSplits = {},
-                onViewInsights = {},
                 todayOverride = today,
                 greetingHourOverride = 10,
                 notificationReferenceTimeMillis = nowMillis

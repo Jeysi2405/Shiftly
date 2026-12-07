@@ -65,7 +65,7 @@ object AppUpdateManager {
     private const val GITHUB_API_RELEASES_LIST_URL =
         "https://api.github.com/repos/$REPO_PATH/releases?per_page=10"
 
-    private const val USER_AGENT = "Shiftly-Android/4.0.1"
+    private const val USER_AGENT = "Shiftly-Android/4.0.2"
     private const val ACCEPT_HTML =
         "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
     private const val ACCEPT_GITHUB_API = "application/vnd.github+json"
@@ -103,8 +103,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.0.1",
+            versionName = "4.0.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned the Home screen with a clean Balance hero and removed Savings and Monthly Budget cards.",
+                "Added a Shift Pay preview card showing cutoff shift earnings, total hours, and cutoff date range.",
+                "Added an Active Loans preview card with quick Pay actions and an Add Loan empty state.",
+                "Added a Loan Payment bottom sheet with Amount, Payment Date, and Payment Time pickers saved directly to Room and Recent Activity."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.0.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Switched app typography to the Urbanist font across all screens.",
                 "Modernized input boxes, selection pickers, switches, and cards to Material 3.",
@@ -130,7 +140,7 @@ object AppUpdateManager {
         return runCatching {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "4.0.1"
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "4.0.2"
     }
 
     fun getDownloadedApkFile(context: Context): File {

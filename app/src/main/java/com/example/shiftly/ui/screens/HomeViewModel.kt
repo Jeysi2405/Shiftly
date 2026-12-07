@@ -5,33 +5,30 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.shiftly.data.local.AllowanceEntryEntity
-import com.example.shiftly.data.local.CategoryBudgetSetting
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.ExtraIncomeEntity
 import com.example.shiftly.data.local.InAppNotificationItem
-import com.example.shiftly.data.local.ManagedCategorySetting
+import com.example.shiftly.data.local.InstallmentLoanEntity
+import com.example.shiftly.data.local.InstallmentLoanWithPayments
+import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.RecurringBillEntity
-import com.example.shiftly.data.local.SavingsDepositEntity
-import com.example.shiftly.data.local.SavingsGoalEntity
-import com.example.shiftly.data.local.SavingsGoalWithDeposits
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.SplitBillWithParticipants
+import com.example.shiftly.data.local.actualIsCompleted
+import com.example.shiftly.data.local.actualRemainingBalance
+import com.example.shiftly.data.local.dueStatus
+import com.example.shiftly.data.local.nextDueDate
 import com.example.shiftly.data.repository.ShiftlyRepository
-import com.example.shiftly.ui.screens.expense.CategorySpendSummary
 import com.example.shiftly.utils.CutoffCalculator
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.CutoffWindow
-import com.example.shiftly.utils.SavingsGoalMath
-import com.example.shiftly.utils.SavingsGoalProgress
 import com.example.shiftly.utils.SplitBillMath
-import com.example.shiftly.utils.WageCalculator
 import java.time.Instant
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,17 +47,15 @@ fun greetingForHour(hourOfDay: Int): String {
     }
 }
 
-data class SavingsGoalCardItem(
-    val goalWithDeposits: SavingsGoalWithDeposits,
-    val progress: SavingsGoalProgress,
-    val targetDate: LocalDate
-)
-
 @Immutable
-data class MonthlyHoursSummary(
-    val totalHours: Double = 0.0,
-    val nightDiffHours: Double = 0.0,
-    val overtimeHours: Double = 0.0
+data class HomeActiveLoanItem(
+    val id: Long,
+    val name: String,
+    val remainingBalance: Double,
+    val suggestedPayment: Double,
+    val nextDueDateLabel: String,
+    val nextDueEpochDay: Long,
+    val dueStatus: LoanDueStatus
 )
 
 @Immutable
@@ -111,6 +106,20 @@ sealed class TimelineActivityItem {
         override val sortEpochDay: Long get() = epochDay
         override val sortTimestamp: Long get() = timestamp
     }
+
+    @Immutable
+    data class LoanPaymentActivity(
+        val id: Long,
+        val loanId: Long,
+        val title: String,
+        val timeLabel: String,
+        val amount: Double,
+        val epochDay: Long,
+        val timestamp: Long
+    ) : TimelineActivityItem() {
+        override val sortEpochDay: Long get() = epochDay
+        override val sortTimestamp: Long get() = timestamp
+    }
 }
 
 @Immutable
@@ -137,11 +146,6 @@ data class HomeUiState(
     val totalBalance: Double = 0.0,
     val totalIncome: Double = 0.0,
     val totalExpenses: Double = 0.0,
-    val mtdIncome: Double = 0.0,
-    val mtdExpenses: Double = 0.0,
-    val monthlyBudget: Double = 0.0,
-    val categoryBudgets: List<CategoryBudgetSetting> = emptyList(),
-    val managedCategories: List<ManagedCategorySetting> = emptyList(),
     val pendingSplitsOwed: Double = 0.0,
     val pendingSplitBillCount: Int = 0,
     val notifications: List<InAppNotificationItem> = emptyList(),
@@ -161,10 +165,7 @@ data class HomeUiState(
         shiftDaysCount = 0,
         totalHours = 0.0
     ),
-    val savingsGoals: List<SavingsGoalCardItem> = emptyList(),
-    val currentMonthName: String = LocalDate.now().month.getDisplayName(TextStyle.FULL, Locale.ENGLISH),
-    val monthlyTopCategories: List<CategorySpendSummary> = emptyList(),
-    val monthlyHoursSummary: MonthlyHoursSummary = MonthlyHoursSummary(),
+    val activeLoans: List<HomeActiveLoanItem> = emptyList(),
     val timelineItems: List<TimelineActivityItem> = emptyList()
 )
 
@@ -175,6 +176,7 @@ class HomeViewModel(
     private class CachedHomeFormatters(
         val locale: Locale,
         val timeFormatter: DateTimeFormatter,
+        val paymentTimeFormatter: DateTimeFormatter,
         val monthDayFormatter: DateTimeFormatter
     )
 
@@ -187,6 +189,7 @@ class HomeViewModel(
         return CachedHomeFormatters(
             locale = locale,
             timeFormatter = DateTimeFormatter.ofPattern("h:mm a", locale),
+            paymentTimeFormatter = DateTimeFormatter.ofPattern("hh:mm a", locale),
             monthDayFormatter = DateTimeFormatter.ofPattern("MMM d", locale)
         ).also { cachedFormatters = it }
     }
@@ -194,30 +197,18 @@ class HomeViewModel(
     private data class CorePrefs(
         val userName: String,
         val currency: String,
-        val rate: Double,
-        val budget: Double
+        val rate: Double
     )
 
-    private val identityPrefsFlow = combine(
+    private val corePrefsFlow = combine(
         repository.userName,
-        repository.currencySymbol
-    ) { userName, currency ->
-        userName to currency
-    }
-
-    private val financePrefsFlow = combine(
-        repository.defaultHourlyRate,
-        repository.monthlyBudget
-    ) { rate, budget ->
-        rate to budget
-    }
-
-    private val corePrefsFlow = combine(identityPrefsFlow, financePrefsFlow) { id, fin ->
+        repository.currencySymbol,
+        repository.defaultHourlyRate
+    ) { userName, currency, rate ->
         CorePrefs(
-            userName = id.first,
-            currency = id.second,
-            rate = fin.first,
-            budget = fin.second
+            userName = userName,
+            currency = currency,
+            rate = rate
         )
     }
 
@@ -234,7 +225,7 @@ class HomeViewModel(
         repository.allExtraIncomes,
         repository.allExpenses,
         repository.allSplitBills,
-        repository.allSavingsGoals,
+        repository.allInstallmentLoans,
         repository.allAllowanceEntries,
         settingsAndInboxFlow,
         repository.allRecurringBills,
@@ -250,7 +241,7 @@ class HomeViewModel(
         @Suppress("UNCHECKED_CAST")
         val splitBills = values[4] as List<SplitBillWithParticipants>
         @Suppress("UNCHECKED_CAST")
-        val rawGoals = values[5] as List<SavingsGoalWithDeposits>
+        val installmentLoans = values[5] as List<InstallmentLoanWithPayments>
         @Suppress("UNCHECKED_CAST")
         val allowanceEntries = values[6] as List<AllowanceEntryEntity>
         @Suppress("UNCHECKED_CAST")
@@ -263,9 +254,6 @@ class HomeViewModel(
 
         val today = LocalDate.now()
         val zone = ZoneId.systemDefault()
-        val currentMonth = YearMonth.from(today)
-        val monthStartEpoch = currentMonth.atDay(1).toEpochDay()
-        val monthEndEpoch = currentMonth.atEndOfMonth().toEpochDay()
 
         // Exclude auto-credited Duties cutoff entries (cutoffKey != null) so shifts are never double-counted
         val manualAllowances = allowanceEntries.filter { it.cutoffKey.isNullOrBlank() }
@@ -274,39 +262,11 @@ class HomeViewModel(
             extraIncomes.sumOf { it.amount } +
             manualAllowances.sumOf { it.amount }
         val nonSavingsExpenses = expenses.filterNot { it.isSavingsTransfer() }
-        val totalExpenses = nonSavingsExpenses.sumOf { it.amount }
+        val totalLoanPayments = installmentLoans.sumOf { entry ->
+            entry.payments.sumOf { it.amountPaid.coerceAtLeast(0.0) }
+        }
+        val totalExpenses = nonSavingsExpenses.sumOf { it.amount } + totalLoanPayments
         val totalBalance = totalIncome - totalExpenses
-
-        val monthShifts = shifts.filter { it.dateEpochDay in monthStartEpoch..monthEndEpoch }
-        val mtdIncome = monthShifts.sumOf { it.totalEarned } +
-            extraIncomes
-                .filter { it.dateEpochDay in monthStartEpoch..monthEndEpoch }
-                .sumOf { it.amount } +
-            manualAllowances
-                .filter { it.dateEpochDay in monthStartEpoch..monthEndEpoch }
-                .sumOf { it.amount }
-        val mtdSpendingList = expenses.filter { exp ->
-            exp.dateEpochDay in monthStartEpoch..monthEndEpoch && !exp.isSavingsTransfer()
-        }
-        val mtdExpenses = mtdSpendingList.sumOf { it.amount }
-
-        var monthNdMins = 0L
-        var monthOtMins = 0L
-        monthShifts.forEach { shift ->
-            val details = WageCalculator.calculateTotalEarned(
-                startMillis = shift.timeInMillis,
-                endMillis = shift.timeOutMillis,
-                hourlyRate = shift.lockedHourlyRate,
-                dayTypeStr = shift.dayType
-            )
-            monthNdMins += details.nightDiffMinutes
-            monthOtMins += details.overtimeMinutes
-        }
-        val monthlyHoursSummary = MonthlyHoursSummary(
-            totalHours = monthShifts.sumOf { it.durationMinutes } / 60.0,
-            nightDiffHours = monthNdMins / 60.0,
-            overtimeHours = monthOtMins / 60.0
-        )
 
         val splitSummary = SplitBillMath.summarizeFriendsOwed(splitBills)
         val pendingSplitsOwed = splitSummary.pendingFriendsAmount
@@ -320,7 +280,37 @@ class HomeViewModel(
 
         val formatters = formattersFor(Locale.getDefault())
         val timeFormatter = formatters.timeFormatter
+        val paymentTimeFormatter = formatters.paymentTimeFormatter
         val monthDayFormatter = formatters.monthDayFormatter
+
+        val activeLoans = installmentLoans
+            .filter { !it.actualIsCompleted && it.actualRemainingBalance > 0.009 }
+            .sortedWith(
+                compareBy<InstallmentLoanWithPayments> { it.loan.nextDueDate() }
+                    .thenByDescending { it.loan.id }
+            )
+            .map { entry ->
+                val remaining = entry.actualRemainingBalance
+                val suggested = minOf(entry.loan.installmentPerMonth, remaining)
+                    .takeIf { it > 0.0 } ?: remaining
+                val nextDue = entry.loan.nextDueDate()
+                val daysUntil = ChronoUnit.DAYS.between(today, nextDue)
+                val dueLabel = when {
+                    daysUntil < 0L -> "Overdue ${nextDue.format(monthDayFormatter)}"
+                    daysUntil == 0L -> "Due Today"
+                    daysUntil == 1L -> "Due Tomorrow"
+                    else -> "Due ${nextDue.format(monthDayFormatter)}"
+                }
+                HomeActiveLoanItem(
+                    id = entry.loan.id,
+                    name = entry.loan.gadgetName,
+                    remainingBalance = remaining,
+                    suggestedPayment = suggested,
+                    nextDueDateLabel = dueLabel,
+                    nextDueEpochDay = nextDue.toEpochDay(),
+                    dueStatus = entry.loan.dueStatus(today)
+                )
+            }
 
         // Upcoming Recurring Bill smart banner
         val dueSoonBill = recurringBills
@@ -354,27 +344,6 @@ class HomeViewModel(
         } else {
             null
         }
-
-        val savingsGoalItems = rawGoals.map { goalWithDeps ->
-            SavingsGoalCardItem(
-                goalWithDeposits = goalWithDeps,
-                progress = SavingsGoalMath.computeProgress(goalWithDeps, today),
-                targetDate = LocalDate.ofEpochDay(goalWithDeps.goal.targetDateEpochDay)
-            )
-        }
-
-        val mtdDenom = mtdExpenses.takeIf { it > 0.0 } ?: 1.0
-        val monthlyTopCategories = mtdSpendingList
-            .groupBy { it.category }
-            .map { (cat, list) ->
-                val sum = list.sumOf { it.amount }
-                CategorySpendSummary(
-                    category = cat,
-                    totalAmount = sum,
-                    fraction = (sum / mtdDenom).toFloat().coerceIn(0f, 1f)
-                )
-            }
-            .sortedByDescending { it.totalAmount }
 
         val shiftItems = shifts.take(15).map { shift ->
             val startStr = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime().format(timeFormatter)
@@ -421,28 +390,42 @@ class HomeViewModel(
             )
         }
 
-        val goalTitles = rawGoals
-            .map { it.goal.title }
-            .filter { it.isNotBlank() }
-            .sortedByDescending { it.length }
-
-        val expenseItems = expenses.take(15).map { exp ->
+        val expenseItems = nonSavingsExpenses.take(15).map { exp ->
             val dateLabel = LocalDate.ofEpochDay(exp.dateEpochDay).format(monthDayFormatter)
-            val isSavings = exp.isSavingsTransfer()
-            val displayTitle = if (isSavings) formatSavingsTitle(exp.title, goalTitles) else exp.title
             TimelineActivityItem.ExpenseActivity(
                 id = exp.id,
-                title = displayTitle,
-                category = if (isSavings) "Savings" else exp.category,
+                title = exp.title,
+                category = exp.category,
                 timeLabel = dateLabel,
                 amount = exp.amount,
                 epochDay = exp.dateEpochDay,
                 timestamp = exp.createdAtMillis.takeIf { it > 0L } ?: (exp.dateEpochDay * 86_400_000L + exp.id),
-                isSavings = isSavings
+                isSavings = false
             )
         }
 
-        val combinedTimeline = (shiftItems + extraItems + manualAllowanceItems + expenseItems)
+        val loanPaymentItems = installmentLoans
+            .flatMap { entry ->
+                entry.payments.map { payment ->
+                    val zoned = Instant.ofEpochMilli(payment.datePaidMillis).atZone(zone)
+                    val paidDate = zoned.toLocalDate()
+                    val dateStr = paidDate.format(monthDayFormatter)
+                    val timeStr = zoned.toLocalTime().format(paymentTimeFormatter)
+                    TimelineActivityItem.LoanPaymentActivity(
+                        id = payment.id,
+                        loanId = entry.loan.id,
+                        title = entry.loan.gadgetName,
+                        timeLabel = "$dateStr • $timeStr",
+                        amount = payment.amountPaid,
+                        epochDay = paidDate.toEpochDay(),
+                        timestamp = payment.datePaidMillis
+                    )
+                }
+            }
+            .sortedByDescending { it.timestamp }
+            .take(15)
+
+        val combinedTimeline = (shiftItems + extraItems + manualAllowanceItems + expenseItems + loanPaymentItems)
             .sortedWith(compareByDescending<TimelineActivityItem> { it.sortEpochDay }.thenByDescending { it.sortTimestamp })
 
         val unreadCount = inboxItems.count { !it.isRead }
@@ -459,11 +442,6 @@ class HomeViewModel(
             totalBalance = totalBalance,
             totalIncome = totalIncome,
             totalExpenses = totalExpenses,
-            mtdIncome = mtdIncome,
-            mtdExpenses = mtdExpenses,
-            monthlyBudget = prefs.budget,
-            categoryBudgets = settings.categoryBudgets,
-            managedCategories = settings.managedCategories,
             pendingSplitsOwed = pendingSplitsOwed,
             pendingSplitBillCount = pendingSplitBillCount,
             notifications = inboxItems,
@@ -473,10 +451,7 @@ class HomeViewModel(
             upcomingBillBanner = upcomingBillBanner,
             paydayCutoffBanner = paydayCutoffBanner,
             cutoffSummary = cutoffSummary,
-            savingsGoals = savingsGoalItems,
-            currentMonthName = today.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH),
-            monthlyTopCategories = monthlyTopCategories,
-            monthlyHoursSummary = monthlyHoursSummary,
+            activeLoans = activeLoans,
             timelineItems = combinedTimeline
         )
     }
@@ -493,16 +468,25 @@ class HomeViewModel(
         }
     }
 
-    fun updateBudgets(monthlyBudget: Double, categoryBudgets: List<CategoryBudgetSetting>) {
+    fun recordLoanPayment(
+        loanId: Long,
+        amountPaid: Double,
+        datePaidMillis: Long,
+        onResult: (Boolean) -> Unit = {}
+    ) {
         viewModelScope.launch {
-            repository.updateMonthlyBudget(monthlyBudget)
-            repository.updateCategoryBudgets(categoryBudgets)
+            val saved = repository.recordLoanPayment(
+                loanId = loanId,
+                amountPaid = amountPaid,
+                datePaidMillis = datePaidMillis
+            )
+            onResult(saved)
         }
     }
 
-    fun updateManagedCategories(items: List<ManagedCategorySetting>) {
+    fun addInstallmentLoan(loan: InstallmentLoanEntity) {
         viewModelScope.launch {
-            repository.updateManagedCategories(items)
+            repository.addOrUpdateInstallmentLoan(loan)
         }
     }
 
@@ -530,63 +514,10 @@ class HomeViewModel(
         }
     }
 
-    fun createSavingsGoal(title: String, targetAmount: Double, targetDateEpochDay: Long) {
-        viewModelScope.launch {
-            repository.createSavingsGoal(title, targetAmount, targetDateEpochDay)
-        }
-    }
-
-    fun setActiveSavingsGoal(goalId: Long) {
-        viewModelScope.launch {
-            repository.setActiveSavingsGoal(goalId)
-        }
-    }
-
-    fun addSavingsDeposit(goal: SavingsGoalEntity, amount: Double, note: String) {
-        viewModelScope.launch {
-            repository.addSavingsDeposit(goal = goal, amount = amount, note = note)
-        }
-    }
-
-    fun deleteSavingsDeposit(deposit: SavingsDepositEntity) {
-        viewModelScope.launch {
-            repository.deleteSavingsDeposit(deposit)
-        }
-    }
-
-    fun deleteSavingsGoal(goal: SavingsGoalEntity) {
-        viewModelScope.launch {
-            repository.deleteSavingsGoal(goal)
-        }
-    }
-
     private fun ExpenseEntity.isSavingsTransfer(): Boolean {
         val normalized = category.trim()
         return normalized.equals("Savings", ignoreCase = true) ||
             normalized.equals("Savings Goal", ignoreCase = true)
-    }
-
-    private fun formatSavingsTitle(rawTitle: String, goalTitles: List<String>): String {
-        val trimmed = rawTitle.trim()
-        if (trimmed.isBlank()) return "Savings"
-
-        goalTitles.firstOrNull { trimmed.contains(it, ignoreCase = true) }?.let { return it }
-
-        val withoutPrefix = trimmed
-            .replace(Regex("^(Savings(?:\\s+(?:Goal|Deposit))?\\s*[:\\-•]\\s*)", RegexOption.IGNORE_CASE), "")
-            .trim()
-
-        val parenMatch = Regex("^(Savings(?:\\s+(?:Goal|Deposit))?|Deposit)\\s*\\(([^)]*)\\)?$", RegexOption.IGNORE_CASE)
-            .find(withoutPrefix)
-        if (parenMatch != null) {
-            val inner = parenMatch.groupValues[2].trim()
-            if (inner.isNotBlank()) return inner
-        }
-
-        val cleaned = withoutPrefix
-            .replace(Regex("\\s*\\([^)]*\\)?\\s*$"), "")
-            .trim()
-        return cleaned.ifBlank { "Savings" }
     }
 
     class Factory(private val repository: ShiftlyRepository) : ViewModelProvider.Factory {

@@ -40,6 +40,7 @@ import com.example.shiftly.data.local.SplitBillEntity
 import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.data.local.UserPreferencesManager
+import com.example.shiftly.data.local.finalPrice
 import com.example.shiftly.data.local.normalizedOrNull
 import com.example.shiftly.data.local.paidMonthsClamped
 import com.example.shiftly.data.local.toInstallmentLoanEntity
@@ -329,6 +330,75 @@ class ShiftlyRepository(context: Context) {
                     )
                 )
                 installmentLoanDao.updateInstallmentLoan(loan.copy(paidMonths = paid + 1))
+                true
+            }
+        }
+    }
+
+    /**
+     * Persists a loan payment with custom amount and timestamp in Room, updating paid progress
+     * and remaining balance accurately for partial, regular, or full payoff payments.
+     */
+    suspend fun recordLoanPayment(
+        loanId: Long,
+        amountPaid: Double,
+        datePaidMillis: Long = System.currentTimeMillis()
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!amountPaid.isFinite() || amountPaid <= 0.0) return@withContext false
+        installmentLoanMutex.withLock {
+            db.withTransaction {
+                val loan = installmentLoanDao.getLoanByIdOnce(loanId) ?: return@withTransaction false
+                val existingPayments = installmentLoanDao.getPaymentsForLoanOnce(loanId)
+
+                val seededPaymentsSum = if (existingPayments.isEmpty() && loan.paidMonthsClamped > 0) {
+                    var sum = 0.0
+                    for (month in 1..loan.paidMonthsClamped) {
+                        installmentLoanDao.insertLoanPayment(
+                            LoanPaymentEntity(
+                                loanId = loan.id,
+                                monthNumber = month,
+                                amountPaid = loan.installmentPerMonth,
+                                datePaidMillis = loan.startDateMillis
+                            )
+                        )
+                        sum += loan.installmentPerMonth
+                    }
+                    sum
+                } else {
+                    existingPayments.sumOf { it.amountPaid.coerceAtLeast(0.0) }
+                }
+
+                val totalPaidBefore = loan.downpayment.coerceAtLeast(0.0) + seededPaymentsSum
+                val remainingBefore = (loan.finalPrice - totalPaidBefore).coerceAtLeast(0.0)
+                if (remainingBefore <= 0.009) return@withTransaction false
+
+                val safeAmount = round2(amountPaid).coerceAtMost(round2(remainingBefore))
+                if (safeAmount <= 0.0) return@withTransaction false
+
+                val nextMonthNumber = (existingPayments.maxOfOrNull { it.monthNumber }
+                    ?: loan.paidMonthsClamped) + 1
+                installmentLoanDao.insertLoanPayment(
+                    LoanPaymentEntity(
+                        loanId = loan.id,
+                        monthNumber = nextMonthNumber,
+                        amountPaid = safeAmount,
+                        datePaidMillis = datePaidMillis
+                    )
+                )
+
+                val newRemaining = (remainingBefore - safeAmount).coerceAtLeast(0.0)
+                val newPaidMonths = if (newRemaining <= 0.009) {
+                    loan.termsInMonths
+                } else if (loan.installmentPerMonth > 0.0) {
+                    val paidInstallmentsByAmount =
+                        ((seededPaymentsSum + safeAmount + 0.009) / loan.installmentPerMonth).toInt()
+                    maxOf(loan.paidMonthsClamped, paidInstallmentsByAmount)
+                        .coerceIn(0, (loan.termsInMonths - 1).coerceAtLeast(0))
+                } else {
+                    loan.paidMonthsClamped
+                }
+
+                installmentLoanDao.updateInstallmentLoan(loan.copy(paidMonths = newPaidMonths))
                 true
             }
         }
