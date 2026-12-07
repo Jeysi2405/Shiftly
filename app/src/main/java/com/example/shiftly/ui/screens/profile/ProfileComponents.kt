@@ -1,4 +1,4 @@
-package com.example.shiftly.ui.screens.profile
+﻿package com.example.shiftly.ui.screens.profile
 
 import android.content.Context
 import android.content.ContextWrapper
@@ -58,6 +58,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -122,8 +123,6 @@ import com.example.shiftly.ui.screens.SoftBlue
 import com.example.shiftly.ui.screens.adaptiveDarkGlass
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
 import com.example.shiftly.ui.screens.expense.categoryIcon
-import com.example.shiftly.ui.screens.lock.canUseBiometrics
-import com.example.shiftly.ui.screens.lock.launchBiometricUnlockPrompt
 import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -138,11 +137,11 @@ import java.io.File
 import java.util.Locale
 
 private val CURRENCY_OPTIONS = listOf(
-    "₱" to "Philippine Peso (PHP)",
+    "â‚±" to "Philippine Peso (PHP)",
     "$" to "US Dollar (USD)",
-    "€" to "Euro (EUR)",
-    "£" to "British Pound (GBP)",
-    "¥" to "Japanese Yen (JPY)"
+    "â‚¬" to "Euro (EUR)",
+    "Â£" to "British Pound (GBP)",
+    "Â¥" to "Japanese Yen (JPY)"
 )
 
 private val APP_LOCK_METHOD_OPTIONS = listOf(
@@ -215,7 +214,7 @@ private val TrensitProfileLossCoral = Color(0xFFFB7185)
 
 private val ProfileGlassCardShape = RoundedCornerShape(24.dp)
 private val ProfileInnerTileShape = RoundedCornerShape(16.dp)
-private val PROFILE_CURRENCY_SYMBOLS = listOf("₱", "$", "€", "£", "¥")
+private val PROFILE_CURRENCY_SYMBOLS = listOf("â‚±", "$", "â‚¬", "Â£", "Â¥")
 
 private fun Modifier.trensitProfileGlassCard(
     shape: Shape = ProfileGlassCardShape
@@ -304,7 +303,7 @@ fun ProfileIdentityCard(
     val roleSummary = remember(jobTitle, workplace) {
         listOf(jobTitle.trim(), workplace.trim())
             .filter { it.isNotEmpty() }
-            .joinToString(" · ")
+            .joinToString(" Â· ")
     }
     val workMetadata = remember(workType, targetWeeklyHours, currencySymbol, defaultHourlyRate) {
         buildList {
@@ -315,7 +314,7 @@ fun ProfileIdentityCard(
             if (defaultHourlyRate > 0.0) {
                 add("${ShiftlyFormatters.formatCurrency(currencySymbol, defaultHourlyRate)}/hr")
             }
-        }.joinToString(" · ")
+        }.joinToString(" Â· ")
     }
 
     Box(
@@ -931,9 +930,8 @@ fun ProfilePitchBlackRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .trensitProfileInnerBox(ProfileInnerTileShape)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 4.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -942,7 +940,7 @@ fun ProfilePitchBlackRow(
             contentDescription = null,
             tint = TrensitProfilePureWhite,
             animateOnMount = false,
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier.size(20.dp)
         )
         Text(
             text = title,
@@ -987,15 +985,14 @@ fun ProfilePitchBlackSwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    onRowClick: () -> Unit
+    onRowClick: () -> Unit = { onCheckedChange(!checked) }
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
-            .trensitProfileInnerBox(ProfileInnerTileShape)
             .shiftlyPressClickable(role = Role.Button, onClick = onRowClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1004,7 +1001,7 @@ fun ProfilePitchBlackSwitchRow(
             contentDescription = null,
             tint = TrensitProfilePureWhite,
             animateOnMount = false,
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier.size(20.dp)
         )
         Text(
             text = title,
@@ -1022,6 +1019,232 @@ fun ProfilePitchBlackSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange
         )
+    }
+}
+
+@Composable
+fun SettingsInlineUpdateSection(
+    installedVersion: String,
+    state: UpdateState,
+    onCheckUpdates: () -> Unit,
+    onDownload: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onInstall: (File) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 44.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ShiftlyAnimatedIcon(
+                iconRes = R.drawable.ic_lucide_rotate_ccw,
+                contentDescription = null,
+                tint = TrensitProfilePureWhite,
+                animateOnMount = false,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "Check for Updates",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ),
+                    color = TrensitProfilePureWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val statusText = when (state) {
+                    UpdateState.Idle -> "Version $installedVersion"
+                    UpdateState.Checking -> "Checking for updates..."
+                    is UpdateState.UpToDate -> "Up to date Â· Version ${state.currentVersion}"
+                    is UpdateState.Available -> buildString {
+                        append("Version ${state.latestVersion} available")
+                        if (state.sizeBytes > 0L) append(" Â· ${formatMegabytes(state.sizeBytes)}")
+                    }
+                    is UpdateState.Downloading -> "Downloading v${state.latestVersion} Â· ${state.percent}%"
+                    is UpdateState.ReadyToInstall -> "Version ${state.latestVersion} ready to install"
+                    is UpdateState.Error -> state.message
+                }
+                val statusColor = when (state) {
+                    is UpdateState.UpToDate, is UpdateState.ReadyToInstall -> TrensitProfileGainGreen
+                    is UpdateState.Available -> colors.azureAccent
+                    is UpdateState.Error -> TrensitProfileLossCoral
+                    else -> TrensitProfileMutedGray
+                }
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = statusColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            when (state) {
+                UpdateState.Checking -> {
+                    CircularProgressIndicator(
+                        color = colors.azurePrimary,
+                        strokeWidth = 2.5.dp,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                UpdateState.Idle, is UpdateState.UpToDate, is UpdateState.Error -> {
+                    TextButton(
+                        onClick = onCheckUpdates,
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
+                        Text(
+                            text = if (state is UpdateState.Error) "Retry" else "Check",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = colors.azureAccent
+                        )
+                    }
+                }
+                is UpdateState.Available -> {
+                    Button(
+                        onClick = onDownload,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.azurePrimary,
+                            contentColor = PureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                    ) {
+                        Text(
+                            text = "Download",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                }
+                is UpdateState.Downloading -> {
+                    TextButton(
+                        onClick = onCancelDownload,
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
+                        Text(
+                            text = "Cancel",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = TrensitProfileLossCoral
+                        )
+                    }
+                }
+                is UpdateState.ReadyToInstall -> {
+                    Button(
+                        onClick = { onInstall(state.apkFile) },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.azurePrimary,
+                            contentColor = PureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                    ) {
+                        Text(
+                            text = "Install",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        if (state is UpdateState.Available && state.changelogBullets.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                state.changelogBullets.forEach { bullet ->
+                    ReleaseBulletLine(text = bullet)
+                }
+            }
+        }
+
+        if (state is UpdateState.Downloading) {
+            val fraction = (state.percent / 100f).coerceIn(0f, 1f)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(colors.cardElevated)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction = fraction)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(colors.azurePrimary)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = if (state.totalBytes > 0L) {
+                            "${formatMegabytes(state.downloadedBytes)} / ${formatMegabytes(state.totalBytes)}"
+                        } else {
+                            formatMegabytes(state.downloadedBytes)
+                        },
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitProfileMutedGray
+                    )
+                    Text(
+                        text = formatSpeedMbPerSec(state.speedBytesPerSec),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitProfileMutedGray
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -1365,7 +1588,7 @@ fun AccountEditSheetContent(
     workplace: String = "",
     workType: String = "Full-Time",
     targetWeeklyHours: Double = 40.0,
-    currencySymbol: String = "₱",
+    currencySymbol: String = "â‚±",
     currentHourlyRate: Double = 0.0,
     onSave: (
         name: String,
@@ -2613,553 +2836,6 @@ fun ManageCategoriesSheetContent(
 }
 
 @Composable
-fun AppLockSheetContent(
-    currentEnabled: Boolean,
-    currentMethod: String,
-    hasSavedPin: Boolean,
-    currentPinHash: String = "",
-    currentTimeoutSeconds: Int = 0,
-    onSave: (Boolean, String, String?, Int) -> Unit,
-    onDismiss: () -> Unit = {},
-    actionState: ShiftlySheetActionState? = null
-) {
-    val colors = ShiftlyColors.current
-    val context = LocalContext.current
-    val activity = remember(context) { context.findFragmentActivity() }
-    val biometricsAvailable = remember(context) { canUseBiometrics(context) }
-
-    val canVerifyWithPin = currentMethod != "Fingerprint Only" && hasSavedPin && currentPinHash.isNotBlank()
-    val canVerifyWithBiometrics = biometricsAvailable && (currentMethod != "4-Digit PIN" || !canVerifyWithPin)
-    val requiresVerification = currentEnabled && (canVerifyWithPin || canVerifyWithBiometrics)
-
-    var isVerified by rememberSaveable { mutableStateOf(!requiresVerification) }
-    var verifyPinInput by remember { mutableStateOf("") }
-    var verifyError by remember { mutableStateOf<String?>(null) }
-
-    var enabled by rememberSaveable { mutableStateOf(currentEnabled) }
-    var method by rememberSaveable { mutableStateOf(currentMethod) }
-    var timeoutSeconds by rememberSaveable { mutableIntStateOf(currentTimeoutSeconds) }
-    var newPin by remember { mutableStateOf("") }
-    var confirmPin by remember { mutableStateOf("") }
-    var showPinDigits by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    val submit: () -> Unit = {
-        if (!isVerified) {
-            verifyError = "Please verify your identity first."
-        } else {
-            when {
-                !enabled -> {
-                    if (newPin.isNotEmpty()) {
-                        when {
-                            !PinSecurity.isValidPinFormat(newPin) ->
-                                errorMessage = "Please enter a full 4-digit PIN."
-                            newPin != confirmPin ->
-                                errorMessage = "PINs do not match. Please confirm your 4-digit PIN."
-                            else -> onSave(false, method, newPin, timeoutSeconds)
-                        }
-                    } else {
-                        onSave(false, method, null, timeoutSeconds)
-                    }
-                }
-                method == "Fingerprint Only" -> onSave(true, method, null, timeoutSeconds)
-                newPin.isEmpty() && hasSavedPin -> onSave(true, method, null, timeoutSeconds)
-                !PinSecurity.isValidPinFormat(newPin) -> errorMessage = "Please enter a full 4-digit PIN."
-                newPin != confirmPin -> errorMessage = "PINs do not match. Please confirm your 4-digit PIN."
-                else -> onSave(true, method, newPin, timeoutSeconds)
-            }
-        }
-    }
-
-    LaunchedEffect(isVerified, enabled, method, timeoutSeconds, newPin, confirmPin, hasSavedPin) {
-        actionState?.enabled = isVerified
-        actionState?.onSave = submit
-    }
-
-    if (!isVerified) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.cardElevated,
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.azureContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_lock,
-                            contentDescription = null,
-                            tint = colors.azurePrimary,
-                            animateOnMount = true,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Verify Identity",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = "Confirm your current PIN or biometrics before editing App Lock.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                    }
-                }
-
-                if (canVerifyWithPin) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = colors.surface,
-                        shadowElevation = 0.dp,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 50.dp)
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Current PIN",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = colors.textPrimary
-                            )
-                            BasicTextField(
-                                value = verifyPinInput,
-                                onValueChange = { raw ->
-                                    val digits = raw.filter(Char::isDigit).take(4)
-                                    verifyPinInput = digits
-                                    verifyError = null
-                                    if (digits.length == 4) {
-                                        if (PinSecurity.verifyPin(digits, currentPinHash)) {
-                                            isVerified = true
-                                            verifyPinInput = ""
-                                            verifyError = null
-                                        } else {
-                                            verifyError = "Incorrect current PIN. Try again."
-                                            verifyPinInput = ""
-                                        }
-                                    }
-                                },
-                                singleLine = true,
-                                visualTransformation = PasswordVisualTransformation(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                                cursorBrush = SolidColor(colors.azureAccent),
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.textPrimary,
-                                    textAlign = TextAlign.End,
-                                    letterSpacing = 4.sp
-                                ).tabular(),
-                                decorationBox = { inner ->
-                                    Box(contentAlignment = Alignment.CenterEnd) {
-                                        if (verifyPinInput.isEmpty()) {
-                                            Text(
-                                                text = "••••",
-                                                style = MaterialTheme.typography.bodyMedium.copy(
-                                                    fontFamily = UrbanistFontFamily,
-                                                    color = colors.textSecondary,
-                                                    letterSpacing = 2.sp
-                                                ),
-                                                textAlign = TextAlign.End
-                                            )
-                                        }
-                                        inner()
-                                    }
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(start = 16.dp)
-                            )
-                        }
-                    }
-                }
-
-                if (canVerifyWithBiometrics && activity != null) {
-                    Button(
-                        onClick = {
-                            launchBiometricUnlockPrompt(
-                                activity = activity,
-                                allowDeviceCredentialFallback = currentMethod == "Fingerprint Only" || !canVerifyWithPin,
-                                title = "Verify Identity",
-                                subtitle = "Confirm your identity to manage App Lock",
-                                onSuccess = {
-                                    isVerified = true
-                                    verifyError = null
-                                },
-                                onErrorMessage = { msg -> verifyError = msg }
-                            )
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.azurePrimary,
-                            contentColor = PureWhite
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_fingerprint,
-                            contentDescription = null,
-                            tint = PureWhite,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "  Verify with Biometrics",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        )
-                    }
-                }
-            }
-        }
-
-        if (!verifyError.isNullOrBlank()) {
-            Text(
-                text = verifyError.orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.coralTextOnSurface
-            )
-        }
-
-        ShiftlySheetCloseButton(
-            label = "Cancel",
-            onClick = onDismiss,
-            modifier = Modifier.padding(top = 4.dp)
-        )
-        return
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.cardElevated)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            "Enable App Lock",
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            ),
-            color = colors.textPrimary,
-            modifier = Modifier.weight(1f)
-        )
-        ShiftlyIosSwitch(
-            checked = enabled,
-            onCheckedChange = {
-                enabled = it
-                errorMessage = null
-            }
-        )
-    }
-
-    ShiftlyGroupLabel(text = "Unlock Method")
-
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = colors.cardElevated,
-        shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.selectableGroup()) {
-            APP_LOCK_METHOD_OPTIONS.forEachIndexed { index, option ->
-                val isSelected = method == option
-                val displayLabel = option.replace(" Only", "")
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .shiftlyPressClickable(role = Role.RadioButton) {
-                            method = option
-                            errorMessage = null
-                        }
-                        .semantics(mergeDescendants = true) {
-                            selected = isSelected
-                        }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = displayLabel,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                        ),
-                        color = if (isSelected) colors.azureAccent else colors.textPrimary
-                    )
-                    if (isSelected) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_check,
-                            contentDescription = "Selected",
-                            tint = colors.azurePrimary,
-                            animateOnMount = true,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                if (index < APP_LOCK_METHOD_OPTIONS.lastIndex) {
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-                }
-            }
-        }
-    }
-
-    if (method != "4-Digit PIN" && !biometricsAvailable) {
-        Text(
-            text = "No biometrics enrolled. Using PIN or device lock.",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.coralTextOnSurface
-        )
-    }
-
-    if (method != "Fingerprint Only") {
-        val pinVisual = if (showPinDigits) VisualTransformation.None else PasswordVisualTransformation()
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = colors.cardElevated,
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (hasSavedPin) "New 4-Digit PIN" else "4-Digit PIN",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        BasicTextField(
-                            value = newPin,
-                            onValueChange = {
-                                newPin = it.filter(Char::isDigit).take(4)
-                                errorMessage = null
-                            },
-                            singleLine = true,
-                            visualTransformation = pinVisual,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                            cursorBrush = SolidColor(colors.azureAccent),
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary,
-                                textAlign = TextAlign.End,
-                                letterSpacing = 4.sp
-                            ).tabular(),
-                            decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.CenterEnd) {
-                                    if (newPin.isEmpty()) {
-                                        Text(
-                                            text = if (hasSavedPin) "Keep current" else "••••",
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = UrbanistFontFamily,
-                                                color = colors.textSecondary,
-                                                letterSpacing = 0.sp
-                                            ),
-                                            textAlign = TextAlign.End
-                                        )
-                                    }
-                                    inner()
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 12.dp)
-                        )
-                        IconButton(
-                            onClick = { showPinDigits = !showPinDigits },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (showPinDigits) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = if (showPinDigits) "Hide PIN" else "Show PIN",
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                }
-
-                if (!hasSavedPin || newPin.isNotEmpty()) {
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Confirm PIN",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        BasicTextField(
-                            value = confirmPin,
-                            onValueChange = {
-                                confirmPin = it.filter(Char::isDigit).take(4)
-                                errorMessage = null
-                            },
-                            singleLine = true,
-                            visualTransformation = pinVisual,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                            cursorBrush = SolidColor(colors.azureAccent),
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary,
-                                textAlign = TextAlign.End,
-                                letterSpacing = 4.sp
-                            ).tabular(),
-                            decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.CenterEnd) {
-                                    if (confirmPin.isEmpty()) {
-                                        Text(
-                                            text = "Re-enter 4 digits",
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = UrbanistFontFamily,
-                                                color = colors.textSecondary,
-                                                letterSpacing = 0.sp
-                                            ),
-                                            textAlign = TextAlign.End
-                                        )
-                                    }
-                                    inner()
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 16.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    ShiftlyGroupLabel(text = "Auto-Lock Timeout")
-
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = colors.cardElevated,
-        shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.selectableGroup()) {
-            APP_LOCK_TIMEOUT_OPTIONS.forEachIndexed { index, (seconds, label) ->
-                val isSelected = timeoutSeconds == seconds
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .shiftlyPressClickable(role = Role.RadioButton) {
-                            timeoutSeconds = seconds
-                        }
-                        .semantics(mergeDescendants = true) {
-                            selected = isSelected
-                        }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                        ),
-                        color = if (isSelected) colors.azureAccent else colors.textPrimary
-                    )
-                    if (isSelected) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_check,
-                            contentDescription = "Selected",
-                            tint = colors.azurePrimary,
-                            animateOnMount = true,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                if (index < APP_LOCK_TIMEOUT_OPTIONS.lastIndex) {
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-                }
-            }
-        }
-    }
-
-    if (!errorMessage.isNullOrBlank()) {
-        Text(
-            text = errorMessage.orEmpty(),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.coralTextOnSurface
-        )
-    }
-
-    ShiftlySheetBottomButtons(
-        onCancel = onDismiss,
-        onAction = submit,
-        cancelLabel = "Cancel",
-        actionLabel = "Save",
-        modifier = Modifier.padding(top = 4.dp)
-    )
-}
-
-@Composable
 fun BackupAndExportSheetContent(
     onExportJson: () -> Unit,
     onRestoreBackup: () -> Unit,
@@ -3300,8 +2976,8 @@ private fun privacyClauses(): List<LegalClause> = listOf(
         body = "Shiftly runs completely offline with no accounts, tracking, or cloud sync. Every shift, split bill, utang, loan, and expense entry stays strictly on your device and is never uploaded to external servers."
     ),
     LegalClause(
-        heading = "Receipts & Biometric Lock",
-        body = "Attached receipt photos and App Lock credentials (hashed PINs and biometric lock state) are stored privately on your device and are never shared with third parties."
+        heading = "Local Receipts",
+        body = "Attached receipt photos stay privately on your device and are never shared with third parties."
     )
 )
 
@@ -4281,7 +3957,7 @@ private fun ReleaseBulletLine(text: String) {
         verticalAlignment = Alignment.Top
     ) {
         Text(
-            text = "•",
+            text = "â€¢",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold

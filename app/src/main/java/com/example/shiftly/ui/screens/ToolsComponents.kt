@@ -125,9 +125,7 @@ internal fun ToolsSectionHeader(
 @Composable
 internal fun ToolActionCard(
     title: String,
-    metric: String,
     @DrawableRes iconRes: Int,
-    metricColor: Color = TrensitToolsPureWhite,
     isSpotlightHidden: Boolean = false,
     onClickWithBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier
@@ -135,15 +133,16 @@ internal fun ToolActionCard(
     var iconBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 112.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 148.dp)
             .trensitToolGlassCard(shape = ToolsGlassCardShape)
             .shiftlyPressClickable(onClick = { onClickWithBounds(iconBoundsInRoot) })
+            .padding(horizontal = 16.dp, vertical = 22.dp),
+        contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
             ShiftlyAnimatedIcon(
                 iconRes = iconRes,
@@ -152,115 +151,23 @@ internal fun ToolActionCard(
                 animateOnMount = false,
                 repeatIntervalMillis = 0L,
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(36.dp)
                     .onGloballyPositioned { iconBoundsInRoot = it.boundsInRoot() }
                     .graphicsLayer { alpha = if (isSpotlightHidden) 0f else 1f }
             )
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    ),
-                    color = TrensitToolsPureWhite,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = metric,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = metricColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ToolStandaloneCard(
-    title: String,
-    metric: String,
-    @DrawableRes iconRes: Int,
-    metricColor: Color = TrensitToolsPureWhite,
-    isSpotlightHidden: Boolean = false,
-    onClickWithBounds: (Rect) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var iconBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minWidth = 48.dp, minHeight = 72.dp)
-            .trensitToolGlassCard(shape = ToolsGlassCardShape)
-            .shiftlyPressClickable(onClick = { onClickWithBounds(iconBoundsInRoot) })
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ShiftlyAnimatedIcon(
-                iconRes = iconRes,
-                contentDescription = null,
-                tint = TrensitToolsPureWhite,
-                animateOnMount = false,
-                repeatIntervalMillis = 0L,
-                modifier = Modifier
-                    .size(24.dp)
-                    .onGloballyPositioned { iconBoundsInRoot = it.boundsInRoot() }
-                    .graphicsLayer { alpha = if (isSpotlightHidden) 0f else 1f }
-            )
-
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
+                    fontSize = 18.sp,
+                    lineHeight = 22.sp
                 ),
                 color = TrensitToolsPureWhite,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                overflow = TextOverflow.Ellipsis
             )
-
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(TrensitToolsBadgeSurface, CircleShape)
-                    .border(
-                        width = 1.dp,
-                        color = TrensitToolsCardBorder,
-                        shape = CircleShape
-                    )
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = metric,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.5.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = metricColor,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }

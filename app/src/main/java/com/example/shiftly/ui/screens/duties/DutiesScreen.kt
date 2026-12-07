@@ -124,12 +124,12 @@ fun DutiesScreen(
 
     if (showTutorialSheet) {
         ShiftlyScreenTutorialSheet(
-            title = "Duties & Shifts Guide",
+            title = "Work Shift Guide",
             subtitle = null,
             steps = listOf(
-                "Log shift or pick a day" to "Tap Log Shift or any calendar date to set times using Presets or custom hours.",
+                "Log shift or pick a day" to "Tap Log or any calendar date to set times using Presets or custom hours.",
                 "Day types & auto math" to "Choose Regular Day, Rest Day, or holiday acronyms (SNW Day, RH + Rest) for automatic OT & ND pay.",
-                "Rates, presets & swipe" to "Tap the gear icon to edit Hourly Rate and Presets, or swipe shift cards right to edit and left to delete."
+                "Rates, presets & swipe" to "Tap the gear icon to edit Shift Rate and Presets, or swipe shift cards right to edit and left to delete."
             ),
             onDismiss = { showTutorialSheet = false }
         )
@@ -318,7 +318,7 @@ fun DutiesScreenContent(
             .statusBarsPadding()
     ) {
         ShiftlySubScreenTopBar(
-            title = "Duties",
+            title = "Work Shift",
             onBack = onBack,
             showDivider = isScrolled,
             trailing = {
@@ -337,7 +337,7 @@ fun DutiesScreenContent(
                 ) {
                     ShiftlyAnimatedIcon(
                         iconRes = R.drawable.ic_lucide_settings,
-                        contentDescription = "Duties Settings",
+                        contentDescription = "Work Shift Settings",
                         tint = colors.textPrimary,
                         triggerKey = settingsTapCount,
                         modifier = Modifier.size(21.dp)

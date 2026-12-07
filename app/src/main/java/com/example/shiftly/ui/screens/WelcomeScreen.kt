@@ -275,42 +275,35 @@ fun WelcomeScreen(
 
     if (showSetupSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        var nameInput by rememberSaveable { mutableStateOf("") }
         var rateInput by rememberSaveable { mutableStateOf("") }
-        var selectedCurrency by rememberSaveable { mutableStateOf("₱") }
         var selectedCutoff by rememberSaveable { mutableStateOf("15th & 30th") }
-        var showCurrencyPicker by remember { mutableStateOf(false) }
         var showCutoffPicker by remember { mutableStateOf(false) }
         var validationError by remember { mutableStateOf<String?>(null) }
 
         val submitSetup: () -> Unit = {
-            val cleanName = nameInput.trim()
             val parsedRate = rateInput.toDoubleOrNull()
 
             when {
-                cleanName.isEmpty() -> {
-                    validationError = "Please enter your display name."
-                }
                 parsedRate == null || !parsedRate.isFinite() || parsedRate <= 0.0 -> {
                     validationError = "Please enter a valid hourly rate above 0."
                 }
                 else -> {
                     showSetupSheet = false
                     pendingSetupProfile = PendingSetupProfile(
-                        name = cleanName,
+                        name = "Shiftly",
                         rate = parsedRate,
                         monthlyBudget = 0.0,
-                        currencySymbol = selectedCurrency,
+                        currencySymbol = "₱",
                         cutoffSchedule = selectedCutoff
                     )
                     onSaveSetupProfile(
-                        cleanName,
+                        "Shiftly",
                         parsedRate,
                         0.0,
-                        selectedCurrency,
+                        "₱",
                         selectedCutoff
                     )
-                    showFeatureGuideSheet = true
+                    showIntroSequence = true
                 }
             }
         }
@@ -337,16 +330,6 @@ fun WelcomeScreen(
                 ShiftlySheetHeader(title = "Set Up Tracker")
 
                 ShiftlyFormTextField(
-                    label = "Display Name",
-                    value = nameInput,
-                    onValueChange = {
-                        nameInput = it
-                        validationError = null
-                    },
-                    placeholder = "Your name"
-                )
-
-                ShiftlyFormTextField(
                     label = "Hourly Rate",
                     value = rateInput,
                     onValueChange = {
@@ -354,15 +337,9 @@ fun WelcomeScreen(
                         validationError = null
                     },
                     placeholder = "0.00",
-                    leadingPrefix = selectedCurrency,
+                    leadingPrefix = "₱",
                     keyboardType = KeyboardType.Decimal,
                     isTabular = true
-                )
-
-                ShiftlyFormSelectorField(
-                    label = "Currency",
-                    value = selectedCurrency,
-                    onClick = { showCurrencyPicker = true }
                 )
 
                 ShiftlyFormSelectorField(
@@ -387,26 +364,6 @@ fun WelcomeScreen(
             }
         }
 
-        if (showCurrencyPicker) {
-            ShiftlyOptionPickerBottomSheet(
-                title = "Select Currency",
-                options = SETUP_CURRENCY_OPTIONS,
-                selectedOption = selectedCurrency,
-                optionLabel = { symbol ->
-                    when (symbol) {
-                        "₱" -> "Philippine Peso (₱)"
-                        "$" -> "US Dollar ($)"
-                        "€" -> "Euro (€)"
-                        "£" -> "British Pound (£)"
-                        "¥" -> "Japanese Yen (¥)"
-                        else -> symbol
-                    }
-                },
-                onSelect = { selectedCurrency = it },
-                onDismiss = { showCurrencyPicker = false }
-            )
-        }
-
         if (showCutoffPicker) {
             ShiftlyOptionPickerBottomSheet(
                 title = "Payday Cutoff",
@@ -417,16 +374,6 @@ fun WelcomeScreen(
                 onDismiss = { showCutoffPicker = false }
             )
         }
-    }
-
-    if (showFeatureGuideSheet) {
-        ShiftlyFeatureGuideSheet(
-            primaryButtonText = "Start Exploring",
-            onDismiss = {
-                showFeatureGuideSheet = false
-                showIntroSequence = true
-            }
-        )
     }
 
     if (showIntroSequence) {

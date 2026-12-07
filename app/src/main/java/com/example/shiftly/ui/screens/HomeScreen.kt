@@ -170,6 +170,7 @@ fun HomeScreen(
                 onShowMessage("Loan contract deleted")
             },
             onHelpClick = null,
+            startOnActiveLoans = true,
             onDismiss = { isLoansSheetOpen = false }
         )
     }

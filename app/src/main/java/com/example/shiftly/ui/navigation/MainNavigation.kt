@@ -162,7 +162,6 @@ import com.example.shiftly.ui.components.ShiftlyDialogShell
 import com.example.shiftly.ui.components.ShiftlyFormSelectorField
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
-import com.example.shiftly.ui.components.ShiftlyMainTabTourOverlay
 import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.icons.QuickExpenseIcon
 import com.example.shiftly.ui.components.icons.QuickLoanIcon
@@ -199,8 +198,6 @@ import com.example.shiftly.ui.screens.expense.ExpenseScreen
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
 import com.example.shiftly.ui.screens.expense.categoryMaterialIcon
 import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
-import com.example.shiftly.ui.screens.lock.AppLockGateScreen
-import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
 import com.example.shiftly.ui.screens.profile.ProfileScreen
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
 import com.example.shiftly.ui.theme.GlassHairlineRim
@@ -250,184 +247,48 @@ private enum class QuickActionTab(
     )
 }
 
-private data class MainTourStep(
-    val title: String,
-    val description: String,
-    val targetScreen: Screen,
-    val highlightQuickAddFab: Boolean = false
-)
-
-private val MAIN_TAB_TOUR_STEPS by lazy {
-    listOf(
-        MainTourStep(
-            title = "Home Overview",
-            description = "Check your cash flow, cutoff shift earnings, active loans, and recent activity at a glance.",
-            targetScreen = Screen.Home,
-            highlightQuickAddFab = false
-        ),
-        MainTourStep(
-            title = "Quick Actions",
-            description = "Tap the + button at the far right of the bottom bar to open quick actions for Expense, Shift, and Loan.",
-            targetScreen = Screen.Home,
-            highlightQuickAddFab = true
-        ),
-        MainTourStep(
-            title = "Tools",
-            description = "Open trackers: Duties, Expenses, Split Bill, Utang, and Loans.",
-            targetScreen = Screen.Tools,
-            highlightQuickAddFab = false
-        ),
-        MainTourStep(
-            title = "Profile & Settings",
-            description = "Tap your profile card to edit name or rate, and manage currency, app lock, backups, or replay this tutorial.",
-            targetScreen = Screen.Profile,
-            highlightQuickAddFab = false
-        )
-    )
-}
-
 @Composable
 fun MainAppScreen() {
     val context = LocalContext.current
     val repository = remember { ShiftlyRepository.getInstance(context) }
     val hasCompletedOnboarding by repository.hasCompletedOnboarding
         .collectAsStateWithLifecycle(initialValue = null)
-    val settings by repository.settingsSnapshot
-        .collectAsStateWithLifecycle(initialValue = null)
-    val userName by repository.userName
-        .collectAsStateWithLifecycle(initialValue = "")
     val scope = rememberCoroutineScope()
 
-    var hasInitializedLock by rememberSaveable { mutableStateOf(false) }
-    var isSessionUnlocked by rememberSaveable { mutableStateOf(false) }
-    var suppressRelockOnce by remember { mutableStateOf(false) }
-    var lastBackgroundElapsedRealtime by rememberSaveable { mutableLongStateOf(-1L) }
-
-    LaunchedEffect(settings) {
-        val loaded = settings ?: return@LaunchedEffect
-        if (!hasInitializedLock) {
-            hasInitializedLock = true
-            isSessionUnlocked = !loaded.appLockEnabled
-        } else if (!loaded.appLockEnabled) {
-            isSessionUnlocked = true
-            lastBackgroundElapsedRealtime = -1L
-        }
-    }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(
-        lifecycleOwner,
-        settings?.appLockEnabled,
-        settings?.appLockTimeoutSeconds
-    ) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> {
-                    val enabled = settings?.appLockEnabled == true
-                    val timeoutSec = (settings?.appLockTimeoutSeconds ?: 0).coerceAtLeast(0)
-                    val bgTimestamp = lastBackgroundElapsedRealtime
-                    if (enabled && !suppressRelockOnce && bgTimestamp >= 0L) {
-                        val elapsedMs = SystemClock.elapsedRealtime() - bgTimestamp
-                        if (elapsedMs >= timeoutSec * 1000L) {
-                            isSessionUnlocked = false
-                        }
-                    }
-                    lastBackgroundElapsedRealtime = -1L
-                    suppressRelockOnce = false
-                }
-                Lifecycle.Event.ON_STOP -> {
-                    val isConfigChange = (context as? Activity)?.isChangingConfigurations == true
-                    val enabled = settings?.appLockEnabled == true
-                    val timeoutSec = (settings?.appLockTimeoutSeconds ?: 0).coerceAtLeast(0)
-                    if (enabled && !suppressRelockOnce && !isConfigChange) {
-                        if (timeoutSec <= 0) {
-                            isSessionUnlocked = false
-                            lastBackgroundElapsedRealtime = -1L
-                        } else if (isSessionUnlocked) {
-                            lastBackgroundElapsedRealtime = SystemClock.elapsedRealtime()
-                        }
-                    }
-                }
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    val loadedSettings = settings
-    val isReady = hasCompletedOnboarding != null && loadedSettings != null
-    val shouldShowLockGate = isReady && loadedSettings.appLockEnabled && !isSessionUnlocked
-
-    CompositionLocalProvider(
-        LocalSuppressNextRelock provides { suppressRelockOnce = true },
-    ) {
-        ShiftlyTheme {
-            val colors = ShiftlyColors.current
-            if (!isReady) {
+    ShiftlyTheme {
+        val colors = ShiftlyColors.current
+        when (hasCompletedOnboarding) {
+            null -> {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(colors.background)
                 )
-            } else {
-                val isLocked = shouldShowLockGate
-                if (isLocked) {
-                        AppLockGateScreen(
-                            method = loadedSettings.appLockMethod,
-                            pinHash = loadedSettings.appLockPinHash,
-                            userName = userName.ifBlank { "Shiftly" },
-                            onUnlocked = {
-                                lastBackgroundElapsedRealtime = -1L
-                                isSessionUnlocked = true
-                            },
-                            onUpgradeLegacyPin = { rawPin ->
-                                scope.launch {
-                                    repository.updateAppLock(
-                                        enabled = loadedSettings.appLockEnabled,
-                                        method = loadedSettings.appLockMethod,
-                                        newPin = rawPin,
-                                        timeoutSeconds = loadedSettings.appLockTimeoutSeconds
-                                    )
-                                }
-                            }
-                        )
-                    } else {
-                        when (val completed = hasCompletedOnboarding) {
-                                null -> {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(colors.background)
-                                    )
-                                }
+            }
 
-                                false -> {
-                                    WelcomeScreen(
-                                        onSaveSetupProfile = { name, rate, monthlyBudget, currencySymbol, cutoffSchedule ->
-                                            scope.launch {
-                                                repository.updateUserName(name)
-                                                repository.changeCurrency(currencySymbol, null)
-                                                repository.updateCutoffSchedule(
-                                                    CutoffScheduleConfig.fromLegacySchedule(cutoffSchedule)
-                                                )
-                                                repository.updateDefaultHourlyRate(rate)
-                                                repository.updateMonthlyBudget(monthlyBudget)
-                                            }
-                                        },
-                                        onGetStartedComplete = { _, _, _ ->
-                                            scope.launch {
-                                                repository.setOnboardingCompleted(completed = true)
-                                            }
-                                        }
-                                    )
-                                }
-
-                                true -> {
-                                    MainDashboardShell(repository = repository)
-                                }
-                            }
+            false -> {
+                WelcomeScreen(
+                    onSaveSetupProfile = { name, rate, _, _, cutoffSchedule ->
+                        scope.launch {
+                            repository.updateUserName(name.ifBlank { "Shiftly" })
+                            repository.changeCurrency("₱", null)
+                            repository.updateCutoffSchedule(
+                                CutoffScheduleConfig.fromLegacySchedule(cutoffSchedule)
+                            )
+                            repository.updateDefaultHourlyRate(rate)
+                            repository.updateMonthlyBudget(0.0)
+                        }
+                    },
+                    onGetStartedComplete = { _, _, _ ->
+                        scope.launch {
+                            repository.setOnboardingCompleted(completed = true)
+                        }
                     }
+                )
+            }
+
+            true -> {
+                MainDashboardShell(repository = repository)
             }
         }
     }
@@ -446,10 +307,6 @@ private fun MainDashboardShell(
     val isSubScreen = currentRoute == Screen.Duties.route ||
         currentRoute == Screen.Expense.route ||
         currentRoute == Screen.SplitBill.route
-
-    val hasSeenAppTutorial by repository.hasSeenAppTutorial
-        .collectAsStateWithLifecycle(initialValue = null)
-    var tourStep by rememberSaveable { mutableIntStateOf(0) }
 
     var isQuickActionSheetOpen by remember { mutableStateOf(false) }
     var selectedQuickTab by remember { mutableStateOf(QuickActionTab.EXPENSE) }
@@ -516,29 +373,6 @@ private fun MainDashboardShell(
                 launchSingleTop = true
                 restoreState = true
             }
-        }
-    }
-
-    LaunchedEffect(hasSeenAppTutorial, tourStep, isSubScreen) {
-        if (hasSeenAppTutorial == false && !isSubScreen) {
-            val safeIndex = tourStep.coerceIn(0, MAIN_TAB_TOUR_STEPS.lastIndex)
-            if (safeIndex != tourStep) {
-                tourStep = safeIndex
-            }
-            val target = MAIN_TAB_TOUR_STEPS[safeIndex].targetScreen
-            if (currentRoute != target.route) {
-                navigateToTab(target)
-            }
-        }
-    }
-
-    val completeTour: () -> Unit = remember(scope, repository, navigateToTab) {
-        {
-            scope.launch {
-                repository.setHasSeenAppTutorial(true)
-            }
-            tourStep = 0
-            navigateToTab(Screen.Home)
         }
     }
 
@@ -749,50 +583,12 @@ private fun MainDashboardShell(
                         Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
                             ProfileScreen(
                                 repository = repository,
-                                onShowMessage = showMessage,
-                                onReplayTutorial = {
-                                    tourStep = 0
-                                    navigateToTab(Screen.Home)
-                                    scope.launch {
-                                        repository.setHasSeenAppTutorial(false)
-                                    }
-                                }
+                                onShowMessage = showMessage
                             )
                         }
                     }
                 }
             }
-            }
-
-            if (hasSeenAppTutorial == false && !isSubScreen) {
-                val safeIndex = tourStep.coerceIn(0, MAIN_TAB_TOUR_STEPS.lastIndex)
-                val currentStep = MAIN_TAB_TOUR_STEPS[safeIndex]
-                ShiftlyMainTabTourOverlay(
-                    stepIndex = safeIndex,
-                    totalSteps = MAIN_TAB_TOUR_STEPS.size,
-                    title = currentStep.title,
-                    description = currentStep.description,
-                    onBack = {
-                        if (safeIndex > 0) {
-                            tourStep = safeIndex - 1
-                        }
-                    },
-                    onNextOrFinish = {
-                        if (safeIndex < MAIN_TAB_TOUR_STEPS.lastIndex) {
-                            tourStep = safeIndex + 1
-                        } else {
-                            completeTour()
-                        }
-                    },
-                    onSkip = completeTour,
-                    highlightedBottomBar = {
-                        TourHighlightedBottomBar(
-                            items = Screen.bottomNavItems,
-                            activeScreen = currentStep.targetScreen,
-                            highlightQuickAddFab = currentStep.highlightQuickAddFab
-                        )
-                    }
-                )
             }
         }
     }
@@ -828,118 +624,6 @@ private fun MainDashboardShell(
     }
 }
 
-@Composable
-private fun TourHighlightedBottomBar(
-    items: List<Screen>,
-    activeScreen: Screen,
-    highlightQuickAddFab: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .height(FloatingGlassNavBarHeight)
-                .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEach { screen ->
-                val isHighlighted = screen == activeScreen && !highlightQuickAddFab
-                TourBottomBarSlot(
-                    screen = screen,
-                    highlighted = isHighlighted,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        if (highlightQuickAddFab) {
-            Box(
-                modifier = Modifier
-                    .size(FloatingGlassNavBarHeight)
-                    .saturatedBlueFab(),
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = R.drawable.ic_lucide_plus,
-                    contentDescription = "Quick add action",
-                    tint = OledPureWhite,
-                    animateOnMount = false,
-                    repeatIntervalMillis = 0L,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
-        } else {
-            Spacer(modifier = Modifier.size(FloatingGlassNavBarHeight))
-        }
-    }
-}
-
-@Composable
-private fun TourBottomBarSlot(
-    screen: Screen,
-    highlighted: Boolean,
-    modifier: Modifier = Modifier
-) {
-    if (highlighted) {
-        Box(
-            modifier = modifier
-                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .height(FloatingGlassNavBarHeight - 10.dp)
-                .clip(FloatingGlassNavIndicatorShape)
-                .background(TrensitPureWhite, FloatingGlassNavIndicatorShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = screen.selectedIconRes,
-                    contentDescription = screen.label,
-                    tint = TrensitPitchBlack,
-                    animateOnMount = false,
-                    repeatIntervalMillis = 0L,
-                    modifier = Modifier.size(21.dp)
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = screen.label,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp,
-                        letterSpacing = 0.5.sp
-                    ),
-                    color = TrensitPitchBlack,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    } else {
-        Box(
-            modifier = modifier
-                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .height(FloatingGlassNavBarHeight)
-        )
-    }
-}
-
 private val QuickReceiptThumbShape = RoundedCornerShape(14.dp)
 private val QuickLoanCardShape = RoundedCornerShape(16.dp)
 private val QuickActionSheetShape = SmokedSheetTopShape
@@ -948,33 +632,6 @@ private val QuickActionSheetShape = SmokedSheetTopShape
 private val SaturatedBlueFabTop = Color(0xFF3B82F6)
 private val SaturatedBlueFabBottom = Color(0xFF1D4ED8)
 private val SaturatedBlueFabGlow = Color(0xFF2563EB)
-
-private val QUICK_BUILTIN_SHIFT_PRESETS = listOf(
-    ShiftTimePreset(
-        id = "builtin_morning",
-        label = "Morning (8:00 AM to 4:00 PM)",
-        startHour24 = 8,
-        startMinute = 0,
-        endHour24 = 16,
-        endMinute = 0
-    ),
-    ShiftTimePreset(
-        id = "builtin_mid",
-        label = "Mid (12:00 PM to 8:00 PM)",
-        startHour24 = 12,
-        startMinute = 0,
-        endHour24 = 20,
-        endMinute = 0
-    ),
-    ShiftTimePreset(
-        id = "builtin_night",
-        label = "Night (10:00 PM to 6:00 AM)",
-        startHour24 = 22,
-        startMinute = 0,
-        endHour24 = 6,
-        endMinute = 0
-    )
-)
 
 private fun sanitizePresetLabel(raw: String): String = raw
     .replace(" \u2014 ", " to ")
@@ -1074,7 +731,8 @@ private fun UnifiedQuickActionBottomSheet(
                         QuickActionTab.SHIFT -> {
                             QuickShiftFormContent(
                                 defaultDate = dutiesState.selectedDutyDate,
-                                savedPresets = settingsSnapshot.shiftTimePresets,
+                                savedPresets = dutiesState.shiftTimePresets,
+                                onShowMessage = onShowMessage,
                                 onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType ->
                                     dutiesViewModel.logManualShift(
                                         date = date,
@@ -1233,7 +891,6 @@ private fun QuickExpenseFormContent(
     val context = LocalContext.current
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
-    val suppressNextRelock = LocalSuppressNextRelock.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val categoryOptions = remember(availableCategories) {
@@ -1444,7 +1101,6 @@ private fun QuickExpenseFormContent(
                     Button(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            suppressNextRelock()
                             galleryLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
@@ -1484,7 +1140,6 @@ private fun QuickExpenseFormContent(
                     Button(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            suppressNextRelock()
                             scope.launch {
                                 val created = withContext(Dispatchers.IO) {
                                     runCatching {
@@ -1575,6 +1230,7 @@ private fun QuickExpenseFormContent(
 private fun QuickShiftFormContent(
     defaultDate: LocalDate,
     savedPresets: List<ShiftTimePreset>,
+    onShowMessage: (String) -> Unit = {},
     onSave: (
         date: LocalDate,
         startHour: Int,
@@ -1605,11 +1261,7 @@ private fun QuickShiftFormContent(
     var showPresetTimePicker by remember { mutableStateOf(false) }
 
     val availablePresets = remember(savedPresets) {
-        if (savedPresets.isNotEmpty()) {
-            savedPresets.map { it.copy(label = sanitizePresetLabel(it.label)) }
-        } else {
-            QUICK_BUILTIN_SHIFT_PRESETS
-        }
+        savedPresets.map { it.copy(label = sanitizePresetLabel(it.label)) }
     }
     val matchedPreset = remember(availablePresets, startHour, startMinute, endHour, endMinute) {
         availablePresets.firstOrNull {
@@ -1633,10 +1285,17 @@ private fun QuickShiftFormContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ShiftlyBoldSelectorField(
-            label = "Date",
-            value = selectedDate.format(dateFormatter),
-            onClick = { showDatePicker = true },
-            leadingIconVector = Icons.Rounded.CalendarToday,
+            label = "Preset Time",
+            value = matchedPreset?.label ?: if (availablePresets.isNotEmpty()) "Select preset" else "No presets added",
+            valueColor = if (matchedPreset != null) OledPureWhite else OledSecondaryFlat,
+            onClick = {
+                if (availablePresets.isNotEmpty()) {
+                    showPresetTimePicker = true
+                } else {
+                    onShowMessage("Add preset times in Work Shift Settings")
+                }
+            },
+            leadingIconVector = Icons.Rounded.Schedule,
             leadingIconTint = OledPureWhite,
             isTabular = true,
             modifier = Modifier.fillMaxWidth()
@@ -1682,11 +1341,13 @@ private fun QuickShiftFormContent(
                 modifier = Modifier.weight(1f)
             )
             ShiftlyBoldSelectorField(
-                label = "Preset Time",
-                value = matchedPreset?.label ?: "Select preset",
-                valueColor = if (matchedPreset != null) OledPureWhite else OledSecondaryFlat,
-                onClick = { showPresetTimePicker = true },
+                label = "Date",
+                value = selectedDate.format(dateFormatter),
+                onClick = { showDatePicker = true },
+                leadingIconVector = Icons.Rounded.CalendarToday,
+                leadingIconTint = OledPureWhite,
                 isTabular = true,
+                showChevron = false,
                 modifier = Modifier.weight(1f)
             )
         }

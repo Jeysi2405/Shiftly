@@ -135,6 +135,7 @@ fun InstallmentLoansBottomSheet(
     onDeleteLoanPayment: (InstallmentLoanEntity, LoanPaymentEntity) -> Unit = { _, _ -> },
     onDeleteLoan: (InstallmentLoanEntity) -> Unit,
     onHelpClick: (() -> Unit)? = null,
+    startOnActiveLoans: Boolean = false,
     onDismiss: () -> Unit
 ) {
     val today = remember { LocalDate.now() }
@@ -150,21 +151,7 @@ fun InstallmentLoansBottomSheet(
         selectedLoanId?.let { id -> loans.firstOrNull { it.loan.id == id } }
     }
 
-    AddEditInstallmentLoanSheet(
-        currencySymbol = currencySymbol,
-        editingLoan = null,
-        activeLoanCount = activeLoanCount,
-        totalLoanCount = loans.size,
-        onOpenActiveLoans = { showActiveLoansSelector = true },
-        onHelpClick = onHelpClick,
-        onDismiss = onDismiss,
-        onSave = { savedLoan ->
-            onAddOrUpdateLoan(savedLoan)
-            onDismiss()
-        }
-    )
-
-    if (showActiveLoansSelector) {
+    if (startOnActiveLoans) {
         ActiveLoansSelectionBottomSheet(
             currencySymbol = currencySymbol,
             loans = loans,
@@ -172,8 +159,34 @@ fun InstallmentLoansBottomSheet(
             onSelectLoan = { entry ->
                 selectedLoanId = entry.loan.id
             },
-            onDismiss = { showActiveLoansSelector = false }
+            onDismiss = onDismiss
         )
+    } else {
+        AddEditInstallmentLoanSheet(
+            currencySymbol = currencySymbol,
+            editingLoan = null,
+            activeLoanCount = activeLoanCount,
+            totalLoanCount = loans.size,
+            onOpenActiveLoans = { showActiveLoansSelector = true },
+            onHelpClick = onHelpClick,
+            onDismiss = onDismiss,
+            onSave = { savedLoan ->
+                onAddOrUpdateLoan(savedLoan)
+                onDismiss()
+            }
+        )
+
+        if (showActiveLoansSelector) {
+            ActiveLoansSelectionBottomSheet(
+                currencySymbol = currencySymbol,
+                loans = loans,
+                today = today,
+                onSelectLoan = { entry ->
+                    selectedLoanId = entry.loan.id
+                },
+                onDismiss = { showActiveLoansSelector = false }
+            )
+        }
     }
 
     selectedLoanEntry?.let { entry ->

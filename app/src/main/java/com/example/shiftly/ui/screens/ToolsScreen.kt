@@ -312,77 +312,54 @@ fun ToolsScreenContent(
                 item(key = "tools_trackers_group", contentType = "tool_group") {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        ToolsSectionHeader(text = "Trackers")
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             ToolActionCard(
-                                title = "Duties",
-                                metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.monthShiftEarnings),
-                                iconRes = R.drawable.ic_lucide_clock,
-                                metricColor = TrensitToolsGainGreen,
-                                isSpotlightHidden = activeSpotlight?.rowKey == "duties",
-                                onClickWithBounds = { bounds ->
-                                    launchWithSpotlight("duties", R.drawable.ic_lucide_clock, bounds, isBottomSheet = false, onOpenDuties)
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                            ToolActionCard(
                                 title = "Expenses",
-                                metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.monthSpent),
                                 iconRes = R.drawable.ic_lucide_receipt_text,
-                                metricColor = if (state.monthSpent > 0.0) TrensitToolsLossCoral else TrensitToolsMutedGray,
                                 isSpotlightHidden = activeSpotlight?.rowKey == "expenses",
                                 onClickWithBounds = { bounds ->
                                     launchWithSpotlight("expenses", R.drawable.ic_lucide_receipt_text, bounds, isBottomSheet = false, onOpenExpense)
                                 },
                                 modifier = Modifier.weight(1f)
                             )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
                             ToolActionCard(
                                 title = "Split Bill",
-                                metric = ShiftlyFormatters.formatCurrency(currencySymbol, state.pendingSplitsAmount),
                                 iconRes = R.drawable.ic_lucide_split,
-                                metricColor = if (state.pendingSplitsAmount > 0.0) TrensitToolsPureWhite else TrensitToolsMutedGray,
                                 isSpotlightHidden = activeSpotlight?.rowKey == "split_bill",
                                 onClickWithBounds = { bounds ->
                                     launchWithSpotlight("split_bill", R.drawable.ic_lucide_split, bounds, isBottomSheet = false, onOpenSplitBill)
                                 },
                                 modifier = Modifier.weight(1f)
                             )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             ToolActionCard(
                                 title = "Utang",
-                                metric = state.iouSummaryText,
                                 iconRes = R.drawable.ic_lucide_banknote,
-                                metricColor = TrensitToolsPureWhite,
                                 isSpotlightHidden = activeSpotlight?.rowKey == "utang",
                                 onClickWithBounds = { bounds ->
                                     launchWithSpotlight("utang", R.drawable.ic_lucide_banknote, bounds, isBottomSheet = true, onOpenUtangTracker)
                                 },
                                 modifier = Modifier.weight(1f)
                             )
+                            ToolActionCard(
+                                title = "Loans",
+                                iconRes = R.drawable.ic_lucide_file_text,
+                                isSpotlightHidden = activeSpotlight?.rowKey == "loans",
+                                onClickWithBounds = { bounds ->
+                                    launchWithSpotlight("loans", R.drawable.ic_lucide_file_text, bounds, isBottomSheet = true, onOpenInstallmentLoans)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
-                        ToolStandaloneCard(
-                            title = "Loans",
-                            metric = state.installmentLoanSummaryText,
-                            iconRes = R.drawable.ic_lucide_file_text,
-                            metricColor = if (state.activeInstallmentLoanCount > 0 || state.installmentLoans.isNotEmpty()) {
-                                TrensitToolsPureWhite
-                            } else {
-                                TrensitToolsMutedGray
-                            },
-                            isSpotlightHidden = activeSpotlight?.rowKey == "loans",
-                            onClickWithBounds = { bounds ->
-                                launchWithSpotlight("loans", R.drawable.ic_lucide_file_text, bounds, isBottomSheet = true, onOpenInstallmentLoans)
-                            }
-                        )
                     }
                 }
             }

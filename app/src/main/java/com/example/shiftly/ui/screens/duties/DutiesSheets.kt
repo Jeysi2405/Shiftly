@@ -72,6 +72,8 @@ import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
+import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -150,6 +152,7 @@ private fun CompactShiftScheduleGrid(
     endMinute: Int,
     selectedDayType: DayType,
     matchedPresetLabel: String?,
+    hasPresets: Boolean,
     shiftNote: String,
     onDateChanged: (LocalDate) -> Unit,
     onStartTimeChanged: (Int, Int) -> Unit,
@@ -179,10 +182,11 @@ private fun CompactShiftScheduleGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ShiftlyBoldSelectorField(
-            label = "Date",
-            value = date.format(dateFormatter),
-            onClick = { showDatePicker = true },
-            leadingIconRes = R.drawable.ic_lucide_calendar,
+            label = "Preset Time",
+            value = matchedPresetLabel ?: if (hasPresets) "Select preset" else "No presets added",
+            valueColor = if (matchedPresetLabel != null) PureWhite else Color(0xFF8E8E93),
+            onClick = onPresetTimeClick,
+            leadingIconRes = R.drawable.ic_lucide_clock,
             isTabular = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -227,11 +231,12 @@ private fun CompactShiftScheduleGrid(
             )
 
             ShiftlyBoldSelectorField(
-                label = "Preset Time",
-                value = matchedPresetLabel ?: "Select preset",
-                valueColor = if (matchedPresetLabel != null) PureWhite else Color(0xFF8E8E93),
-                onClick = onPresetTimeClick,
+                label = "Date",
+                value = date.format(dateFormatter),
+                onClick = { showDatePicker = true },
+                leadingIconRes = R.drawable.ic_lucide_calendar,
                 isTabular = true,
+                showChevron = false,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -620,33 +625,39 @@ fun ManualShiftBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = Color.Transparent,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        shape = SmokedSheetTopShape,
         dragHandle = null
     ) {
-        ManualShiftSheetContent(
-            selectedDate = selectedDate,
-            hourlyRate = hourlyRate,
-            currencySymbol = currencySymbol,
-            presets = presets,
-            title = title,
-            confirmButtonText = confirmButtonText,
-            initialStartHour24 = initialStartHour24,
-            initialStartMinute = initialStartMinute,
-            initialEndHour24 = initialEndHour24,
-            initialEndMinute = initialEndMinute,
-            initialNote = initialNote,
-            initialDayType = initialDayType,
-            showPresets = showPresets,
-            blockedEpochDays = blockedEpochDays,
-            onSwitchToEdit = onSwitchToEdit,
-            onSavePreset = onSavePreset,
-            onDeletePreset = onDeletePreset,
-            onDismiss = onDismiss,
-            onSave = onSave
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ) {
+            ManualShiftSheetContent(
+                selectedDate = selectedDate,
+                hourlyRate = hourlyRate,
+                currencySymbol = currencySymbol,
+                presets = presets,
+                title = title,
+                confirmButtonText = confirmButtonText,
+                initialStartHour24 = initialStartHour24,
+                initialStartMinute = initialStartMinute,
+                initialEndHour24 = initialEndHour24,
+                initialEndMinute = initialEndMinute,
+                initialNote = initialNote,
+                initialDayType = initialDayType,
+                showPresets = showPresets,
+                blockedEpochDays = blockedEpochDays,
+                onSwitchToEdit = onSwitchToEdit,
+                onSavePreset = onSavePreset,
+                onDeletePreset = onDeletePreset,
+                onDismiss = onDismiss,
+                onSave = onSave
+            )
+        }
     }
 }
 
@@ -693,11 +704,7 @@ fun ManualShiftSheetContent(
     var showPresetTimeSheet by remember { mutableStateOf(false) }
 
     val availablePresets = remember(presets) {
-        if (presets.isNotEmpty()) {
-            presets.map { it.copy(label = cleanPresetDisplayLabel(it.label)) }
-        } else {
-            DUTIES_BUILTIN_SHIFT_PRESETS
-        }
+        presets.map { it.copy(label = cleanPresetDisplayLabel(it.label)) }
     }
     val matchedPreset = remember(availablePresets, startHour24, startMin, endHour24, endMin) {
         availablePresets.firstOrNull {
@@ -773,25 +780,6 @@ fun ManualShiftSheetContent(
             onAction = saveAction
         )
 
-        if (showPresets) {
-            ShiftTimePresetsStrip(
-                presets = presets,
-                currentStartHour24 = startHour24,
-                currentStartMinute = startMin,
-                currentEndHour24 = endHour24,
-                currentEndMinute = endMin,
-                onSelectPreset = { preset ->
-                    startHour24 = preset.startHour24
-                    startMin = preset.startMinute
-                    endHour24 = preset.endHour24
-                    endMin = preset.endMinute
-                },
-                onSaveCurrentAsPreset = {
-                    onSavePreset(startHour24, startMin, endHour24, endMin)
-                }
-            )
-        }
-
         CompactShiftScheduleGrid(
             date = pickedDate,
             startHour24 = startHour24,
@@ -800,6 +788,7 @@ fun ManualShiftSheetContent(
             endMinute = endMin,
             selectedDayType = selectedDayType,
             matchedPresetLabel = matchedPreset?.label,
+            hasPresets = availablePresets.isNotEmpty(),
             shiftNote = manualNote,
             onDateChanged = { pickedDate = it },
             onStartTimeChanged = { h, m ->
@@ -811,7 +800,11 @@ fun ManualShiftSheetContent(
                 endMin = m
             },
             onDayTypeClick = { showDayTypeSheet = true },
-            onPresetTimeClick = { showPresetTimeSheet = true },
+            onPresetTimeClick = {
+                if (availablePresets.isNotEmpty()) {
+                    showPresetTimeSheet = true
+                }
+            },
             onShiftNoteChange = { manualNote = it }
         )
 
@@ -940,28 +933,32 @@ fun DutiesSettingsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = Color.Transparent,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        shape = SmokedSheetTopShape,
         dragHandle = null
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
-            ShiftlySheetHeader(
-                title = "Duties Settings",
-                onCancel = onDismiss,
-                actionLabel = "Done",
-                onAction = onDismiss
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                ShiftlySheetHeader(
+                    title = "Work Shift Settings",
+                    onCancel = onDismiss,
+                    actionLabel = "Done",
+                    onAction = onDismiss
+                )
 
             DutiesWageRateCard(
                 defaultHourlyRate = defaultHourlyRate,
@@ -1064,6 +1061,7 @@ fun DutiesSettingsSheet(
                 label = "Done",
                 onClick = onDismiss
             )
+            }
         }
     }
 

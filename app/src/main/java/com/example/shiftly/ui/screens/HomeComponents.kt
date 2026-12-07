@@ -354,14 +354,14 @@ private fun Modifier.smokedRedGlass(
 )
 
 /**
- * Transparent dark smoked inner container so colored glass cards shine softly through.
+ * Flat dark elevated inner container for Home cards (no glass translucency).
  */
 private fun Modifier.oledCardInnerBox(
     shape: Shape = GlassSubMetricShape
 ): Modifier = oledFlatSurface(
     shape = shape,
-    backgroundColor = OledCardInnerTransparent,
-    borderColor = OledCardInnerTransparentBorder
+    backgroundColor = OledFlatSurfaceElevated,
+    borderColor = OledHairlineBorder
 )
 
 private fun Modifier.trensitInnerContainer(
@@ -1061,8 +1061,8 @@ private fun HomeCardViewPill(
             .defaultMinSize(minWidth = 48.dp, minHeight = 28.dp)
             .oledFlatSurface(
                 shape = CircleShape,
-                backgroundColor = Color.White.copy(alpha = 0.08f),
-                borderColor = Color.White.copy(alpha = 0.18f)
+                backgroundColor = OledFlatSurfaceElevated,
+                borderColor = OledHairlineBorder
             )
             .shiftlyPressEffect(interaction)
             .clickable(
@@ -1108,7 +1108,11 @@ fun HomeCashFlowHeroCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .smokedDarkGlass(shape = CashFlowHeroShape)
+            .oledFlatSurface(
+                shape = CashFlowHeroShape,
+                backgroundColor = OledFlatSurface,
+                borderColor = OledHairlineBorder
+            )
     ) {
         Column(
             modifier = Modifier
@@ -1257,7 +1261,11 @@ fun HomeShiftPayCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .smokedDarkGlass(shape = GlassCardShape)
+            .oledFlatSurface(
+                shape = GlassCardShape,
+                backgroundColor = OledFlatSurface,
+                borderColor = OledHairlineBorder
+            )
     ) {
         Column(
             modifier = Modifier
@@ -1291,7 +1299,7 @@ fun HomeShiftPayCard(
 
                     HomeCardViewPill(
                         onClick = onViewClick,
-                        contentDescription = "View Duties"
+                        contentDescription = "View Work Shift"
                     )
                 }
 
@@ -1404,7 +1412,11 @@ fun HomeActiveLoansCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .smokedDarkGlass(shape = GlassCardShape)
+            .oledFlatSurface(
+                shape = GlassCardShape,
+                backgroundColor = OledFlatSurface,
+                borderColor = OledHairlineBorder
+            )
     ) {
         if (activeLoans.isEmpty()) {
             Column(
@@ -2234,7 +2246,11 @@ private fun NotificationHeadsUpCard(
                     }
                 )
             }
-            .smokedDarkGlass(shape = HeadsUpBannerShape)
+            .oledFlatSurface(
+                shape = HeadsUpBannerShape,
+                backgroundColor = OledFlatSurface,
+                borderColor = OledHairlineBorder
+            )
             .shiftlyPressClickable(onClick = onTap)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -2778,7 +2794,11 @@ fun HomeAttentionStrip(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .smokedDarkGlass(shape = CompactGlassCardShape)
+            .oledFlatSurface(
+                shape = CompactGlassCardShape,
+                backgroundColor = OledFlatSurface,
+                borderColor = OledHairlineBorder
+            )
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(

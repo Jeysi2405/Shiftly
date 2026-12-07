@@ -113,7 +113,6 @@ import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
-import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.UrbanistFontFamily
@@ -675,7 +674,6 @@ fun AddExpenseSheetContent(
 ) {
     val colors = ShiftlyColors.current
     val context = LocalContext.current
-    val suppressNextRelock = LocalSuppressNextRelock.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, MMM d", locale) }
     val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
@@ -920,7 +918,6 @@ fun AddExpenseSheetContent(
                         enabled = !isProcessingCameraPhoto,
                         onClick = {
                             galleryTapCount++
-                            suppressNextRelock()
                             galleryLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
@@ -942,7 +939,6 @@ fun AddExpenseSheetContent(
                         enabled = !isProcessingCameraPhoto,
                         onClick = {
                             cameraTapCount++
-                            suppressNextRelock()
                             coroutineScope.launch {
                                 val created = withContext(Dispatchers.IO) {
                                     runCatching {

@@ -25,7 +25,7 @@ sealed class Screen(
 
     data object Duties : Screen(
         route = "duties",
-        label = "Duties",
+        label = "Work Shift",
         selectedIconRes = R.drawable.ic_lucide_clock,
         unselectedIconRes = R.drawable.ic_lucide_clock
     )
@@ -46,9 +46,9 @@ sealed class Screen(
 
     data object Profile : Screen(
         route = "profile",
-        label = "Profile",
-        selectedIconRes = R.drawable.ic_lucide_user_selected,
-        unselectedIconRes = R.drawable.ic_lucide_user
+        label = "Settings",
+        selectedIconRes = R.drawable.ic_lucide_settings,
+        unselectedIconRes = R.drawable.ic_lucide_settings
     )
 
     companion object {
