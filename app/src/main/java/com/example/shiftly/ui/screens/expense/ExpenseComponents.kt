@@ -99,6 +99,11 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
+import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
+import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
+import com.example.shiftly.ui.screens.ShiftlyBoldTextField
+import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -852,7 +857,7 @@ fun AddExpenseSheetContent(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ShiftlyFormTextField(
+            ShiftlyBoldTextField(
                 label = "Amount",
                 value = amountText,
                 onValueChange = { input ->
@@ -863,35 +868,42 @@ fun AddExpenseSheetContent(
                 leadingPrefix = currencySymbol,
                 prefixColor = colors.coralInk,
                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
-                isTabular = true,
-                cursorColor = colors.coralInk,
-                focusRequester = amountFocusRequester
+                isTabular = true
             )
 
-            ShiftlyFormTextField(
+            ShiftlyBoldTextField(
                 label = "Title",
                 value = title,
                 onValueChange = { title = it },
                 placeholder = "e.g., Tapsilog & Coffee"
             )
 
-            ShiftlyFormSelectorField(
-                label = "Category",
-                value = selectedCategory,
-                onClick = { showCategoryPrompt = true },
-                leadingIconRes = categoryIcon(selectedCategory),
-                leadingIconTint = colors.coralBright
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                ShiftlyBoldSelectorField(
+                    label = "Category",
+                    value = selectedCategory,
+                    onClick = { showCategoryPrompt = true },
+                    leadingIconRes = categoryIcon(selectedCategory),
+                    leadingIconTint = colors.coralBright,
+                    modifier = Modifier.weight(1f)
+                )
 
-            ShiftlyFormSelectorField(
-                label = "Date",
-                value = selectedDate.format(dateFormatter),
-                onClick = { showDatePicker = true },
-                leadingIconRes = R.drawable.ic_lucide_calendar,
-                isTabular = true
-            )
+                ShiftlyBoldSelectorField(
+                    label = "Date",
+                    value = selectedDate.format(dateFormatter),
+                    onClick = { showDatePicker = true },
+                    leadingIconRes = R.drawable.ic_lucide_calendar,
+                    isTabular = true,
+                    showChevron = false,
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
-            ShiftlyFormSelectorField(
+            ShiftlyBoldSelectorField(
                 label = "Time",
                 value = selectedTime.format(timeFormatter),
                 onClick = { showTimePicker = true },
@@ -1025,16 +1037,26 @@ fun AddExpenseSheetContent(
                 }
             }
 
-            ShiftlySheetBottomButtons(
-                onCancel = onDismiss,
-                onAction = {
-                    if (canSubmit) {
-                        onSaveExpense(title, parsedAmount, selectedCategory, selectedDate, savedReceiptPath)
-                    }
-                },
-                actionLabel = "Save",
-                actionEnabled = canSubmit
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ShiftlyRedCloseButton(
+                    text = "Close",
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f)
+                )
+                ShiftlyBlueSaveButton(
+                    text = "Save",
+                    enabled = canSubmit,
+                    onClick = {
+                        if (canSubmit) {
+                            onSaveExpense(title, parsedAmount, selectedCategory, selectedDate, savedReceiptPath)
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 
@@ -1144,7 +1166,7 @@ fun CategoryPromptSheet(
     onSelectCategory: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ShiftlyOptionPickerBottomSheet(
+    ShiftlyBoldOptionPickerSheet(
         title = "Select Category",
         options = categoryOptions,
         selectedOption = selectedCategory,

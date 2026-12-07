@@ -138,6 +138,66 @@ sealed class TimelineActivityItem {
     }
 }
 
+fun TimelineActivityItem.matchesSearchQuery(
+    query: String,
+    locale: Locale = Locale.ENGLISH
+): Boolean {
+    val normalizedQuery = query.trim().lowercase(locale)
+    if (normalizedQuery.isEmpty()) return true
+
+    val activityDate = LocalDate.ofEpochDay(sortEpochDay)
+    val shortDate = activityDate.format(DateTimeFormatter.ofPattern("MMM d", locale))
+    val mediumDate = activityDate.format(DateTimeFormatter.ofPattern("MMM d, yyyy", locale))
+    val fullDate = activityDate.format(DateTimeFormatter.ofPattern("MMMM d, yyyy", locale))
+    val isoDate = activityDate.toString()
+
+    val searchableText = buildString {
+        append(shortDate).append(' ')
+        append(mediumDate).append(' ')
+        append(fullDate).append(' ')
+        append(isoDate).append(' ')
+        when (val item = this@matchesSearchQuery) {
+            is TimelineActivityItem.ShiftActivity -> {
+                append(item.title).append(' ')
+                append(item.dateLabel).append(' ')
+                append(item.timeRange).append(' ')
+                append(item.durationLabel).append(' ')
+                append("shift duty income")
+            }
+
+            is TimelineActivityItem.ExpenseActivity -> {
+                append(item.title).append(' ')
+                append(item.category).append(' ')
+                append(item.timeLabel).append(' ')
+                append("expense")
+                if (item.isSavings || item.category.equals("Savings", ignoreCase = true)) {
+                    append(" savings")
+                }
+            }
+
+            is TimelineActivityItem.ExtraIncomeActivity -> {
+                append(item.title).append(' ')
+                append(item.subtitleTag).append(' ')
+                append(item.timeLabel).append(' ')
+                append("income extra income")
+                if (item.subtitleTag.contains("saving", ignoreCase = true)) {
+                    append(" savings")
+                }
+            }
+
+            is TimelineActivityItem.LoanPaymentActivity -> {
+                append(item.title).append(' ')
+                append(item.timeLabel).append(' ')
+                append("loan loan payment payment")
+            }
+        }
+    }.lowercase(locale)
+
+    if (searchableText.contains(normalizedQuery)) return true
+    val tokens = normalizedQuery.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return tokens.isNotEmpty() && tokens.all { token -> searchableText.contains(token) }
+}
+
 @Immutable
 data class UpcomingBillBannerInfo(
     val billId: Long,
@@ -389,7 +449,7 @@ class HomeViewModel(
         }
         val lockedHourlyRate = latestShift?.lockedHourlyRate?.takeIf { it > 0.0 } ?: prefs.rate
 
-        val shiftItems = shifts.take(15).map { shift ->
+        val shiftItems = shifts.map { shift ->
             val startStr = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime().format(timeFormatter)
             val endStr = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime().format(timeFormatter)
             val dateLabel = LocalDate.ofEpochDay(shift.dateEpochDay).format(monthDayFormatter)
@@ -408,7 +468,7 @@ class HomeViewModel(
             )
         }
 
-        val extraItems = extraIncomes.take(10).map { inc ->
+        val extraItems = extraIncomes.map { inc ->
             val dateLabel = LocalDate.ofEpochDay(inc.dateEpochDay).format(monthDayFormatter)
             TimelineActivityItem.ExtraIncomeActivity(
                 id = inc.id,
@@ -421,7 +481,7 @@ class HomeViewModel(
             )
         }
 
-        val manualAllowanceItems = manualAllowances.take(10).map { entry ->
+        val manualAllowanceItems = manualAllowances.map { entry ->
             val dateLabel = LocalDate.ofEpochDay(entry.dateEpochDay).format(monthDayFormatter)
             TimelineActivityItem.ExtraIncomeActivity(
                 id = entry.id,
@@ -434,7 +494,7 @@ class HomeViewModel(
             )
         }
 
-        val expenseItems = nonSavingsExpenses.take(15).map { exp ->
+        val expenseItems = expenses.map { exp ->
             val dateLabel = LocalDate.ofEpochDay(exp.dateEpochDay).format(monthDayFormatter)
             TimelineActivityItem.ExpenseActivity(
                 id = exp.id,
@@ -444,7 +504,7 @@ class HomeViewModel(
                 amount = exp.amount,
                 epochDay = exp.dateEpochDay,
                 timestamp = exp.createdAtMillis.takeIf { it > 0L } ?: (exp.dateEpochDay * 86_400_000L + exp.id),
-                isSavings = false
+                isSavings = exp.isSavingsTransfer()
             )
         }
 
@@ -459,7 +519,7 @@ class HomeViewModel(
                         id = payment.id,
                         loanId = entry.loan.id,
                         title = entry.loan.gadgetName,
-                        timeLabel = "$dateStr • $timeStr",
+                        timeLabel = "$dateStr · $timeStr",
                         amount = payment.amountPaid,
                         epochDay = paidDate.toEpochDay(),
                         timestamp = payment.datePaidMillis
@@ -467,7 +527,6 @@ class HomeViewModel(
                 }
             }
             .sortedByDescending { it.timestamp }
-            .take(15)
 
         val combinedTimeline = (shiftItems + extraItems + manualAllowanceItems + expenseItems + loanPaymentItems)
             .sortedWith(compareByDescending<TimelineActivityItem> { it.sortEpochDay }.thenByDescending { it.sortTimestamp })

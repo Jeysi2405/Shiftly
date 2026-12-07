@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,6 +55,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -95,6 +97,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
@@ -133,6 +136,8 @@ import com.example.shiftly.data.local.CutoffScheduleConfig
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.ReceiptStorageHelper
+import com.example.shiftly.data.local.ShiftTimePreset
+import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.actualIsCompleted
 import com.example.shiftly.data.local.actualProgressFraction
 import com.example.shiftly.data.local.actualRemainingBalance
@@ -147,6 +152,9 @@ import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyMainTabTourOverlay
 import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
+import com.example.shiftly.ui.components.icons.QuickExpenseIcon
+import com.example.shiftly.ui.components.icons.QuickLoanIcon
+import com.example.shiftly.ui.components.icons.QuickShiftIcon
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
@@ -156,6 +164,12 @@ import com.example.shiftly.ui.screens.HomeActiveLoanItem
 import com.example.shiftly.ui.screens.HomeLoanPaymentFormContent
 import com.example.shiftly.ui.screens.HomeScreen
 import com.example.shiftly.ui.screens.RoseAlert
+import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
+import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
+import com.example.shiftly.ui.screens.ShiftlyBoldOutlineGray
+import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
+import com.example.shiftly.ui.screens.ShiftlyBoldTextField
+import com.example.shiftly.ui.screens.ShiftlySaveBlue
 import com.example.shiftly.ui.screens.SoftBlue
 import com.example.shiftly.ui.screens.ToolsScreen
 import com.example.shiftly.ui.screens.WelcomeScreen
@@ -204,22 +218,22 @@ import kotlinx.coroutines.withContext
 
 private enum class QuickActionTab(
     val label: String,
-    @DrawableRes val iconRes: Int,
+    val icon: ImageVector,
     val unselectedIconTint: Color
 ) {
     EXPENSE(
         label = "Expense",
-        iconRes = R.drawable.ic_lucide_receipt_text,
+        icon = QuickExpenseIcon,
         unselectedIconTint = RoseAlert
     ),
     SHIFT(
         label = "Shift",
-        iconRes = R.drawable.ic_lucide_clock,
+        icon = QuickShiftIcon,
         unselectedIconTint = IosOrange
     ),
     LOAN(
         label = "Loan",
-        iconRes = R.drawable.ic_lucide_file_text,
+        icon = QuickLoanIcon,
         unselectedIconTint = Color(0xFF34D399)
     )
 }
@@ -965,11 +979,46 @@ private fun TourBottomBarSlot(
     }
 }
 
-private val QuickSheetSurface = SlateSurface
-private val QuickSwitcherTrack = ObsidianBackground
-private val QuickSwitcherRim = GlassHairlineRim
+private val QuickSwitcherTrack = Color(0xFF000000)
+private val QuickSwitcherRim = ShiftlyBoldOutlineGray
 private val QuickReceiptThumbShape = RoundedCornerShape(14.dp)
-private val QuickLoanCardShape = RoundedCornerShape(14.dp)
+private val QuickLoanCardShape = RoundedCornerShape(16.dp)
+private val QuickActionSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
+private val QUICK_BUILTIN_SHIFT_PRESETS = listOf(
+    ShiftTimePreset(
+        id = "builtin_morning",
+        label = "Morning (8:00 AM to 4:00 PM)",
+        startHour24 = 8,
+        startMinute = 0,
+        endHour24 = 16,
+        endMinute = 0
+    ),
+    ShiftTimePreset(
+        id = "builtin_mid",
+        label = "Mid (12:00 PM to 8:00 PM)",
+        startHour24 = 12,
+        startMinute = 0,
+        endHour24 = 20,
+        endMinute = 0
+    ),
+    ShiftTimePreset(
+        id = "builtin_night",
+        label = "Night (10:00 PM to 6:00 AM)",
+        startHour24 = 22,
+        startMinute = 0,
+        endHour24 = 6,
+        endMinute = 0
+    )
+)
+
+private fun sanitizePresetLabel(raw: String): String = raw
+    .replace(" \u2014 ", " to ")
+    .replace(" \u2013 ", " to ")
+    .replace("\u2014", " to ")
+    .replace("\u2013", " to ")
+    .replace(" - ", " to ")
+    .trim()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -988,110 +1037,153 @@ private fun UnifiedQuickActionBottomSheet(
     val dutiesState by dutiesViewModel.uiState.collectAsStateWithLifecycle()
     val allLoans by repository.allInstallmentLoans.collectAsStateWithLifecycle(initialValue = emptyList())
     val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
+    val settingsSnapshot by repository.settingsSnapshot.collectAsStateWithLifecycle(initialValue = ShiftlySettingsSnapshot())
+
+    val sheetTopColor by animateColorAsState(
+        targetValue = when (selectedTab) {
+            QuickActionTab.EXPENSE -> Color(0xFF2E1018)
+            QuickActionTab.SHIFT -> Color(0xFF0D2B22)
+            QuickActionTab.LOAN -> Color(0xFF102542)
+        },
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "quickSheetTopColor"
+    )
+    val sheetBottomColor by animateColorAsState(
+        targetValue = when (selectedTab) {
+            QuickActionTab.EXPENSE -> Color(0xFF14080B)
+            QuickActionTab.SHIFT -> Color(0xFF071410)
+            QuickActionTab.LOAN -> Color(0xFF091220)
+        },
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "quickSheetBottomColor"
+    )
+    val sheetBorderColor by animateColorAsState(
+        targetValue = when (selectedTab) {
+            QuickActionTab.EXPENSE -> Color(0xFFF43F5E).copy(alpha = 0.55f)
+            QuickActionTab.SHIFT -> Color(0xFF10B981).copy(alpha = 0.55f)
+            QuickActionTab.LOAN -> Color(0xFF3B82F6).copy(alpha = 0.55f)
+        },
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "quickSheetBorderColor"
+    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = QuickSheetSurface,
+        containerColor = sheetBottomColor,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        shape = ShiftlyShapes.Sheet,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 6.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 36.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(Color.White.copy(alpha = 0.22f))
-                )
-            }
-        }
+        shape = QuickActionSheetShape,
+        dragHandle = null
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(top = 6.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .clip(QuickActionSheetShape)
+                .background(
+                    brush = Brush.verticalGradient(listOf(sheetTopColor, sheetBottomColor)),
+                    shape = QuickActionSheetShape
+                )
+                .border(
+                    width = 1.5.dp,
+                    color = sheetBorderColor,
+                    shape = QuickActionSheetShape
+                )
         ) {
-            QuickActionSegmentedSwitcher(
-                selectedTab = selectedTab,
-                onSelect = onSelectTab
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 12.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.28f))
+                    )
+                }
 
-            AnimatedContent(
-                targetState = selectedTab,
-                transitionSpec = {
-                    fadeIn(tween(180, easing = FastOutSlowInEasing)) togetherWith
-                        fadeOut(tween(120, easing = FastOutSlowInEasing))
-                },
-                label = "quickActionTabContent"
-            ) { tab ->
-                when (tab) {
-                    QuickActionTab.EXPENSE -> {
-                        QuickExpenseFormContent(
-                            currencySymbol = expenseState.currencySymbol,
-                            availableCategories = expenseState.availableCategories,
-                            onSave = { title, amount, category, date, receiptPath ->
-                                expenseViewModel.addExpense(
-                                    title = title,
-                                    amount = amount,
-                                    category = category,
-                                    date = date,
-                                    receiptImagePath = receiptPath
-                                )
-                                onDismiss()
-                                onShowMessage("Expense saved")
-                            }
-                        )
-                    }
+                QuickActionSegmentedSwitcher(
+                    selectedTab = selectedTab,
+                    onSelect = onSelectTab
+                )
 
-                    QuickActionTab.SHIFT -> {
-                        QuickShiftFormContent(
-                            defaultDate = dutiesState.selectedDutyDate,
-                            onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType ->
-                                dutiesViewModel.logManualShift(
-                                    date = date,
-                                    startHour = startHour,
-                                    startMinute = startMinute,
-                                    endHour = endHour,
-                                    endMinute = endMinute,
-                                    overtimeNote = note,
-                                    dayType = dayType,
-                                    onResult = { saved ->
-                                        if (saved) {
-                                            onDismiss()
-                                            onShowMessage("Shift logged")
-                                        } else {
-                                            onShowMessage("A shift is already logged for this date")
+                AnimatedContent(
+                    targetState = selectedTab,
+                    transitionSpec = {
+                        fadeIn(tween(180, easing = FastOutSlowInEasing)) togetherWith
+                            fadeOut(tween(120, easing = FastOutSlowInEasing))
+                    },
+                    label = "quickActionTabContent"
+                ) { tab ->
+                    when (tab) {
+                        QuickActionTab.EXPENSE -> {
+                            QuickExpenseFormContent(
+                                currencySymbol = expenseState.currencySymbol,
+                                availableCategories = expenseState.availableCategories,
+                                onSave = { title, amount, category, date, receiptPath ->
+                                    expenseViewModel.addExpense(
+                                        title = title,
+                                        amount = amount,
+                                        category = category,
+                                        date = date,
+                                        receiptImagePath = receiptPath
+                                    )
+                                    onDismiss()
+                                    onShowMessage("Expense saved")
+                                }
+                            )
+                        }
+
+                        QuickActionTab.SHIFT -> {
+                            QuickShiftFormContent(
+                                defaultDate = dutiesState.selectedDutyDate,
+                                savedPresets = settingsSnapshot.shiftTimePresets,
+                                onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType ->
+                                    dutiesViewModel.logManualShift(
+                                        date = date,
+                                        startHour = startHour,
+                                        startMinute = startMinute,
+                                        endHour = endHour,
+                                        endMinute = endMinute,
+                                        overtimeNote = note,
+                                        dayType = dayType,
+                                        onResult = { saved ->
+                                            if (saved) {
+                                                onDismiss()
+                                                onShowMessage("Shift logged")
+                                            } else {
+                                                onShowMessage("A shift is already logged for this date")
+                                            }
                                         }
-                                    }
-                                )
-                            }
-                        )
-                    }
+                                    )
+                                }
+                            )
+                        }
 
-                    QuickActionTab.LOAN -> {
-                        QuickLoanFormContent(
-                            repository = repository,
-                            allLoans = allLoans,
-                            currencySymbol = currencySymbol,
-                            onOpenAddLoan = onOpenAddLoan,
-                            onPaid = { loanName, amountPaid ->
-                                onDismiss()
-                                onShowMessage(
-                                    "Paid ${ShiftlyFormatters.formatCurrency(currencySymbol, amountPaid)} for $loanName"
-                                )
-                            }
-                        )
+                        QuickActionTab.LOAN -> {
+                            QuickLoanFormContent(
+                                repository = repository,
+                                allLoans = allLoans,
+                                currencySymbol = currencySymbol,
+                                onOpenAddLoan = onOpenAddLoan,
+                                onPaid = { loanName, amountPaid ->
+                                    onDismiss()
+                                    onShowMessage(
+                                        "Paid ${ShiftlyFormatters.formatCurrency(currencySymbol, amountPaid)} for $loanName"
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -1113,7 +1205,7 @@ private fun QuickActionSegmentedSwitcher(
             .clip(CircleShape)
             .background(QuickSwitcherTrack)
             .border(
-                width = 1.dp,
+                width = 1.5.dp,
                 color = QuickSwitcherRim,
                 shape = CircleShape
             )
@@ -1131,12 +1223,12 @@ private fun QuickActionSegmentedSwitcher(
                 label = "quickSwitcherBg"
             )
             val iconTint by animateColorAsState(
-                targetValue = if (isSelected) ObsidianBackground else tab.unselectedIconTint,
+                targetValue = if (isSelected) Color(0xFF000000) else tab.unselectedIconTint,
                 animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
                 label = "quickSwitcherIcon"
             )
             val labelColor by animateColorAsState(
-                targetValue = if (isSelected) ObsidianBackground else PureWhite,
+                targetValue = if (isSelected) Color(0xFF000000) else PureWhite,
                 animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
                 label = "quickSwitcherLabel"
             )
@@ -1166,13 +1258,11 @@ private fun QuickActionSegmentedSwitcher(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = tab.iconRes,
+                Icon(
+                    imageVector = tab.icon,
                     contentDescription = null,
                     tint = iconTint,
-                    animateOnMount = false,
-                    repeatIntervalMillis = 0L,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
@@ -1294,7 +1384,7 @@ private fun QuickExpenseFormContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ShiftlyFormTextField(
+        ShiftlyBoldTextField(
             label = "Amount",
             value = amountText,
             onValueChange = { input ->
@@ -1305,36 +1395,40 @@ private fun QuickExpenseFormContent(
             leadingPrefix = currencySymbol,
             prefixColor = RoseAlert,
             keyboardType = KeyboardType.Decimal,
-            isTabular = true,
-            cursorColor = ElectricBlue,
-            containerColor = ObsidianBackground
+            isTabular = true
         )
 
-        ShiftlyFormTextField(
+        ShiftlyBoldTextField(
             label = "Description",
             value = description,
             onValueChange = { description = it },
-            placeholder = "Coffee, lunch, or groceries",
-            containerColor = ObsidianBackground
+            placeholder = "Coffee, lunch, or groceries"
         )
 
-        ShiftlyFormSelectorField(
-            label = "Category",
-            value = selectedCategory,
-            onClick = { showCategoryPrompt = true },
-            leadingIconRes = categoryIcon(selectedCategory),
-            leadingIconTint = RoseAlert,
-            containerColor = ObsidianBackground
-        )
-
-        ShiftlyFormSelectorField(
-            label = "Date",
-            value = selectedDate.format(dateFormatter),
-            onClick = { showDatePicker = true },
-            leadingIconRes = R.drawable.ic_lucide_calendar,
-            isTabular = true,
-            containerColor = ObsidianBackground
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyBoldSelectorField(
+                label = "Category",
+                value = selectedCategory,
+                onClick = { showCategoryPrompt = true },
+                leadingIconRes = categoryIcon(selectedCategory),
+                leadingIconTint = RoseAlert,
+                modifier = Modifier.weight(1f)
+            )
+            ShiftlyBoldSelectorField(
+                label = "Date",
+                value = selectedDate.format(dateFormatter),
+                onClick = { showDatePicker = true },
+                leadingIconRes = R.drawable.ic_lucide_calendar,
+                leadingIconTint = PureWhite,
+                isTabular = true,
+                showChevron = false,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -1343,7 +1437,7 @@ private fun QuickExpenseFormContent(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Medium
                 ),
-                color = colors.textSecondary
+                color = Color(0xFF8E8E93)
             )
 
             if (receiptThumbRequest != null) {
@@ -1351,7 +1445,8 @@ private fun QuickExpenseFormContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(QuickLoanCardShape)
-                        .background(ObsidianBackground)
+                        .background(Color(0xFF000000), QuickLoanCardShape)
+                        .border(1.5.dp, ShiftlyBoldOutlineGray, QuickLoanCardShape)
                         .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1396,7 +1491,7 @@ private fun QuickExpenseFormContent(
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     val galleryInteraction = remember { MutableInteractionSource() }
                     Button(
@@ -1409,8 +1504,9 @@ private fun QuickExpenseFormContent(
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = galleryInteraction,
                         shape = CircleShape,
+                        border = BorderStroke(1.5.dp, ShiftlyBoldOutlineGray),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = ObsidianBackground,
+                            containerColor = Color(0xFF000000),
                             contentColor = PureWhite
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
@@ -1422,7 +1518,7 @@ private fun QuickExpenseFormContent(
                         ShiftlyAnimatedIcon(
                             iconRes = R.drawable.ic_lucide_image,
                             contentDescription = null,
-                            tint = SoftBlue,
+                            tint = PureWhite,
                             animateOnMount = false,
                             modifier = Modifier.size(18.dp)
                         )
@@ -1459,8 +1555,9 @@ private fun QuickExpenseFormContent(
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = cameraInteraction,
                         shape = CircleShape,
+                        border = BorderStroke(1.5.dp, ShiftlyBoldOutlineGray),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = ObsidianBackground,
+                            containerColor = Color(0xFF000000),
                             contentColor = PureWhite
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
@@ -1472,7 +1569,7 @@ private fun QuickExpenseFormContent(
                         ShiftlyAnimatedIcon(
                             iconRes = R.drawable.ic_lucide_camera,
                             contentDescription = null,
-                            tint = SoftBlue,
+                            tint = PureWhite,
                             animateOnMount = false,
                             modifier = Modifier.size(18.dp)
                         )
@@ -1489,44 +1586,18 @@ private fun QuickExpenseFormContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
-        val saveInteraction = remember { MutableInteractionSource() }
-        Button(
+        ShiftlyBlueSaveButton(
+            text = "Save",
+            enabled = canSubmit,
             onClick = {
                 if (canSubmit) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onSave(description.trim(), parsedAmount, selectedCategory, selectedDate, savedReceiptPath)
                 }
-            },
-            enabled = canSubmit,
-            interactionSource = saveInteraction,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ElectricBlue,
-                contentColor = PureWhite,
-                disabledContainerColor = ElectricBlue.copy(alpha = 0.4f),
-                disabledContentColor = PureWhite.copy(alpha = 0.7f)
-            ),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 0.dp,
-                pressedElevation = 0.dp,
-                disabledElevation = 0.dp
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .height(50.dp)
-                .shiftlyPressEffect(saveInteraction, enabled = canSubmit)
-        ) {
-            Text(
-                text = "Save",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-        }
+            }
+        )
     }
 
     if (showCategoryPrompt) {
@@ -1554,6 +1625,7 @@ private fun QuickExpenseFormContent(
 @Composable
 private fun QuickShiftFormContent(
     defaultDate: LocalDate,
+    savedPresets: List<ShiftTimePreset>,
     onSave: (
         date: LocalDate,
         startHour: Int,
@@ -1564,7 +1636,6 @@ private fun QuickShiftFormContent(
         dayType: DayType
     ) -> Unit
 ) {
-    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
@@ -1582,6 +1653,23 @@ private fun QuickShiftFormContent(
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndTimePicker by remember { mutableStateOf(false) }
     var showDayTypePicker by remember { mutableStateOf(false) }
+    var showPresetTimePicker by remember { mutableStateOf(false) }
+
+    val availablePresets = remember(savedPresets) {
+        if (savedPresets.isNotEmpty()) {
+            savedPresets.map { it.copy(label = sanitizePresetLabel(it.label)) }
+        } else {
+            QUICK_BUILTIN_SHIFT_PRESETS
+        }
+    }
+    val matchedPreset = remember(availablePresets, startHour, startMinute, endHour, endMinute) {
+        availablePresets.firstOrNull {
+            it.startHour24 == startHour &&
+                it.startMinute == startMinute &&
+                it.endHour24 == endHour &&
+                it.endMinute == endMinute
+        }
+    }
 
     val startLocal = remember(startHour, startMinute) { LocalTime.of(startHour, startMinute) }
     val endLocal = remember(endHour, endMinute) { LocalTime.of(endHour, endMinute) }
@@ -1595,53 +1683,76 @@ private fun QuickShiftFormContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ShiftlyFormSelectorField(
+        ShiftlyBoldSelectorField(
             label = "Date",
             value = selectedDate.format(dateFormatter),
             onClick = { showDatePicker = true },
             leadingIconRes = R.drawable.ic_lucide_calendar,
+            leadingIconTint = PureWhite,
             isTabular = true,
-            containerColor = ObsidianBackground
+            modifier = Modifier.fillMaxWidth()
         )
 
-        ShiftlyFormSelectorField(
-            label = "Start Time",
-            value = startLocal.format(timeFormatter),
-            onClick = { showStartTimePicker = true },
-            leadingIconRes = R.drawable.ic_lucide_clock,
-            isTabular = true,
-            containerColor = ObsidianBackground
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyBoldSelectorField(
+                label = "Start Time",
+                value = startLocal.format(timeFormatter),
+                onClick = { showStartTimePicker = true },
+                leadingIconRes = R.drawable.ic_lucide_clock,
+                leadingIconTint = PureWhite,
+                isTabular = true,
+                showChevron = false,
+                modifier = Modifier.weight(1f)
+            )
+            ShiftlyBoldSelectorField(
+                label = if (endsNextDay) "End Time (+1 day)" else "End Time",
+                value = endLocal.format(timeFormatter),
+                onClick = { showEndTimePicker = true },
+                labelColor = if (endsNextDay) PureWhite else Color(0xFF8E8E93),
+                leadingIconRes = R.drawable.ic_lucide_clock,
+                leadingIconTint = PureWhite,
+                isTabular = true,
+                showChevron = false,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
-        ShiftlyFormSelectorField(
-            label = if (endsNextDay) "End Time (+1 day)" else "End Time",
-            value = endLocal.format(timeFormatter),
-            onClick = { showEndTimePicker = true },
-            labelColor = if (endsNextDay) SoftBlue else colors.textSecondary,
-            leadingIconRes = R.drawable.ic_lucide_clock,
-            isTabular = true,
-            containerColor = ObsidianBackground
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyBoldSelectorField(
+                label = "Day Type",
+                value = dayTypeLabel,
+                onClick = { showDayTypePicker = true },
+                modifier = Modifier.weight(1f)
+            )
+            ShiftlyBoldSelectorField(
+                label = "Preset Time",
+                value = matchedPreset?.label ?: "Select preset",
+                valueColor = if (matchedPreset != null) PureWhite else Color(0xFF8E8E93),
+                onClick = { showPresetTimePicker = true },
+                isTabular = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
-        ShiftlyFormSelectorField(
-            label = "Day Type",
-            value = dayTypeLabel,
-            onClick = { showDayTypePicker = true },
-            containerColor = ObsidianBackground
-        )
-
-        ShiftlyFormTextField(
+        ShiftlyBoldTextField(
             label = "Shift Note",
             value = shiftNote,
             onValueChange = { shiftNote = it },
-            placeholder = "Optional note",
-            containerColor = ObsidianBackground
+            placeholder = "Optional note"
         )
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
-        val saveInteraction = remember { MutableInteractionSource() }
-        Button(
+        ShiftlyBlueSaveButton(
+            text = "Save",
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onSave(
@@ -1653,31 +1764,8 @@ private fun QuickShiftFormContent(
                     shiftNote.trim(),
                     selectedDayType
                 )
-            },
-            interactionSource = saveInteraction,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ElectricBlue,
-                contentColor = PureWhite
-            ),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 0.dp,
-                pressedElevation = 0.dp
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .height(50.dp)
-                .shiftlyPressEffect(saveInteraction)
-        ) {
-            Text(
-                text = "Save",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-        }
+            }
+        )
     }
 
     if (showDatePicker) {
@@ -1720,15 +1808,36 @@ private fun QuickShiftFormContent(
     }
 
     if (showDayTypePicker) {
-        ShiftlyOptionPickerBottomSheet(
+        ShiftlyBoldOptionPickerSheet(
             title = "Day Type",
-            options = DayType.entries,
+            options = DayType.orderedForSelection,
             selectedOption = selectedDayType,
-            optionLabel = { option ->
-                option.holidayBadge?.let { "${option.shortLabel} ($it)" } ?: option.shortLabel
-            },
+            optionLabel = { option -> option.label },
+            optionSubtitle = { option -> option.holidayBadge },
             onSelect = { selectedDayType = it },
             onDismiss = { showDayTypePicker = false }
+        )
+    }
+
+    if (showPresetTimePicker) {
+        ShiftlyBoldOptionPickerSheet(
+            title = "Preset Time",
+            options = availablePresets,
+            selectedOption = matchedPreset,
+            optionLabel = { preset -> preset.label },
+            equalsPredicate = { a, b ->
+                a.startHour24 == b.startHour24 &&
+                    a.startMinute == b.startMinute &&
+                    a.endHour24 == b.endHour24 &&
+                    a.endMinute == b.endMinute
+            },
+            onSelect = { preset ->
+                startHour = preset.startHour24
+                startMinute = preset.startMinute
+                endHour = preset.endHour24
+                endMinute = preset.endMinute
+            },
+            onDismiss = { showPresetTimePicker = false }
         )
     }
 }
@@ -1741,7 +1850,6 @@ private fun QuickLoanFormContent(
     onOpenAddLoan: () -> Unit,
     onPaid: (loanName: String, amountPaid: Double) -> Unit
 ) {
-    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now() }
@@ -1791,7 +1899,8 @@ private fun QuickLoanFormContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(QuickLoanCardShape)
-                    .background(ObsidianBackground)
+                    .background(Color(0xFF000000), QuickLoanCardShape)
+                    .border(1.5.dp, ShiftlyBoldOutlineGray, QuickLoanCardShape)
                     .padding(horizontal = 16.dp, vertical = 20.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -1801,67 +1910,54 @@ private fun QuickLoanFormContent(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = colors.textSecondary
+                    color = Color(0xFF8E8E93)
                 )
             }
 
-            val addInteraction = remember { MutableInteractionSource() }
-            Button(
+            ShiftlyBlueSaveButton(
+                text = "Add Loan",
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onOpenAddLoan()
-                },
-                interactionSource = addInteraction,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = ElectricBlue,
-                    contentColor = PureWhite
-                ),
-                elevation = ButtonDefaults.buttonElevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 0.dp
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .height(50.dp)
-                    .shiftlyPressEffect(addInteraction)
-            ) {
-                Text(
-                    text = "Add Loan",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-            }
+                }
+            )
         }
     } else {
         var selectedLoanId by remember(activeLoans) {
-            mutableLongStateOf(activeLoans.first().id)
+            mutableStateOf<Long?>(if (activeLoans.size == 1) activeLoans.first().id else null)
         }
-        val selectedLoan = activeLoans.firstOrNull { it.id == selectedLoanId } ?: activeLoans.first()
+        val selectedLoan = remember(activeLoans, selectedLoanId) {
+            selectedLoanId?.let { id -> activeLoans.firstOrNull { it.id == id } }
+        }
         var showLoanPicker by remember { mutableStateOf(false) }
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (activeLoans.size > 1) {
-                ShiftlyFormSelectorField(
-                    label = "Loan",
-                    value = "${selectedLoan.name} • ${ShiftlyFormatters.formatCurrency(currencySymbol, selectedLoan.remainingBalance)}",
+                ShiftlyBoldSelectorField(
+                    label = "Select Loan",
+                    value = if (selectedLoan != null) {
+                        "${selectedLoan.name} · ${ShiftlyFormatters.formatCurrency(currencySymbol, selectedLoan.remainingBalance)}"
+                    } else {
+                        "Choose a loan to pay"
+                    },
+                    valueColor = if (selectedLoan != null) PureWhite else Color(0xFF8E8E93),
                     onClick = { showLoanPicker = true },
                     leadingIconRes = R.drawable.ic_lucide_file_text,
+                    leadingIconTint = PureWhite,
                     isTabular = true,
-                    containerColor = ObsidianBackground
+                    modifier = Modifier.fillMaxWidth()
                 )
             } else {
+                val singleLoan = activeLoans.first()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(QuickLoanCardShape)
-                        .background(ObsidianBackground)
+                        .background(Color(0xFF000000), QuickLoanCardShape)
+                        .border(1.5.dp, ShiftlyBoldOutlineGray, QuickLoanCardShape)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -1871,7 +1967,7 @@ private fun QuickLoanFormContent(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = selectedLoan.name,
+                            text = singleLoan.name,
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Bold
@@ -1881,23 +1977,25 @@ private fun QuickLoanFormContent(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Remaining ${ShiftlyFormatters.formatCurrency(currencySymbol, selectedLoan.remainingBalance)}",
+                            text = "Remaining ${ShiftlyFormatters.formatCurrency(currencySymbol, singleLoan.remainingBalance)}",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ).tabular(),
-                            color = colors.textSecondary,
+                                fontWeight = FontWeight.Medium,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = Color(0xFF8E8E93),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     Text(
-                        text = selectedLoan.nextDueDateLabel,
+                        text = singleLoan.nextDueDateLabel,
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ).tabular(),
-                        color = if (selectedLoan.dueStatus == LoanDueStatus.OVERDUE) RoseAlert else SoftBlue
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = if (singleLoan.dueStatus == LoanDueStatus.OVERDUE) RoseAlert else PureWhite
                     )
                 }
             }
@@ -1906,17 +2004,18 @@ private fun QuickLoanFormContent(
                 loan = selectedLoan,
                 currencySymbol = currencySymbol,
                 showLoanHeader = false,
-                fieldContainerColor = ObsidianBackground,
+                fieldContainerColor = Color(0xFF000000),
                 onSave = { amountPaid, datePaidMillis ->
+                    val targetLoan = selectedLoan ?: return@HomeLoanPaymentFormContent
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     scope.launch {
                         val saved = repository.recordLoanPayment(
-                            loanId = selectedLoan.id,
+                            loanId = targetLoan.id,
                             amountPaid = amountPaid,
                             datePaidMillis = datePaidMillis
                         )
                         if (saved) {
-                            onPaid(selectedLoan.name, amountPaid)
+                            onPaid(targetLoan.name, amountPaid)
                         }
                     }
                 }
@@ -1924,13 +2023,15 @@ private fun QuickLoanFormContent(
         }
 
         if (showLoanPicker) {
-            ShiftlyOptionPickerBottomSheet(
+            ShiftlyBoldOptionPickerSheet(
                 title = "Select Loan",
                 options = activeLoans,
                 selectedOption = selectedLoan,
-                optionLabel = { loan ->
-                    "${loan.name} • ${ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)}"
+                optionLabel = { loan -> loan.name },
+                optionSubtitle = { loan ->
+                    "Remaining ${ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)} · ${loan.nextDueDateLabel}"
                 },
+                equalsPredicate = { a, b -> a.id == b.id },
                 onSelect = { selectedLoanId = it.id },
                 onDismiss = { showLoanPicker = false }
             )

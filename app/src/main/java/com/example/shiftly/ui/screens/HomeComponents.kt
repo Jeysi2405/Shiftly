@@ -38,7 +38,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -46,6 +48,7 @@ import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -137,7 +140,7 @@ val RoseAlert = com.example.shiftly.ui.theme.RoseAlert
 private val TrensitPitchBlack = Color(0xFF000000)
 private val TrensitCardSurface = Color(0xFF121215)
 private val TrensitCardBorder = Color(0xFF2C2C30)
-private val TrensitInnerBorder = Color(0xFF222226)
+private val TrensitInnerBorder = Color(0xFF3A3A42)
 private val TrensitBadgeSurface = Color(0xFF1C1C21)
 private val TrensitMutedGray = Color(0xFF8E8E93)
 private val TrensitPureWhite = Color(0xFFFFFFFF)
@@ -145,17 +148,33 @@ private val TrensitGainGreen = Color(0xFF34D399)
 private val TrensitLossCoral = Color(0xFFFB7185)
 private val LoanTrackDark = Color(0xFF222226)
 
+val ShiftlySaveBlue = Color(0xFF2563EB)
+val ShiftlyCloseRed = Color(0xFFDC2626)
+val ShiftlyBoldOutlineGray = Color(0xFF3A3A42)
+
+private val HomeBlueGlassTop = Color(0xFF102542).copy(alpha = 0.88f)
+private val HomeBlueGlassBottom = Color(0xFF0A1424).copy(alpha = 0.92f)
+private val HomeBlueGlassBorder = Color(0xFF3B82F6).copy(alpha = 0.55f)
+
+private val HomeGreenGlassTop = Color(0xFF0D2B22).copy(alpha = 0.88f)
+private val HomeGreenGlassBottom = Color(0xFF081713).copy(alpha = 0.92f)
+private val HomeGreenGlassBorder = Color(0xFF10B981).copy(alpha = 0.55f)
+
+private val HomeRedGlassTop = Color(0xFF2E1018).copy(alpha = 0.88f)
+private val HomeRedGlassBottom = Color(0xFF19090D).copy(alpha = 0.92f)
+private val HomeRedGlassBorder = Color(0xFFF43F5E).copy(alpha = 0.55f)
+
 private val CashFlowHeroShape = RoundedCornerShape(24.dp)
 private val GlassCardShape = RoundedCornerShape(24.dp)
 private val GlassSubMetricShape = RoundedCornerShape(16.dp)
 private val RoundedPillButtonShape = CircleShape
-private val HomeInputBoxShape = RoundedCornerShape(14.dp)
-private val NotificationItemShape = RoundedCornerShape(14.dp)
+private val HomeInputBoxShape = RoundedCornerShape(16.dp)
+private val NotificationItemShape = RoundedCornerShape(16.dp)
 private val HeadsUpBannerShape = RoundedCornerShape(20.dp)
 private const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
 
 /**
- * Monochrome dark charcoal OLED glass surface with a crisp 1.dp light-gray border.
+ * Monochrome dark charcoal OLED glass surface with a bold 1.5.dp light-gray border.
  */
 fun Modifier.adaptiveDarkGlass(
     shape: Shape
@@ -167,7 +186,7 @@ fun Modifier.adaptiveDarkGlass(
     )
     .drawWithContent {
         drawContent()
-        val strokePx = 1.dp.toPx()
+        val strokePx = 1.5.dp.toPx()
         val inset = strokePx / 2f
         val outline = shape.createOutline(
             size = Size(
@@ -187,11 +206,54 @@ fun Modifier.adaptiveDarkGlass(
     }
 
 /**
- * Unified monochrome OLED card surface kept for internal compatibility.
+ * Colored OLED glass surface with vertical gradient fill and bold 1.5.dp tinted border.
+ */
+private fun Modifier.coloredGlassCard(
+    shape: Shape,
+    topColor: Color,
+    bottomColor: Color,
+    borderColor: Color
+): Modifier = this
+    .clip(shape)
+    .background(
+        brush = Brush.verticalGradient(listOf(topColor, bottomColor)),
+        shape = shape
+    )
+    .border(
+        width = 1.5.dp,
+        color = borderColor,
+        shape = shape
+    )
+
+/**
+ * Blue Glass OLED card surface used by Cash Flow.
  */
 internal fun Modifier.adaptiveBlueGlass(
     shape: Shape
-): Modifier = adaptiveDarkGlass(shape = shape)
+): Modifier = coloredGlassCard(
+    shape = shape,
+    topColor = HomeBlueGlassTop,
+    bottomColor = HomeBlueGlassBottom,
+    borderColor = HomeBlueGlassBorder
+)
+
+private fun Modifier.homeGreenGlass(
+    shape: Shape
+): Modifier = coloredGlassCard(
+    shape = shape,
+    topColor = HomeGreenGlassTop,
+    bottomColor = HomeGreenGlassBottom,
+    borderColor = HomeGreenGlassBorder
+)
+
+private fun Modifier.homeRedGlass(
+    shape: Shape
+): Modifier = coloredGlassCard(
+    shape = shape,
+    topColor = HomeRedGlassTop,
+    bottomColor = HomeRedGlassBottom,
+    borderColor = HomeRedGlassBorder
+)
 
 private fun Modifier.trensitInnerContainer(
     shape: Shape = GlassSubMetricShape
@@ -199,10 +261,426 @@ private fun Modifier.trensitInnerContainer(
     .clip(shape)
     .background(TrensitPitchBlack, shape)
     .border(
-        width = 1.dp,
+        width = 1.5.dp,
         color = TrensitInnerBorder,
         shape = shape
     )
+
+@Composable
+fun ShiftlyBlueSaveButton(
+    text: String = "Save",
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interaction,
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = ShiftlySaveBlue,
+            contentColor = TrensitPureWhite,
+            disabledContainerColor = ShiftlySaveBlue.copy(alpha = 0.35f),
+            disabledContentColor = TrensitPureWhite.copy(alpha = 0.6f)
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 0.dp,
+            pressedElevation = 0.dp,
+            focusedElevation = 0.dp,
+            hoveredElevation = 0.dp,
+            disabledElevation = 0.dp
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .height(50.dp)
+            .shiftlyPressEffect(interaction, enabled = enabled)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Bold
+            ),
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun ShiftlyRedCloseButton(
+    text: String = "Close",
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Button(
+        onClick = onClick,
+        interactionSource = interaction,
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = ShiftlyCloseRed,
+            contentColor = TrensitPureWhite
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 0.dp,
+            pressedElevation = 0.dp,
+            focusedElevation = 0.dp,
+            hoveredElevation = 0.dp
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .height(50.dp)
+            .shiftlyPressEffect(interaction)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Bold
+            ),
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun ShiftlyBoldSelectorField(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes leadingIconRes: Int? = null,
+    leadingIconTint: Color = TrensitPureWhite,
+    labelColor: Color = TrensitMutedGray,
+    valueColor: Color = TrensitPureWhite,
+    isTabular: Boolean = false,
+    showChevron: Boolean = true
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Medium
+            ),
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                .heightIn(min = 52.dp)
+                .trensitInnerContainer(HomeInputBoxShape)
+                .shiftlyPressClickable(role = Role.Button, onClick = onClick)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (leadingIconRes != null) {
+                        ShiftlyAnimatedIcon(
+                            iconRes = leadingIconRes,
+                            contentDescription = null,
+                            tint = leadingIconTint,
+                            animateOnMount = false,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = if (isTabular) "tnum" else null
+                        ),
+                        color = valueColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (showChevron) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    ShiftlyAnimatedIcon(
+                        iconRes = R.drawable.ic_lucide_chevron_right,
+                        contentDescription = "Select $label",
+                        tint = TrensitMutedGray,
+                        animateOnMount = false,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ShiftlyBoldTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    leadingPrefix: String? = null,
+    prefixColor: Color = TrensitPureWhite,
+    labelColor: Color = TrensitMutedGray,
+    valueColor: Color = TrensitPureWhite,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    isTabular: Boolean = false
+) {
+    val inputTextStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontFamily = UrbanistFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        color = valueColor,
+        textAlign = TextAlign.Start,
+        fontFeatureSettings = if (isTabular) "tnum" else null
+    )
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Medium
+            ),
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .trensitInnerContainer(HomeInputBoxShape)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (!leadingPrefix.isNullOrEmpty()) {
+                    Text(
+                        text = leadingPrefix,
+                        style = inputTextStyle.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = prefixColor
+                        )
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                    cursorBrush = SolidColor(TrensitPureWhite),
+                    textStyle = inputTextStyle,
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (value.isEmpty()) {
+                                Text(
+                                    text = placeholder,
+                                    style = inputTextStyle.copy(color = TrensitMutedGray)
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> ShiftlyBoldOptionPickerSheet(
+    title: String,
+    options: List<T>,
+    selectedOption: T?,
+    optionLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+    optionSubtitle: ((T) -> String?)? = null,
+    optionIconRes: ((T) -> Int)? = null,
+    equalsPredicate: (T, T) -> Boolean = { a, b -> a == b }
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val haptics = LocalHapticFeedback.current
+    val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = TrensitCardSurface,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = sheetShape,
+        dragHandle = null
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(sheetShape)
+                .background(TrensitCardSurface, sheetShape)
+                .border(1.5.dp, ShiftlyBoldOutlineGray, sheetShape)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.28f))
+                    )
+                }
+
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = TrensitPureWhite,
+                    modifier = Modifier.semantics { heading() }
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    options.forEach { option ->
+                        val isSelected = selectedOption != null && equalsPredicate(option, selectedOption)
+                        val label = optionLabel(option)
+                        val subtitle = optionSubtitle?.invoke(option)
+                        val iconRes = optionIconRes?.invoke(option)
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                                .heightIn(min = 52.dp)
+                                .clip(HomeInputBoxShape)
+                                .background(TrensitPitchBlack, HomeInputBoxShape)
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.5.dp,
+                                    color = if (isSelected) TrensitPureWhite else ShiftlyBoldOutlineGray,
+                                    shape = HomeInputBoxShape
+                                )
+                                .shiftlyPressClickable(role = Role.RadioButton) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelect(option)
+                                    onDismiss()
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                                .semantics(mergeDescendants = true) {
+                                    selected = isSelected
+                                    contentDescription = label
+                                },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                if (iconRes != null) {
+                                    ShiftlyAnimatedIcon(
+                                        iconRes = iconRes,
+                                        contentDescription = null,
+                                        tint = TrensitPureWhite,
+                                        animateOnMount = false,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = UrbanistFontFamily,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = TrensitPureWhite,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (!subtitle.isNullOrBlank()) {
+                                        Text(
+                                            text = subtitle,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = UrbanistFontFamily,
+                                                fontWeight = FontWeight.Medium,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            color = TrensitMutedGray,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            if (isSelected) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                ShiftlyAnimatedIcon(
+                                    iconRes = R.drawable.ic_lucide_check,
+                                    contentDescription = "Selected",
+                                    tint = TrensitPureWhite,
+                                    animateOnMount = false,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                ShiftlyRedCloseButton(
+                    text = "Close",
+                    onClick = onDismiss
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun Modifier.iconTapScale(interactionSource: MutableInteractionSource): Modifier {
@@ -407,8 +885,7 @@ fun HomeAppBarHeader(
 }
 
 /**
- * Monochrome OLED Cash Flow card with a solid pure white cutoff pill, pitch-black Gain and Loss
- * inner containers, and a neutral gray inflow/outflow summary row.
+ * Blue Glass Cash Flow card displaying the net cash flow and side-by-side pitch-black Gain and Loss containers.
  */
 @Composable
 fun HomeCashFlowHeroCard(
@@ -418,20 +895,12 @@ fun HomeCashFlowHeroCard(
     val currency = state.currencySymbol
     val gainText = "+${ShiftlyFormatters.formatCurrency(currency, state.totalGain.coerceAtLeast(0.0))}"
     val lossText = "-${ShiftlyFormatters.formatCurrency(currency, state.totalLoss.coerceAtLeast(0.0))}"
-    val inflowLabel = if (state.inflowCount == 1) "1 inflow" else "${state.inflowCount} inflows"
-    val outflowLabel = if (state.outflowCount == 1) "1 outflow" else "${state.outflowCount} outflows"
-    val cutoffRangeLabel = remember(state.cutoffSummary.window.startDate, state.cutoffSummary.window.endDate) {
-        formatCutoffRangeLabel(state.cutoffSummary.window.startDate, state.cutoffSummary.window.endDate)
-    }
-    val cutoffPillLabel = remember(cutoffRangeLabel) {
-        cutoffRangeLabel.uppercase(Locale.ENGLISH)
-    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .adaptiveDarkGlass(shape = CashFlowHeroShape)
+            .adaptiveBlueGlass(shape = CashFlowHeroShape)
     ) {
         Column(
             modifier = Modifier
@@ -439,43 +908,17 @@ fun HomeCashFlowHeroCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Cash Flow",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = TrensitPureWhite,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
-
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(TrensitPureWhite, CircleShape)
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = cutoffPillLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = TrensitPitchBlack,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
+            Text(
+                text = "Cash Flow",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = TrensitPureWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
 
             ShiftlyAnimatedCurrencyText(
                 currencySymbol = currency,
@@ -522,7 +965,7 @@ fun HomeCashFlowHeroCard(
                             fontWeight = FontWeight.Bold,
                             fontFeatureSettings = "tnum"
                         ),
-                        color = TrensitGainGreen,
+                        color = EmeraldSuccess,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -551,67 +994,26 @@ fun HomeCashFlowHeroCard(
                             fontWeight = FontWeight.Bold,
                             fontFeatureSettings = "tnum"
                         ),
-                        color = TrensitLossCoral,
+                        color = RoseAlert,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "$inflowLabel · $outflowLabel",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = TrensitMutedGray,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Cutoff $cutoffRangeLabel",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = TrensitMutedGray,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }
 
-private fun formatCutoffRangeLabel(startDate: LocalDate, endDate: LocalDate): String {
-    val monthFormatter = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
-    val startMonth = startDate.format(monthFormatter)
-    val endMonth = endDate.format(monthFormatter)
-    return if (startDate.month == endDate.month && startDate.year == endDate.year) {
-        "$startMonth ${startDate.dayOfMonth} to ${endDate.dayOfMonth}"
-    } else {
-        "$startMonth ${startDate.dayOfMonth} to $endMonth ${endDate.dayOfMonth}"
-    }
-}
-
 /**
- * Monochrome OLED Shift Pay card with recessed hours capsule badge, pitch-black metric
- * containers for Logged Shifts and Hourly Rate, and the Latest Shift summary row.
+ * Green Glass Shift Pay card displaying cutoff earnings with side-by-side pitch-black
+ * containers for Logged Shifts (days) and Hours Work.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun HomeShiftPayCard(
     cutoffSummary: CutoffShiftSummary,
-    lockedHourlyRate: Double,
-    latestShiftSummary: HomeLatestShiftSummary?,
+    lockedHourlyRate: Double = 0.0,
+    latestShiftSummary: HomeLatestShiftSummary? = null,
     currencySymbol: String,
     modifier: Modifier = Modifier
 ) {
@@ -619,22 +1021,17 @@ fun HomeShiftPayCard(
         ShiftlyFormatters.formatHours(cutoffSummary.totalHours, compact = true)
     }
     val earningsText = ShiftlyFormatters.formatCurrency(currencySymbol, cutoffSummary.totalEarnings)
-    val shiftsCountLabel = if (cutoffSummary.shiftDaysCount == 1) {
-        "1 shift"
+    val daysCountLabel = if (cutoffSummary.shiftDaysCount == 1) {
+        "1 day"
     } else {
-        "${cutoffSummary.shiftDaysCount} shifts"
-    }
-    val rateLabel = if (lockedHourlyRate > 0.0) {
-        "${ShiftlyFormatters.formatCurrency(currencySymbol, lockedHourlyRate)}/hr"
-    } else {
-        "Not set"
+        "${cutoffSummary.shiftDaysCount} days"
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .adaptiveDarkGlass(shape = GlassCardShape)
+            .homeGreenGlass(shape = GlassCardShape)
     ) {
         Column(
             modifier = Modifier
@@ -646,48 +1043,17 @@ fun HomeShiftPayCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Shift Pay",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = TrensitMutedGray,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() }
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(TrensitBadgeSurface, CircleShape)
-                            .border(
-                                width = 1.dp,
-                                color = TrensitCardBorder,
-                                shape = CircleShape
-                            )
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = hoursLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = TrensitPureWhite,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
+                Text(
+                    text = "Shift Pay",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = TrensitPureWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
 
                 Text(
                     text = earningsText,
@@ -726,7 +1092,7 @@ fun HomeShiftPayCard(
                         maxLines = 1
                     )
                     Text(
-                        text = shiftsCountLabel,
+                        text = daysCountLabel,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
@@ -746,7 +1112,7 @@ fun HomeShiftPayCard(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "Hourly Rate",
+                        text = "Hours Work",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
@@ -755,7 +1121,7 @@ fun HomeShiftPayCard(
                         maxLines = 1
                     )
                     Text(
-                        text = rateLabel,
+                        text = hoursLabel,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
@@ -767,73 +1133,12 @@ fun HomeShiftPayCard(
                     )
                 }
             }
-
-            if (latestShiftSummary != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = "Latest Shift",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = TrensitMutedGray,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "${latestShiftSummary.dateLabel} · ${latestShiftSummary.timeRange}",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = TrensitPureWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = ShiftlyFormatters.formatCurrency(
-                            currencySymbol,
-                            latestShiftSummary.earned,
-                            showPlus = true
-                        ),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = TrensitGainGreen,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            } else {
-                Text(
-                    text = "No shifts logged yet",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = TrensitMutedGray,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }
 
 /**
- * Monochrome OLED Active Loans card showing remaining balance, recessed due date badge,
+ * Red Glass Active Loans card showing remaining balance, recessed due date badge,
  * monthly installment, and white-on-dark progress bar directly on Home.
  */
 @Composable
@@ -846,7 +1151,7 @@ fun HomeActiveLoansCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .adaptiveDarkGlass(shape = GlassCardShape)
+            .homeRedGlass(shape = GlassCardShape)
     ) {
         if (activeLoans.isEmpty()) {
             Column(
@@ -861,7 +1166,7 @@ fun HomeActiveLoansCard(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = TrensitMutedGray,
+                    color = TrensitPureWhite,
                     maxLines = 1,
                     modifier = Modifier.semantics { heading() }
                 )
@@ -894,7 +1199,7 @@ fun HomeActiveLoansCard(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = TrensitMutedGray,
+                        color = TrensitPureWhite,
                         maxLines = 1,
                         modifier = Modifier.semantics { heading() }
                     )
@@ -904,8 +1209,8 @@ fun HomeActiveLoansCard(
                             .clip(CircleShape)
                             .background(TrensitBadgeSurface, CircleShape)
                             .border(
-                                width = 1.dp,
-                                color = TrensitCardBorder,
+                                width = 1.5.dp,
+                                color = ShiftlyBoldOutlineGray,
                                 shape = CircleShape
                             )
                             .padding(horizontal = 12.dp, vertical = 4.dp),
@@ -987,8 +1292,8 @@ private fun HomeActiveLoanPreviewBlock(
                         .clip(CircleShape)
                         .background(TrensitBadgeSurface, CircleShape)
                         .border(
-                            width = 1.dp,
-                            color = TrensitCardBorder,
+                            width = 1.5.dp,
+                            color = ShiftlyBoldOutlineGray,
                             shape = CircleShape
                         )
                         .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -1323,7 +1628,7 @@ private fun NotificationSheetItem(
 }
 
 /**
- * Material 3 ModalBottomSheet for Recent Activity history triggered by the top-right History button.
+ * Material 3 ModalBottomSheet for Recent Activity history with real-time search by name, date, or type.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1333,203 +1638,199 @@ fun HomeRecentActivityBottomSheet(
     onDismiss: () -> Unit,
     onTimelineItemClick: (TimelineActivityItem) -> Unit
 ) {
-    val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
+    val locale = LocalConfiguration.current.locales[0]
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
-    var selectedFilter by remember { mutableStateOf(ActivityFilter.ALL) }
-    var isExpanded by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
-    val filteredTimeline = remember(timelineItems, selectedFilter) {
-        when (selectedFilter) {
-            ActivityFilter.ALL -> timelineItems
-            ActivityFilter.SHIFTS -> timelineItems.filterIsInstance<TimelineActivityItem.ShiftActivity>()
-            ActivityFilter.EXPENSES -> timelineItems.filter {
-                it is TimelineActivityItem.ExpenseActivity ||
-                    it is TimelineActivityItem.LoanPaymentActivity
-            }
+    val filteredTimeline = remember(timelineItems, searchQuery, locale) {
+        if (searchQuery.isBlank()) {
+            timelineItems
+        } else {
+            timelineItems.filter { it.matchesSearchQuery(searchQuery, locale) }
         }
-    }
-    val displayedTimeline = remember(filteredTimeline, isExpanded) {
-        if (isExpanded) filteredTimeline else filteredTimeline.take(6)
     }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = TrensitCardSurface,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        shape = ShiftlyShapes.Sheet,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 36.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(colors.separator)
-                )
-            }
-        }
+        shape = sheetShape,
+        dragHandle = null
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(top = 4.dp, bottom = 20.dp)
+                .clip(sheetShape)
+                .background(TrensitCardSurface, sheetShape)
+                .border(1.5.dp, ShiftlyBoldOutlineGray, sheetShape)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Recent Activity",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    Text(
-                        text = filteredTimeline.size.toString(),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ).tabular(),
-                        color = colors.textSecondary
-                    )
-                }
-
-                val viewAllInteraction = remember { MutableInteractionSource() }
-                TextButton(
-                    onClick = { isExpanded = !isExpanded },
-                    enabled = filteredTimeline.size > 6,
-                    interactionSource = viewAllInteraction,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .shiftlyPressEffect(viewAllInteraction, enabled = filteredTimeline.size > 6)
-                ) {
-                    Text(
-                        text = if (isExpanded) "Show Less" else "View All",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = if (filteredTimeline.size > 6) ElectricBlue else colors.disabledContent
-                    )
-                }
-            }
-
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                ActivityFilter.entries.forEach { filter ->
-                    val isTabSelected = selectedFilter == filter
-                    val tabTextColor = if (isTabSelected) ElectricBlue else colors.textSecondary
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
                     Box(
                         modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                role = Role.Tab
-                            ) {
-                                if (!isTabSelected) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
-                                selectedFilter = filter
-                            }
-                            .semantics {
-                                selected = isTabSelected
-                                contentDescription = "${filter.label} filter"
-                            },
-                        contentAlignment = Alignment.CenterStart
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.28f))
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = filter.label,
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            text = "Recent Activity",
+                            style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = if (isTabSelected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = FontWeight.Bold
                             ),
-                            color = tabTextColor
+                            color = TrensitPureWhite,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = filteredTimeline.size.toString(),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = TrensitMutedGray
                         )
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            if (displayedTimeline.isEmpty()) {
-                Box(
+                val searchTextStyle = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    color = TrensitPureWhite,
+                    fontFeatureSettings = "tnum"
+                )
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 36.dp),
-                    contentAlignment = Alignment.Center
+                        .heightIn(min = 52.dp)
+                        .trensitInnerContainer(HomeInputBoxShape)
+                        .padding(start = 14.dp, end = if (searchQuery.isNotEmpty()) 2.dp else 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = if (selectedFilter != ActivityFilter.ALL) {
-                            "No ${selectedFilter.label.lowercase()} yet"
-                        } else {
-                            "No activity yet"
-                        },
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = colors.textSecondary,
-                        textAlign = TextAlign.Center
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                        tint = TrensitMutedGray,
+                        modifier = Modifier.size(20.dp)
                     )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    itemsIndexed(
-                        items = displayedTimeline,
-                        key = { _, item ->
-                            when (item) {
-                                is TimelineActivityItem.ShiftActivity -> "shift_${item.id}"
-                                is TimelineActivityItem.ExpenseActivity -> "expense_${item.id}"
-                                is TimelineActivityItem.ExtraIncomeActivity ->
-                                    "extra_${item.subtitleTag}_${item.id}_${item.sortTimestamp}"
-                                is TimelineActivityItem.LoanPaymentActivity ->
-                                    "loan_payment_${item.loanId}_${item.id}"
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        cursorBrush = SolidColor(TrensitPureWhite),
+                        textStyle = searchTextStyle,
+                        decorationBox = { innerTextField ->
+                            Box(contentAlignment = Alignment.CenterStart) {
+                                if (searchQuery.isEmpty()) {
+                                    Text(
+                                        text = "Search by name, date, or type",
+                                        style = searchTextStyle.copy(color = TrensitMutedGray),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                innerTextField()
                             }
                         },
-                        contentType = { _, item ->
-                            when (item) {
-                                is TimelineActivityItem.ShiftActivity -> "timeline_shift"
-                                is TimelineActivityItem.ExpenseActivity -> "timeline_expense"
-                                is TimelineActivityItem.ExtraIncomeActivity -> "timeline_extra"
-                                is TimelineActivityItem.LoanPaymentActivity -> "timeline_loan_payment"
-                            }
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = { searchQuery = "" },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear search",
+                                tint = TrensitPureWhite,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
-                    ) { _, item ->
-                        HomeTimelineRow(
-                            item = item,
-                            currencySymbol = currencySymbol,
-                            onClick = { onTimelineItemClick(item) }
+                    }
+                }
+
+                if (filteredTimeline.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 36.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (searchQuery.isNotBlank()) {
+                                "No matching activity"
+                            } else {
+                                "No activity yet"
+                            },
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = TrensitMutedGray,
+                            textAlign = TextAlign.Center
                         )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 420.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        itemsIndexed(
+                            items = filteredTimeline,
+                            key = { _, item ->
+                                when (item) {
+                                    is TimelineActivityItem.ShiftActivity -> "shift_${item.id}"
+                                    is TimelineActivityItem.ExpenseActivity -> "expense_${item.id}"
+                                    is TimelineActivityItem.ExtraIncomeActivity ->
+                                        "extra_${item.subtitleTag}_${item.id}_${item.sortTimestamp}"
+                                    is TimelineActivityItem.LoanPaymentActivity ->
+                                        "loan_payment_${item.loanId}_${item.id}"
+                                }
+                            },
+                            contentType = { _, item ->
+                                when (item) {
+                                    is TimelineActivityItem.ShiftActivity -> "timeline_shift"
+                                    is TimelineActivityItem.ExpenseActivity -> "timeline_expense"
+                                    is TimelineActivityItem.ExtraIncomeActivity -> "timeline_extra"
+                                    is TimelineActivityItem.LoanPaymentActivity -> "timeline_loan_payment"
+                                }
+                            }
+                        ) { _, item ->
+                            HomeTimelineRow(
+                                item = item,
+                                currencySymbol = currencySymbol,
+                                onClick = { onTimelineItemClick(item) }
+                            )
+                        }
                     }
                 }
             }
@@ -1766,17 +2067,17 @@ private fun parseDecimalAmountInput(text: String): Double? {
 }
 
 /**
- * Reusable loan payment form content with dedicated full-width stacked input boxes
- * for Amount, Payment Date, Payment Time, and Save button.
+ * Reusable loan payment form content with pitch-black bold-outline Amount box,
+ * side-by-side Payment Date and Payment Time selectors, and a blue Save button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeLoanPaymentFormContent(
-    loan: HomeActiveLoanItem,
+    loan: HomeActiveLoanItem?,
     currencySymbol: String,
     onSave: (amountPaid: Double, datePaidMillis: Long) -> Unit,
     showLoanHeader: Boolean = true,
-    fieldContainerColor: Color = ShiftlyColors.current.cardElevated,
+    fieldContainerColor: Color = TrensitPitchBlack,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
@@ -1785,31 +2086,26 @@ fun HomeLoanPaymentFormContent(
     val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
     val zone = remember { ZoneId.systemDefault() }
 
-    var amountText by remember(loan.id) {
-        mutableStateOf(formatPaymentEditableAmount(loan.suggestedPayment))
+    var amountText by remember(loan?.id) {
+        mutableStateOf(
+            loan?.let { formatPaymentEditableAmount(it.suggestedPayment) }.orEmpty()
+        )
     }
-    var selectedDate by remember(loan.id) { mutableStateOf(LocalDate.now()) }
-    var selectedTime by remember(loan.id) { mutableStateOf(LocalTime.now()) }
+    var selectedDate by remember(loan?.id) { mutableStateOf(LocalDate.now()) }
+    var selectedTime by remember(loan?.id) { mutableStateOf(LocalTime.now()) }
 
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
     val parsedAmount = remember(amountText) { parseDecimalAmountInput(amountText) }
-    val isOverRemaining = parsedAmount != null && parsedAmount > loan.remainingBalance + 0.009
-    val isValid = parsedAmount != null && parsedAmount > 0.0 && !isOverRemaining
-
-    val inputTextStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = UrbanistFontFamily,
-        fontWeight = FontWeight.Medium,
-        color = colors.textPrimary,
-        textAlign = TextAlign.Start
-    ).tabular()
+    val isOverRemaining = loan != null && parsedAmount != null && parsedAmount > loan.remainingBalance + 0.009
+    val isValid = loan != null && parsedAmount != null && parsedAmount > 0.0 && !isOverRemaining
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (showLoanHeader) {
+        if (showLoanHeader && loan != null) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1820,7 +2116,7 @@ fun HomeLoanPaymentFormContent(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = colors.textPrimary,
+                    color = TrensitPureWhite,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() }
@@ -1829,135 +2125,72 @@ fun HomeLoanPaymentFormContent(
                     text = "Remaining balance: ${ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)}",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ).tabular(),
-                    color = colors.textSecondary,
+                        fontWeight = FontWeight.Medium,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = TrensitMutedGray,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
-        Column(
+        ShiftlyBoldTextField(
+            label = "Amount",
+            value = amountText,
+            onValueChange = { input ->
+                amountText = sanitizeDecimalAmountInput(input)
+            },
+            placeholder = "0.00",
+            leadingPrefix = currencySymbol,
+            prefixColor = TrensitPureWhite,
+            labelColor = if (isOverRemaining) RoseAlert else TrensitMutedGray,
+            valueColor = if (isOverRemaining) RoseAlert else TrensitPureWhite,
+            keyboardType = KeyboardType.Decimal,
+            isTabular = true
+        )
+
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            Text(
-                text = "Amount",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Medium
-                ),
-                color = if (isOverRemaining) RoseAlert else colors.textSecondary
+            ShiftlyBoldSelectorField(
+                label = "Payment Date",
+                value = selectedDate.format(dateFormatter),
+                onClick = { showDatePicker = true },
+                leadingIconRes = R.drawable.ic_lucide_calendar,
+                leadingIconTint = TrensitPureWhite,
+                isTabular = true,
+                showChevron = false,
+                modifier = Modifier.weight(1f)
             )
-            Surface(
-                shape = HomeInputBoxShape,
-                color = fieldContainerColor,
-                shadowElevation = 0.dp,
-                tonalElevation = 0.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = currencySymbol,
-                        style = inputTextStyle.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textSecondary
-                        )
-                    )
-                    BasicTextField(
-                        value = amountText,
-                        onValueChange = { input ->
-                            amountText = sanitizeDecimalAmountInput(input)
-                        },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        cursorBrush = SolidColor(ElectricBlue),
-                        textStyle = inputTextStyle.copy(
-                            color = if (isOverRemaining) RoseAlert else colors.textPrimary
-                        ),
-                        decorationBox = { innerTextField ->
-                            Box(contentAlignment = Alignment.CenterStart) {
-                                if (amountText.isEmpty()) {
-                                    Text(
-                                        text = "0.00",
-                                        style = inputTextStyle.copy(color = colors.textMuted)
-                                    )
-                                }
-                                innerTextField()
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+            ShiftlyBoldSelectorField(
+                label = "Payment Time",
+                value = selectedTime.format(timeFormatter),
+                onClick = { showTimePicker = true },
+                leadingIconRes = R.drawable.ic_lucide_clock,
+                leadingIconTint = TrensitPureWhite,
+                isTabular = true,
+                showChevron = false,
+                modifier = Modifier.weight(1f)
+            )
         }
 
-        LoanPaymentSelectorBox(
-            label = "Payment Date",
-            value = selectedDate.format(dateFormatter),
-            leadingIconRes = R.drawable.ic_lucide_calendar,
-            containerColor = fieldContainerColor,
-            onClick = { showDatePicker = true }
-        )
+        Spacer(modifier = Modifier.height(4.dp))
 
-        LoanPaymentSelectorBox(
-            label = "Payment Time",
-            value = selectedTime.format(timeFormatter),
-            leadingIconRes = R.drawable.ic_lucide_clock,
-            containerColor = fieldContainerColor,
-            onClick = { showTimePicker = true }
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        val saveInteraction = remember { MutableInteractionSource() }
-        Button(
+        ShiftlyBlueSaveButton(
+            text = "Save",
+            enabled = isValid,
             onClick = {
-                val amount = parsedAmount ?: return@Button
+                val amount = parsedAmount ?: return@ShiftlyBlueSaveButton
+                if (loan == null) return@ShiftlyBlueSaveButton
                 val paymentMillis = ZonedDateTime.of(selectedDate, selectedTime, zone)
                     .toInstant()
                     .toEpochMilli()
                 onSave(amount, paymentMillis)
-            },
-            enabled = isValid,
-            interactionSource = saveInteraction,
-            shape = RoundedPillButtonShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ElectricBlue,
-                contentColor = PureWhite,
-                disabledContainerColor = ElectricBlue.copy(alpha = 0.4f),
-                disabledContentColor = PureWhite.copy(alpha = 0.7f)
-            ),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 0.dp,
-                pressedElevation = 0.dp,
-                focusedElevation = 0.dp,
-                hoveredElevation = 0.dp,
-                disabledElevation = 0.dp
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .height(50.dp)
-                .shiftlyPressEffect(saveInteraction, enabled = isValid)
-        ) {
-            Text(
-                text = "Save",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-        }
+            }
+        )
     }
 
     if (showDatePicker) {
@@ -1986,7 +2219,7 @@ fun HomeLoanPaymentFormContent(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = ElectricBlue
+                        color = ShiftlySaveBlue
                     )
                 }
             },
@@ -2001,7 +2234,7 @@ fun HomeLoanPaymentFormContent(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
-                        color = colors.textSecondary
+                        color = TrensitMutedGray
                     )
                 }
             },
@@ -2023,14 +2256,14 @@ fun HomeLoanPaymentFormContent(
                     weekdayContentColor = colors.textSecondary,
                     subheadContentColor = colors.textSecondary,
                     yearContentColor = colors.textPrimary,
-                    currentYearContentColor = ElectricBlue,
+                    currentYearContentColor = ShiftlySaveBlue,
                     selectedYearContentColor = PureWhite,
-                    selectedYearContainerColor = ElectricBlue,
+                    selectedYearContainerColor = ShiftlySaveBlue,
                     dayContentColor = colors.textPrimary,
                     disabledDayContentColor = colors.textSecondary.copy(alpha = 0.45f),
                     selectedDayContentColor = PureWhite,
-                    selectedDayContainerColor = ElectricBlue,
-                    todayContentColor = ElectricBlue,
+                    selectedDayContainerColor = ShiftlySaveBlue,
+                    todayContentColor = ShiftlySaveBlue,
                     todayDateBorderColor = Color.Transparent
                 )
             )
@@ -2064,14 +2297,14 @@ fun HomeLoanPaymentFormContent(
                         clockDialColor = colors.cardElevated,
                         clockDialSelectedContentColor = PureWhite,
                         clockDialUnselectedContentColor = colors.textSecondary,
-                        selectorColor = ElectricBlue,
+                        selectorColor = ShiftlySaveBlue,
                         containerColor = colors.surface,
                         periodSelectorBorderColor = Color.Transparent,
-                        periodSelectorSelectedContainerColor = ElectricBlue,
+                        periodSelectorSelectedContainerColor = ShiftlySaveBlue,
                         periodSelectorUnselectedContainerColor = colors.cardElevated,
                         periodSelectorSelectedContentColor = PureWhite,
                         periodSelectorUnselectedContentColor = colors.textPrimary,
-                        timeSelectorSelectedContainerColor = ElectricBlue,
+                        timeSelectorSelectedContainerColor = ShiftlySaveBlue,
                         timeSelectorUnselectedContainerColor = colors.cardElevated,
                         timeSelectorSelectedContentColor = PureWhite,
                         timeSelectorUnselectedContentColor = colors.textPrimary
@@ -2402,14 +2635,13 @@ fun HomeTimelineRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(ObsidianBackground),
+                .trensitInnerContainer(RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             ShiftlyAnimatedIcon(
                 iconRes = iconRes,
                 contentDescription = null,
-                tint = colors.textPrimary,
+                tint = TrensitPureWhite,
                 animateOnMount = false,
                 modifier = Modifier.size(20.dp)
             )
@@ -2422,9 +2654,9 @@ fun HomeTimelineRow(
             when (item) {
                 is TimelineActivityItem.ShiftActivity -> {
                     val shiftMeta = if (item.dateLabel.isNotBlank()) {
-                        "${item.timeRange} • ${item.dateLabel}"
+                        "${item.timeRange} · ${item.dateLabel}"
                     } else {
-                        "${item.timeRange} • ${item.durationLabel}"
+                        "${item.timeRange} · ${item.durationLabel}"
                     }
                     Text(
                         text = item.title,
@@ -2432,14 +2664,17 @@ fun HomeTimelineRow(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = colors.textPrimary,
+                        color = TrensitPureWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = shiftMeta,
-                        style = MaterialTheme.typography.bodySmall.tabular(),
-                        color = colors.textSecondary,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitMutedGray,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -2452,14 +2687,17 @@ fun HomeTimelineRow(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = colors.textPrimary,
+                        color = TrensitPureWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${item.subtitleTag} • ${item.timeLabel}",
-                        style = MaterialTheme.typography.bodySmall.tabular(),
-                        color = colors.textSecondary,
+                        text = "${item.subtitleTag} · ${item.timeLabel}",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitMutedGray,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -2472,14 +2710,17 @@ fun HomeTimelineRow(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = colors.textPrimary,
+                        color = TrensitPureWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${item.category} • ${item.timeLabel}",
-                        style = MaterialTheme.typography.bodySmall.tabular(),
-                        color = colors.textSecondary,
+                        text = "${item.category} · ${item.timeLabel}",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitMutedGray,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -2492,14 +2733,17 @@ fun HomeTimelineRow(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = colors.textPrimary,
+                        color = TrensitPureWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Loan Payment • ${item.timeLabel}",
-                        style = MaterialTheme.typography.bodySmall.tabular(),
-                        color = colors.textSecondary,
+                        text = "Loan Payment · ${item.timeLabel}",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TrensitMutedGray,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

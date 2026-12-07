@@ -91,6 +91,11 @@ import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
+import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
+import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
+import com.example.shiftly.ui.screens.ShiftlyBoldTextField
+import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -1034,8 +1039,8 @@ fun InstallmentLoanDetailsSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            ShiftlySheetCloseButton(
-                label = "Close",
+            ShiftlyRedCloseButton(
+                text = "Close",
                 onClick = onDismiss
             )
         }
@@ -1120,7 +1125,7 @@ private fun LoanPaymentEditorDialog(
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
-    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("h:mm a", locale) }
+    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
 
     val zone = remember { ZoneId.systemDefault() }
     val initialZoned = remember(initialDateTimeMillis) {
@@ -1157,8 +1162,8 @@ private fun LoanPaymentEditorDialog(
                 .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ShiftlyFormTextField(
-                label = "Amount Paid",
+            ShiftlyBoldTextField(
+                label = "Amount",
                 value = amountText,
                 onValueChange = { input ->
                     val filtered = input.filter { it.isDigit() || it == '.' }
@@ -1169,20 +1174,30 @@ private fun LoanPaymentEditorDialog(
                 keyboardType = KeyboardType.Decimal,
                 isTabular = true
             )
-            ShiftlyFormSelectorField(
-                label = "Date Paid",
-                value = selectedDate.format(dateFormatter),
-                onClick = { showDatePicker = true },
-                leadingIconRes = R.drawable.ic_lucide_calendar,
-                isTabular = true
-            )
-            ShiftlyFormSelectorField(
-                label = "Time Paid",
-                value = selectedTime.format(timeFormatter),
-                onClick = { showTimePicker = true },
-                leadingIconRes = R.drawable.ic_lucide_clock,
-                isTabular = true
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                ShiftlyBoldSelectorField(
+                    label = "Payment Date",
+                    value = selectedDate.format(dateFormatter),
+                    onClick = { showDatePicker = true },
+                    leadingIconRes = R.drawable.ic_lucide_calendar,
+                    isTabular = true,
+                    showChevron = false,
+                    modifier = Modifier.weight(1f)
+                )
+                ShiftlyBoldSelectorField(
+                    label = "Payment Time",
+                    value = selectedTime.format(timeFormatter),
+                    onClick = { showTimePicker = true },
+                    leadingIconRes = R.drawable.ic_lucide_clock,
+                    isTabular = true,
+                    showChevron = false,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 
@@ -1557,37 +1572,20 @@ fun AddEditInstallmentLoanSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            Button(
+            ShiftlyBlueSaveButton(
+                text = "Save",
+                enabled = isValid,
                 onClick = {
                     if (isValid) {
                         onSave(previewLoan)
                     }
-                },
-                enabled = isValid,
-                shape = ShiftlyShapes.Button,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.azurePrimary,
-                    contentColor = PureWhite,
-                    disabledContainerColor = colors.azurePrimary.copy(alpha = 0.4f),
-                    disabledContentColor = PureWhite.copy(alpha = 0.7f)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Text(
-                    text = "Save",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                )
-            }
+                }
+            )
         }
     }
 
     if (showInterestTypePicker) {
-        ShiftlyOptionPickerBottomSheet(
+        ShiftlyBoldOptionPickerSheet(
             title = "Select Interest Type",
             options = listOf("Monthly %", "Total %"),
             selectedOption = if (isMonthlyRate) "Monthly %" else "Total %",

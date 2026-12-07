@@ -1,8 +1,15 @@
 package com.example.shiftly.ui.components.icons
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.unit.dp
 
 // -----------------------------------------------------------------------------
 // Actions & Feedback Icons (9)
@@ -135,4 +142,194 @@ internal fun DrawScope.drawChevronRight(ctx: LucideDrawContext) {
     withTransform({ translate(left = nudge) }) {
         drawPath(chevronRightPath, color = ctx.tint, style = LUCIDE_STROKE)
     }
+}
+
+// -----------------------------------------------------------------------------
+// Custom Quick-Action Switcher Icons (Expense, Shift, Loan)
+// -----------------------------------------------------------------------------
+
+/**
+ * Custom Expense icon: sleek wallet silhouette with a coin pocket notch and upper-right outflow arrow.
+ */
+val QuickExpenseIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "QuickExpenseIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        val stroke = SolidColor(Color.White)
+        // Wallet body leaving top-right open for the outflow arrow
+        path(
+            stroke = stroke,
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(12f, 5f)
+            horizontalLineTo(5f)
+            curveTo(3.9f, 5f, 3f, 5.9f, 3f, 7f)
+            verticalLineTo(17f)
+            curveTo(3f, 18.1f, 3.9f, 19f, 5f, 19f)
+            horizontalLineTo(19f)
+            curveTo(20.1f, 19f, 21f, 18.1f, 21f, 17f)
+            verticalLineTo(12f)
+        }
+        // Coin pocket notch on the right wall
+        path(
+            stroke = stroke,
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(21f, 13f)
+            horizontalLineTo(16f)
+            curveTo(15.2f, 13f, 14.5f, 13.7f, 14.5f, 14.5f)
+            curveTo(14.5f, 15.3f, 15.2f, 16f, 16f, 16f)
+            horizontalLineTo(21f)
+        }
+        // Outgoing arrow bursting out top-right
+        path(
+            stroke = stroke,
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(14.5f, 9.5f)
+            lineTo(21f, 3f)
+            moveTo(16f, 3f)
+            horizontalLineTo(21f)
+            verticalLineTo(8f)
+        }
+    }.build()
+}
+
+/**
+ * Custom Shift icon: work-shift timecard/badge silhouette with a clean clock face badge.
+ */
+val QuickShiftIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "QuickShiftIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        val stroke = SolidColor(Color.White)
+        // Top badge clip / lanyard slot
+        path(
+            stroke = stroke,
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(9f, 3f)
+            horizontalLineTo(15f)
+        }
+        // Timecard outline with lower-right cut out for the clock badge
+        path(
+            stroke = stroke,
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(10f, 20f)
+            horizontalLineTo(6f)
+            curveTo(4.9f, 20f, 4f, 19.1f, 4f, 18f)
+            verticalLineTo(7f)
+            curveTo(4f, 5.9f, 4.9f, 5f, 6f, 5f)
+            horizontalLineTo(18f)
+            curveTo(19.1f, 5f, 20f, 5.9f, 20f, 7f)
+            verticalLineTo(9.5f)
+        }
+        // Timecard log lines
+        path(
+            stroke = stroke,
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(8f, 10f)
+            horizontalLineTo(13f)
+            moveTo(8f, 14f)
+            horizontalLineTo(10f)
+        }
+        // Circular clock face badge on lower-right
+        path(
+            stroke = stroke,
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(16.5f, 12f)
+            arcTo(4.5f, 4.5f, 0f, true, false, 16.5f, 21f)
+            arcTo(4.5f, 4.5f, 0f, true, false, 16.5f, 12f)
+            moveTo(16.5f, 14.3f)
+            verticalLineTo(16.5f)
+            lineTo(18.2f, 17.6f)
+        }
+    }.build()
+}
+
+/**
+ * Custom Loan icon: stacked coins paired with an installment percent symbol.
+ */
+val QuickLoanIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "QuickLoanIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        val stroke = SolidColor(Color.White)
+        // Top coin oval
+        path(
+            stroke = stroke,
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(3f, 11.5f)
+            arcTo(5.5f, 2.2f, 0f, true, false, 14f, 11.5f)
+            arcTo(5.5f, 2.2f, 0f, true, false, 3f, 11.5f)
+        }
+        // Middle and bottom stacked coin tiers
+        path(
+            stroke = stroke,
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(3f, 11.5f)
+            verticalLineTo(15.2f)
+            arcTo(5.5f, 2.2f, 0f, false, false, 14f, 15.2f)
+            verticalLineTo(11.5f)
+            moveTo(3f, 15.2f)
+            verticalLineTo(18.8f)
+            arcTo(5.5f, 2.2f, 0f, false, false, 14f, 18.8f)
+            verticalLineTo(15.2f)
+        }
+        // Installment percent symbol in upper-right
+        path(
+            stroke = stroke,
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(14.8f, 9.8f)
+            lineTo(20.8f, 3.8f)
+        }
+        path(
+            fill = stroke
+        ) {
+            moveTo(15.3f, 3.4f)
+            arcTo(1.2f, 1.2f, 0f, true, false, 15.3f, 5.8f)
+            arcTo(1.2f, 1.2f, 0f, true, false, 15.3f, 3.4f)
+            moveTo(20.3f, 8.2f)
+            arcTo(1.2f, 1.2f, 0f, true, false, 20.3f, 10.6f)
+            arcTo(1.2f, 1.2f, 0f, true, false, 20.3f, 8.2f)
+        }
+    }.build()
 }

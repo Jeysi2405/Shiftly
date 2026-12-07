@@ -185,7 +185,7 @@ fun HomeScreenContent(
                     HomeAttentionItem(
                         id = "upcoming_bill",
                         title = "Upcoming: ${bill.title}",
-                        subtitle = "${ShiftlyFormatters.formatCurrency(currency, bill.amount)} • Due ${bill.dueDateLabel}",
+                        subtitle = "${ShiftlyFormatters.formatCurrency(currency, bill.amount)} · Due ${bill.dueDateLabel}",
                         iconRes = R.drawable.ic_lucide_repeat,
                         accentColor = colors.iosOrange,
                         onClick = onNavigateToRecurringBills
@@ -258,8 +258,6 @@ fun HomeScreenContent(
             item(key = "shift_pay_card", contentType = "shift_pay_card") {
                 HomeShiftPayCard(
                     cutoffSummary = state.cutoffSummary,
-                    lockedHourlyRate = state.lockedHourlyRate,
-                    latestShiftSummary = state.latestShiftSummary,
                     currencySymbol = currency
                 )
             }

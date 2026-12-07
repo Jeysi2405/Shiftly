@@ -68,6 +68,10 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
+import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
+import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
+import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -101,6 +105,41 @@ private fun format12HourTime(time: LocalTime): String {
     return String.format(java.util.Locale.US, "%02d:%02d %s", h12, time.minute, amPm)
 }
 
+private val DUTIES_BUILTIN_SHIFT_PRESETS = listOf(
+    ShiftTimePreset(
+        id = "builtin_morning",
+        label = "Morning (8:00 AM to 4:00 PM)",
+        startHour24 = 8,
+        startMinute = 0,
+        endHour24 = 16,
+        endMinute = 0
+    ),
+    ShiftTimePreset(
+        id = "builtin_mid",
+        label = "Mid (12:00 PM to 8:00 PM)",
+        startHour24 = 12,
+        startMinute = 0,
+        endHour24 = 20,
+        endMinute = 0
+    ),
+    ShiftTimePreset(
+        id = "builtin_night",
+        label = "Night (10:00 PM to 6:00 AM)",
+        startHour24 = 22,
+        startMinute = 0,
+        endHour24 = 6,
+        endMinute = 0
+    )
+)
+
+private fun cleanPresetDisplayLabel(raw: String): String = raw
+    .replace(" \u2014 ", " to ")
+    .replace(" \u2013 ", " to ")
+    .replace("\u2014", " to ")
+    .replace("\u2013", " to ")
+    .replace(" - ", " to ")
+    .trim()
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CompactShiftScheduleGrid(
@@ -110,11 +149,13 @@ private fun CompactShiftScheduleGrid(
     endHour24: Int,
     endMinute: Int,
     selectedDayType: DayType,
+    matchedPresetLabel: String?,
     shiftNote: String,
     onDateChanged: (LocalDate) -> Unit,
     onStartTimeChanged: (Int, Int) -> Unit,
     onEndTimeChanged: (Int, Int) -> Unit,
     onDayTypeClick: () -> Unit,
+    onPresetTimeClick: () -> Unit,
     onShiftNoteChange: (String) -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -137,38 +178,65 @@ private fun CompactShiftScheduleGrid(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ShiftlyFormSelectorField(
+        ShiftlyBoldSelectorField(
             label = "Date",
             value = date.format(dateFormatter),
             onClick = { showDatePicker = true },
             leadingIconRes = R.drawable.ic_lucide_calendar,
-            isTabular = true
+            isTabular = true,
+            modifier = Modifier.fillMaxWidth()
         )
 
-        ShiftlyFormSelectorField(
-            label = "Day Type",
-            value = dayTypeLabel,
-            onClick = onDayTypeClick
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyBoldSelectorField(
+                label = "Start Time",
+                value = format12HourTime(startLocal),
+                onClick = { showStartTimePicker = true },
+                leadingIconRes = R.drawable.ic_lucide_clock,
+                isTabular = true,
+                showChevron = false,
+                modifier = Modifier.weight(1f)
+            )
 
-        ShiftlyFormSelectorField(
-            label = "Start Time",
-            value = format12HourTime(startLocal),
-            onClick = { showStartTimePicker = true },
-            leadingIconRes = R.drawable.ic_lucide_clock,
-            isTabular = true
-        )
+            ShiftlyBoldSelectorField(
+                label = if (endsNextDay) "End Time (+1 day)" else "End Time",
+                value = format12HourTime(endLocal),
+                onClick = { showEndTimePicker = true },
+                labelColor = if (endsNextDay) PureWhite else Color(0xFF8E8E93),
+                leadingIconRes = R.drawable.ic_lucide_clock,
+                isTabular = true,
+                showChevron = false,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
-        ShiftlyFormSelectorField(
-            label = if (endsNextDay) "End Time (+1 day)" else "End Time",
-            value = format12HourTime(endLocal),
-            onClick = { showEndTimePicker = true },
-            labelColor = if (endsNextDay) colors.azureAccent else colors.textSecondary,
-            leadingIconRes = R.drawable.ic_lucide_clock,
-            isTabular = true
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyBoldSelectorField(
+                label = "Day Type",
+                value = dayTypeLabel,
+                onClick = onDayTypeClick,
+                modifier = Modifier.weight(1f)
+            )
 
-        ShiftlyFormTextField(
+            ShiftlyBoldSelectorField(
+                label = "Preset Time",
+                value = matchedPresetLabel ?: "Select preset",
+                valueColor = if (matchedPresetLabel != null) PureWhite else Color(0xFF8E8E93),
+                onClick = onPresetTimeClick,
+                isTabular = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        ShiftlyBoldTextField(
             label = "Shift Note",
             value = shiftNote,
             onValueChange = onShiftNoteChange,
@@ -622,6 +690,23 @@ fun ManualShiftSheetContent(
     var manualNote by remember(initialNote) { mutableStateOf(initialNote) }
     var selectedDayType by remember(initialDayType) { mutableStateOf(initialDayType) }
     var showDayTypeSheet by remember { mutableStateOf(false) }
+    var showPresetTimeSheet by remember { mutableStateOf(false) }
+
+    val availablePresets = remember(presets) {
+        if (presets.isNotEmpty()) {
+            presets.map { it.copy(label = cleanPresetDisplayLabel(it.label)) }
+        } else {
+            DUTIES_BUILTIN_SHIFT_PRESETS
+        }
+    }
+    val matchedPreset = remember(availablePresets, startHour24, startMin, endHour24, endMin) {
+        availablePresets.firstOrNull {
+            it.startHour24 == startHour24 &&
+                it.startMinute == startMin &&
+                it.endHour24 == endHour24 &&
+                it.endMinute == endMin
+        }
+    }
 
     val zone = remember { ZoneId.systemDefault() }
     val computedShiftPreview = remember(
@@ -714,6 +799,7 @@ fun ManualShiftSheetContent(
             endHour24 = endHour24,
             endMinute = endMin,
             selectedDayType = selectedDayType,
+            matchedPresetLabel = matchedPreset?.label,
             shiftNote = manualNote,
             onDateChanged = { pickedDate = it },
             onStartTimeChanged = { h, m ->
@@ -725,6 +811,7 @@ fun ManualShiftSheetContent(
                 endMin = m
             },
             onDayTypeClick = { showDayTypeSheet = true },
+            onPresetTimeClick = { showPresetTimeSheet = true },
             onShiftNoteChange = { manualNote = it }
         )
 
@@ -787,39 +874,44 @@ fun ManualShiftSheetContent(
             wageDetails = wageDetails
         )
 
-        Button(
-            onClick = saveAction,
+        ShiftlyBlueSaveButton(
+            text = "Save",
             enabled = !isDateAlreadyLogged,
-            shape = ShiftlyShapes.Button,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.azurePrimary,
-                contentColor = PureWhite,
-                disabledContainerColor = colors.azurePrimary.copy(alpha = 0.4f),
-                disabledContentColor = PureWhite.copy(alpha = 0.7f)
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-        ) {
-            Text(
-                text = "Save",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                )
-            )
-        }
+            onClick = saveAction
+        )
     }
 
     if (showDayTypeSheet) {
-        ShiftlyOptionPickerBottomSheet(
-            title = "Select Day Type",
+        ShiftlyBoldOptionPickerSheet(
+            title = "Day Type",
             options = DayType.orderedForSelection,
             selectedOption = selectedDayType,
             optionLabel = { it.label },
             optionSubtitle = { it.holidayBadge },
             onSelect = { selectedDayType = it },
             onDismiss = { showDayTypeSheet = false }
+        )
+    }
+
+    if (showPresetTimeSheet) {
+        ShiftlyBoldOptionPickerSheet(
+            title = "Preset Time",
+            options = availablePresets,
+            selectedOption = matchedPreset,
+            optionLabel = { it.label },
+            equalsPredicate = { a, b ->
+                a.startHour24 == b.startHour24 &&
+                    a.startMinute == b.startMinute &&
+                    a.endHour24 == b.endHour24 &&
+                    a.endMinute == b.endMinute
+            },
+            onSelect = { preset ->
+                startHour24 = preset.startHour24
+                startMin = preset.startMinute
+                endHour24 = preset.endHour24
+                endMin = preset.endMinute
+            },
+            onDismiss = { showPresetTimeSheet = false }
         )
     }
 }
@@ -1007,25 +1099,30 @@ private fun BasicPresetTimeSelectorCard(
     val endLocal = remember(endHour24, endMinute) { LocalTime.of(endHour24, endMinute) }
     val endsNextDay = !endLocal.isAfter(startLocal)
 
-    Column(
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        ShiftlyFormSelectorField(
+        ShiftlyBoldSelectorField(
             label = "Start Time",
             value = format12HourTime(startLocal),
             onClick = { showStartTimePicker = true },
             leadingIconRes = R.drawable.ic_lucide_clock,
-            isTabular = true
+            isTabular = true,
+            showChevron = false,
+            modifier = Modifier.weight(1f)
         )
 
-        ShiftlyFormSelectorField(
+        ShiftlyBoldSelectorField(
             label = if (endsNextDay) "End Time (+1 day)" else "End Time",
             value = format12HourTime(endLocal),
             onClick = { showEndTimePicker = true },
-            labelColor = if (endsNextDay) colors.azureAccent else colors.textSecondary,
+            labelColor = if (endsNextDay) PureWhite else Color(0xFF8E8E93),
             leadingIconRes = R.drawable.ic_lucide_clock,
-            isTabular = true
+            isTabular = true,
+            showChevron = false,
+            modifier = Modifier.weight(1f)
         )
     }
 
