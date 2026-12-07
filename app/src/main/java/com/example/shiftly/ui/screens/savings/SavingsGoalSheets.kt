@@ -72,10 +72,10 @@ import com.example.shiftly.ui.components.ShiftlyVerticalHairlineDivider
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.SavingsGoalMath
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -213,7 +213,7 @@ fun AddSavingsGoalSheet(
                 Text(
                     text = "Save",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     )
                 )
@@ -431,13 +431,13 @@ fun SavingsGoalDetailSheet(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = colors.cardElevated,
                     shadowElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
@@ -492,7 +492,7 @@ fun SavingsGoalDetailSheet(
                                 Text(
                                     text = if (progress.isCompleted) "100%" else "$pct%",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Bold
                                     ).tabular(),
                                     color = colors.mintTextOnSurface
@@ -530,7 +530,7 @@ fun SavingsGoalDetailSheet(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             color = colors.mintContainer,
                             shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth()
@@ -547,7 +547,7 @@ fun SavingsGoalDetailSheet(
                                         else -> "Save ${ShiftlyFormatters.formatCurrency(currencySymbol, progress.neededPerDay)}/day"
                                     },
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontSize = 14.sp
                                     ).tabular(),
                                     color = colors.mintInk
@@ -566,7 +566,7 @@ fun SavingsGoalDetailSheet(
                 Text(
                     text = "Add Deposit",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontSize = 15.sp
                     ),
                     color = colors.textPrimary
@@ -641,7 +641,7 @@ fun SavingsGoalDetailSheet(
                 Text(
                     text = "Deposits (${selectedItem.deposits.size})",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontSize = 15.sp
                     ).tabular(),
                     color = colors.textPrimary
@@ -677,7 +677,7 @@ fun SavingsGoalDetailSheet(
                                         Text(
                                             text = ShiftlyFormatters.formatCurrency(currencySymbol, dep.amount, showPlus = true),
                                             style = MaterialTheme.typography.titleMedium.copy(
-                                                fontFamily = InterFontFamily,
+                                                fontFamily = UrbanistFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 15.sp
                                             ).tabular(),
@@ -803,7 +803,7 @@ private fun GoalMetricColumn(
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Bold
             ).tabular(),
             color = valueColor

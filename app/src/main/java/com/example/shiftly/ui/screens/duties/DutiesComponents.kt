@@ -72,10 +72,10 @@ import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyVerticalHairlineDivider
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -88,7 +88,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
 private val WEEK_HEADERS = listOf("M", "T", "W", "T", "F", "S", "S")
-private val CalendarCellShape = RoundedCornerShape(10.dp)
+private val CalendarCellShape = RoundedCornerShape(14.dp)
 
 private data class CalendarMonthLayout(
     val startOffset: Int,
@@ -157,7 +157,7 @@ fun DutiesWageRateCard(
     )
 
     ShiftlyGlassCard(
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(12.dp),
         containerColor = colors.cardElevated
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -181,7 +181,7 @@ fun DutiesWageRateCard(
                     Text(
                         text = "Hourly Rate",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.textSecondary
@@ -216,7 +216,7 @@ fun DutiesWageRateCard(
                     ) {
                         Text(
                             text = "Cancel",
-                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = InterFontFamily),
+                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = UrbanistFontFamily),
                             color = colors.azureAccent
                         )
                     }
@@ -227,7 +227,7 @@ fun DutiesWageRateCard(
                 Text(
                     text = "${ShiftlyFormatters.formatCurrency(currencySymbol, defaultHourlyRate)}/hr",
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ).tabular(),
                     color = colors.mintTextOnSurface,
@@ -346,7 +346,7 @@ fun DayTypePromptSheet(
                             Text(
                                 text = dayType.label,
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = if (isSelected) colors.azurePrimary else colors.textPrimary
@@ -355,7 +355,7 @@ fun DayTypePromptSheet(
                                 Text(
                                     text = badge,
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Bold
                                     ),
                                     color = colors.coralInk
@@ -399,7 +399,7 @@ fun TimeBreakdownCard(
     }
     val headerTitle = "$monthLabel Summary"
 
-    ShiftlyGlassCard(contentPadding = PaddingValues(18.dp)) {
+    ShiftlyGlassCard(contentPadding = PaddingValues(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -409,14 +409,14 @@ fun TimeBreakdownCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = headerTitle,
-                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
+                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
                         color = colors.textSecondary
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotalEarnings),
                         style = MaterialTheme.typography.displaySmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp
                         ).tabular(),
@@ -461,7 +461,7 @@ fun TimeBreakdownCard(
                                         "Set rate"
                                     },
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.SemiBold
                                     ).tabular(),
                                     color = if (hasRate) colors.textPrimary else colors.azureInk
@@ -530,7 +530,7 @@ private fun TimeBreakdownTile(
         Text(
             text = ShiftlyFormatters.formatHours(hours, compact = true),
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Bold
             ).tabular(),
             color = valueColor
@@ -538,7 +538,7 @@ private fun TimeBreakdownTile(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Medium
             ),
             color = colors.textSecondary,
@@ -595,7 +595,7 @@ fun ShiftCalendarCard(
         }
     }
 
-    ShiftlyGlassCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp)) {
+    ShiftlyGlassCard(contentPadding = PaddingValues(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -605,16 +605,16 @@ fun ShiftCalendarCard(
                 Text(
                     text = monthTitle,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
-                    ),
+                    ).tabular(),
                     color = colors.textPrimary,
                     modifier = Modifier.padding(start = 4.dp)
                 )
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     var prevTapCount by remember { mutableIntStateOf(0) }
                     var nextTapCount by remember { mutableIntStateOf(0) }
@@ -661,7 +661,7 @@ fun ShiftCalendarCard(
                         text = day,
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.textSecondary,
@@ -722,7 +722,7 @@ fun ShiftCalendarCard(
                                         Text(
                                             text = dayNumber.toString(),
                                             style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFamily = InterFontFamily,
+                                                fontFamily = UrbanistFontFamily,
                                                 fontWeight = if (hasLoggedShift || isToday) {
                                                     FontWeight.Bold
                                                 } else {
@@ -856,7 +856,7 @@ fun ShiftHistoryItemCard(
                     Text(
                         text = shiftDateText,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.textPrimary
@@ -870,7 +870,7 @@ fun ShiftHistoryItemCard(
                     Text(
                         text = dayTypeLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.textSecondary
@@ -878,7 +878,7 @@ fun ShiftHistoryItemCard(
                     Text(
                         text = "+${ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned)}",
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
                         color = colors.mintInk
@@ -897,13 +897,13 @@ fun ShiftHistoryItemCard(
                 ) {
                     Text(
                         text = timeRangeText,
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFontFamily).tabular(),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
                         color = colors.textSecondary
                     )
                     Text(
                         text = formatDurationCompact(totalShiftMinutes),
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 22.sp
                         ).tabular(),
@@ -917,7 +917,7 @@ fun ShiftHistoryItemCard(
                         Text(
                             text = detailLine,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textSecondary,

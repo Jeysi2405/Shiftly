@@ -249,11 +249,11 @@ fun RecurringBillsScreenContent(
                 .weight(1f)
                 .fillMaxWidth()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.Top
         ) {
             item(key = "recurring_summary", contentType = "summary") {
-                Box(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     RecurringBillsSummaryCard(
                         activeCount = state.activeCount,
                         totalCount = state.bills.size,
@@ -269,7 +269,7 @@ fun RecurringBillsScreenContent(
                     title = "Scheduled Bills",
                     count = state.bills.size,
                     onLightSurface = false,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
                 )
             }
 
@@ -278,7 +278,7 @@ fun RecurringBillsScreenContent(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         RecurringBillsEmptyCard(onAddBill = onOpenAddSheet)
                     }
@@ -291,14 +291,14 @@ fun RecurringBillsScreenContent(
                 ) { idx, bill ->
                     val rowShape = when {
                         state.bills.size == 1 -> ShiftlyShapes.Card
-                        idx == 0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-                        idx == state.bills.lastIndex -> RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
+                        idx == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                        idx == state.bills.lastIndex -> RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
                         else -> RectangleShape
                     }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         ShiftlySwipeActionRow(
                             shape = rowShape,

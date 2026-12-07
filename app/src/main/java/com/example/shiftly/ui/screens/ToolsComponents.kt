@@ -74,10 +74,10 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.expense.categoryIcon
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.DayOfWeek
@@ -159,19 +159,19 @@ fun PaycheckEstimatorSheetContent(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(20.dp),
             color = colors.mintContainer,
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     text = "Estimated Net Take-Home Pay",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
                     color = colors.mintInk
@@ -180,7 +180,7 @@ fun PaycheckEstimatorSheetContent(
                     currencySymbol = currencySymbol,
                     amount = netTakeHome,
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 32.sp
                     ),
@@ -208,7 +208,7 @@ fun PaycheckEstimatorSheetContent(
         Text(
             text = "Deductions Breakdown",
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Medium
             ),
             color = colors.textSecondary,
@@ -311,7 +311,7 @@ private fun DeductionConfigRow(
     val colors = ShiftlyColors.current
     val isPercent = suffix == "%"
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = colors.cardElevated,
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
@@ -332,7 +332,7 @@ private fun DeductionConfigRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
@@ -416,7 +416,7 @@ fun IouTrackerSheetContent(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(20.dp),
             color = colors.cardElevated,
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
@@ -424,20 +424,20 @@ fun IouTrackerSheetContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "Owed to You (Lent)",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = InterFontFamily),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily),
                         color = colors.textSecondary
                     )
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, totalLent),
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
                         color = colors.mintInk
@@ -450,13 +450,13 @@ fun IouTrackerSheetContent(
                 ) {
                     Text(
                         text = "You Owe (Borrowed)",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = InterFontFamily),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily),
                         color = colors.textSecondary
                     )
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, totalBorrowed),
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
                         color = colors.coralInk
@@ -468,7 +468,7 @@ fun IouTrackerSheetContent(
         Text(
             text = "ADD NEW ENTRY",
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 letterSpacing = 0.5.sp
             ),
             color = colors.textSecondary,
@@ -495,7 +495,7 @@ fun IouTrackerSheetContent(
             Text(
                 text = "ENTRIES (${itemList.size})",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     letterSpacing = 0.5.sp
                 ).tabular(),
                 color = colors.textSecondary,
@@ -561,7 +561,7 @@ fun IouTrackerSheetContent(
                                         Text(
                                             text = entry.personName,
                                             style = MaterialTheme.typography.titleMedium.copy(
-                                                fontFamily = InterFontFamily,
+                                                fontFamily = UrbanistFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 15.sp
                                             ),
@@ -592,12 +592,12 @@ fun IouTrackerSheetContent(
 
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
                                         text = "${if (entry.isLent) "+" else "-"}${ShiftlyFormatters.formatCurrency(currencySymbol, entry.amount)}",
                                         style = MaterialTheme.typography.titleMedium.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontWeight = FontWeight.Bold
                                         ).tabular(),
                                         color = when {
@@ -672,7 +672,7 @@ fun IouTrackerSheetContent(
                             Text(
                                 text = "Undo",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.azureAccent
@@ -813,7 +813,7 @@ fun AddIouBottomSheet(
                 Text(
                     text = "Save",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     )
                 )
@@ -939,7 +939,7 @@ fun ActivityCalendarSheetContent(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(20.dp),
             color = colors.cardElevated,
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
@@ -947,7 +947,7 @@ fun ActivityCalendarSheetContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
+                    .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
@@ -974,7 +974,7 @@ fun ActivityCalendarSheetContent(
                     Text(
                         text = displayedMonth.format(monthFormatter),
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
                         color = colors.textPrimary
@@ -1005,7 +1005,7 @@ fun ActivityCalendarSheetContent(
                         Text(
                             text = dow.getDisplayName(TextStyle.NARROW, locale),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = colors.textSecondary,
@@ -1062,7 +1062,7 @@ fun ActivityCalendarSheetContent(
                                             Text(
                                                 text = dayNum.toString(),
                                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                                    fontFamily = InterFontFamily,
+                                                    fontFamily = UrbanistFontFamily,
                                                     fontWeight = when {
                                                         isSelected -> FontWeight.Bold
                                                         isToday -> FontWeight.SemiBold
@@ -1113,7 +1113,7 @@ fun ActivityCalendarSheetContent(
         }
 
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(20.dp),
             color = colors.cardElevated,
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
@@ -1121,13 +1121,13 @@ fun ActivityCalendarSheetContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
                     text = selectedDate.format(fullDateFormatter),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ).tabular(),
                     color = colors.textPrimary,
@@ -1140,7 +1140,7 @@ fun ActivityCalendarSheetContent(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = colors.surface,
                         shadowElevation = 0.dp,
                         modifier = Modifier.weight(1f)
@@ -1151,7 +1151,7 @@ fun ActivityCalendarSheetContent(
                         ) {
                             Text(
                                 text = "Shift Worked",
-                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = InterFontFamily),
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily),
                                 color = colors.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1163,7 +1163,7 @@ fun ActivityCalendarSheetContent(
                                     "No shift"
                                 },
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.Bold
                                 ).tabular(),
                                 color = if (shiftsForSelectedDate.isNotEmpty()) colors.mintInk else colors.textSecondary,
@@ -1174,7 +1174,7 @@ fun ActivityCalendarSheetContent(
                             if (shiftsForSelectedDate.isNotEmpty()) {
                                 Text(
                                     text = "${ShiftlyFormatters.formatHours(selectedShiftMinutes / 60.0, compact = true)} worked",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFontFamily).tabular(),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
                                     color = colors.textSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1184,7 +1184,7 @@ fun ActivityCalendarSheetContent(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = colors.surface,
                         shadowElevation = 0.dp,
                         modifier = Modifier.weight(1f)
@@ -1195,7 +1195,7 @@ fun ActivityCalendarSheetContent(
                         ) {
                             Text(
                                 text = "Expenses Logged",
-                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = InterFontFamily),
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily),
                                 color = colors.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1207,7 +1207,7 @@ fun ActivityCalendarSheetContent(
                                     "No expenses"
                                 },
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.Bold
                                 ).tabular(),
                                 color = if (expensesForSelectedDate.isNotEmpty()) colors.coralInk else colors.textSecondary,
@@ -1218,7 +1218,7 @@ fun ActivityCalendarSheetContent(
                             if (expensesForSelectedDate.isNotEmpty()) {
                                 Text(
                                     text = "${expensesForSelectedDate.size} expense(s)",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFontFamily).tabular(),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
                                     color = colors.textSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1269,7 +1269,7 @@ fun ActivityCalendarSheetContent(
                                             Text(
                                                 text = "${startLocal.format(timeFormatter)} to ${endLocal.format(timeFormatter)}",
                                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                                    fontFamily = InterFontFamily,
+                                                    fontFamily = UrbanistFontFamily,
                                                     fontWeight = FontWeight.SemiBold
                                                 ).tabular(),
                                                 color = colors.textPrimary,
@@ -1278,7 +1278,7 @@ fun ActivityCalendarSheetContent(
                                             )
                                             Text(
                                                 text = "${ShiftlyFormatters.formatHours(shift.durationMinutes / 60.0, compact = true)} shift",
-                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFontFamily).tabular(),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
                                                 color = colors.textSecondary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -1288,7 +1288,7 @@ fun ActivityCalendarSheetContent(
                                     Text(
                                         text = ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned),
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontWeight = FontWeight.Bold
                                         ).tabular(),
                                         color = colors.mintInk,
@@ -1330,7 +1330,7 @@ fun ActivityCalendarSheetContent(
                                             Text(
                                                 text = expense.title.ifBlank { expense.category },
                                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                                    fontFamily = InterFontFamily,
+                                                    fontFamily = UrbanistFontFamily,
                                                     fontWeight = FontWeight.SemiBold
                                                 ),
                                                 color = colors.textPrimary,
@@ -1339,7 +1339,7 @@ fun ActivityCalendarSheetContent(
                                             )
                                             Text(
                                                 text = expense.category,
-                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFontFamily),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily),
                                                 color = colors.textSecondary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -1349,7 +1349,7 @@ fun ActivityCalendarSheetContent(
                                     Text(
                                         text = "-${ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount)}",
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontWeight = FontWeight.Bold
                                         ).tabular(),
                                         color = colors.coralInk,

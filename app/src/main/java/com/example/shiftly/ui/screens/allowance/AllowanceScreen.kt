@@ -190,11 +190,11 @@ fun AllowanceScreenContent(
                 .weight(1f)
                 .fillMaxWidth()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.Top
         ) {
             item(key = "allowance_hero", contentType = "hero") {
-                Box(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     AllowanceHeroCard(
                         totalBalance = state.totalAllowanceBalance,
                         salaryTotal = state.salaryTotal,
@@ -206,7 +206,7 @@ fun AllowanceScreenContent(
             }
 
             item(key = "allowance_cutoff", contentType = "cutoff") {
-                Box(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     AllowanceCutoffScheduleCard(
                         cutoffConfig = state.cutoffConfig,
                         activeWindow = state.activeCutoffWindow,
@@ -223,7 +223,7 @@ fun AllowanceScreenContent(
                     title = "Allowance History",
                     count = state.entries.size,
                     onLightSurface = false,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
                 )
             }
 
@@ -232,7 +232,7 @@ fun AllowanceScreenContent(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         AllowanceEmptyCard(onAddAllowance = onOpenAddAllowance)
                     }
@@ -245,14 +245,14 @@ fun AllowanceScreenContent(
                 ) { idx, entry ->
                     val rowShape = when {
                         state.entries.size == 1 -> ShiftlyShapes.Card
-                        idx == 0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-                        idx == state.entries.lastIndex -> RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
+                        idx == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                        idx == state.entries.lastIndex -> RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
                         else -> RectangleShape
                     }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                             .clip(rowShape)
                             .background(colors.card)
                     ) {

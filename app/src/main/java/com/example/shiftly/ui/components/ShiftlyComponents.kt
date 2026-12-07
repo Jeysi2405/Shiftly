@@ -21,8 +21,10 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.InteractionSource
@@ -115,6 +117,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.R
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.theme.GlassHairlineRim
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -132,7 +135,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.launch
 
 private val ControlBoxShape = RoundedCornerShape(14.dp)
-private val PrimaryButtonShape = RoundedCornerShape(50)
+private val PrimaryButtonShape = CircleShape
 private val SheetTopShape = ShiftlyShapes.Sheet
 private val DialogCardShape = ShiftlyShapes.Dialog
 
@@ -210,7 +213,7 @@ fun ShiftlyCollapsedTopBar(
                 .background(colors.collapsedTopBar)
                 .statusBarsPadding()
                 .height(56.dp)
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 16.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             Text(
@@ -514,6 +517,7 @@ fun ShiftlyDialogShell(
             Surface(
                 shape = DialogCardShape,
                 color = colors.surface,
+                border = BorderStroke(1.dp, GlassHairlineRim),
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = maxWidth)
@@ -687,15 +691,15 @@ fun ShiftlyIosSegmentedControl(
 }
 
 /**
- * Elevated borderless container separated strictly by background tone.
+ * Elevated OLED dark container with neutral graphite surface and refined 1.dp hairline glass rim.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun ShiftlyGlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 16.dp,
-    contentPadding: PaddingValues = PaddingValues(18.dp),
-    showBorder: Boolean = false,
+    cornerRadius: Dp = 20.dp,
+    contentPadding: PaddingValues = PaddingValues(12.dp),
+    showBorder: Boolean = true,
     animateSize: Boolean = false,
     containerColor: Color = ShiftlyColors.current.card,
     content: @Composable ColumnScope.() -> Unit
@@ -706,6 +710,13 @@ fun ShiftlyGlassCard(
             .fillMaxWidth()
             .clip(shape)
             .background(containerColor)
+            .then(
+                if (showBorder) {
+                    Modifier.border(width = 1.dp, color = GlassHairlineRim, shape = shape)
+                } else {
+                    Modifier
+                }
+            )
             .padding(contentPadding)
     ) {
         Column(content = content)
@@ -713,16 +724,16 @@ fun ShiftlyGlassCard(
 }
 
 /**
- * Standardized Shiftly card container with 16dp corners and zero borders/shadows.
+ * Standardized Shiftly card container with 20.dp corners and a subtle 1.dp hairline glass rim.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun ShiftlyCard(
     modifier: Modifier = Modifier,
     containerColor: Color = ShiftlyColors.current.card,
-    borderColor: Color = Color.Transparent,
-    cornerRadius: Dp = 16.dp,
-    contentPadding: Dp = 16.dp,
+    borderColor: Color = GlassHairlineRim,
+    cornerRadius: Dp = 20.dp,
+    contentPadding: Dp = 12.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
@@ -730,6 +741,7 @@ fun ShiftlyCard(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
         color = containerColor,
+        border = if (borderColor != Color.Transparent) BorderStroke(1.dp, borderColor) else null,
         shadowElevation = 0.dp
     ) {
         Column(
@@ -949,7 +961,7 @@ fun ShiftlySecondaryTextButton(
         interactionSource = interactionSource,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .shiftlyPressEffect(interactionSource = interactionSource, enabled = enabled)
     ) {
         if (leadingIcon != null) {
@@ -985,6 +997,7 @@ fun ShiftlyEmptyState(
     Surface(
         shape = ShiftlyShapes.Card,
         color = containerColor,
+        border = BorderStroke(1.dp, GlassHairlineRim),
         shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -1118,7 +1131,7 @@ fun ShiftlySubScreenTopBar(
             if (trailing != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     content = trailing
                 )
             }
@@ -1244,6 +1257,7 @@ fun ShiftlyMonthFilterBar(
         Surface(
             shape = ControlBoxShape,
             color = colors.card,
+            border = BorderStroke(1.dp, GlassHairlineRim),
             shadowElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
@@ -1308,9 +1322,16 @@ fun ShiftlyMonthFilterBar(
 
         Box(
             modifier = Modifier
-                .heightIn(min = 48.dp)
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 .clip(ControlBoxShape)
                 .background(if (isAllSelected) colors.azurePrimary else colors.card)
+                .then(
+                    if (!isAllSelected) {
+                        Modifier.border(width = 1.dp, color = GlassHairlineRim, shape = ControlBoxShape)
+                    } else {
+                        Modifier
+                    }
+                )
                 .shiftlyPressClickable(role = Role.Tab) {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onToggleAllMonths()
@@ -1442,6 +1463,7 @@ fun ShiftlyConfirmDialog(
             Surface(
                 shape = DialogCardShape,
                 color = colors.surface,
+                border = BorderStroke(1.dp, GlassHairlineRim),
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = 380.dp)
@@ -1575,6 +1597,7 @@ fun ShiftlyDeleteConfirmDialog(
             Surface(
                 shape = DialogCardShape,
                 color = colors.surface,
+                border = BorderStroke(1.dp, GlassHairlineRim),
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = 360.dp)
@@ -2179,13 +2202,14 @@ fun ShiftlyMainTabTourOverlay(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 16.dp)
                     .padding(bottom = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
                     shape = DialogCardShape,
                     color = cardColor,
+                    border = BorderStroke(1.dp, GlassHairlineRim),
                     shadowElevation = 0.dp,
                     modifier = Modifier
                         .widthIn(max = 392.dp)

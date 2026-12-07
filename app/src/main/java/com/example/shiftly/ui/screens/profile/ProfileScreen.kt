@@ -236,7 +236,7 @@ fun ProfileScreen(
         { sheet: ActiveSettingsSheet ->
             when (sheet) {
                 ActiveSettingsSheet.CHECK_UPDATES -> viewModel.checkForUpdates(installedVersion)
-                ActiveSettingsSheet.VIEW_LOG -> viewModel.loadReleaseLog()
+                ActiveSettingsSheet.VIEW_LOG -> viewModel.openViewLog()
                 else -> Unit
             }
             activeSheet = sheet
@@ -575,7 +575,7 @@ fun ProfileScreen(
             ViewLogBottomSheet(
                 state = viewLogState,
                 onDismiss = { activeSheet = null },
-                onRetry = { viewModel.loadReleaseLog() }
+                onRetry = { viewModel.openViewLog() }
             )
         }
 
@@ -628,12 +628,12 @@ private fun ProfileScreenContent(
                 .fillMaxSize()
                 .statusBarsPadding(),
             contentPadding = PaddingValues(
-                start = 20.dp,
-                end = 20.dp,
+                start = 16.dp,
+                end = 16.dp,
                 top = 12.dp,
-                bottom = navBarBottomPadding + 112.dp
+                bottom = navBarBottomPadding + 124.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "profile_header", contentType = "header") {
                 ShiftlyScreenHeader(
@@ -656,14 +656,20 @@ private fun ProfileScreenContent(
                 )
             }
 
-            item(key = "profile_overview_and_rate", contentType = "overview_and_rate") {
-                ProfileOverviewAndWorkRateCard(
+            item(key = "profile_snapshot", contentType = "snapshot") {
+                ProfileSnapshotGlassCard(
                     currencySymbol = currency,
-                    defaultHourlyRate = state.defaultHourlyRate,
                     totalShifts = state.totalShifts,
                     totalHoursWorked = state.totalHoursWorked,
                     totalEarnings = state.totalEarnings,
-                    totalExpenses = state.totalExpenses,
+                    totalExpenses = state.totalExpenses
+                )
+            }
+
+            item(key = "profile_work_rate", contentType = "work_rate") {
+                ProfileWorkRateAndCurrencyCard(
+                    currencySymbol = currency,
+                    defaultHourlyRate = state.defaultHourlyRate,
                     onSaveWorkRateAndCurrency = onSaveWorkRateAndCurrency
                 )
             }

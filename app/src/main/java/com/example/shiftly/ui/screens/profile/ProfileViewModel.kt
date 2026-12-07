@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Immutable
 sealed interface UpdateState {
@@ -307,9 +309,18 @@ class ProfileViewModel(
         updateCheckJob?.cancel()
         updateCheckJob = viewModelScope.launch {
             _updateState.value = UpdateState.Checking
-            AppUpdateManager.checkLatestRelease().fold(
+            val result = withContext(Dispatchers.IO) {
+                withTimeoutOrNull(5_000L) {
+                    AppUpdateManager.checkForUpdate(currentVersion)
+                }
+            }
+            if (result == null) {
+                _updateState.value = UpdateState.Error("Unable to check for updates")
+                return@launch
+            }
+            result.fold(
                 onSuccess = { release ->
-                    if (AppUpdateManager.isUpdateAvailable(currentVersion, release.versionName)) {
+                    if (release != null) {
                         val available = UpdateState.Available(
                             currentVersion = currentVersion,
                             latestVersion = release.versionName,
@@ -326,7 +337,7 @@ class ProfileViewModel(
                 },
                 onFailure = { error ->
                     val message = error.message?.takeIf { it.isNotBlank() }
-                        ?: "Could not check for updates. Check your internet connection."
+                        ?: "Unable to check for updates"
                     _updateState.value = UpdateState.Error(message)
                 }
             )
@@ -399,11 +410,23 @@ class ProfileViewModel(
         }
     }
 
-    fun loadReleaseLog() {
+    fun openViewLog() {
         viewLogJob?.cancel()
         viewLogJob = viewModelScope.launch {
             _viewLogState.value = ViewLogState.Loading
-            AppUpdateManager.fetchReleaseHistory().fold(
+            val result = withContext(Dispatchers.IO) {
+                withTimeoutOrNull(5_000L) {
+                    AppUpdateManager.fetchReleaseHistory()
+                }
+            }
+            if (result == null) {
+                _viewLogState.value = ViewLogState.Loaded(
+                    entries = AppUpdateManager.LOCAL_FALLBACK_RELEASE_LOG,
+                    isOfflineFallback = true
+                )
+                return@launch
+            }
+            result.fold(
                 onSuccess = { entries ->
                     if (entries.isNotEmpty()) {
                         _viewLogState.value = ViewLogState.Loaded(
@@ -425,6 +448,10 @@ class ProfileViewModel(
                 }
             )
         }
+    }
+
+    fun loadReleaseLog() {
+        openViewLog()
     }
 
     override fun onCleared() {

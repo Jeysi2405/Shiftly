@@ -83,13 +83,13 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.profile.LegalInfoBottomSheet
 import com.example.shiftly.ui.screens.profile.LegalTopic
-import com.example.shiftly.ui.theme.DarkBackground
-import com.example.shiftly.ui.theme.InterFontFamily
+import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.TextLightSecondary
+import com.example.shiftly.ui.theme.TextPrimary
+import com.example.shiftly.ui.theme.TextSecondary
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import kotlinx.coroutines.coroutineScope
@@ -144,7 +144,7 @@ fun WelcomeScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Spacer(modifier = Modifier.height(12.dp))
@@ -165,12 +165,12 @@ fun WelcomeScreen(
                     Text(
                         text = "Shiftly",
                         style = MaterialTheme.typography.headlineLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp,
                             letterSpacing = (-0.5).sp
                         ),
-                        color = PureWhite
+                        color = TextPrimary
                     )
                 }
 
@@ -180,7 +180,7 @@ fun WelcomeScreen(
                             append("Earn ")
                             withStyle(
                                 SpanStyle(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.azurePrimary
                                 )
@@ -190,22 +190,22 @@ fun WelcomeScreen(
                             append("\nspend clearer.")
                         },
                         style = MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 36.sp,
                             lineHeight = 42.sp
                         ),
-                        color = PureWhite
+                        color = TextPrimary
                     )
 
                     Text(
                         text = "Shifts, cutoffs, expenses, and split bills, organized offline.",
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontSize = 15.sp,
                             lineHeight = 22.sp
                         ),
-                        color = TextLightSecondary
+                        color = TextSecondary
                     )
                 }
             }
@@ -234,19 +234,19 @@ fun WelcomeScreen(
                     Text(
                         text = "Get Started",
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 17.sp
                         )
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Box(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .clickable { showLegalSheet = true }
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center
@@ -254,11 +254,11 @@ fun WelcomeScreen(
                     Text(
                         text = "Terms & Privacy Policy",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontSize = 12.sp,
                             lineHeight = 16.sp
                         ),
-                        color = TextLightSecondary,
+                        color = TextSecondary,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -471,7 +471,7 @@ private fun WelcomeDarkNavyBackdrop(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(DarkBackground)
+            .background(ObsidianBackground)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val glowRadius = size.maxDimension * 0.65f
@@ -593,7 +593,7 @@ private fun WelcomeIntroSequenceOverlay(
                     Text(
                         text = "Welcome",
                         style = MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 42.sp,
                             letterSpacing = (-0.5).sp
@@ -606,11 +606,11 @@ private fun WelcomeIntroSequenceOverlay(
                     Text(
                         text = "to",
                         style = MaterialTheme.typography.headlineLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 34.sp
                         ),
-                        color = Color(0xFFB8C7E0),
+                        color = TextSecondary,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -627,7 +627,7 @@ private fun WelcomeIntroSequenceOverlay(
                         Text(
                             text = "Shiftly",
                             style = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 40.sp,
                                 letterSpacing = (-0.5).sp
@@ -663,7 +663,7 @@ private fun TrackerFormInsetRow(
         Text(
             text = label,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -678,7 +678,7 @@ private fun TrackerFormInsetRow(
                 Text(
                     text = prefix,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary
                     )
@@ -693,7 +693,7 @@ private fun TrackerFormInsetRow(
                 ),
                 cursorBrush = SolidColor(colors.azureAccent),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,
                     textAlign = TextAlign.End
@@ -704,7 +704,7 @@ private fun TrackerFormInsetRow(
                             Text(
                                 text = placeholder,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     color = colors.textSecondary
                                 ),
                                 textAlign = TextAlign.End

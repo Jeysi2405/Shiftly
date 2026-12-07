@@ -172,12 +172,17 @@ import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
 import com.example.shiftly.ui.screens.profile.ProfileScreen
 import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
-import com.example.shiftly.ui.theme.InterFontFamily
+import com.example.shiftly.ui.theme.GlassHairlineRim
+import com.example.shiftly.ui.theme.IosOrange
+import com.example.shiftly.ui.theme.NavBarHairlineRim
 import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.SlateSurface
+import com.example.shiftly.ui.theme.TextPrimary
+import com.example.shiftly.ui.theme.TextSecondary
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
@@ -205,17 +210,17 @@ private enum class QuickActionTab(
     EXPENSE(
         label = "Expense",
         iconRes = R.drawable.ic_lucide_receipt_text,
-        unselectedIconTint = Color(0xFFF43F5E)
+        unselectedIconTint = RoseAlert
     ),
     SHIFT(
         label = "Shift",
         iconRes = R.drawable.ic_lucide_clock,
-        unselectedIconTint = Color(0xFFF59E0B)
+        unselectedIconTint = IosOrange
     ),
     LOAN(
         label = "Loan",
         iconRes = R.drawable.ic_lucide_file_text,
-        unselectedIconTint = Color(0xFF10B981)
+        unselectedIconTint = Color(0xFF34D399)
     )
 }
 
@@ -580,7 +585,7 @@ private fun MainDashboardShell(
                         hostState = snackbarHostState,
                         modifier = Modifier
                             .then(if (isSubScreen) Modifier.navigationBarsPadding() else Modifier)
-                            .padding(horizontal = 20.dp, vertical = 8.dp)
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) { data ->
                         Surface(
                             shape = ShiftlyShapes.Card,
@@ -611,7 +616,7 @@ private fun MainDashboardShell(
                                 Text(
                                     text = data.visuals.message,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Medium
                                     ),
                                     color = colors.textPrimary,
@@ -626,13 +631,13 @@ private fun MainDashboardShell(
                                         interactionSource = actionInteraction,
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                         modifier = Modifier
-                                            .heightIn(min = 48.dp)
+                                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                             .shiftlyPressEffect(actionInteraction)
                                     ) {
                                         Text(
                                             text = actionLabel,
                                             style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = InterFontFamily,
+                                                fontFamily = UrbanistFontFamily,
                                                 fontWeight = FontWeight.SemiBold
                                             ),
                                             color = colors.azureAccent
@@ -956,10 +961,10 @@ private fun TourBottomBarSlot(
     }
 }
 
-private val QuickSheetSurface = Color(0xFF111622)
-private val QuickSwitcherTrack = Color(0xFF090D16)
-private val QuickSwitcherRim = Color.White.copy(alpha = 0.16f)
-private val QuickReceiptThumbShape = RoundedCornerShape(10.dp)
+private val QuickSheetSurface = SlateSurface
+private val QuickSwitcherTrack = ObsidianBackground
+private val QuickSwitcherRim = GlassHairlineRim
+private val QuickReceiptThumbShape = RoundedCornerShape(14.dp)
 private val QuickLoanCardShape = RoundedCornerShape(14.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1009,9 +1014,9 @@ private fun UnifiedQuickActionBottomSheet(
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .padding(top = 6.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             QuickActionSegmentedSwitcher(
                 selectedTab = selectedTab,
@@ -1104,13 +1109,13 @@ private fun QuickActionSegmentedSwitcher(
             .clip(CircleShape)
             .background(QuickSwitcherTrack)
             .border(
-                width = 1.5.dp,
+                width = 1.dp,
                 color = QuickSwitcherRim,
                 shape = CircleShape
             )
             .padding(4.dp)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         QuickActionTab.entries.forEach { tab ->
@@ -2063,54 +2068,34 @@ val FloatingGlassNavBarHeight = 64.dp
 val DockedBottomBarHeight = 76.dp
 private val FloatingGlassNavBarShape = RoundedCornerShape(32.dp)
 private val FloatingGlassNavIndicatorShape = RoundedCornerShape(24.dp)
-private val NavInactiveGray = Color(0xFF8E8E93)
-private val SaturatedBlueTop = Color(0xFF2563EB)
-private val SaturatedBlueBottom = Color(0xFF1D4ED8)
+private val NavInactiveGray = TextSecondary
+private val SaturatedBlueTop = ElectricBlue
+private val SaturatedBlueBottom = Color(0xFF2563EB)
 
 private fun Modifier.blackWhiteNavBarGlass(): Modifier = this
     .shadow(
         elevation = 12.dp,
         shape = FloatingGlassNavBarShape,
-        ambientColor = Color.Black.copy(alpha = 0.55f),
-        spotColor = Color.Black.copy(alpha = 0.65f)
+        ambientColor = Color.Black.copy(alpha = 0.65f),
+        spotColor = Color.Black.copy(alpha = 0.75f)
     )
     .clip(FloatingGlassNavBarShape)
     .background(
-        color = Color(0xFF0D0D0F).copy(alpha = 0.92f),
+        color = SlateSurface,
         shape = FloatingGlassNavBarShape
     )
-    .drawWithContent {
-        drawContent()
-        val strokePx = 1.5.dp.toPx()
-        val inset = strokePx / 2f
-        val outline = FloatingGlassNavBarShape.createOutline(
-            size = Size(
-                width = (size.width - strokePx).coerceAtLeast(0f),
-                height = (size.height - strokePx).coerceAtLeast(0f)
-            ),
-            layoutDirection = layoutDirection,
-            density = this
-        )
-        translate(left = inset, top = inset) {
-            drawOutline(
-                outline = outline,
-                brush = Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.26f),
-                        Color.White.copy(alpha = 0.08f)
-                    )
-                ),
-                style = Stroke(width = strokePx)
-            )
-        }
-    }
+    .border(
+        width = 1.dp,
+        color = NavBarHairlineRim,
+        shape = FloatingGlassNavBarShape
+    )
 
 private fun Modifier.adaptiveBlueFabGlass(): Modifier = this
     .shadow(
-        elevation = 14.dp,
+        elevation = 12.dp,
         shape = CircleShape,
-        ambientColor = SaturatedBlueTop.copy(alpha = 0.45f),
-        spotColor = SaturatedBlueBottom.copy(alpha = 0.55f)
+        ambientColor = SaturatedBlueTop.copy(alpha = 0.35f),
+        spotColor = SaturatedBlueBottom.copy(alpha = 0.45f)
     )
     .clip(CircleShape)
     .background(
@@ -2121,7 +2106,7 @@ private fun Modifier.adaptiveBlueFabGlass(): Modifier = this
     )
     .drawWithContent {
         drawContent()
-        val strokePx = 1.5.dp.toPx()
+        val strokePx = 1.dp.toPx()
         val inset = strokePx / 2f
         val outline = CircleShape.createOutline(
             size = Size(
@@ -2136,8 +2121,8 @@ private fun Modifier.adaptiveBlueFabGlass(): Modifier = this
                 outline = outline,
                 brush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.55f),
-                        SoftBlue.copy(alpha = 0.24f)
+                        SoftBlue.copy(alpha = 0.45f),
+                        ElectricBlue.copy(alpha = 0.20f)
                     )
                 ),
                 style = Stroke(width = strokePx)
@@ -2171,7 +2156,7 @@ fun FloatingPillBottomBar(
             .padding(bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left Floating Pure Black & White Glass Nav Bar
+        // Left Floating Solid Opaque Nav Bar
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -2179,7 +2164,7 @@ fun FloatingPillBottomBar(
                 .blackWhiteNavBarGlass()
                 .selectableGroup()
                 .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { screen ->
@@ -2279,7 +2264,7 @@ private fun BottomNavItemSlot(
         label = "navItemIndicatorAlpha"
     )
 
-    val itemTint = if (selected) PureWhite else NavInactiveGray
+    val itemTint = if (selected) TextPrimary else NavInactiveGray
 
     Box(
         modifier = modifier

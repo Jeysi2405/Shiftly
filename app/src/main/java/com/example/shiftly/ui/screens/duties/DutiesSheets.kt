@@ -68,10 +68,10 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -339,7 +339,7 @@ private fun ShiftTimePresetsStrip(
                 Text(
                     text = "Presets",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
                     ),
                     color = colors.textSecondary
@@ -372,7 +372,7 @@ private fun ShiftTimePresetsStrip(
                             Text(
                                 text = if (alreadyExists) "Saved" else "Save Time",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = if (alreadyExists) colors.mintTextOnSurface else colors.azureAccent
@@ -418,7 +418,7 @@ private fun ShiftTimePresetsStrip(
                             Text(
                                 text = preset.label,
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium
                                 ).tabular(),
                                 color = if (isActive) colors.onAzurePrimary else colors.textSecondary,
@@ -453,7 +453,7 @@ private fun LogShiftReceiptPreviewCard(
         }
     }
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = colors.cardElevated,
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
@@ -476,7 +476,7 @@ private fun LogShiftReceiptPreviewCard(
                     Text(
                         text = "Est. Pay",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.textPrimary
@@ -484,7 +484,7 @@ private fun LogShiftReceiptPreviewCard(
                     Text(
                         text = formatDurationCompact(totalMinutes),
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ).tabular(),
                         color = colors.textSecondary
@@ -494,7 +494,7 @@ private fun LogShiftReceiptPreviewCard(
                 Text(
                     text = "+${ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.totalEarned)}",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ).tabular(),
@@ -506,7 +506,7 @@ private fun LogShiftReceiptPreviewCard(
                 Text(
                     text = breakdownParts.joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
                     ).tabular(),
                     color = colors.textSecondary
@@ -745,7 +745,7 @@ fun ManualShiftSheetContent(
                     Text(
                         text = "A shift is already logged for this date.",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.coralInk,
@@ -768,7 +768,7 @@ fun ManualShiftSheetContent(
                                 Text(
                                     text = "Edit Existing",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     color = colors.coralInk,
@@ -804,7 +804,7 @@ fun ManualShiftSheetContent(
             Text(
                 text = "Save",
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold
                 )
             )
@@ -881,14 +881,14 @@ fun DutiesSettingsSheet(
 
             Text(
                 text = "Presets",
-                style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
+                style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
                 color = colors.textSecondary
             )
 
             if (presets.isEmpty()) {
                 Text(
                     text = "No presets yet.",
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFontFamily),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily),
                     color = colors.textSecondary
                 )
             } else {
@@ -914,7 +914,7 @@ fun DutiesSettingsSheet(
                                 Text(
                                     text = preset.label,
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Bold
                                     ).tabular(),
                                     color = colors.textPrimary
@@ -942,7 +942,7 @@ fun DutiesSettingsSheet(
 
             Text(
                 text = "New Preset",
-                style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
+                style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
                 color = colors.textSecondary
             )
 

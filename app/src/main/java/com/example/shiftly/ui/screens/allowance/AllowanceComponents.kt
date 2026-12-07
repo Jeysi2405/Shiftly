@@ -82,10 +82,10 @@ import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyVerticalHairlineDivider
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.CutoffCalculator
 import com.example.shiftly.utils.CutoffWindow
@@ -126,8 +126,8 @@ fun AllowanceHeroCard(
 ) {
     val colors = ShiftlyColors.current
     ShiftlyGlassCard(
-        cornerRadius = 18.dp,
-        contentPadding = PaddingValues(18.dp)
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(12.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(
@@ -141,7 +141,7 @@ fun AllowanceHeroCard(
                 ) {
                     Text(
                         text = "Total Allowance Logged",
-                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
+                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
                         color = colors.textSecondary
                     )
                     Text(
@@ -220,14 +220,14 @@ private fun AllowanceSourceStatColumn(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontFamily = InterFontFamily),
+            style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily),
             color = colors.textSecondary,
             maxLines = 1
         )
         Text(
             text = amount,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Bold
             ).tabular(),
             color = accentColor,
@@ -255,8 +255,8 @@ fun AllowanceCutoffScheduleCard(
     }
 
     ShiftlyGlassCard(
-        cornerRadius = 18.dp,
-        contentPadding = PaddingValues(18.dp)
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(12.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
@@ -270,13 +270,13 @@ fun AllowanceCutoffScheduleCard(
                 ) {
                     Text(
                         text = "Payday Cutoff Schedule",
-                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = InterFontFamily),
+                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = UrbanistFontFamily),
                         color = colors.textSecondary
                     )
                     Text(
                         text = cutoffDisplayLabel,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ).tabular(),
                         color = colors.textPrimary
@@ -290,7 +290,7 @@ fun AllowanceCutoffScheduleCard(
             }
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = colors.cardElevated,
                 shadowElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
@@ -308,7 +308,7 @@ fun AllowanceCutoffScheduleCard(
                     ) {
                         Text(
                             text = "Pending Duties Earnings",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = InterFontFamily),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily),
                             color = colors.textSecondary
                         )
                         Text(
@@ -327,7 +327,7 @@ fun AllowanceCutoffScheduleCard(
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, pendingDutiesEarnings),
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
                         color = colors.azureInk
@@ -401,7 +401,7 @@ fun AllowanceHistoryItemCard(
                 Text(
                     text = entry.title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
                     color = colors.textPrimary,
@@ -415,7 +415,7 @@ fun AllowanceHistoryItemCard(
                     Text(
                         text = if (isAutoFromDuties) "Auto from Duties" else shortSourceLabel(entry.source),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = chipTint
@@ -436,7 +436,7 @@ fun AllowanceHistoryItemCard(
                 Text(
                     text = "+${ShiftlyFormatters.formatCurrency(currencySymbol, entry.amount)}",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ).tabular(),
                     color = colors.mintInk
@@ -461,7 +461,7 @@ fun AllowanceHistoryItemCard(
                 } else {
                     Text(
                         text = "Synced",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = InterFontFamily),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily),
                         color = colors.textSecondary
                     )
                 }
@@ -601,7 +601,7 @@ fun AddAllowanceBottomSheet(
                 Text(
                     text = "Save",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     )
                 )
@@ -733,7 +733,7 @@ fun ChangeCutoffScheduleSheet(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             text = "Quick Presets",
-                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = InterFontFamily),
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = UrbanistFontFamily),
                             color = colors.textSecondary
                         )
                         Row(
@@ -778,7 +778,7 @@ fun ChangeCutoffScheduleSheet(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             text = "Quick Presets",
-                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = InterFontFamily),
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = UrbanistFontFamily),
                             color = colors.textSecondary
                         )
                         Row(
@@ -810,7 +810,7 @@ fun ChangeCutoffScheduleSheet(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = "Weekly Payday",
-                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = InterFontFamily),
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = UrbanistFontFamily),
                             color = colors.textSecondary
                         )
                         Row(
@@ -832,7 +832,7 @@ fun ChangeCutoffScheduleSheet(
                                     Text(
                                         text = dow.getDisplayName(TextStyle.NARROW, locale),
                                         style = MaterialTheme.typography.labelLarge.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontWeight = FontWeight.Bold
                                         ),
                                         color = if (isSelected) colors.onAzurePrimary else colors.textPrimary
@@ -857,7 +857,7 @@ fun ChangeCutoffScheduleSheet(
                     Text(
                         text = "Active Rule: $previewDisplayLabel",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ).tabular(),
                         color = colors.textPrimary
@@ -918,7 +918,7 @@ private fun PresetChip(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold
             ).tabular(),
             color = if (selected) colors.mintInk else colors.textPrimary,
@@ -954,13 +954,13 @@ private fun DayStepperRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = InterFontFamily),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily),
                     color = colors.textSecondary
                 )
                 Text(
                     text = valueLabel,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ).tabular(),
                     color = colors.textPrimary

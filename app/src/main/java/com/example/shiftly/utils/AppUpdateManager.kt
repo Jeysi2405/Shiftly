@@ -62,15 +62,21 @@ object AppUpdateManager {
     private const val GITHUB_WEB_RELEASES_URL = "$GITHUB_WEB_BASE/releases"
     private const val GITHUB_API_LATEST_RELEASE_URL =
         "https://api.github.com/repos/$REPO_PATH/releases/latest"
+    private const val GITHUB_API_TAG_RELEASE_BASE_URL =
+        "https://api.github.com/repos/$REPO_PATH/releases/tags"
     private const val GITHUB_API_RELEASES_LIST_URL =
         "https://api.github.com/repos/$REPO_PATH/releases?per_page=10"
 
-    private const val USER_AGENT = "Shiftly-Android/4.0.2"
+    private const val USER_AGENT = "Shiftly-Android/4.0.8"
     private const val ACCEPT_HTML =
         "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
     private const val ACCEPT_GITHUB_API = "application/vnd.github+json"
     private const val ACCEPT_BINARY = "*/*"
 
+    private const val HEAD_CONNECT_TIMEOUT_MS = 3_000
+    private const val HEAD_READ_TIMEOUT_MS = 3_000
+    private const val METADATA_CONNECT_TIMEOUT_MS = 3_500
+    private const val METADATA_READ_TIMEOUT_MS = 3_500
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 10_000
     private const val BUFFER_SIZE = 64 * 1024
@@ -103,8 +109,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.0.2",
+            versionName = "4.0.8",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Refined the dark OLED color palette across the entire app for better eye comfort.",
+                "Applied HCI and UI/UX layout, spacing, and touch target improvements across all screens.",
+                "Fixed slow loading when checking for app updates."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.0.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Redesigned the Home screen with a clean Balance hero and removed Savings and Monthly Budget cards.",
                 "Added a Shift Pay preview card showing cutoff shift earnings, total hours, and cutoff date range.",
@@ -140,7 +155,7 @@ object AppUpdateManager {
         return runCatching {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "4.0.2"
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "4.0.8"
     }
 
     fun getDownloadedApkFile(context: Context): File {
@@ -149,13 +164,49 @@ object AppUpdateManager {
     }
 
     /**
-     * Checks the latest Shiftly release directly via GitHub public release pages (unlimited,
-     * no 60 req/hr API rate limit), falling back to the GitHub API only if needed.
+     * Fast two-step version check:
+     * 1. Lightweight HEAD request to /releases/latest without redirects to read the Location tag.
+     * 2. If up to date, returns immediately without downloading HTML or hitting GitHub API.
+     * 3. Only when a newer version exists, fetches release metadata from the GitHub tags API
+     *    with immediate fallback to the direct APK asset URL.
+     */
+    suspend fun checkForUpdate(currentVersion: String): Result<AppReleaseInfo?> = withContext(Dispatchers.IO) {
+        val tagResult = runCatching { fetchLatestTagViaHead() }
+        val latestTag = tagResult.getOrNull()
+        if (!latestTag.isNullOrBlank()) {
+            val latestVersion = cleanVersionTag(latestTag)
+            if (!isUpdateAvailable(currentVersion, latestVersion)) {
+                return@withContext Result.success(null)
+            }
+            return@withContext Result.success(fetchReleaseMetadataForTag(latestTag))
+        }
+
+        val apiResult = runCatching { checkLatestReleaseViaApi() }
+        if (apiResult.isSuccess) {
+            val release = apiResult.getOrThrow()
+            return@withContext if (isUpdateAvailable(currentVersion, release.versionName)) {
+                Result.success(release)
+            } else {
+                Result.success(null)
+            }
+        }
+
+        Result.failure(
+            IOException("Unable to check for updates")
+        )
+    }
+
+    /**
+     * Checks the latest Shiftly release using the fast HEAD tag lookup first,
+     * falling back to the GitHub API only if needed.
      */
     suspend fun checkLatestRelease(): Result<AppReleaseInfo> = withContext(Dispatchers.IO) {
-        val webResult = runCatching { checkLatestReleaseViaWeb() }
-        if (webResult.isSuccess) {
-            return@withContext webResult
+        val fastResult = runCatching {
+            val latestTag = fetchLatestTagViaHead()
+            fetchReleaseMetadataForTag(latestTag)
+        }
+        if (fastResult.isSuccess) {
+            return@withContext fastResult
         }
 
         val apiResult = runCatching { checkLatestReleaseViaApi() }
@@ -164,23 +215,23 @@ object AppUpdateManager {
         }
 
         Result.failure(
-            IOException("Could not check for updates right now. Check your internet connection and try again.")
+            IOException("Unable to check for updates")
         )
     }
 
     /**
-     * Fetches recent release history via GitHub public releases page (unlimited),
-     * falling back to the GitHub API only if needed.
+     * Fetches recent release history via GitHub API with short timeout,
+     * falling back to the public releases page if needed.
      */
     suspend fun fetchReleaseHistory(): Result<List<ReleaseLogEntry>> = withContext(Dispatchers.IO) {
-        val webResult = runCatching { fetchReleaseHistoryViaWeb() }
-        if (webResult.isSuccess && webResult.getOrNull()?.isNotEmpty() == true) {
-            return@withContext webResult
-        }
-
         val apiResult = runCatching { fetchReleaseHistoryViaApi() }
         if (apiResult.isSuccess && apiResult.getOrNull()?.isNotEmpty() == true) {
             return@withContext apiResult
+        }
+
+        val webResult = runCatching { fetchReleaseHistoryViaWeb() }
+        if (webResult.isSuccess && webResult.getOrNull()?.isNotEmpty() == true) {
+            return@withContext webResult
         }
 
         Result.failure(
@@ -188,47 +239,93 @@ object AppUpdateManager {
         )
     }
 
-    private fun checkLatestReleaseViaWeb(): AppReleaseInfo {
-        val resolvedTagUrl = resolveFinalUrl(GITHUB_WEB_LATEST_URL, accept = ACCEPT_HTML)
-        val tagName = TAG_FROM_URL_REGEX.find(resolvedTagUrl)?.groupValues?.getOrNull(1)?.trim()
-            ?: throw IOException("Could not determine latest release version.")
-        val versionName = cleanVersionTag(tagName)
-
-        val tagPageHtml = runCatching {
-            fetchText("$GITHUB_WEB_BASE/releases/tag/$tagName", accept = ACCEPT_HTML)
-        }.getOrDefault("")
-
-        val notesMarkdownBlock = extractFirstMarkdownBodyHtml(tagPageHtml)
-        val plainNotesText = htmlToPlainLines(notesMarkdownBlock)
-        val bullets = parseReleaseNotes(plainNotesText)
-
-        val assetsHtml = runCatching {
-            fetchText("$GITHUB_WEB_BASE/releases/expanded_assets/$tagName", accept = ACCEPT_HTML)
-        }.getOrDefault("")
-
-        val apkMatch = APK_HREF_REGEX.find(assetsHtml) ?: APK_HREF_REGEX.find(tagPageHtml)
-        val downloadUrl = if (apkMatch != null) {
-            "https://github.com${apkMatch.groupValues[1]}"
-        } else {
-            "$GITHUB_WEB_BASE/releases/download/$tagName/Shiftly-$tagName.apk"
+    private fun fetchLatestTagViaHead(): String {
+        var connection: HttpURLConnection? = null
+        try {
+            connection = openShiftlyConnection(
+                urlString = GITHUB_WEB_LATEST_URL,
+                method = "HEAD",
+                accept = "*/*",
+                followRedirects = false,
+                connectTimeoutMs = HEAD_CONNECT_TIMEOUT_MS,
+                readTimeoutMs = HEAD_READ_TIMEOUT_MS
+            )
+            val code = connection.responseCode
+            val location = connection.getHeaderField("Location").orEmpty()
+            if (code in listOf(301, 302, 303, 307, 308) && location.isNotBlank()) {
+                val tag = TAG_FROM_URL_REGEX.find(location)?.groupValues?.getOrNull(1)?.trim()
+                if (!tag.isNullOrBlank()) {
+                    return tag
+                }
+            }
+            throw IOException("Unable to check for updates")
+        } finally {
+            connection?.disconnect()
         }
+    }
 
-        val parsedSizeBytes = extractApkSizeBytes(assetsHtml, apkMatch?.range?.last ?: 0)
-            .takeIf { it > 0L }
-            ?: probeContentLength(downloadUrl)
+    private fun fetchReleaseMetadataForTag(latestTag: String): AppReleaseInfo {
+        val cleanVersion = cleanVersionTag(latestTag)
+        val fallbackUrl = "$GITHUB_WEB_BASE/releases/download/$latestTag/Shiftly-$latestTag.apk"
 
-        return AppReleaseInfo(
-            tagName = tagName,
-            versionName = versionName,
-            releaseNotes = plainNotesText,
-            changelogBullets = bullets,
-            downloadUrl = downloadUrl,
-            sizeBytes = parsedSizeBytes
-        )
+        return runCatching {
+            val responseText = fetchTextDirect(
+                urlString = "$GITHUB_API_TAG_RELEASE_BASE_URL/$latestTag",
+                accept = ACCEPT_GITHUB_API,
+                connectTimeoutMs = METADATA_CONNECT_TIMEOUT_MS,
+                readTimeoutMs = METADATA_READ_TIMEOUT_MS
+            )
+            val json = JSONObject(responseText)
+            val tagName = json.optString("tag_name", latestTag).trim().ifBlank { latestTag }
+            val versionName = cleanVersionTag(tagName).ifBlank { cleanVersion }
+            val body = json.optString("body", "").trim()
+            val assets = json.optJSONArray("assets")
+
+            var downloadUrl = ""
+            var sizeBytes = 0L
+
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.getJSONObject(i)
+                    val assetName = asset.optString("name", "")
+                    val assetUrl = asset.optString("browser_download_url", "")
+                    if (assetName.endsWith(".apk", ignoreCase = true) ||
+                        assetUrl.endsWith(".apk", ignoreCase = true)
+                    ) {
+                        downloadUrl = assetUrl
+                        sizeBytes = asset.optLong("size", 0L)
+                        break
+                    }
+                }
+            }
+
+            AppReleaseInfo(
+                tagName = tagName,
+                versionName = versionName,
+                releaseNotes = body,
+                changelogBullets = parseReleaseNotes(body),
+                downloadUrl = downloadUrl.ifBlank { fallbackUrl },
+                sizeBytes = sizeBytes
+            )
+        }.getOrElse {
+            AppReleaseInfo(
+                tagName = latestTag,
+                versionName = cleanVersion,
+                releaseNotes = "",
+                changelogBullets = listOf("Version $cleanVersion is available to download."),
+                downloadUrl = fallbackUrl,
+                sizeBytes = 0L
+            )
+        }
     }
 
     private fun checkLatestReleaseViaApi(): AppReleaseInfo {
-        val responseText = fetchText(GITHUB_API_LATEST_RELEASE_URL, accept = ACCEPT_GITHUB_API)
+        val responseText = fetchTextDirect(
+            urlString = GITHUB_API_LATEST_RELEASE_URL,
+            accept = ACCEPT_GITHUB_API,
+            connectTimeoutMs = METADATA_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = METADATA_READ_TIMEOUT_MS
+        )
         val json = JSONObject(responseText)
         val tagName = json.optString("tag_name", "").trim()
         val versionName = cleanVersionTag(tagName)
@@ -253,8 +350,12 @@ object AppUpdateManager {
             }
         }
 
-        if (tagName.isBlank() || downloadUrl.isBlank()) {
-            throw IOException("No valid APK release found.")
+        if (tagName.isBlank()) {
+            throw IOException("Unable to check for updates")
+        }
+
+        val resolvedUrl = downloadUrl.ifBlank {
+            "$GITHUB_WEB_BASE/releases/download/$tagName/Shiftly-$tagName.apk"
         }
 
         return AppReleaseInfo(
@@ -262,13 +363,18 @@ object AppUpdateManager {
             versionName = versionName,
             releaseNotes = body,
             changelogBullets = parseReleaseNotes(body),
-            downloadUrl = downloadUrl,
+            downloadUrl = resolvedUrl,
             sizeBytes = sizeBytes
         )
     }
 
     private fun fetchReleaseHistoryViaWeb(): List<ReleaseLogEntry> {
-        val html = fetchText(GITHUB_WEB_RELEASES_URL, accept = ACCEPT_HTML)
+        val html = fetchTextDirect(
+            urlString = GITHUB_WEB_RELEASES_URL,
+            accept = ACCEPT_HTML,
+            connectTimeoutMs = METADATA_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = METADATA_READ_TIMEOUT_MS
+        )
         val sectionStarts = Regex("<section\\b", RegexOption.IGNORE_CASE)
             .findAll(html)
             .map { it.range.first }
@@ -311,7 +417,12 @@ object AppUpdateManager {
     }
 
     private fun fetchReleaseHistoryViaApi(): List<ReleaseLogEntry> {
-        val responseText = fetchText(GITHUB_API_RELEASES_LIST_URL, accept = ACCEPT_GITHUB_API)
+        val responseText = fetchTextDirect(
+            urlString = GITHUB_API_RELEASES_LIST_URL,
+            accept = ACCEPT_GITHUB_API,
+            connectTimeoutMs = METADATA_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = METADATA_READ_TIMEOUT_MS
+        )
         val array = JSONArray(responseText)
         val entries = mutableListOf<ReleaseLogEntry>()
 
@@ -510,26 +621,39 @@ object AppUpdateManager {
         urlString: String,
         method: String = "GET",
         accept: String = ACCEPT_BINARY,
-        followRedirects: Boolean = true
+        followRedirects: Boolean = true,
+        connectTimeoutMs: Int = CONNECT_TIMEOUT_MS,
+        readTimeoutMs: Int = READ_TIMEOUT_MS
     ): HttpURLConnection {
         return (URL(urlString).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             instanceFollowRedirects = followRedirects
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
+            connectTimeout = connectTimeoutMs
+            readTimeout = readTimeoutMs
             setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Accept", accept)
         }
     }
 
-    private fun fetchText(urlString: String, accept: String): String {
+    private fun fetchTextDirect(
+        urlString: String,
+        accept: String,
+        connectTimeoutMs: Int = METADATA_CONNECT_TIMEOUT_MS,
+        readTimeoutMs: Int = METADATA_READ_TIMEOUT_MS
+    ): String {
         var connection: HttpURLConnection? = null
         return try {
-            val resolvedUrl = resolveFinalUrl(urlString, accept = accept)
-            connection = openShiftlyConnection(resolvedUrl, method = "GET", accept = accept)
+            connection = openShiftlyConnection(
+                urlString = urlString,
+                method = "GET",
+                accept = accept,
+                followRedirects = true,
+                connectTimeoutMs = connectTimeoutMs,
+                readTimeoutMs = readTimeoutMs
+            )
             val responseCode = connection.responseCode
             if (responseCode !in 200..299) {
-                throw IOException("Unable to reach update server right now.")
+                throw IOException("Unable to check for updates")
             }
             connection.inputStream.bufferedReader().use { it.readText() }
         } finally {

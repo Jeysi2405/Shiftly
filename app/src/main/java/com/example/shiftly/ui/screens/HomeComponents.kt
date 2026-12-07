@@ -104,10 +104,14 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.expense.categoryIcon
+import com.example.shiftly.ui.theme.GlassHairlineRim
 import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.SlateSurface
+import com.example.shiftly.ui.theme.SlateSurfaceVariant
+import com.example.shiftly.ui.theme.TextPrimary
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.CutoffShiftSummary
@@ -123,42 +127,35 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
-val ElectricBlue = Color(0xFF3B82F6)
-val SoftBlue = Color(0xFF93C5FD)
-val EmeraldSuccess = Color(0xFF10B981)
-val RoseAlert = Color(0xFFF43F5E)
-private val LoanTrackDark = Color(0xFF1E222B)
+val ElectricBlue = com.example.shiftly.ui.theme.ElectricBlue
+val SoftBlue = com.example.shiftly.ui.theme.SoftBlue
+val EmeraldSuccess = com.example.shiftly.ui.theme.EmeraldSuccess
+val RoseAlert = com.example.shiftly.ui.theme.RoseAlert
+private val LoanTrackDark = SlateSurfaceVariant
 
-private val CashFlowHeroShape = RoundedCornerShape(24.dp)
-private val GlassCardShape = RoundedCornerShape(22.dp)
+private val CashFlowHeroShape = RoundedCornerShape(20.dp)
+private val GlassCardShape = RoundedCornerShape(20.dp)
 private val GlassSubMetricShape = RoundedCornerShape(14.dp)
-private val RoundedPillButtonShape = RoundedCornerShape(50)
-private val HomeInputBoxShape = RoundedCornerShape(12.dp)
+private val RoundedPillButtonShape = CircleShape
+private val HomeInputBoxShape = RoundedCornerShape(14.dp)
 private val NotificationItemShape = RoundedCornerShape(14.dp)
-private val HeadsUpBannerShape = RoundedCornerShape(16.dp)
+private val HeadsUpBannerShape = RoundedCornerShape(20.dp)
 private const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
 
 /**
- * Adaptive Dark Frosted Glass surface over pitch-black OLED canvas with layered slate tint,
- * subtle top-to-bottom luminance sheen, and a crisp 1.5.dp luminous top-lit glass rim.
+ * Neutral dark OLED surface over pitch-black canvas with a refined 1.dp hairline glass rim.
  */
 fun Modifier.adaptiveDarkGlass(
     shape: Shape
 ): Modifier = this
     .clip(shape)
     .background(
-        color = Color(0xFF151D2B).copy(alpha = 0.78f),
-        shape = shape
-    )
-    .background(
-        brush = Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)
-        ),
+        color = SlateSurface,
         shape = shape
     )
     .drawWithContent {
         drawContent()
-        val strokePx = 1.5.dp.toPx()
+        val strokePx = 1.dp.toPx()
         val inset = strokePx / 2f
         val outline = shape.createOutline(
             size = Size(
@@ -171,34 +168,35 @@ fun Modifier.adaptiveDarkGlass(
         translate(left = inset, top = inset) {
             drawOutline(
                 outline = outline,
-                brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))
-                ),
+                color = GlassHairlineRim,
                 style = Stroke(width = strokePx)
             )
         }
     }
 
 /**
- * Adaptive Blue-Tinted Frosted Glass surface with deep navy-to-electric-blue gradient
- * and a crisp 1.5.dp luminous soft blue-white top-lit glass rim.
+ * Cohesive neutral dark OLED surface with a subtle ElectricBlue accent glow and 1.dp hairline rim.
  */
 internal fun Modifier.adaptiveBlueGlass(
     shape: Shape
 ): Modifier = this
     .clip(shape)
     .background(
+        color = SlateSurface,
+        shape = shape
+    )
+    .background(
         brush = Brush.verticalGradient(
             listOf(
-                Color(0xFF172B56).copy(alpha = 0.85f),
-                Color(0xFF0E1933).copy(alpha = 0.82f)
+                ElectricBlue.copy(alpha = 0.08f),
+                Color.Transparent
             )
         ),
         shape = shape
     )
     .drawWithContent {
         drawContent()
-        val strokePx = 1.5.dp.toPx()
+        val strokePx = 1.dp.toPx()
         val inset = strokePx / 2f
         val outline = shape.createOutline(
             size = Size(
@@ -213,8 +211,8 @@ internal fun Modifier.adaptiveBlueGlass(
                 outline = outline,
                 brush = Brush.verticalGradient(
                     listOf(
-                        SoftBlue.copy(alpha = 0.45f),
-                        ElectricBlue.copy(alpha = 0.14f)
+                        ElectricBlue.copy(alpha = 0.28f),
+                        GlassHairlineRim
                     )
                 ),
                 style = Stroke(width = strokePx)
@@ -330,7 +328,7 @@ fun HomeAppBarHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -445,25 +443,36 @@ fun HomeCashFlowHeroCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = 16.dp)
             .adaptiveBlueGlass(shape = CashFlowHeroShape)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 22.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
-                text = "Cash Flow",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = SoftBlue,
-                maxLines = 1,
-                modifier = Modifier.semantics { heading() }
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(ElectricBlue)
+                )
+                Text(
+                    text = "Cash Flow",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = SoftBlue,
+                    maxLines = 1,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
 
             ShiftlyAnimatedCurrencyText(
                 currencySymbol = currency,
@@ -474,12 +483,12 @@ fun HomeCashFlowHeroCard(
                     fontSize = 36.sp,
                     lineHeight = 42.sp
                 ).tabular(),
-                color = PureWhite,
+                color = TextPrimary,
                 maxLines = 1,
                 softWrap = false
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -491,7 +500,7 @@ fun HomeCashFlowHeroCard(
                         .weight(1f)
                         .clip(GlassSubMetricShape)
                         .background(ObsidianBackground)
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                        .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
@@ -520,7 +529,7 @@ fun HomeCashFlowHeroCard(
                         .weight(1f)
                         .clip(GlassSubMetricShape)
                         .background(ObsidianBackground)
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                        .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
@@ -545,7 +554,7 @@ fun HomeCashFlowHeroCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -558,7 +567,7 @@ fun HomeCashFlowHeroCard(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
                     ).tabular(),
-                    color = PureWhite.copy(alpha = 0.85f),
+                    color = ShiftlyColors.current.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -622,14 +631,14 @@ fun HomeShiftPayCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = 16.dp)
             .adaptiveDarkGlass(shape = GlassCardShape)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -698,7 +707,7 @@ fun HomeShiftPayCard(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
-                        color = PureWhite,
+                        color = TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -709,7 +718,7 @@ fun HomeShiftPayCard(
                         .weight(1f)
                         .clip(GlassSubMetricShape)
                         .background(ObsidianBackground)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
@@ -727,7 +736,7 @@ fun HomeShiftPayCard(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
-                        color = PureWhite,
+                        color = TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -811,14 +820,14 @@ fun HomeActiveLoansCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = 16.dp)
             .adaptiveDarkGlass(shape = GlassCardShape)
     ) {
         if (activeLoans.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                    .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
@@ -846,8 +855,8 @@ fun HomeActiveLoansCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -914,7 +923,7 @@ private fun HomeActiveLoanPreviewBlock(
             .fillMaxWidth()
             .clip(GlassSubMetricShape)
             .background(ObsidianBackground)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
@@ -928,7 +937,7 @@ private fun HomeActiveLoanPreviewBlock(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
-                color = PureWhite,
+                color = TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -960,7 +969,7 @@ private fun HomeActiveLoanPreviewBlock(
                     fontSize = 20.sp,
                     lineHeight = 24.sp
                 ).tabular(),
-                color = PureWhite,
+                color = TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

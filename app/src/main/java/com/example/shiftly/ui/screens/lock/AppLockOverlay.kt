@@ -23,6 +23,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -101,6 +102,8 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.icons.isSystemAnimationEnabled
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
+import com.example.shiftly.ui.theme.GlassHairlineRim
+import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.UrbanistFontFamily
@@ -349,7 +352,7 @@ fun AppLockGateScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(ObsidianBackground)
             .onGloballyPositioned { containerOriginInRoot = it.positionInRoot() }
             .onSizeChanged { containerSize = it }
     ) {
@@ -371,7 +374,7 @@ fun AppLockGateScreen(
                 }
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 16.dp, vertical = 20.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -446,7 +449,7 @@ fun AppLockGateScreen(
 
             if (!activeStatusMessage.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = colors.coralContainer,
                     shadowElevation = 0.dp
                 ) {
@@ -523,7 +526,7 @@ fun AppLockGateScreen(
                 Button(
                     onClick = { triggerBiometric() },
                     interactionSource = bioInteraction,
-                    shape = RoundedCornerShape(50),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.azurePrimary,
                         contentColor = colors.onAzurePrimary
@@ -640,6 +643,7 @@ private fun KeypadDigitKey(
             .semantics { contentDescription = "Digit $digit" },
         shape = CircleShape,
         color = colors.card,
+        border = BorderStroke(1.dp, GlassHairlineRim),
         shadowElevation = 0.dp
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -649,7 +653,7 @@ private fun KeypadDigitKey(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 24.sp
-                ),
+                ).tabular(),
                 color = colors.textPrimary
             )
         }

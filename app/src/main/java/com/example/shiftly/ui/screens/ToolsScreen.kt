@@ -81,9 +81,9 @@ import com.example.shiftly.ui.screens.profile.ShiftlySheetActionState
 import com.example.shiftly.ui.screens.savings.AddSavingsGoalSheet
 import com.example.shiftly.ui.screens.savings.SavingsGoalDetailSheet
 import com.example.shiftly.ui.theme.ObsidianBackground
-import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.TextPrimary
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -496,28 +496,28 @@ fun ToolsScreenContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding(),
-                contentPadding = PaddingValues(top = 12.dp, bottom = navBarBottomPadding + 112.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                contentPadding = PaddingValues(top = 12.dp, bottom = navBarBottomPadding + 124.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item(key = "tools_header", contentType = "header") {
                     ShiftlyScreenHeader(
                         title = "Tools",
                         largeTitle = true,
                         modifier = Modifier
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                             .graphicsLayer { alpha = headerAlpha }
                     )
                 }
 
                 item(key = "tools_trackers_group", contentType = "tool_group") {
                     Column(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         ShiftlyGroupLabel(text = "Trackers")
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             ToolActionCard(
                                 title = "Duties",
@@ -544,7 +544,7 @@ fun ToolsScreenContent(
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             ToolActionCard(
                                 title = "Split Bill",
@@ -590,13 +590,13 @@ fun ToolsScreenContent(
 
                 item(key = "tools_planning_group", contentType = "tool_group") {
                     Column(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         ShiftlyGroupLabel(text = "Planning")
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             ToolActionCard(
                                 title = "Budgets",
@@ -623,7 +623,7 @@ fun ToolsScreenContent(
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             ToolActionCard(
                                 title = "Recurring",
@@ -663,8 +663,8 @@ fun ToolsScreenContent(
 
                 item(key = "tools_calendar_group", contentType = "tool_group") {
                     Column(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         ShiftlyGroupLabel(text = "Calendar")
                         ToolStandaloneCard(
@@ -762,7 +762,7 @@ fun ToolsScreenContent(
 }
 
 private val ToolsGlassCardShape = RoundedCornerShape(20.dp)
-private val ToolsIconBadgeShape = RoundedCornerShape(12.dp)
+private val ToolsIconBadgeShape = RoundedCornerShape(14.dp)
 
 @Composable
 private fun ToolActionCard(
@@ -778,14 +778,14 @@ private fun ToolActionCard(
     var iconBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 108.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 104.dp)
             .adaptiveDarkGlass(shape = ToolsGlassCardShape)
             .shiftlyPressClickable(onClick = { onClickWithBounds(iconBoundsInRoot) })
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
@@ -798,7 +798,7 @@ private fun ToolActionCard(
                 ShiftlyAnimatedIcon(
                     iconRes = iconRes,
                     contentDescription = null,
-                    tint = PureWhite,
+                    tint = TextPrimary,
                     animateOnMount = false,
                     repeatIntervalMillis = 0L,
                     modifier = Modifier
@@ -857,7 +857,7 @@ private fun ToolStandaloneCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -871,7 +871,7 @@ private fun ToolStandaloneCard(
                 ShiftlyAnimatedIcon(
                     iconRes = iconRes,
                     contentDescription = null,
-                    tint = PureWhite,
+                    tint = TextPrimary,
                     animateOnMount = false,
                     repeatIntervalMillis = 0L,
                     modifier = Modifier

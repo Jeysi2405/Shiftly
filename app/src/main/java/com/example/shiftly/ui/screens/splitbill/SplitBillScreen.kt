@@ -66,11 +66,11 @@ import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -210,7 +210,7 @@ fun SplitBillScreen(
                     Button(
                         onClick = deleteBothAction,
                         interactionSource = deleteBothInteraction,
-                        shape = RoundedCornerShape(50),
+                        shape = ShiftlyShapes.Button,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.coralBright,
                             contentColor = PureWhite
@@ -227,7 +227,7 @@ fun SplitBillScreen(
                         Text(
                             text = "Delete Both",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -317,7 +317,7 @@ fun SplitBillScreenContent(
                 .weight(1f)
                 .fillMaxWidth()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.Top
         ) {
             // 1. Month / All-time Filter Bar
@@ -327,13 +327,13 @@ fun SplitBillScreenContent(
                     onPreviousMonth = onPreviousMonth,
                     onNextMonth = onNextMonth,
                     onToggleAllMonths = onToggleAllMonths,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
                 )
             }
 
             // 2. Summary Card (Pending + Paid Mint Badge + Progress Bar)
             item(key = "split_summary", contentType = "summary") {
-                Box(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     SplitBillSummaryCard(
                         currencySymbol = state.currencySymbol,
                         totalPendingAmount = state.totalPendingAmount,
@@ -350,7 +350,7 @@ fun SplitBillScreenContent(
                     title = "Split Bills",
                     count = state.totalBillsCount,
                     onLightSurface = false,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
                 )
             }
 
@@ -359,7 +359,7 @@ fun SplitBillScreenContent(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         SplitBillEmptyCard(
                             currencySymbol = state.currencySymbol,
@@ -379,7 +379,7 @@ fun SplitBillScreenContent(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         SplitBillLogItemCard(
                             item = billWithParticipants,
@@ -390,7 +390,7 @@ fun SplitBillScreenContent(
                             dateFormatter = itemDateFormatter
                         )
                         if (idx < state.billsWithParticipants.lastIndex) {
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
                         }
                     }
                 }

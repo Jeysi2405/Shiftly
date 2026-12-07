@@ -119,11 +119,12 @@ import com.example.shiftly.ui.screens.expense.ExpenseViewModel
 import com.example.shiftly.ui.screens.expense.categoryIcon
 import com.example.shiftly.ui.screens.lock.canUseBiometrics
 import com.example.shiftly.ui.screens.lock.launchBiometricUnlockPrompt
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.SlateSurfaceVariant
+import com.example.shiftly.ui.theme.TextPrimary
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.PinSecurity
@@ -197,9 +198,9 @@ private fun shiftlySheetFieldColors(): androidx.compose.material3.TextFieldColor
     )
 }
 
-private val ProfileGlassCardShape = RoundedCornerShape(22.dp)
+private val ProfileGlassCardShape = RoundedCornerShape(20.dp)
 private val ProfileInnerTileShape = RoundedCornerShape(14.dp)
-private val ProfileSecondaryPillColor = Color(0xFF1E293B)
+private val ProfileSecondaryPillColor = SlateSurfaceVariant
 private val PROFILE_CURRENCY_SYMBOLS = listOf("₱", "$", "€", "£", "¥")
 
 /**
@@ -254,8 +255,8 @@ fun ProfileIdentityCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -334,17 +335,12 @@ fun ProfileIdentityCard(
 }
 
 /**
- * Unified Adaptive Frosted Glass card combining All-Time Snapshot (2x2 pitch-black stat grid)
- * and inline Shift Rate & Currency controls with a rounded Save button.
+ * Standalone Adaptive OLED Glass card for Shift Rate & Currency controls with 48.dp touch targets.
  */
 @Composable
-fun ProfileOverviewAndWorkRateCard(
+fun ProfileWorkRateAndCurrencyCard(
     currencySymbol: String,
     defaultHourlyRate: Double,
-    totalShifts: Int,
-    totalHoursWorked: Double,
-    totalEarnings: Double,
-    totalExpenses: Double,
     onSaveWorkRateAndCurrency: (currencySymbol: String, hourlyRate: Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -361,7 +357,7 @@ fun ProfileOverviewAndWorkRateCard(
     val inputTextStyle = MaterialTheme.typography.bodyLarge.copy(
         fontFamily = UrbanistFontFamily,
         fontWeight = FontWeight.SemiBold,
-        color = PureWhite
+        color = TextPrimary
     ).tabular()
 
     Box(
@@ -372,60 +368,9 @@ fun ProfileOverviewAndWorkRateCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "All-Time Snapshot",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.semantics { heading() }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ProfilePitchBlackStatTile(
-                        label = "Shifts Logged",
-                        value = totalShifts.toString(),
-                        valueColor = PureWhite,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ProfilePitchBlackStatTile(
-                        label = "Total Hours",
-                        value = ShiftlyFormatters.formatHours(totalHoursWorked, compact = true),
-                        valueColor = PureWhite,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ProfilePitchBlackStatTile(
-                        label = "Shift Earnings",
-                        value = ShiftlyFormatters.formatCurrency(currencySymbol, totalEarnings),
-                        valueColor = EmeraldSuccess,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ProfilePitchBlackStatTile(
-                        label = "Tracked Expenses",
-                        value = ShiftlyFormatters.formatCurrency(currencySymbol, totalExpenses),
-                        valueColor = RoseAlert,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             Text(
                 text = "Shift Rate & Currency",
                 style = MaterialTheme.typography.titleSmall.copy(
@@ -435,8 +380,6 @@ fun ProfileOverviewAndWorkRateCard(
                 color = colors.textSecondary,
                 modifier = Modifier.semantics { heading() }
             )
-
-            Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier
@@ -452,6 +395,7 @@ fun ProfileOverviewAndWorkRateCard(
                         modifier = Modifier
                             .weight(1f)
                             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .height(48.dp)
                             .clip(CircleShape)
                             .background(if (isSelected) ElectricBlue else ObsidianBackground)
                             .shiftlyPressEffect(chipInteraction)
@@ -473,14 +417,12 @@ fun ProfileOverviewAndWorkRateCard(
                                 fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Bold
                             ).tabular(),
-                            color = PureWhite,
+                            color = if (isSelected) PureWhite else TextPrimary,
                             maxLines = 1
                         )
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(14.dp))
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -501,7 +443,7 @@ fun ProfileOverviewAndWorkRateCard(
                         .heightIn(min = 52.dp)
                         .clip(ProfileInnerTileShape)
                         .background(ObsidianBackground)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -539,8 +481,6 @@ fun ProfileOverviewAndWorkRateCard(
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(14.dp))
 
             val saveInteraction = remember { MutableInteractionSource() }
             Button(
@@ -580,6 +520,39 @@ fun ProfileOverviewAndWorkRateCard(
     }
 }
 
+/**
+ * Separated All-Time Snapshot and Shift Rate & Currency cards with 14.dp vertical spacing.
+ */
+@Composable
+fun ProfileOverviewAndWorkRateCard(
+    currencySymbol: String,
+    defaultHourlyRate: Double,
+    totalShifts: Int,
+    totalHoursWorked: Double,
+    totalEarnings: Double,
+    totalExpenses: Double,
+    onSaveWorkRateAndCurrency: (currencySymbol: String, hourlyRate: Double) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        ProfileSnapshotGlassCard(
+            currencySymbol = currencySymbol,
+            totalShifts = totalShifts,
+            totalHoursWorked = totalHoursWorked,
+            totalEarnings = totalEarnings,
+            totalExpenses = totalExpenses
+        )
+        ProfileWorkRateAndCurrencyCard(
+            currencySymbol = currencySymbol,
+            defaultHourlyRate = defaultHourlyRate,
+            onSaveWorkRateAndCurrency = onSaveWorkRateAndCurrency
+        )
+    }
+}
+
 @Composable
 private fun ProfilePitchBlackStatTile(
     label: String,
@@ -587,11 +560,12 @@ private fun ProfilePitchBlackStatTile(
     valueColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val colors = ShiftlyColors.current
     Column(
         modifier = modifier
             .clip(ProfileInnerTileShape)
             .background(ObsidianBackground)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
@@ -600,7 +574,7 @@ private fun ProfilePitchBlackStatTile(
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Medium
             ),
-            color = PureWhite,
+            color = colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -644,8 +618,8 @@ fun ProfileSecurityAndDataCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 text = "Security & Data",
@@ -868,7 +842,7 @@ fun ProfileGlassSettingsCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
@@ -1009,7 +983,7 @@ fun ProfileSnapshotGlassCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
@@ -1018,7 +992,8 @@ fun ProfileSnapshotGlassCard(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),
-                color = colors.textSecondary
+                color = colors.textSecondary,
+                modifier = Modifier.semantics { heading() }
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1029,13 +1004,13 @@ fun ProfileSnapshotGlassCard(
                     ProfilePitchBlackStatTile(
                         label = "Shifts Logged",
                         value = totalShifts.toString(),
-                        valueColor = PureWhite,
+                        valueColor = TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     ProfilePitchBlackStatTile(
                         label = "Total Hours",
                         value = ShiftlyFormatters.formatHours(totalHoursWorked, compact = true),
-                        valueColor = PureWhite,
+                        valueColor = TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -1142,7 +1117,7 @@ fun SettingsChevronRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp
                     ),
@@ -1162,7 +1137,7 @@ fun SettingsChevronRow(
                 Text(
                     text = trailingBadge,
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontFeatureSettings = "tnum"
                     ),
@@ -1173,7 +1148,7 @@ fun SettingsChevronRow(
                 Text(
                     text = trailingText,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 14.sp,
                         fontFeatureSettings = "tnum"
@@ -1225,7 +1200,7 @@ fun SettingsSwitchRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp
                     ),
@@ -1267,7 +1242,7 @@ fun SettingsStaticRow(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp
             ),
@@ -1276,7 +1251,7 @@ fun SettingsStaticRow(
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Normal,
                 fontSize = 15.sp
             ).tabular(),
@@ -1493,7 +1468,7 @@ private fun ProfileNumericInsetRow(
         Text(
             text = label,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -1507,7 +1482,7 @@ private fun ProfileNumericInsetRow(
                 Text(
                     text = prefix,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
                     ),
                     color = colors.textSecondary
@@ -1520,7 +1495,7 @@ private fun ProfileNumericInsetRow(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 cursorBrush = SolidColor(colors.azureAccent),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,
                     textAlign = TextAlign.End
@@ -1531,7 +1506,7 @@ private fun ProfileNumericInsetRow(
                             Text(
                                 text = placeholder,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     color = colors.textSecondary
                                 ),
                                 textAlign = TextAlign.End
@@ -1545,7 +1520,7 @@ private fun ProfileNumericInsetRow(
             Text(
                 text = suffix,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Medium
                 ),
                 color = colors.textSecondary
@@ -1573,7 +1548,7 @@ private fun ProfileInsetRow(
         Text(
             text = label,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -1585,7 +1560,7 @@ private fun ProfileInsetRow(
             singleLine = true,
             cursorBrush = SolidColor(colors.azureAccent),
             textStyle = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Medium,
                 color = colors.textPrimary,
                 textAlign = TextAlign.End
@@ -1596,7 +1571,7 @@ private fun ProfileInsetRow(
                         Text(
                             text = placeholder,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 color = colors.textSecondary
                             ),
                             textAlign = TextAlign.End
@@ -1660,7 +1635,7 @@ fun CurrencyPickerSheetContent(
                             Text(
                                 text = "$symbol  $label",
                                 style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                                 ),
                                 color = if (isSelected) colors.azureAccent else colors.textPrimary
@@ -1669,7 +1644,7 @@ fun CurrencyPickerSheetContent(
                                 Text(
                                     text = "Active",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Bold
                                     ),
                                     color = colors.azureAccent
@@ -1707,7 +1682,7 @@ fun CurrencyPickerSheetContent(
                     Text(
                         text = "Switch $currentCurrency -> $targetSymbol ($targetLabel)",
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontSize = 15.sp
                         ),
                         color = colors.textPrimary
@@ -1729,7 +1704,7 @@ fun CurrencyPickerSheetContent(
             Text(
                 text = "Or Convert All Saved Amounts",
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontSize = 15.sp
                 ),
                 color = colors.textPrimary,
@@ -1813,7 +1788,7 @@ fun NotificationsSheetContent(
                 Text(
                     text = "Enable Notifications",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
@@ -1886,7 +1861,7 @@ private fun NotificationToggleRow(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -2037,7 +2012,7 @@ fun BudgetsEditorSheetContent(
                     Text(
                         text = "Monthly Budget",
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -2056,7 +2031,7 @@ fun BudgetsEditorSheetContent(
                         Text(
                             text = displaySummary,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = if (parsedMonthly != null && parsedMonthly > 0.0) colors.azureAccent else colors.textSecondary
@@ -2115,7 +2090,7 @@ fun BudgetsEditorSheetContent(
                         Text(
                             text = "Per-Category Limits",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
@@ -2129,7 +2104,7 @@ fun BudgetsEditorSheetContent(
                             Text(
                                 text = if (activeCapsCount > 0) "$activeCapsCount set" else "Optional",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ).tabular(),
                                 color = if (activeCapsCount > 0) colors.azureAccent else colors.textSecondary
@@ -2174,7 +2149,7 @@ fun BudgetsEditorSheetContent(
                                     Text(
                                         text = cat,
                                         style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontWeight = FontWeight.Medium
                                         ),
                                         color = colors.textPrimary,
@@ -2221,7 +2196,7 @@ fun BudgetsEditorSheetContent(
                     Text(
                         text = "Manage Categories",
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -2235,7 +2210,7 @@ fun BudgetsEditorSheetContent(
                         Text(
                             text = "$activeCatCount active",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.azureAccent
@@ -2278,7 +2253,7 @@ fun BudgetsEditorSheetContent(
                                 if (newCategoryName.isEmpty()) {
                                     Text(
                                         text = "Add Category",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = InterFontFamily),
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = UrbanistFontFamily),
                                         color = colors.textSecondary
                                     )
                                 }
@@ -2287,7 +2262,7 @@ fun BudgetsEditorSheetContent(
                                     onValueChange = { newCategoryName = it },
                                     singleLine = true,
                                     textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Medium,
                                         color = colors.textPrimary
                                     ),
@@ -2360,7 +2335,7 @@ fun BudgetsEditorSheetContent(
                                     onValueChange = { updated -> managedCategoriesList[idx] = item.copy(name = updated) },
                                     singleLine = true,
                                     textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Medium,
                                         color = colors.textPrimary
                                     ),
@@ -2435,7 +2410,7 @@ private fun CompactBudgetAmountField(
         Text(
             text = currencySymbol,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold
             ),
             color = colors.textSecondary
@@ -2448,7 +2423,7 @@ private fun CompactBudgetAmountField(
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
                     ),
                     color = colors.textSecondary,
@@ -2465,7 +2440,7 @@ private fun CompactBudgetAmountField(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 cursorBrush = SolidColor(colors.azureAccent),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,
                     textAlign = TextAlign.End
@@ -2554,7 +2529,7 @@ fun ManageCategoriesSheetContent(
                     singleLine = true,
                     cursorBrush = SolidColor(colors.azureAccent),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium,
                         color = colors.textPrimary
                     ),
@@ -2701,7 +2676,7 @@ fun AppLockSheetContent(
                         Text(
                             text = "Verify Identity",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
@@ -2733,7 +2708,7 @@ fun AppLockSheetContent(
                             Text(
                                 text = "Current PIN",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.textPrimary
@@ -2760,7 +2735,7 @@ fun AppLockSheetContent(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                                 cursorBrush = SolidColor(colors.azureAccent),
                                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textPrimary,
                                     textAlign = TextAlign.End,
@@ -2772,7 +2747,7 @@ fun AppLockSheetContent(
                                             Text(
                                                 text = "••••",
                                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                                    fontFamily = InterFontFamily,
+                                                    fontFamily = UrbanistFontFamily,
                                                     color = colors.textSecondary,
                                                     letterSpacing = 2.sp
                                                 ),
@@ -2824,7 +2799,7 @@ fun AppLockSheetContent(
                         Text(
                             text = "  Verify with Biometrics",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -2861,7 +2836,7 @@ fun AppLockSheetContent(
         Text(
             "Enable App Lock",
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -2907,7 +2882,7 @@ fun AppLockSheetContent(
                     Text(
                         text = displayLabel,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                         ),
                         color = if (isSelected) colors.azureAccent else colors.textPrimary
@@ -2957,7 +2932,7 @@ fun AppLockSheetContent(
                     Text(
                         text = if (hasSavedPin) "New 4-Digit PIN" else "4-Digit PIN",
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -2979,7 +2954,7 @@ fun AppLockSheetContent(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             cursorBrush = SolidColor(colors.azureAccent),
                             textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary,
                                 textAlign = TextAlign.End,
@@ -2991,7 +2966,7 @@ fun AppLockSheetContent(
                                         Text(
                                             text = if (hasSavedPin) "Keep current" else "••••",
                                             style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = InterFontFamily,
+                                                fontFamily = UrbanistFontFamily,
                                                 color = colors.textSecondary,
                                                 letterSpacing = 0.sp
                                             ),
@@ -3032,7 +3007,7 @@ fun AppLockSheetContent(
                         Text(
                             text = "Confirm PIN",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
@@ -3049,7 +3024,7 @@ fun AppLockSheetContent(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             cursorBrush = SolidColor(colors.azureAccent),
                             textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary,
                                 textAlign = TextAlign.End,
@@ -3061,7 +3036,7 @@ fun AppLockSheetContent(
                                         Text(
                                             text = "Re-enter 4 digits",
                                             style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = InterFontFamily,
+                                                fontFamily = UrbanistFontFamily,
                                                 color = colors.textSecondary,
                                                 letterSpacing = 0.sp
                                             ),
@@ -3109,7 +3084,7 @@ fun AppLockSheetContent(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                         ),
                         color = if (isSelected) colors.azureAccent else colors.textPrimary
@@ -3245,7 +3220,7 @@ private fun ExportOptionInsetRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = colors.textPrimary,
@@ -3351,7 +3326,7 @@ fun LegalInfoBottomSheet(
                     Text(
                         text = section.sectionLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.6.sp
                         ),
@@ -3377,7 +3352,7 @@ fun LegalInfoBottomSheet(
                                 Text(
                                     text = clause.heading,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 15.sp
                                     ),
@@ -3386,7 +3361,7 @@ fun LegalInfoBottomSheet(
                                 Text(
                                     text = clause.body,
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         lineHeight = 19.sp
                                     ),
                                     color = colors.textSecondary
@@ -3512,7 +3487,7 @@ fun FeedbackBottomSheet(
                     Text(
                         text = "Include app & device info",
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -3568,7 +3543,7 @@ private fun FeedbackInsetTextField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = InterFontFamily
+                fontFamily = UrbanistFontFamily
             ),
             color = colors.textSecondary
         )
@@ -3590,7 +3565,7 @@ private fun FeedbackInsetTextField(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             lineHeight = 20.sp
                         ),
                         color = colors.textMuted
@@ -3603,7 +3578,7 @@ private fun FeedbackInsetTextField(
                     keyboardOptions = KeyboardOptions(capitalization = capitalization),
                     cursorBrush = SolidColor(colors.azureAccent),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium,
                         color = colors.textPrimary,
                         lineHeight = 20.sp
@@ -3671,7 +3646,7 @@ fun AppUpdateBottomSheet(
                 Text(
                     text = "Check for Updates",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -3689,7 +3664,7 @@ fun AppUpdateBottomSheet(
                     Text(
                         text = "Close",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.azureAccent
@@ -3714,7 +3689,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Checking for updates...",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary
@@ -3741,7 +3716,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "You are up to date",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.textPrimary
@@ -3749,7 +3724,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.currentVersion}",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontFeatureSettings = "tnum"
                             ),
                             color = colors.textSecondary
@@ -3773,7 +3748,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Done",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -3789,7 +3764,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.latestVersion}",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum"
                             ),
@@ -3799,7 +3774,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = formatMegabytes(state.sizeBytes),
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -3823,7 +3798,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "What changed",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.textPrimary
@@ -3852,7 +3827,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Download Update",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -3873,7 +3848,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "Downloading Version ${state.latestVersion}",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -3882,7 +3857,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "${state.percent}%",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -3918,7 +3893,7 @@ fun AppUpdateBottomSheet(
                                     formatMegabytes(state.downloadedBytes)
                                 },
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -3926,7 +3901,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = formatSpeedMbPerSec(state.speedBytesPerSec),
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -3952,7 +3927,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Cancel Download",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -3978,7 +3953,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.latestVersion} is ready",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum"
                             ),
@@ -4004,7 +3979,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Install Update",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -4028,7 +4003,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "Update failed",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.textPrimary
@@ -4036,7 +4011,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = state.message,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily
+                                    fontFamily = UrbanistFontFamily
                                 ),
                                 color = colors.textSecondary
                             )
@@ -4061,7 +4036,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Try Again",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -4107,7 +4082,7 @@ fun ViewLogBottomSheet(
                 Text(
                     text = "Update Log",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -4125,7 +4100,7 @@ fun ViewLogBottomSheet(
                     Text(
                         text = "Close",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.azureAccent
@@ -4150,7 +4125,7 @@ fun ViewLogBottomSheet(
                         Text(
                             text = "Loading release log...",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary
@@ -4185,7 +4160,7 @@ fun ViewLogBottomSheet(
                                         Text(
                                             text = "Version ${entry.versionName}",
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = InterFontFamily,
+                                                fontFamily = UrbanistFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontFeatureSettings = "tnum"
                                             ),
@@ -4195,7 +4170,7 @@ fun ViewLogBottomSheet(
                                             Text(
                                                 text = entry.publishedDate,
                                                 style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontFamily = InterFontFamily,
+                                                    fontFamily = UrbanistFontFamily,
                                                     fontFeatureSettings = "tnum"
                                                 ),
                                                 color = colors.textSecondary
@@ -4223,7 +4198,7 @@ fun ViewLogBottomSheet(
                         Text(
                             text = state.message,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily
+                                fontFamily = UrbanistFontFamily
                             ),
                             color = colors.textSecondary,
                             modifier = Modifier.padding(16.dp)
@@ -4248,7 +4223,7 @@ fun ViewLogBottomSheet(
                         Text(
                             text = "Try Again",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -4272,7 +4247,7 @@ private fun ReleaseBulletLine(text: String) {
         Text(
             text = "•",
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold
             ),
             color = colors.azureAccent
@@ -4280,7 +4255,7 @@ private fun ReleaseBulletLine(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 lineHeight = 20.sp
             ),
             color = colors.textPrimary,

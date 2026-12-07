@@ -237,7 +237,7 @@ fun HomeScreenContent(
                 .statusBarsPadding(),
             contentPadding = PaddingValues(
                 top = 8.dp,
-                bottom = navBarBottomPadding + 112.dp
+                bottom = navBarBottomPadding + 124.dp
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -273,7 +273,7 @@ fun HomeScreenContent(
 
             if (attentionItems.isNotEmpty()) {
                 item(key = "attention_strip", contentType = "attention_strip") {
-                    Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                         HomeAttentionStrip(items = attentionItems)
                     }
                 }

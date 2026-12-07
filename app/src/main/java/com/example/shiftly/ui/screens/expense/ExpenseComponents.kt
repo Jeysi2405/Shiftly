@@ -100,9 +100,9 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.io.File
@@ -119,11 +119,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val ExpensePillShape = RoundedCornerShape(12.dp)
+private val ExpensePillShape = RoundedCornerShape(14.dp)
 private val ExpenseItemShape = ShiftlyShapes.Card
 private val ExpenseFieldShape = ShiftlyShapes.Control
-private val ExpenseChipShape = RoundedCornerShape(10.dp)
-private val ExpenseThumbShape = RoundedCornerShape(10.dp)
+private val ExpenseChipShape = RoundedCornerShape(14.dp)
+private val ExpenseThumbShape = RoundedCornerShape(14.dp)
 private val ExpenseSheetTopShape = ShiftlyShapes.Sheet
 private val ExpenseCategorySheetTopShape = ShiftlyShapes.Sheet
 
@@ -179,7 +179,7 @@ fun ExpenseSummaryCard(
         )
     }
 
-    ShiftlyGlassCard(contentPadding = PaddingValues(18.dp)) {
+    ShiftlyGlassCard(contentPadding = PaddingValues(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -190,7 +190,7 @@ fun ExpenseSummaryCard(
                     Text(
                         text = periodLabel,
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.8.sp
                         ),
@@ -200,7 +200,7 @@ fun ExpenseSummaryCard(
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotal),
                         style = MaterialTheme.typography.displaySmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 34.sp
                         ).tabular(),
@@ -220,7 +220,7 @@ fun ExpenseSummaryCard(
                         Text(
                             text = "All-time: ${ShiftlyFormatters.formatCurrency(currencySymbol, allTimeTotal)}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textPrimary,
@@ -231,7 +231,7 @@ fun ExpenseSummaryCard(
                         Text(
                             text = "$totalReceiptCount receipt(s) saved",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textSecondary
@@ -255,7 +255,7 @@ fun ExpenseSummaryCard(
                         Text(
                             text = "Monthly Budget",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textSecondary
@@ -267,7 +267,7 @@ fun ExpenseSummaryCard(
                                 "${ShiftlyFormatters.formatCurrency(currencySymbol, remaining)} left"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ).tabular(),
                             color = if (isNear) colors.coralTextOnSurface else colors.mintTextOnSurface
@@ -321,7 +321,7 @@ fun ExpenseSummaryCard(
                             Text(
                                 text = "${item.category} (${ShiftlyFormatters.formatCurrency(currencySymbol, item.totalAmount)})",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ).tabular(),
                                 color = colors.textSecondary
@@ -346,7 +346,7 @@ fun ExpenseSummaryCard(
                                     Text(
                                         text = item.category,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontWeight = FontWeight.Medium
                                         ),
                                         color = colors.textPrimary
@@ -358,7 +358,7 @@ fun ExpenseSummaryCard(
                                             "${ShiftlyFormatters.formatCurrency(currencySymbol, item.totalAmount)} / ${ShiftlyFormatters.formatCurrency(currencySymbol, limit)}"
                                         },
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = InterFontFamily,
+                                            fontFamily = UrbanistFontFamily,
                                             fontWeight = FontWeight.Medium
                                         ).tabular(),
                                         color = if (isNearOrOver) colors.coralTextOnSurface else colors.mintTextOnSurface
@@ -406,14 +406,14 @@ fun ExpenseCategoryFilterRow(
             }
             .horizontalScroll(rememberScrollState())
             .selectableGroup()
-            .padding(start = 20.dp, end = 36.dp),
+            .padding(start = 16.dp, end = 36.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         categories.forEach { category ->
             val isSelected = selectedCategory == category
             Box(
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(ExpensePillShape)
                     .background(if (isSelected) colors.azurePrimary else colors.card)
                     .shiftlyPressClickable(role = Role.Tab) {
@@ -430,7 +430,7 @@ fun ExpenseCategoryFilterRow(
                 Text(
                     text = category,
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                     ),
                     color = if (isSelected) colors.onAzurePrimary else colors.textSecondary
@@ -535,7 +535,7 @@ fun ExpenseItemCard(
                 Text(
                     text = expense.title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
                     color = colors.textPrimary,
@@ -545,7 +545,7 @@ fun ExpenseItemCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${expense.category}  •  $dateLabel",
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFontFamily),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily),
                     color = colors.textSecondary
                 )
 
@@ -581,7 +581,7 @@ fun ExpenseItemCard(
                                 Text(
                                     text = "Receipt",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     color = colors.azureInk
@@ -594,12 +594,12 @@ fun ExpenseItemCard(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount, showMinus = true),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ).tabular(),
                     color = colors.coralInk
@@ -903,7 +903,7 @@ fun AddExpenseSheetContent(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Receipt (optional)",
-                style = MaterialTheme.typography.labelMedium.copy(fontFamily = InterFontFamily),
+                style = MaterialTheme.typography.labelMedium.copy(fontFamily = UrbanistFontFamily),
                 color = colors.textSecondary
             )
 
@@ -931,7 +931,7 @@ fun AddExpenseSheetContent(
                         )
                         Text(
                             text = "Receipt attached",
-                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
+                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
                             color = colors.textPrimary,
                             modifier = Modifier.weight(1f)
                         )
@@ -1190,7 +1190,7 @@ fun ReceiptViewerDialog(
     ) {
         Text(
             text = "${ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount)}  •  $dateLabel",
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFontFamily).tabular(),
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
             color = colors.coralTextOnSurface
         )
 

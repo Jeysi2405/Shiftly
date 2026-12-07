@@ -7,55 +7,66 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 // Core Pitch-Black OLED Dark Surfaces & Separators
-val ObsidianBackground = Color(0xFF000000)   // Pure pitch-black OLED canvas
-val DarkBackground = ObsidianBackground      // Primary app background
-val DarkSurface = Color(0xFF15171C)          // Grouped cards, secondary surfaces, sheets
-val DarkCard = Color(0xFF15171C)             // Top-level cards on #000000
-val DarkCardElevated = Color(0xFF20232A)     // Nested / elevated elements & cards inside sheets
-val DarkSeparator = Color(0xFF2B2E36)        // Subtle structural handle tint
-val DarkDisabledContainer = Color(0xFF20232A)
-val DarkDisabledContent = Color(0xFF7C818C)
-val DarkNavBar = Color(0xFF0D0D0F)
-val DarkCollapsedTopBar = Color(0xEB000000)
-val DarkSwitchOffTrack = Color(0xFF313540)
-val DarkSwitchOnTrack = Color(0xFF254D8F)
+val ObsidianBackground = Color(0xFF000000)      // Pure pitch-black OLED canvas
+val SlateSurface = Color(0xFF111216)            // Neutral dark graphite-charcoal cards & sheets
+val SlateSurfaceVariant = Color(0xFF191B22)     // Nested / elevated neutral charcoal elements
+val GlassHairlineRim = Color(0x1AFFFFFF)        // Subtle 10% white hairline glass rim
+val NavBarHairlineRim = Color(0x24FFFFFF)       // Crisp 14% white hairline rim for floating nav bar
 
-// Dark Mode Text Hierarchy
-val TextLightPrimary = Color(0xFFF5F6F8)     // Primary text
-val TextLightSecondary = Color(0xFF989CA6)   // Secondary text
-val TextLightMuted = Color(0xFF7C818C)       // Captions & placeholders
+val DarkBackground = ObsidianBackground         // Primary app background
+val DarkSurface = SlateSurface                  // Grouped cards, secondary surfaces, sheets
+val DarkCard = SlateSurface                     // Top-level cards on #000000
+val DarkCardElevated = SlateSurfaceVariant      // Nested / elevated elements & cards inside sheets
+val DarkSeparator = Color(0xFF262932)           // Subtle structural handle tint
+val DarkDisabledContainer = SlateSurfaceVariant
+val DarkDisabledContent = Color(0xFF6B7280)
+val DarkNavBar = SlateSurface
+val DarkCollapsedTopBar = Color(0xEB000000)
+val DarkSwitchOffTrack = Color(0xFF2D303A)
+val DarkSwitchOnTrack = Color(0xFF1E3A6E)
+
+// Softened Eye-Friendly Dark Mode Text Hierarchy
+val TextPrimary = Color(0xFFF3F4F6)             // Soft off-white preventing OLED text halation
+val TextSecondary = Color(0xFF9CA3AF)           // Balanced neutral gray for readable labels
+val TextLightPrimary = TextPrimary
+val TextLightSecondary = TextSecondary
+val TextLightMuted = Color(0xFF6B7280)          // Captions & placeholders
 
 // System Accents
-val AzurePrimaryButton = Color(0xFF0A84FF)   // Interactive blue
-val AzureAccent = Color(0xFF0A84FF)          // Interactive blue
-val AzureDarkContainer = Color(0xFF14273D)   // Subtle tinted blue container
-val CyanAccentDark = Color(0xFF64D2FF)
+val ElectricBlue = Color(0xFF3B82F6)            // Calm, consistent primary interactive accent
+val SoftBlue = Color(0xFF60A5FA)                // Soft blue highlight & indicator accent
+val AzurePrimaryButton = ElectricBlue
+val AzureAccent = ElectricBlue
+val AzureDarkContainer = Color(0xFF142238)      // Subtle tinted blue container
+val CyanAccentDark = SoftBlue
 
 // Core Neutrals
 val PureWhite = Color(0xFFFFFFFF)
 
-// Green: Income, Positive, Safe Progress
-val MintBright = Color(0xFF30D158)
-val MintTextOnBlue = Color(0xFF30D158)
-val MintInkOnWhite = Color(0xFF30D158)
-val MintSoftContainer = Color(0xFF14301D)
+// Green: Income, Positive, Safe Progress (soft sage-emerald)
+val EmeraldSuccess = Color(0xFF34D399)
+val MintBright = EmeraldSuccess
+val MintTextOnBlue = EmeraldSuccess
+val MintInkOnWhite = EmeraldSuccess
+val MintSoftContainer = Color(0xFF102A22)
 
 // Purple: Night Differential Pay & Hours
-val NightDiffPurple = Color(0xFFBF5AF2)
-val NightDiffPurpleContainer = Color(0xFF2D1B3B)
+val NightDiffPurple = Color(0xFFA78BFA)
+val NightDiffPurpleContainer = Color(0xFF231C35)
 
-// Red: Expenses, Overtime, Destructive
-val CoralBright = Color(0xFFFF453A)
-val CoralTextOnBlue = Color(0xFFFF453A)
-val CoralInkOnWhite = Color(0xFFFF453A)
-val CoralSoftContainer = Color(0xFF3A1816)
+// Red: Expenses, Overtime, Destructive (soft coral-rose)
+val RoseAlert = Color(0xFFFB7185)
+val CoralBright = RoseAlert
+val CoralTextOnBlue = RoseAlert
+val CoralInkOnWhite = RoseAlert
+val CoralSoftContainer = Color(0xFF33171E)
 
 // Orange: Highlights, Warnings, Secondary Categories
-val IosOrange = Color(0xFFFF9F0A)
-val IosOrangeContainer = Color(0xFF38260B)
+val IosOrange = Color(0xFFF59E0B)
+val IosOrangeContainer = Color(0xFF33240C)
 
 // Azure Accent for Neutral / Split Bill Chips
-val AzureInkOnWhite = AzureAccent
+val AzureInkOnWhite = SoftBlue
 
 // =============================================================================
 // Shiftly Pitch-Black Dark Palette
@@ -112,42 +123,42 @@ data class ShiftlyColors(
 
 val DarkShiftlyColors = ShiftlyColors(
     isDark = true,
-    background = DarkBackground,
-    surface = DarkSurface,
-    card = DarkCard,
-    cardElevated = DarkCardElevated,
-    border = DarkSeparator,
+    background = ObsidianBackground,
+    surface = SlateSurface,
+    card = SlateSurface,
+    cardElevated = SlateSurfaceVariant,
+    border = GlassHairlineRim,
     separator = DarkSeparator,
-    cardBorder = Color.Transparent,
+    cardBorder = GlassHairlineRim,
     disabledContainer = DarkDisabledContainer,
     disabledContent = DarkDisabledContent,
-    textPrimary = TextLightPrimary,
-    textSecondary = TextLightSecondary,
+    textPrimary = TextPrimary,
+    textSecondary = TextSecondary,
     textMuted = TextLightMuted,
-    azurePrimary = AzurePrimaryButton,
-    azureAccent = AzureAccent,
-    azureInk = AzureInkOnWhite,
+    azurePrimary = ElectricBlue,
+    azureAccent = ElectricBlue,
+    azureInk = SoftBlue,
     azureContainer = AzureDarkContainer,
-    mintBright = MintBright,
-    mintInk = MintInkOnWhite,
-    mintTextOnSurface = MintTextOnBlue,
+    mintBright = EmeraldSuccess,
+    mintInk = EmeraldSuccess,
+    mintTextOnSurface = EmeraldSuccess,
     mintContainer = MintSoftContainer,
     nightDiffPurple = NightDiffPurple,
     nightDiffPurpleContainer = NightDiffPurpleContainer,
-    coralBright = CoralBright,
-    coralInk = CoralInkOnWhite,
-    coralTextOnSurface = CoralTextOnBlue,
+    coralBright = RoseAlert,
+    coralInk = RoseAlert,
+    coralTextOnSurface = RoseAlert,
     coralContainer = CoralSoftContainer,
     iosOrange = IosOrange,
     orangeContainer = IosOrangeContainer,
-    navIndicator = AzureAccent,
-    navBarSurface = DarkNavBar,
+    navIndicator = ElectricBlue,
+    navBarSurface = SlateSurface,
     collapsedTopBar = DarkCollapsedTopBar,
     switchOffTrack = DarkSwitchOffTrack,
     switchOnTrack = DarkSwitchOnTrack,
-    cyanAccent = CyanAccentDark,
-    iconNeutral = TextLightPrimary,
-    iconNeutralContainer = DarkCardElevated,
+    cyanAccent = SoftBlue,
+    iconNeutral = TextPrimary,
+    iconNeutralContainer = SlateSurfaceVariant,
     onAzurePrimary = PureWhite,
     onAccentDark = PureWhite
 )

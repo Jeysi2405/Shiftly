@@ -62,7 +62,6 @@ import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
@@ -365,12 +364,12 @@ fun DutiesScreenContent(
                 .weight(1f)
                 .fillMaxWidth()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.Top
         ) {
             // 1. Monthly Earnings & Time Breakdown Card
             item(key = "time_breakdown", contentType = "summary") {
-                Box(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     TimeBreakdownCard(
                         monthlyTotalEarnings = state.monthlyTotalEarnings,
                         timeBreakdown = state.monthlyTimeBreakdown,
@@ -384,7 +383,7 @@ fun DutiesScreenContent(
 
             // 2. Monthly Shift Calendar
             item(key = "shift_calendar", contentType = "calendar") {
-                Box(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     ShiftCalendarCard(
                         displayedMonth = state.displayedMonth,
                         loggedEpochDays = state.loggedEpochDays,
@@ -402,7 +401,7 @@ fun DutiesScreenContent(
                     title = "Shift History",
                     count = state.displayedShifts.size,
                     onLightSurface = false,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
                 )
             }
 
@@ -411,7 +410,7 @@ fun DutiesScreenContent(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         ShiftHistoryEmptyCard(
                             onLogFirstShift = onOpenLogShift
@@ -426,14 +425,14 @@ fun DutiesScreenContent(
                 ) { idx, shift ->
                     val rowShape = when {
                         state.displayedShifts.size == 1 -> ShiftlyShapes.Card
-                        idx == 0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-                        idx == state.displayedShifts.lastIndex -> RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
+                        idx == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                        idx == state.displayedShifts.lastIndex -> RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
                         else -> RectangleShape
                     }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                             .clip(rowShape)
                             .background(colors.card)
                     ) {

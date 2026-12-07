@@ -73,10 +73,10 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
 import com.example.shiftly.ui.screens.expense.categoryIcon
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.RecurringEngine
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -102,8 +102,8 @@ fun RecurringBillsSummaryCard(
 ) {
     val colors = ShiftlyColors.current
     ShiftlyGlassCard(
-        cornerRadius = 18.dp,
-        contentPadding = PaddingValues(18.dp)
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(12.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(
@@ -117,7 +117,7 @@ fun RecurringBillsSummaryCard(
                 ) {
                     Text(
                         text = "Monthly Bills",
-                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
+                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
                         color = colors.textSecondary
                     )
                     Text(
@@ -183,13 +183,13 @@ private fun RecurringStatColumn(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontFamily = InterFontFamily),
+            style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily),
             color = colors.textSecondary
         )
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Bold
             ).tabular(),
             color = if (highlight) colors.coralInk else colors.textPrimary
@@ -237,7 +237,7 @@ fun RecurringBillItemCard(
             .clickable(onClick = onEdit)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -260,7 +260,7 @@ fun RecurringBillItemCard(
                     Text(
                         text = bill.title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = if (bill.isEnabled) colors.textPrimary else colors.textSecondary,
@@ -274,14 +274,14 @@ fun RecurringBillItemCard(
                         Text(
                             text = bill.frequency,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.azureInk
                         )
                         Text(
                             text = bill.category,
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = InterFontFamily),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = UrbanistFontFamily),
                             color = colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -290,7 +290,7 @@ fun RecurringBillItemCard(
                             Text(
                                 text = "Due soon",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.coralInk
@@ -302,7 +302,7 @@ fun RecurringBillItemCard(
                 Text(
                     text = ShiftlyFormatters.formatCurrency(currencySymbol, bill.amount),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ).tabular(),
                     color = if (bill.isEnabled) colors.coralInk else colors.textSecondary
@@ -336,7 +336,7 @@ fun RecurringBillItemCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ShiftlyIosSwitch(
                         checked = bill.isEnabled,
@@ -581,7 +581,7 @@ fun AddEditRecurringBillBottomSheet(
                         Text(
                             text = "Auto-log bill when due",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
@@ -625,7 +625,7 @@ fun AddEditRecurringBillBottomSheet(
                 Text(
                     text = "Save",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     )
                 )

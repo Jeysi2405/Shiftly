@@ -1,5 +1,6 @@
 package com.example.shiftly.ui.screens.splitbill
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,10 +71,11 @@ import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.theme.InterFontFamily
+import com.example.shiftly.ui.theme.GlassHairlineRim
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.SplitBillMath
@@ -81,10 +83,10 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
-private val SplitPillShape = RoundedCornerShape(12.dp)
-private val SplitPrimaryButtonShape = RoundedCornerShape(50)
-private val SplitItemShape = RoundedCornerShape(18.dp)
-private val SplitRowShape = RoundedCornerShape(12.dp)
+private val SplitPillShape = RoundedCornerShape(14.dp)
+private val SplitPrimaryButtonShape = CircleShape
+private val SplitItemShape = RoundedCornerShape(20.dp)
+private val SplitRowShape = RoundedCornerShape(14.dp)
 private val SplitSheetTopShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
 
 private data class SplitParticipantSummary(
@@ -111,8 +113,8 @@ fun SplitBillSummaryCard(
     }
 
     ShiftlyGlassCard(
-        cornerRadius = 18.dp,
-        contentPadding = PaddingValues(18.dp)
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(12.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
@@ -124,7 +126,7 @@ fun SplitBillSummaryCard(
                     Text(
                         text = "Pending",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.textSecondary
@@ -133,7 +135,7 @@ fun SplitBillSummaryCard(
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, totalPendingAmount),
                         style = MaterialTheme.typography.displaySmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp
                         ).tabular(),
@@ -153,7 +155,7 @@ fun SplitBillSummaryCard(
                         Text(
                             text = "Paid: ${ShiftlyFormatters.formatCurrency(currencySymbol, totalCollectedAmount)}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Bold
                             ).tabular(),
                             color = colors.mintTextOnSurface,
@@ -164,7 +166,7 @@ fun SplitBillSummaryCard(
                         Text(
                             text = "$paidParticipantsCount of $totalParticipantsCount friend shares settled",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textSecondary
@@ -335,7 +337,7 @@ fun NewSplitBillSheetContent(
                 Text(
                     text = "Persons ($personCount)",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         letterSpacing = 0.5.sp
                     ).tabular(),
                     color = colors.textSecondary,
@@ -344,7 +346,7 @@ fun NewSplitBillSheetContent(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box(
                         modifier = Modifier
@@ -420,7 +422,7 @@ fun NewSplitBillSheetContent(
                     val isPaid = customPaidStates.getOrElse(index) { isSelf }
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = colors.cardElevated,
                         shadowElevation = 0.dp,
                         modifier = Modifier.fillMaxWidth()
@@ -442,7 +444,7 @@ fun NewSplitBillSheetContent(
                                 singleLine = true,
                                 cursorBrush = SolidColor(colors.azureAccent),
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     color = colors.textPrimary,
                                     textAlign = TextAlign.Start
@@ -473,7 +475,7 @@ fun NewSplitBillSheetContent(
                                 Text(
                                     text = if (isPaid) "Paid" else "Unpaid",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     color = if (isPaid) colors.mintInk else colors.textSecondary
@@ -502,13 +504,13 @@ fun NewSplitBillSheetContent(
             ) {
                 Text(
                     text = "Per Person",
-                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
+                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
                     color = colors.textPrimary
                 )
                 Text(
                     text = ShiftlyFormatters.formatCurrency(currencySymbol, perPersonShare),
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp
                     ).tabular(),
@@ -534,7 +536,7 @@ fun NewSplitBillSheetContent(
                 Text(
                     text = "Also log my share as an expense",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
                     ),
                     color = colors.textPrimary
@@ -574,7 +576,7 @@ fun NewSplitBillSheetContent(
             Text(
                 text = "Save",
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold
                 )
             )
@@ -643,13 +645,14 @@ fun SplitBillLogItemCard(
     var selectedParticipantForPrompt by remember { mutableStateOf<SplitParticipantEntity?>(null) }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = SplitItemShape,
         color = colors.card,
+        border = BorderStroke(1.dp, GlassHairlineRim),
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Top Bill Header
@@ -666,7 +669,7 @@ fun SplitBillLogItemCard(
                         Text(
                             text = bill.title,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.textPrimary,
@@ -682,7 +685,7 @@ fun SplitBillLogItemCard(
                             Text(
                                 text = if (allPaid) "Paid" else "Pending ($paidCount/${summary.trackedCount})",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ).tabular(),
                                 color = if (allPaid) colors.mintInk else colors.azureInk,
@@ -761,7 +764,7 @@ fun SplitBillLogItemCard(
                                 Text(
                                     text = displayLabel,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     color = colors.textPrimary
@@ -769,7 +772,7 @@ fun SplitBillLogItemCard(
                                 Text(
                                     text = ShiftlyFormatters.formatCurrency(currencySymbol, participant.amountOwed),
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.Medium
                                     ).tabular(),
                                     color = if (participant.hasPaid) colors.mintInk else colors.textSecondary
@@ -806,7 +809,7 @@ fun SplitBillLogItemCard(
                                         Text(
                                             text = "Paid",
                                             style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = InterFontFamily,
+                                                fontFamily = UrbanistFontFamily,
                                                 fontWeight = FontWeight.SemiBold
                                             ),
                                             color = colors.mintInk
@@ -836,7 +839,7 @@ fun SplitBillLogItemCard(
                                         Text(
                                             text = "Mark Paid",
                                             style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = InterFontFamily,
+                                                fontFamily = UrbanistFontFamily,
                                                 fontWeight = FontWeight.SemiBold
                                             ),
                                             color = colors.azureInk
@@ -875,7 +878,7 @@ fun SplitBillLogItemCard(
                         Text(
                             text = "Logged to Expenses (${ShiftlyFormatters.formatCurrency(currencySymbol, bill.perPersonAmount)})",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ).tabular(),
                             color = colors.mintInk
@@ -907,7 +910,7 @@ fun SplitBillLogItemCard(
                     Text(
                         text = "Log Share to Expenses (${ShiftlyFormatters.formatCurrency(currencySymbol, bill.perPersonAmount)})",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ).tabular(),
                         color = colors.onAzurePrimary

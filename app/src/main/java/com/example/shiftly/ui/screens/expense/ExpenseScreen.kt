@@ -252,7 +252,7 @@ fun ExpenseScreenContent(
                 .weight(1f)
                 .fillMaxWidth()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.Top
         ) {
             item(key = "month_filter", contentType = "month_filter") {
@@ -261,12 +261,12 @@ fun ExpenseScreenContent(
                     onPreviousMonth = onPreviousMonth,
                     onNextMonth = onNextMonth,
                     onToggleAllMonths = onToggleAllMonths,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
                 )
             }
 
             item(key = "expense_summary", contentType = "summary") {
-                Box(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     ExpenseSummaryCard(
                         monthlyTotal = state.monthlyTotal,
                         allTimeTotal = state.allTimeTotal,
@@ -280,7 +280,7 @@ fun ExpenseScreenContent(
             }
 
             item(key = "category_filter", contentType = "category_filter") {
-                Box(modifier = Modifier.padding(bottom = 16.dp)) {
+                Box(modifier = Modifier.padding(bottom = 14.dp)) {
                     ExpenseCategoryFilterRow(
                         categories = state.filterCategories,
                         selectedCategory = state.selectedCategory,
@@ -294,7 +294,7 @@ fun ExpenseScreenContent(
                     title = listTitle,
                     count = state.filteredExpenses.size,
                     onLightSurface = false,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
                 )
             }
 
@@ -303,7 +303,7 @@ fun ExpenseScreenContent(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         ExpenseEmptyCard(
                             selectedCategory = state.selectedCategory,
@@ -321,14 +321,14 @@ fun ExpenseScreenContent(
                 ) { idx, expense ->
                     val rowShape = when {
                         state.filteredExpenses.size == 1 -> ShiftlyShapes.Card
-                        idx == 0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-                        idx == state.filteredExpenses.lastIndex -> RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
+                        idx == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                        idx == state.filteredExpenses.lastIndex -> RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
                         else -> RectangleShape
                     }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         ShiftlySwipeActionRow(
                             shape = rowShape,
