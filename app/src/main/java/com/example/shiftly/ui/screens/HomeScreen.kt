@@ -31,7 +31,6 @@ import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
 import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
@@ -59,7 +58,6 @@ fun HomeScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     var payingLoan by remember { mutableStateOf<HomeActiveLoanItem?>(null) }
-    var showAddLoanSheet by remember { mutableStateOf(false) }
     var isHistoryOpen by remember { mutableStateOf(false) }
     var isInboxOpen by remember { mutableStateOf(false) }
 
@@ -109,12 +107,8 @@ fun HomeScreen(
             viewModel.markNotificationToastShown(id)
         },
         onOpenPendingSplits = onNavigateToSplitBill,
-        onNavigateToDuties = onNavigateToDuties,
-        onLogShift = onLogShift,
         onNavigateToRecurringBills = onNavigateToRecurringBills,
         onNavigateToAllowance = onNavigateToAllowance,
-        onPayLoan = { loan -> payingLoan = loan },
-        onAddLoan = { showAddLoanSheet = true },
         onTimelineItemClick = { item ->
             isHistoryOpen = false
             when (item) {
@@ -151,19 +145,6 @@ fun HomeScreen(
             }
         )
     }
-
-    if (showAddLoanSheet) {
-        AddEditInstallmentLoanSheet(
-            currencySymbol = state.currencySymbol,
-            editingLoan = null,
-            onDismiss = { showAddLoanSheet = false },
-            onSave = { newLoan ->
-                viewModel.addInstallmentLoan(newLoan)
-                showAddLoanSheet = false
-                onShowMessage("Loan \"${newLoan.gadgetName}\" added")
-            }
-        )
-    }
 }
 
 @Composable
@@ -180,12 +161,8 @@ fun HomeScreenContent(
     onNotificationItemClick: (InAppNotificationItem) -> Unit = {},
     onDismissHeadsUpToast: (String) -> Unit = {},
     onTimelineItemClick: (TimelineActivityItem) -> Unit = {},
-    onNavigateToDuties: () -> Unit = {},
-    onLogShift: () -> Unit = {},
     onNavigateToRecurringBills: () -> Unit = {},
     onNavigateToAllowance: () -> Unit = {},
-    onPayLoan: (HomeActiveLoanItem) -> Unit = {},
-    onAddLoan: () -> Unit = {},
     notificationReferenceTimeMillis: Long? = null,
     listState: LazyListState = rememberLazyListState()
 ) {
@@ -281,18 +258,16 @@ fun HomeScreenContent(
             item(key = "shift_pay_card", contentType = "shift_pay_card") {
                 HomeShiftPayCard(
                     cutoffSummary = state.cutoffSummary,
-                    currencySymbol = currency,
-                    onNavigateToDuties = onNavigateToDuties,
-                    onLogShift = onLogShift
+                    lockedHourlyRate = state.lockedHourlyRate,
+                    latestShiftSummary = state.latestShiftSummary,
+                    currencySymbol = currency
                 )
             }
 
             item(key = "active_loans_card", contentType = "active_loans_card") {
                 HomeActiveLoansCard(
                     activeLoans = state.activeLoans,
-                    currencySymbol = currency,
-                    onPayLoan = onPayLoan,
-                    onAddLoan = onAddLoan
+                    currencySymbol = currency
                 )
             }
 
@@ -345,6 +320,17 @@ private fun sampleHomePreviewState(
         netCashFlow = 3072.0,
         totalGain = 3072.0,
         totalLoss = 0.0,
+        inflowCount = 8,
+        outflowCount = 0,
+        lockedHourlyRate = 96.38,
+        latestShiftSummary = HomeLatestShiftSummary(
+            title = "Duty Shift",
+            dateLabel = "Dec 8",
+            timeRange = "2:00 PM to 6:00 PM",
+            durationLabel = "4h",
+            lockedHourlyRate = 96.38,
+            earned = 384.0
+        ),
         pendingSplitsOwed = 0.0,
         pendingSplitBillCount = 0,
         notifications = notifications,
@@ -367,6 +353,10 @@ private fun sampleHomePreviewState(
                 name = "Laptop",
                 remainingBalance = 45000.0,
                 suggestedPayment = 3750.0,
+                monthlyInstallment = 3750.0,
+                paidMonths = 2,
+                totalMonths = 12,
+                progressFraction = 2f / 12f,
                 nextDueDateLabel = "Due Jan 7",
                 nextDueEpochDay = LocalDate.of(2027, 1, 7).toEpochDay(),
                 dueStatus = LoanDueStatus.UPCOMING

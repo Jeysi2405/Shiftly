@@ -4,8 +4,8 @@ import android.app.Activity
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,15 +13,19 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,7 +39,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,9 +48,12 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -74,12 +80,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -87,9 +91,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -99,12 +101,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.util.lerp
-import kotlin.math.roundToInt
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -118,42 +116,43 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.shiftly.R
 import com.example.shiftly.data.local.CutoffScheduleConfig
+import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.ShiftEntity
+import com.example.shiftly.data.local.actualIsCompleted
+import com.example.shiftly.data.local.actualProgressFraction
+import com.example.shiftly.data.local.actualRemainingBalance
+import com.example.shiftly.data.local.dueStatus
+import com.example.shiftly.data.local.nextDueDate
+import com.example.shiftly.data.local.paidMonthsClamped
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyMainTabTourOverlay
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
-import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.screens.AddIouBottomSheet
 import com.example.shiftly.ui.screens.AnalyticsScreen
+import com.example.shiftly.ui.screens.ElectricBlue
+import com.example.shiftly.ui.screens.HomeActiveLoanItem
+import com.example.shiftly.ui.screens.HomeLoanPaymentBottomSheet
 import com.example.shiftly.ui.screens.HomeScreen
 import com.example.shiftly.ui.screens.SoftBlue
 import com.example.shiftly.ui.screens.ToolsScreen
-import com.example.shiftly.ui.screens.ToolsViewModel
 import com.example.shiftly.ui.screens.WelcomeScreen
-import com.example.shiftly.ui.screens.allowance.AddAllowanceBottomSheet
 import com.example.shiftly.ui.screens.allowance.AllowanceScreen
-import com.example.shiftly.ui.screens.allowance.AllowanceViewModel
 import com.example.shiftly.ui.screens.duties.DutiesScreen
 import com.example.shiftly.ui.screens.duties.DutiesViewModel
 import com.example.shiftly.ui.screens.duties.ManualShiftBottomSheet
 import com.example.shiftly.ui.screens.expense.AddExpenseBottomSheet
 import com.example.shiftly.ui.screens.expense.ExpenseScreen
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
-import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
 import com.example.shiftly.ui.screens.lock.AppLockGateScreen
 import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
 import com.example.shiftly.ui.screens.profile.ProfileScreen
 import com.example.shiftly.ui.screens.recurring.AddEditRecurringBillBottomSheet
 import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
 import com.example.shiftly.ui.screens.recurring.RecurringBillsViewModel
-import com.example.shiftly.ui.screens.savings.AddSavingsGoalSheet
-import com.example.shiftly.ui.screens.splitbill.NewSplitBillBottomSheet
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
-import com.example.shiftly.ui.screens.splitbill.SplitBillViewModel
 import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.PureWhite
@@ -161,27 +160,42 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.RecurringEngine
+import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class ActiveQuickAddSheet {
-    LOG_SHIFT,
-    ADD_EXPENSE,
-    ADD_ALLOWANCE,
-    SPLIT_BILL,
-    NEW_RECURRING_BILL,
-    NEW_INSTALLMENT_LOAN,
-    NEW_SAVINGS_GOAL,
-    ADD_IOU
+private enum class FabFeatureOption(
+    val label: String,
+    @DrawableRes val iconRes: Int,
+    val unselectedIconTint: Color
+) {
+    EXPENSE(
+        label = "Expense",
+        iconRes = R.drawable.ic_lucide_receipt_text,
+        unselectedIconTint = Color(0xFFF43F5E)
+    ),
+    SHIFT(
+        label = "Shift",
+        iconRes = R.drawable.ic_lucide_clock,
+        unselectedIconTint = Color(0xFFF59E0B)
+    ),
+    PAY_BILL(
+        label = "Pay Bill",
+        iconRes = R.drawable.ic_lucide_banknote,
+        unselectedIconTint = Color(0xFF10B981)
+    )
 }
 
 private data class MainTourStep(
@@ -200,8 +214,8 @@ private val MAIN_TAB_TOUR_STEPS by lazy {
             highlightQuickAddFab = false
         ),
         MainTourStep(
-            title = "Quick Add Modal",
-            description = "Tap the + button at the far right of the bottom bar to open Quick Add for shifts, expenses, allowance, split bills, recurring bills, loans, goals, and IOUs.",
+            title = "Quick Actions",
+            description = "Tap the + button at the far right of the bottom bar to toggle quick actions for Expense, Shift, and Pay Bill.",
             targetScreen = Screen.Home,
             highlightQuickAddFab = true
         ),
@@ -387,10 +401,20 @@ private fun MainDashboardShell(
         .collectAsStateWithLifecycle(initialValue = null)
     var tourStep by rememberSaveable { mutableIntStateOf(0) }
 
-    var showQuickActionSheet by remember { mutableStateOf(false) }
-    var activeQuickAddSheet by remember { mutableStateOf<ActiveQuickAddSheet?>(null) }
-    var quickEditingShift by remember { mutableStateOf<ShiftEntity?>(null) }
-    var quickSplitTrigger by remember { mutableIntStateOf(0) }
+    var isFabToggleOpen by remember { mutableStateOf(false) }
+    var selectedFabOption by remember { mutableStateOf(FabFeatureOption.EXPENSE) }
+    var activeFabSheet by remember { mutableStateOf<FabFeatureOption?>(null) }
+    var fabEditingShift by remember { mutableStateOf<ShiftEntity?>(null) }
+
+    BackHandler(enabled = isFabToggleOpen) {
+        isFabToggleOpen = false
+    }
+
+    LaunchedEffect(isSubScreen) {
+        if (isSubScreen) {
+            isFabToggleOpen = false
+        }
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -488,6 +512,7 @@ private fun MainDashboardShell(
 
     val onBottomBarSelect: (Screen) -> Unit = remember(navController, currentRoute, navigateToTab) {
         { screen: Screen ->
+            isFabToggleOpen = false
             if (screen == Screen.Tools && (
                     currentRoute == Screen.Duties.route ||
                     currentRoute == Screen.Expense.route ||
@@ -511,7 +536,7 @@ private fun MainDashboardShell(
             currentDestination?.hierarchy?.any { it.route == screen.route } == true
         }
     }
-    val onFabClick = remember { { showQuickActionSheet = true } }
+    val onFabClick = remember { { isFabToggleOpen = !isFabToggleOpen } }
 
     val onNavigateToDuties = remember(navigateToTab) { { navigateToTab(Screen.Duties) } }
     val onNavigateToExpense = remember(navigateToTab) { { navigateToTab(Screen.Expense) } }
@@ -615,7 +640,7 @@ private fun MainDashboardShell(
                             items = Screen.bottomNavItems,
                             isSelected = isNavItemSelected,
                             onSelect = onBottomBarSelect,
-                            isFabActive = showQuickActionSheet,
+                            isFabActive = isFabToggleOpen,
                             onFabClick = onFabClick
                         )
                     }
@@ -652,7 +677,6 @@ private fun MainDashboardShell(
                             HomeScreen(
                                 repository = repository,
                                 onNavigateToDuties = onNavigateToDuties,
-                                onLogShift = { activeQuickAddSheet = ActiveQuickAddSheet.LOG_SHIFT },
                                 onNavigateToExpense = onNavigateToExpense,
                                 onNavigateToSplitBill = onNavigateToSplitBill,
                                 onNavigateToRecurringBills = onOpenRecurringBills,
@@ -749,6 +773,54 @@ private fun MainDashboardShell(
                         }
                     }
                 }
+
+                if (isFabToggleOpen && !isSubScreen) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                isFabToggleOpen = false
+                            }
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = isFabToggleOpen && !isSubScreen,
+                    enter = fadeIn(tween(170, easing = FastOutSlowInEasing)) +
+                        scaleIn(
+                            initialScale = 0.92f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            )
+                        ) +
+                        slideInVertically(
+                            animationSpec = tween(190, easing = FastOutSlowInEasing),
+                            initialOffsetY = { it / 3 }
+                        ),
+                    exit = fadeOut(tween(130, easing = FastOutSlowInEasing)) +
+                        slideOutVertically(
+                            animationSpec = tween(130, easing = FastOutSlowInEasing),
+                            targetOffsetY = { it / 4 }
+                        ),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = FloatingGlassNavBarHeight + 24.dp)
+                ) {
+                    FabSegmentedPillToggle(
+                        selectedOption = selectedFabOption,
+                        onSelect = { option ->
+                            selectedFabOption = option
+                            isFabToggleOpen = false
+                            activeFabSheet = option
+                        }
+                    )
+                }
             }
             }
 
@@ -782,99 +854,50 @@ private fun MainDashboardShell(
                     }
                 )
             }
-            if (showQuickActionSheet) {
-                QuickAddBottomSheet(
-                    onDismiss = { showQuickActionSheet = false },
-                    onSelectAction = { action ->
-                        showQuickActionSheet = false
-                        if (action == ActiveQuickAddSheet.SPLIT_BILL) {
-                            quickSplitTrigger++
-                        }
-                        activeQuickAddSheet = action
-                    }
-                )
-            }
         }
     }
 
-    if (activeQuickAddSheet == ActiveQuickAddSheet.LOG_SHIFT || quickEditingShift != null) {
-        QuickShiftSheetsHost(
+    if (activeFabSheet == FabFeatureOption.SHIFT || fabEditingShift != null) {
+        FabShiftSheetsHost(
             repository = repository,
-            showLogSheet = activeQuickAddSheet == ActiveQuickAddSheet.LOG_SHIFT,
-            editingShift = quickEditingShift,
+            showLogSheet = activeFabSheet == FabFeatureOption.SHIFT,
+            editingShift = fabEditingShift,
             onDismissLog = {
-                if (activeQuickAddSheet == ActiveQuickAddSheet.LOG_SHIFT) {
-                    activeQuickAddSheet = null
+                if (activeFabSheet == FabFeatureOption.SHIFT) {
+                    activeFabSheet = null
                 }
             },
             onSwitchToEdit = { existing ->
-                activeQuickAddSheet = null
-                quickEditingShift = existing
+                activeFabSheet = null
+                fabEditingShift = existing
             },
-            onDismissEdit = { quickEditingShift = null },
+            onDismissEdit = { fabEditingShift = null },
             onShowMessage = showMessage
         )
     }
 
-    when (activeQuickAddSheet) {
-        ActiveQuickAddSheet.ADD_EXPENSE -> {
-            QuickExpenseSheetHost(
+    when (activeFabSheet) {
+        FabFeatureOption.EXPENSE -> {
+            FabExpenseSheetHost(
                 repository = repository,
-                onDismiss = { activeQuickAddSheet = null },
+                onDismiss = { activeFabSheet = null },
                 onShowMessage = showMessage
             )
         }
 
-        ActiveQuickAddSheet.ADD_ALLOWANCE -> {
-            QuickAllowanceSheetHost(
+        FabFeatureOption.PAY_BILL -> {
+            FabPayBillSheetHost(
                 repository = repository,
-                onDismiss = { activeQuickAddSheet = null },
+                onOpenRecurringBills = {
+                    activeFabSheet = null
+                    onOpenRecurringBills()
+                },
+                onDismiss = { activeFabSheet = null },
                 onShowMessage = showMessage
             )
         }
 
-        ActiveQuickAddSheet.SPLIT_BILL -> {
-            QuickSplitSheetHost(
-                repository = repository,
-                prefillTrigger = quickSplitTrigger,
-                onDismiss = { activeQuickAddSheet = null },
-                onShowMessage = showMessage
-            )
-        }
-
-        ActiveQuickAddSheet.NEW_RECURRING_BILL -> {
-            QuickRecurringBillSheetHost(
-                repository = repository,
-                onDismiss = { activeQuickAddSheet = null },
-                onShowMessage = showMessage
-            )
-        }
-
-        ActiveQuickAddSheet.NEW_INSTALLMENT_LOAN -> {
-            QuickInstallmentLoanSheetHost(
-                repository = repository,
-                onDismiss = { activeQuickAddSheet = null },
-                onShowMessage = showMessage
-            )
-        }
-
-        ActiveQuickAddSheet.NEW_SAVINGS_GOAL -> {
-            QuickSavingsGoalSheetHost(
-                repository = repository,
-                onDismiss = { activeQuickAddSheet = null },
-                onShowMessage = showMessage
-            )
-        }
-
-        ActiveQuickAddSheet.ADD_IOU -> {
-            QuickIouSheetHost(
-                repository = repository,
-                onDismiss = { activeQuickAddSheet = null },
-                onShowMessage = showMessage
-            )
-        }
-
-        ActiveQuickAddSheet.LOG_SHIFT, null -> Unit
+        FabFeatureOption.SHIFT, null -> Unit
     }
 }
 
@@ -985,8 +1008,111 @@ private fun TourBottomBarSlot(
     }
 }
 
+private val FabToggleTrackBackground = Color(0xFF0B0F17)
+private val FabToggleTrackBorder = Color.White.copy(alpha = 0.16f)
+private val FabTogglePillRadius = CircleShape
+private val PayBillRowShape = RoundedCornerShape(14.dp)
+
 @Composable
-private fun QuickShiftSheetsHost(
+private fun FabSegmentedPillToggle(
+    selectedOption: FabFeatureOption,
+    onSelect: (FabFeatureOption) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptics = LocalHapticFeedback.current
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 14.dp,
+                shape = FabTogglePillRadius,
+                ambientColor = Color.Black.copy(alpha = 0.65f),
+                spotColor = Color.Black.copy(alpha = 0.75f)
+            )
+            .clip(FabTogglePillRadius)
+            .background(FabToggleTrackBackground)
+            .border(
+                width = 1.5.dp,
+                color = FabToggleTrackBorder,
+                shape = FabTogglePillRadius
+            )
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FabFeatureOption.entries.forEach { option ->
+            val isSelected = option == selectedOption
+            val interactionSource = remember { MutableInteractionSource() }
+            val containerColor by animateColorAsState(
+                targetValue = if (isSelected) PureWhite else Color.Transparent,
+                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+                label = "fabToggleContainer"
+            )
+            val iconTint by animateColorAsState(
+                targetValue = if (isSelected) ObsidianBackground else option.unselectedIconTint,
+                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+                label = "fabToggleIconTint"
+            )
+            val labelColor by animateColorAsState(
+                targetValue = if (isSelected) ObsidianBackground else PureWhite,
+                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+                label = "fabToggleLabelColor"
+            )
+
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .clip(FabTogglePillRadius)
+                    .background(containerColor)
+                    .shiftlyPressEffect(interactionSource)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button
+                    ) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelect(option)
+                    }
+                    .padding(horizontal = 8.dp, vertical = 12.dp)
+                    .semantics(mergeDescendants = true) {
+                        selected = isSelected
+                        contentDescription = option.label
+                    },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ShiftlyAnimatedIcon(
+                    iconRes = option.iconRes,
+                    contentDescription = null,
+                    tint = iconTint,
+                    animateOnMount = false,
+                    repeatIntervalMillis = 0L,
+                    modifier = Modifier.size(17.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = option.label,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp
+                    ),
+                    color = labelColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FabShiftSheetsHost(
     repository: ShiftlyRepository,
     showLogSheet: Boolean,
     editingShift: ShiftEntity?,
@@ -1096,7 +1222,7 @@ private fun QuickShiftSheetsHost(
 }
 
 @Composable
-private fun QuickExpenseSheetHost(
+private fun FabExpenseSheetHost(
     repository: ShiftlyRepository,
     onDismiss: () -> Unit,
     onShowMessage: (String) -> Unit
@@ -1117,273 +1243,313 @@ private fun QuickExpenseSheetHost(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuickAllowanceSheetHost(
+private fun FabPayBillSheetHost(
     repository: ShiftlyRepository,
-    onDismiss: () -> Unit,
-    onShowMessage: (String) -> Unit
-) {
-    val haptics = LocalHapticFeedback.current
-    val allowanceViewModel: AllowanceViewModel = viewModel(factory = AllowanceViewModel.Factory(repository))
-    val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
-
-    AddAllowanceBottomSheet(
-        currencySymbol = currencySymbol,
-        onDismiss = onDismiss,
-        onSave = { title, amount, source, date ->
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            allowanceViewModel.addManualAllowance(title, amount, source, date)
-            onDismiss()
-            onShowMessage("Allowance added")
-        }
-    )
-}
-
-@Composable
-private fun QuickSplitSheetHost(
-    repository: ShiftlyRepository,
-    prefillTrigger: Int,
-    onDismiss: () -> Unit,
-    onShowMessage: (String) -> Unit
-) {
-    val haptics = LocalHapticFeedback.current
-    val splitBillViewModel: SplitBillViewModel = viewModel(factory = SplitBillViewModel.Factory(repository))
-    val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
-
-    NewSplitBillBottomSheet(
-        currencySymbol = currencySymbol,
-        prefillTrigger = prefillTrigger,
-        onDismiss = onDismiss,
-        onSaveSplitBill = { title, totalAmount, personCount, names, paidStates, alsoLogAsExpense ->
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            splitBillViewModel.createSplitBill(
-                rawTitle = title,
-                totalAmount = totalAmount,
-                personCount = personCount,
-                participantNames = names,
-                participantPaidStates = paidStates,
-                alsoLogMyShareAsExpense = alsoLogAsExpense
-            )
-            onDismiss()
-            onShowMessage(
-                if (alsoLogAsExpense) "Split bill saved & share logged to Expenses"
-                else "Split bill saved as pending"
-            )
-        }
-    )
-}
-
-@Composable
-private fun QuickRecurringBillSheetHost(
-    repository: ShiftlyRepository,
+    onOpenRecurringBills: () -> Unit,
     onDismiss: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
+    val allLoans by repository.allInstallmentLoans.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allBills by repository.allRecurringBills.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    val expenseViewModel: ExpenseViewModel = viewModel(factory = ExpenseViewModel.Factory(repository))
     val recurringViewModel: RecurringBillsViewModel = viewModel(factory = RecurringBillsViewModel.Factory(repository))
     val recurringState by recurringViewModel.uiState.collectAsStateWithLifecycle()
 
-    AddEditRecurringBillBottomSheet(
-        currencySymbol = recurringState.currencySymbol,
-        availableCategories = recurringState.availableCategories,
-        editingBill = null,
-        onDismiss = onDismiss,
-        onSave = { title, amount, category, frequency, dueDate, dueHour, dueMinute, isEnabled ->
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            recurringViewModel.saveBill(
-                existing = null,
-                title = title,
-                amount = amount,
-                category = category,
-                frequency = frequency,
-                dueDate = dueDate,
-                dueHour = dueHour,
-                dueMinute = dueMinute,
-                isEnabled = isEnabled
-            ) { posted ->
-                scope.launch(Dispatchers.IO) {
-                    val bills = repository.allRecurringBills.first()
-                    ShiftlyDailyWorker.scheduleNextRecurringCheck(
-                        context = context,
-                        nextDue = RecurringEngine.earliestNextDueDateTime(bills)
-                    )
+    var payingLoan by remember { mutableStateOf<HomeActiveLoanItem?>(null) }
+    var showAddBillSheet by remember { mutableStateOf(false) }
+
+    val today = remember { LocalDate.now() }
+    val monthDayFormatter = remember { DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH) }
+
+    val activeLoans = remember(allLoans, today) {
+        allLoans
+            .filter { !it.actualIsCompleted && it.actualRemainingBalance > 0.009 }
+            .sortedWith(
+                compareBy<com.example.shiftly.data.local.InstallmentLoanWithPayments> { it.loan.nextDueDate() }
+                    .thenByDescending { it.loan.id }
+            )
+            .map { entry ->
+                val remaining = entry.actualRemainingBalance
+                val suggested = minOf(entry.loan.installmentPerMonth, remaining)
+                    .takeIf { it > 0.0 } ?: remaining
+                val nextDue = entry.loan.nextDueDate()
+                val daysUntil = ChronoUnit.DAYS.between(today, nextDue)
+                val dueLabel = when {
+                    daysUntil < 0L -> "Overdue ${nextDue.format(monthDayFormatter)}"
+                    daysUntil == 0L -> "Due Today"
+                    daysUntil == 1L -> "Due Tomorrow"
+                    else -> "Due ${nextDue.format(monthDayFormatter)}"
                 }
-                onDismiss()
-                onShowMessage(
-                    if (posted > 0) "Saved & posted $posted due bill(s) to Expenses"
-                    else "Recurring bill added"
+                HomeActiveLoanItem(
+                    id = entry.loan.id,
+                    name = entry.loan.gadgetName,
+                    remainingBalance = remaining,
+                    suggestedPayment = suggested,
+                    monthlyInstallment = entry.loan.installmentPerMonth,
+                    paidMonths = entry.loan.paidMonthsClamped,
+                    totalMonths = entry.loan.termsInMonths,
+                    progressFraction = entry.actualProgressFraction,
+                    nextDueDateLabel = dueLabel,
+                    nextDueEpochDay = nextDue.toEpochDay(),
+                    dueStatus = entry.loan.dueStatus(today)
                 )
             }
-        }
-    )
-}
+    }
 
-@Composable
-private fun QuickInstallmentLoanSheetHost(
-    repository: ShiftlyRepository,
-    onDismiss: () -> Unit,
-    onShowMessage: (String) -> Unit
-) {
-    val haptics = LocalHapticFeedback.current
-    val toolsViewModel: ToolsViewModel = viewModel(factory = ToolsViewModel.Factory(repository))
-    val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
+    val activeBills = remember(allBills) {
+        allBills
+            .filter { it.isEnabled }
+            .sortedBy { it.dueEpochDay }
+    }
 
-    AddEditInstallmentLoanSheet(
-        currencySymbol = currencySymbol,
-        editingLoan = null,
-        onDismiss = onDismiss,
-        onSave = { loan ->
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            toolsViewModel.addOrUpdateInstallmentLoan(loan)
-            onDismiss()
-            onShowMessage("Loan contract saved")
-        }
-    )
-}
-
-@Composable
-private fun QuickSavingsGoalSheetHost(
-    repository: ShiftlyRepository,
-    onDismiss: () -> Unit,
-    onShowMessage: (String) -> Unit
-) {
-    val haptics = LocalHapticFeedback.current
-    val toolsViewModel: ToolsViewModel = viewModel(factory = ToolsViewModel.Factory(repository))
-    val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
-
-    AddSavingsGoalSheet(
-        currencySymbol = currencySymbol,
-        onDismiss = onDismiss,
-        onCreateGoal = { title, targetAmount, targetDateEpochDay ->
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            toolsViewModel.createSavingsGoal(title, targetAmount, targetDateEpochDay)
-            onDismiss()
-            onShowMessage("Savings goal \"$title\" added")
-        }
-    )
-}
-
-@Composable
-private fun QuickIouSheetHost(
-    repository: ShiftlyRepository,
-    onDismiss: () -> Unit,
-    onShowMessage: (String) -> Unit
-) {
-    val haptics = LocalHapticFeedback.current
-    val toolsViewModel: ToolsViewModel = viewModel(factory = ToolsViewModel.Factory(repository))
-    val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
-
-    AddIouBottomSheet(
-        currencySymbol = currencySymbol,
-        onDismiss = onDismiss,
-        onSave = { personName, amount, isLent, note ->
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            toolsViewModel.addIouEntry(
-                personName = personName,
-                amount = amount,
-                isLent = isLent,
-                note = note
-            )
-            onDismiss()
-            onShowMessage("IOU entry added")
-        }
-    )
-}
-
-private val QuickAddTileShape = RoundedCornerShape(14.dp)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun QuickAddBottomSheet(
-    onDismiss: () -> Unit,
-    onSelectAction: (ActiveQuickAddSheet) -> Unit
-) {
-    val colors = ShiftlyColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.surface,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = ShiftlyShapes.Sheet,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
+    if (payingLoan == null && !showAddBillSheet) {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = sheetState,
+            containerColor = colors.surface,
+            scrimColor = shiftlySheetScrimColor(),
+            tonalElevation = 0.dp,
+            shape = ShiftlyShapes.Sheet,
+            dragHandle = {
                 Box(
                     modifier = Modifier
-                        .size(width = 36.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(colors.separator)
-                )
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, bottom = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(colors.separator)
+                    )
+                }
             }
-        }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(top = 6.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = "Quick Add",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = colors.textPrimary,
-                modifier = Modifier.semantics { heading() }
-            )
-
-            // Primary Actions Row: 2 prominent equal-width tiles (64.dp min height)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                QuickAddHeroActionTile(
-                    title = "Log Shift",
-                    iconRes = R.drawable.ic_lucide_clock,
-                    onClick = { onSelectAction(ActiveQuickAddSheet.LOG_SHIFT) },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickAddHeroActionTile(
-                    title = "Add Expense",
-                    iconRes = R.drawable.ic_lucide_receipt_text,
-                    onClick = { onSelectAction(ActiveQuickAddSheet.ADD_EXPENSE) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // Secondary Actions Grid: 2-column grid of uniform 56.dp min height tiles (10.dp spacing)
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 6.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    QuickAddSecondaryActionTile(
-                        title = "Allowance",
-                        iconRes = R.drawable.ic_lucide_wallet,
-                        onClick = { onSelectAction(ActiveQuickAddSheet.ADD_ALLOWANCE) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    QuickAddSecondaryActionTile(
-                        title = "Split Bill",
-                        iconRes = R.drawable.ic_lucide_split,
-                        onClick = { onSelectAction(ActiveQuickAddSheet.SPLIT_BILL) },
-                        modifier = Modifier.weight(1f)
+                Text(
+                    text = "Pay Bill",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() }
+                )
+
+                if (activeLoans.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Active Loans",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = colors.textSecondary
+                        )
+
+                        activeLoans.forEach { loan ->
+                            val remainingLabel = ShiftlyFormatters.formatCurrency(
+                                currencySymbol,
+                                loan.remainingBalance
+                            )
+                            val dueColor = if (loan.dueStatus == LoanDueStatus.OVERDUE) {
+                                Color(0xFFF43F5E)
+                            } else {
+                                colors.textSecondary
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(PayBillRowShape)
+                                    .background(ObsidianBackground)
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = loan.name,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = UrbanistFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = PureWhite,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "$remainingLabel • ${loan.nextDueDateLabel}",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = UrbanistFontFamily,
+                                            fontWeight = FontWeight.Medium
+                                        ).tabular(),
+                                        color = dueColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                val payInteraction = remember { MutableInteractionSource() }
+                                Button(
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        payingLoan = loan
+                                    },
+                                    interactionSource = payInteraction,
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = ElectricBlue,
+                                        contentColor = PureWhite
+                                    ),
+                                    elevation = ButtonDefaults.buttonElevation(
+                                        defaultElevation = 0.dp,
+                                        pressedElevation = 0.dp
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                                    modifier = Modifier
+                                        .defaultMinSize(minWidth = 64.dp, minHeight = 48.dp)
+                                        .shiftlyPressEffect(payInteraction)
+                                ) {
+                                    Text(
+                                        text = "Pay",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontFamily = UrbanistFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (activeBills.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Recurring Bills",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = colors.textSecondary
+                        )
+
+                        activeBills.forEach { bill ->
+                            val dueDateLabel = LocalDate.ofEpochDay(bill.dueEpochDay)
+                                .format(monthDayFormatter)
+                            val amountLabel = ShiftlyFormatters.formatCurrency(
+                                currencySymbol,
+                                bill.amount
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(PayBillRowShape)
+                                    .background(ObsidianBackground)
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = bill.title,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = UrbanistFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = PureWhite,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "$amountLabel • Due $dueDateLabel",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = UrbanistFontFamily,
+                                            fontWeight = FontWeight.Medium
+                                        ).tabular(),
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                val billPayInteraction = remember { MutableInteractionSource() }
+                                Button(
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        expenseViewModel.addExpense(
+                                            title = bill.title,
+                                            amount = bill.amount,
+                                            category = bill.category,
+                                            date = LocalDate.now(),
+                                            receiptImagePath = null
+                                        )
+                                        onDismiss()
+                                        onShowMessage("Paid $amountLabel for ${bill.title}")
+                                    },
+                                    interactionSource = billPayInteraction,
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = ElectricBlue,
+                                        contentColor = PureWhite
+                                    ),
+                                    elevation = ButtonDefaults.buttonElevation(
+                                        defaultElevation = 0.dp,
+                                        pressedElevation = 0.dp
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                                    modifier = Modifier
+                                        .defaultMinSize(minWidth = 64.dp, minHeight = 48.dp)
+                                        .shiftlyPressEffect(billPayInteraction)
+                                ) {
+                                    Text(
+                                        text = "Pay",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontFamily = UrbanistFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (activeLoans.isEmpty() && activeBills.isEmpty()) {
+                    Text(
+                        text = "No active loans or recurring bills",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = colors.textSecondary
                     )
                 }
 
@@ -1391,157 +1557,129 @@ private fun QuickAddBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    QuickAddSecondaryActionTile(
-                        title = "Recurring",
-                        iconRes = R.drawable.ic_lucide_repeat,
-                        onClick = { onSelectAction(ActiveQuickAddSheet.NEW_RECURRING_BILL) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    QuickAddSecondaryActionTile(
-                        title = "Loan",
-                        iconRes = R.drawable.ic_lucide_file_text,
-                        onClick = { onSelectAction(ActiveQuickAddSheet.NEW_INSTALLMENT_LOAN) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                    val addBillInteraction = remember { MutableInteractionSource() }
+                    Button(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showAddBillSheet = true
+                        },
+                        interactionSource = addBillInteraction,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ElectricBlue,
+                            contentColor = PureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .shiftlyPressEffect(addBillInteraction)
+                    ) {
+                        Text(
+                            text = "Add Bill",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1
+                        )
+                    }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    QuickAddSecondaryActionTile(
-                        title = "Goal",
-                        iconRes = R.drawable.ic_lucide_piggy_bank,
-                        onClick = { onSelectAction(ActiveQuickAddSheet.NEW_SAVINGS_GOAL) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    QuickAddSecondaryActionTile(
-                        title = "IOU",
-                        iconRes = R.drawable.ic_lucide_banknote,
-                        onClick = { onSelectAction(ActiveQuickAddSheet.ADD_IOU) },
-                        modifier = Modifier.weight(1f)
-                    )
+                    val allBillsInteraction = remember { MutableInteractionSource() }
+                    OutlinedButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onOpenRecurringBills()
+                        },
+                        interactionSource = allBillsInteraction,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color.Transparent,
+                            contentColor = PureWhite
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .shiftlyPressEffect(allBillsInteraction)
+                    ) {
+                        Text(
+                            text = "Manage Bills",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
     }
-}
 
-@Composable
-private fun QuickAddHeroActionTile(
-    title: String,
-    @DrawableRes iconRes: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
-    Surface(
-        shape = QuickAddTileShape,
-        color = colors.cardElevated,
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
-        modifier = modifier
-            .heightIn(min = 64.dp)
-            .clip(QuickAddTileShape)
-            .shiftlyPressClickable(role = Role.Button) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
+    payingLoan?.let { selectedLoan ->
+        HomeLoanPaymentBottomSheet(
+            loan = selectedLoan,
+            currencySymbol = currencySymbol,
+            onDismiss = { payingLoan = null },
+            onSave = { amountPaid, datePaidMillis ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                scope.launch {
+                    val saved = repository.recordLoanPayment(
+                        loanId = selectedLoan.id,
+                        amountPaid = amountPaid,
+                        datePaidMillis = datePaidMillis
+                    )
+                    if (saved) {
+                        onShowMessage(
+                            "Paid ${ShiftlyFormatters.formatCurrency(currencySymbol, amountPaid)} for ${selectedLoan.name}"
+                        )
+                    }
+                }
+                payingLoan = null
+                onDismiss()
             }
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(colors.azurePrimary),
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = iconRes,
-                    contentDescription = null,
-                    tint = PureWhite,
-                    animateOnMount = false,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        )
     }
-}
 
-@Composable
-private fun QuickAddSecondaryActionTile(
-    title: String,
-    @DrawableRes iconRes: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
-    Surface(
-        shape = QuickAddTileShape,
-        color = colors.cardElevated,
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
-        modifier = modifier
-            .heightIn(min = 56.dp)
-            .clip(QuickAddTileShape)
-            .shiftlyPressClickable(role = Role.Button) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
+    if (showAddBillSheet) {
+        AddEditRecurringBillBottomSheet(
+            currencySymbol = recurringState.currencySymbol,
+            availableCategories = recurringState.availableCategories,
+            editingBill = null,
+            onDismiss = { showAddBillSheet = false },
+            onSave = { title, amount, category, frequency, dueDate, dueHour, dueMinute, isEnabled ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                recurringViewModel.saveBill(
+                    existing = null,
+                    title = title,
+                    amount = amount,
+                    category = category,
+                    frequency = frequency,
+                    dueDate = dueDate,
+                    dueHour = dueHour,
+                    dueMinute = dueMinute,
+                    isEnabled = isEnabled
+                ) { posted ->
+                    scope.launch(Dispatchers.IO) {
+                        val bills = repository.allRecurringBills.first()
+                        ShiftlyDailyWorker.scheduleNextRecurringCheck(
+                            context = context,
+                            nextDue = RecurringEngine.earliestNextDueDateTime(bills)
+                        )
+                    }
+                    showAddBillSheet = false
+                    onDismiss()
+                    onShowMessage(
+                        if (posted > 0) "Saved and posted $posted due bills to Expenses"
+                        else "Recurring bill added"
+                    )
+                }
             }
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(colors.azureContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = iconRes,
-                    contentDescription = null,
-                    tint = colors.azureAccent,
-                    animateOnMount = false,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        )
     }
 }
 
@@ -1720,7 +1858,7 @@ fun FloatingPillBottomBar(
                     onFabClick()
                 }
                 .semantics(mergeDescendants = true) {
-                    contentDescription = "Quick add action"
+                    contentDescription = if (isFabActive) "Close quick actions" else "Open quick actions"
                 },
             contentAlignment = Alignment.Center
         ) {

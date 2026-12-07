@@ -16,9 +16,11 @@ import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.local.actualIsCompleted
+import com.example.shiftly.data.local.actualProgressFraction
 import com.example.shiftly.data.local.actualRemainingBalance
 import com.example.shiftly.data.local.dueStatus
 import com.example.shiftly.data.local.nextDueDate
+import com.example.shiftly.data.local.paidMonthsClamped
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.CutoffCalculator
 import com.example.shiftly.utils.CutoffShiftSummary
@@ -53,9 +55,23 @@ data class HomeActiveLoanItem(
     val name: String,
     val remainingBalance: Double,
     val suggestedPayment: Double,
+    val monthlyInstallment: Double = 0.0,
+    val paidMonths: Int = 0,
+    val totalMonths: Int = 0,
+    val progressFraction: Float = 0f,
     val nextDueDateLabel: String,
     val nextDueEpochDay: Long,
     val dueStatus: LoanDueStatus
+)
+
+@Immutable
+data class HomeLatestShiftSummary(
+    val title: String,
+    val dateLabel: String,
+    val timeRange: String,
+    val durationLabel: String,
+    val lockedHourlyRate: Double,
+    val earned: Double
 )
 
 @Immutable
@@ -146,6 +162,10 @@ data class HomeUiState(
     val netCashFlow: Double = 0.0,
     val totalGain: Double = 0.0,
     val totalLoss: Double = 0.0,
+    val inflowCount: Int = 0,
+    val outflowCount: Int = 0,
+    val lockedHourlyRate: Double = 0.0,
+    val latestShiftSummary: HomeLatestShiftSummary? = null,
     val pendingSplitsOwed: Double = 0.0,
     val pendingSplitBillCount: Int = 0,
     val notifications: List<InAppNotificationItem> = emptyList(),
@@ -265,6 +285,9 @@ class HomeViewModel(
         }
         val totalLoss = nonSavingsExpenses.sumOf { it.amount } + totalLoanPayments
         val netCashFlow = totalGain - totalLoss
+        val inflowCount = shifts.size + extraIncomes.size + manualAllowances.size
+        val loanPaymentsCount = installmentLoans.sumOf { it.payments.size }
+        val outflowCount = nonSavingsExpenses.size + loanPaymentsCount
 
         val splitSummary = SplitBillMath.summarizeFriendsOwed(splitBills)
         val pendingSplitsOwed = splitSummary.pendingFriendsAmount
@@ -304,6 +327,10 @@ class HomeViewModel(
                     name = entry.loan.gadgetName,
                     remainingBalance = remaining,
                     suggestedPayment = suggested,
+                    monthlyInstallment = entry.loan.installmentPerMonth,
+                    paidMonths = entry.loan.paidMonthsClamped,
+                    totalMonths = entry.loan.termsInMonths,
+                    progressFraction = entry.actualProgressFraction,
                     nextDueDateLabel = dueLabel,
                     nextDueEpochDay = nextDue.toEpochDay(),
                     dueStatus = entry.loan.dueStatus(today)
@@ -340,6 +367,27 @@ class HomeViewModel(
         } else {
             null
         }
+
+        val latestShift = shifts.maxWithOrNull(
+            compareBy<ShiftEntity> { it.dateEpochDay }.thenBy { it.timeInMillis }
+        )
+        val latestShiftSummary = latestShift?.let { shift ->
+            val startStr = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime().format(timeFormatter)
+            val endStr = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime().format(timeFormatter)
+            val dateLabel = LocalDate.ofEpochDay(shift.dateEpochDay).format(monthDayFormatter)
+            val hrs = shift.durationMinutes / 60
+            val mins = shift.durationMinutes % 60
+            val dur = if (hrs > 0 && mins > 0) "${hrs}h ${mins}m" else if (hrs > 0) "${hrs}h" else "${mins}m"
+            HomeLatestShiftSummary(
+                title = shift.overtimeNote.ifBlank { "Duty Shift" },
+                dateLabel = dateLabel,
+                timeRange = "$startStr to $endStr",
+                durationLabel = dur,
+                lockedHourlyRate = shift.lockedHourlyRate,
+                earned = shift.totalEarned
+            )
+        }
+        val lockedHourlyRate = latestShift?.lockedHourlyRate?.takeIf { it > 0.0 } ?: prefs.rate
 
         val shiftItems = shifts.take(15).map { shift ->
             val startStr = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime().format(timeFormatter)
@@ -438,6 +486,10 @@ class HomeViewModel(
             netCashFlow = netCashFlow,
             totalGain = totalGain,
             totalLoss = totalLoss,
+            inflowCount = inflowCount,
+            outflowCount = outflowCount,
+            lockedHourlyRate = lockedHourlyRate,
+            latestShiftSummary = latestShiftSummary,
             pendingSplitsOwed = pendingSplitsOwed,
             pendingSplitBillCount = pendingSplitBillCount,
             notifications = inboxItems,

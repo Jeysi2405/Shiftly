@@ -104,6 +104,7 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.expense.categoryIcon
+import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -126,7 +127,7 @@ internal val ElectricBlue = Color(0xFF3B82F6)
 internal val SoftBlue = Color(0xFF93C5FD)
 private val EmeraldSuccess = Color(0xFF10B981)
 private val RoseAlert = Color(0xFFF43F5E)
-private val FlatDarkMetricGray = Color(0xFF1A1C22)
+private val LoanTrackDark = Color(0xFF1E222B)
 
 private val CashFlowHeroShape = RoundedCornerShape(24.dp)
 private val GlassCardShape = RoundedCornerShape(22.dp)
@@ -424,7 +425,8 @@ fun HomeAppBarHeader(
 }
 
 /**
- * Blue-Tinted Adaptive Glass Cash Flow Hero Card with flat dark gray Gain and Loss inner cards.
+ * Non-clickable Blue-Tinted Adaptive Glass Cash Flow preview card with pitch-black Gain and Loss
+ * inner containers, pure white labels, and a period inflow/outflow summary row.
  */
 @Composable
 fun HomeCashFlowHeroCard(
@@ -434,6 +436,11 @@ fun HomeCashFlowHeroCard(
     val currency = state.currencySymbol
     val gainText = "+${ShiftlyFormatters.formatCurrency(currency, state.totalGain.coerceAtLeast(0.0))}"
     val lossText = "-${ShiftlyFormatters.formatCurrency(currency, state.totalLoss.coerceAtLeast(0.0))}"
+    val inflowLabel = if (state.inflowCount == 1) "1 inflow" else "${state.inflowCount} inflows"
+    val outflowLabel = if (state.outflowCount == 1) "1 outflow" else "${state.outflowCount} outflows"
+    val cutoffRangeLabel = remember(state.cutoffSummary.window.startDate, state.cutoffSummary.window.endDate) {
+        formatCutoffRangeLabel(state.cutoffSummary.window.startDate, state.cutoffSummary.window.endDate)
+    }
 
     Box(
         modifier = modifier
@@ -444,7 +451,7 @@ fun HomeCashFlowHeroCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
+                .padding(horizontal = 20.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
@@ -472,7 +479,7 @@ fun HomeCashFlowHeroCard(
                 softWrap = false
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -483,17 +490,17 @@ fun HomeCashFlowHeroCard(
                     modifier = Modifier
                         .weight(1f)
                         .clip(GlassSubMetricShape)
-                        .background(FlatDarkMetricGray)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                        .background(ObsidianBackground)
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = "Gain",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.SemiBold
                         ),
-                        color = SoftBlue.copy(alpha = 0.85f),
+                        color = PureWhite,
                         maxLines = 1
                     )
                     Text(
@@ -512,17 +519,17 @@ fun HomeCashFlowHeroCard(
                     modifier = Modifier
                         .weight(1f)
                         .clip(GlassSubMetricShape)
-                        .background(FlatDarkMetricGray)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                        .background(ObsidianBackground)
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = "Loss",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.SemiBold
                         ),
-                        color = SoftBlue.copy(alpha = 0.85f),
+                        color = PureWhite,
                         maxLines = 1
                     )
                     Text(
@@ -536,6 +543,35 @@ fun HomeCashFlowHeroCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "$inflowLabel • $outflowLabel",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ).tabular(),
+                    color = PureWhite.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Cutoff $cutoffRangeLabel",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    ).tabular(),
+                    color = SoftBlue,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
@@ -553,19 +589,18 @@ private fun formatCutoffRangeLabel(startDate: LocalDate, endDate: LocalDate): St
 }
 
 /**
- * Adaptive Dark Frosted Glass card for Shift Pay cutoff earnings with a rounded Log Shift CTA
- * on the right and card tap navigation to Duties / Shifts.
+ * Non-clickable Adaptive Dark Frosted Glass preview card for Shift Pay cutoff earnings
+ * with expanded logged shifts count, locked hourly rate, and latest shift breakdown.
  */
 @Composable
 fun HomeShiftPayCard(
     cutoffSummary: CutoffShiftSummary,
+    lockedHourlyRate: Double,
+    latestShiftSummary: HomeLatestShiftSummary?,
     currencySymbol: String,
-    onNavigateToDuties: () -> Unit,
-    onLogShift: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
     val cutoffRangeLabel = remember(cutoffSummary.window.startDate, cutoffSummary.window.endDate) {
         formatCutoffRangeLabel(cutoffSummary.window.startDate, cutoffSummary.window.endDate)
     }
@@ -573,43 +608,51 @@ fun HomeShiftPayCard(
         ShiftlyFormatters.formatHours(cutoffSummary.totalHours, compact = true)
     }
     val earningsText = ShiftlyFormatters.formatCurrency(currencySymbol, cutoffSummary.totalEarnings)
+    val shiftsCountLabel = if (cutoffSummary.shiftDaysCount == 1) {
+        "1 shift"
+    } else {
+        "${cutoffSummary.shiftDaysCount} shifts"
+    }
+    val rateLabel = if (lockedHourlyRate > 0.0) {
+        "${ShiftlyFormatters.formatCurrency(currencySymbol, lockedHourlyRate)}/hr"
+    } else {
+        "Not set"
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .defaultMinSize(minHeight = 48.dp)
             .adaptiveDarkGlass(shape = GlassCardShape)
-            .shiftlyPressClickable(role = Role.Button, onClick = onNavigateToDuties)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
                     text = "Shift Pay",
-                    style = MaterialTheme.typography.labelMedium.copy(
+                    style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.SemiBold
                     ),
                     color = colors.textSecondary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Text(
                     text = earningsText,
-                    style = MaterialTheme.typography.titleLarge.copy(
+                    style = MaterialTheme.typography.headlineSmall.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
-                        lineHeight = 28.sp
+                        fontSize = 26.sp,
+                        lineHeight = 32.sp
                     ).tabular(),
                     color = colors.textPrimary,
                     maxLines = 1,
@@ -627,39 +670,126 @@ fun HomeShiftPayCard(
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            val logShiftInteraction = remember { MutableInteractionSource() }
-            Button(
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onLogShift()
-                },
-                interactionSource = logShiftInteraction,
-                shape = RoundedPillButtonShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = ElectricBlue,
-                    contentColor = PureWhite
-                ),
-                elevation = ButtonDefaults.buttonElevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 0.dp,
-                    focusedElevation = 0.dp,
-                    hoveredElevation = 0.dp,
-                    disabledElevation = 0.dp
-                ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .shiftlyPressEffect(logShiftInteraction)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(GlassSubMetricShape)
+                        .background(ObsidianBackground)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Logged Shifts",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = colors.textSecondary,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = shiftsCountLabel,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ).tabular(),
+                        color = PureWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(GlassSubMetricShape)
+                        .background(ObsidianBackground)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Hourly Rate",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = colors.textSecondary,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = rateLabel,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ).tabular(),
+                        color = PureWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (latestShiftSummary != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Latest Shift",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = colors.textSecondary,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "${latestShiftSummary.dateLabel} • ${latestShiftSummary.timeRange}",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ).tabular(),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = ShiftlyFormatters.formatCurrency(
+                            currencySymbol,
+                            latestShiftSummary.earned,
+                            showPlus = true
+                        ),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ).tabular(),
+                        color = EmeraldSuccess,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            } else {
                 Text(
-                    text = "Log Shift",
-                    style = MaterialTheme.typography.labelLarge.copy(
+                    text = "No shifts logged yet",
+                    style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Medium
                     ),
-                    maxLines = 1
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -667,18 +797,16 @@ fun HomeShiftPayCard(
 }
 
 /**
- * Adaptive Dark Frosted Glass card for Active Loans with rounded ElectricBlue Pay or Add Loan actions.
+ * Non-clickable Adaptive Dark Frosted Glass preview card for Active Loans showing full balance,
+ * due date, monthly installment, and payment progress directly on Home.
  */
 @Composable
 fun HomeActiveLoansCard(
     activeLoans: List<HomeActiveLoanItem>,
     currencySymbol: String,
-    onPayLoan: (HomeActiveLoanItem) -> Unit,
-    onAddLoan: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
 
     Box(
         modifier = modifier
@@ -687,101 +815,70 @@ fun HomeActiveLoansCard(
             .adaptiveDarkGlass(shape = GlassCardShape)
     ) {
         if (activeLoans.isEmpty()) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                Text(
+                    text = "Loans",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Text(
+                    text = "No active loans",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "Loans",
-                        style = MaterialTheme.typography.labelMedium.copy(
+                        style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.textSecondary,
                         maxLines = 1,
                         modifier = Modifier.semantics { heading() }
                     )
                     Text(
-                        text = "No active loans",
-                        style = MaterialTheme.typography.titleSmall.copy(
+                        text = "${activeLoans.size} active",
+                        style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                val addLoanInteraction = remember { MutableInteractionSource() }
-                Button(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onAddLoan()
-                    },
-                    interactionSource = addLoanInteraction,
-                    shape = RoundedPillButtonShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ElectricBlue,
-                        contentColor = PureWhite
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(
-                        defaultElevation = 0.dp,
-                        pressedElevation = 0.dp,
-                        focusedElevation = 0.dp,
-                        hoveredElevation = 0.dp,
-                        disabledElevation = 0.dp
-                    ),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .shiftlyPressEffect(addLoanInteraction)
-                ) {
-                    Text(
-                        text = "Add Loan",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ),
+                        ).tabular(),
+                        color = colors.textSecondary,
                         maxLines = 1
                     )
                 }
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Loans",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    modifier = Modifier.semantics { heading() }
-                )
 
                 activeLoans.forEach { loan ->
-                    HomeActiveLoanRow(
+                    HomeActiveLoanPreviewBlock(
                         loan = loan,
-                        currencySymbol = currencySymbol,
-                        onPayClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onPayLoan(loan)
-                        }
+                        currencySymbol = currencySymbol
                     )
                 }
             }
@@ -790,84 +887,131 @@ fun HomeActiveLoansCard(
 }
 
 @Composable
-private fun HomeActiveLoanRow(
+private fun HomeActiveLoanPreviewBlock(
     loan: HomeActiveLoanItem,
-    currencySymbol: String,
-    onPayClick: () -> Unit
+    currencySymbol: String
 ) {
     val colors = ShiftlyColors.current
     val remainingLabel = ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)
-    val metaLabel = if (loan.nextDueDateLabel.isNotBlank()) {
-        "$remainingLabel • ${loan.nextDueDateLabel}"
+    val monthlyAmount = if (loan.monthlyInstallment > 0.0) {
+        loan.monthlyInstallment
     } else {
-        remainingLabel
+        loan.suggestedPayment
     }
-    val metaColor = if (loan.dueStatus == LoanDueStatus.OVERDUE) {
-        RoseAlert
+    val monthlyLabel = "${ShiftlyFormatters.formatCurrency(currencySymbol, monthlyAmount)}/mo"
+    val dueColor = if (loan.dueStatus == LoanDueStatus.OVERDUE) RoseAlert else SoftBlue
+    val progressColor = if (loan.dueStatus == LoanDueStatus.OVERDUE) RoseAlert else ElectricBlue
+    val clampedProgress = loan.progressFraction.coerceIn(0f, 1f)
+    val progressPercent = (clampedProgress * 100f).toInt().coerceIn(0, 100)
+    val progressText = if (loan.totalMonths > 0) {
+        "${loan.paidMonths} of ${loan.totalMonths} months paid"
     } else {
-        colors.textSecondary
+        "$progressPercent% paid"
     }
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(GlassSubMetricShape)
+            .background(ObsidianBackground)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = loan.name,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = metaLabel,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Medium
-                ).tabular(),
-                color = metaColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        val payInteraction = remember { MutableInteractionSource() }
-        Button(
-            onClick = onPayClick,
-            interactionSource = payInteraction,
-            shape = RoundedPillButtonShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ElectricBlue,
-                contentColor = PureWhite
-            ),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 0.dp,
-                pressedElevation = 0.dp,
-                focusedElevation = 0.dp,
-                hoveredElevation = 0.dp,
-                disabledElevation = 0.dp
-            ),
-            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
-            modifier = Modifier
-                .defaultMinSize(minWidth = 72.dp, minHeight = 48.dp)
-                .shiftlyPressEffect(payInteraction)
-        ) {
-            Text(
-                text = "Pay",
-                style = MaterialTheme.typography.labelLarge.copy(
+                style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
+                color = PureWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (loan.nextDueDateLabel.isNotBlank()) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = loan.nextDueDateLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    ).tabular(),
+                    color = dueColor,
+                    maxLines = 1
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Text(
+                text = remainingLabel,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    lineHeight = 24.sp
+                ).tabular(),
+                color = PureWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = monthlyLabel,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold
+                ).tabular(),
+                color = colors.textSecondary,
+                maxLines = 1
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(CircleShape)
+                .background(LoanTrackDark)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction = clampedProgress)
+                    .height(6.dp)
+                    .clip(CircleShape)
+                    .background(progressColor)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = progressText,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Medium
+                ).tabular(),
+                color = colors.textSecondary,
+                maxLines = 1
+            )
+            Text(
+                text = "$progressPercent%",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold
+                ).tabular(),
+                color = colors.textSecondary,
                 maxLines = 1
             )
         }
@@ -1292,7 +1436,7 @@ fun HomeRecentActivityBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 420.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     itemsIndexed(
                         items = displayedTimeline,
@@ -2154,193 +2298,184 @@ fun HomeTimelineRow(
         is TimelineActivityItem.LoanPaymentActivity -> R.drawable.ic_lucide_file_text
     }
 
-    Surface(
-        shape = NotificationItemShape,
-        color = colors.cardElevated,
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 60.dp)
+            .heightIn(min = 56.dp)
             .clip(NotificationItemShape)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) {}
+            .padding(vertical = 10.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .size(40.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(ObsidianBackground),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(colors.surface),
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = iconRes,
-                    contentDescription = null,
-                    tint = colors.textPrimary,
-                    animateOnMount = false,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            ShiftlyAnimatedIcon(
+                iconRes = iconRes,
+                contentDescription = null,
+                tint = colors.textPrimary,
+                animateOnMount = false,
+                modifier = Modifier.size(20.dp)
+            )
+        }
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                when (item) {
-                    is TimelineActivityItem.ShiftActivity -> {
-                        val shiftMeta = if (item.dateLabel.isNotBlank()) {
-                            "${item.timeRange} • ${item.dateLabel}"
-                        } else {
-                            "${item.timeRange} • ${item.durationLabel}"
-                        }
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = shiftMeta,
-                            style = MaterialTheme.typography.bodySmall.tabular(),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    is TimelineActivityItem.ExtraIncomeActivity -> {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${item.subtitleTag} • ${item.timeLabel}",
-                            style = MaterialTheme.typography.bodySmall.tabular(),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    is TimelineActivityItem.ExpenseActivity -> {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${item.category} • ${item.timeLabel}",
-                            style = MaterialTheme.typography.bodySmall.tabular(),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    is TimelineActivityItem.LoanPaymentActivity -> {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "Loan Payment • ${item.timeLabel}",
-                            style = MaterialTheme.typography.bodySmall.tabular(),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             when (item) {
                 is TimelineActivityItem.ShiftActivity -> {
+                    val shiftMeta = if (item.dateLabel.isNotBlank()) {
+                        "${item.timeRange} • ${item.dateLabel}"
+                    } else {
+                        "${item.timeRange} • ${item.durationLabel}"
+                    }
                     Text(
-                        text = ShiftlyFormatters.formatCurrency(currencySymbol, item.amount, showPlus = true),
+                        text = item.title,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = EmeraldSuccess,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.textPrimary,
                         maxLines = 1,
-                        softWrap = false
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = shiftMeta,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
                 is TimelineActivityItem.ExtraIncomeActivity -> {
                     Text(
-                        text = ShiftlyFormatters.formatCurrency(currencySymbol, item.amount, showPlus = true),
+                        text = item.title,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = EmeraldSuccess,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.textPrimary,
                         maxLines = 1,
-                        softWrap = false
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${item.subtitleTag} • ${item.timeLabel}",
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
                 is TimelineActivityItem.ExpenseActivity -> {
                     Text(
-                        text = ShiftlyFormatters.formatCurrency(
-                            currencySymbol,
-                            item.amount,
-                            showMinus = true
-                        ),
+                        text = item.title,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = RoseAlert,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.textPrimary,
                         maxLines = 1,
-                        softWrap = false
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${item.category} • ${item.timeLabel}",
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
                 is TimelineActivityItem.LoanPaymentActivity -> {
                     Text(
-                        text = ShiftlyFormatters.formatCurrency(
-                            currencySymbol,
-                            item.amount,
-                            showMinus = true
-                        ),
+                        text = item.title,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = RoseAlert,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.textPrimary,
                         maxLines = 1,
-                        softWrap = false
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Loan Payment • ${item.timeLabel}",
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
+        }
+
+        when (item) {
+            is TimelineActivityItem.ShiftActivity -> {
+                Text(
+                    text = ShiftlyFormatters.formatCurrency(currencySymbol, item.amount, showPlus = true),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ).tabular(),
+                    color = EmeraldSuccess,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+
+            is TimelineActivityItem.ExtraIncomeActivity -> {
+                Text(
+                    text = ShiftlyFormatters.formatCurrency(currencySymbol, item.amount, showPlus = true),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ).tabular(),
+                    color = EmeraldSuccess,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+
+            is TimelineActivityItem.ExpenseActivity -> {
+                Text(
+                    text = ShiftlyFormatters.formatCurrency(
+                        currencySymbol,
+                        item.amount,
+                        showMinus = true
+                    ),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ).tabular(),
+                    color = RoseAlert,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+
+            is TimelineActivityItem.LoanPaymentActivity -> {
+                Text(
+                    text = ShiftlyFormatters.formatCurrency(
+                        currencySymbol,
+                        item.amount,
+                        showMinus = true
+                    ),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ).tabular(),
+                    color = RoseAlert,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
     }
