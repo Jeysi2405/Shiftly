@@ -7,6 +7,9 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,6 +29,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -68,10 +72,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
@@ -118,10 +129,14 @@ import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.AddIouBottomSheet
 import com.example.shiftly.ui.screens.AnalyticsScreen
+import com.example.shiftly.ui.screens.ElectricBlue
 import com.example.shiftly.ui.screens.HomeScreen
+import com.example.shiftly.ui.screens.ObsidianBackground
+import com.example.shiftly.ui.screens.SoftBlue
 import com.example.shiftly.ui.screens.ToolsScreen
 import com.example.shiftly.ui.screens.ToolsViewModel
 import com.example.shiftly.ui.screens.WelcomeScreen
+import com.example.shiftly.ui.screens.adaptiveDarkGlass
 import com.example.shiftly.ui.screens.allowance.AddAllowanceBottomSheet
 import com.example.shiftly.ui.screens.allowance.AllowanceScreen
 import com.example.shiftly.ui.screens.allowance.AllowanceViewModel
@@ -877,46 +892,48 @@ private fun TourHighlightedBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .height(DockedBottomBarHeight)
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        items.forEach { screen ->
-            val isHighlighted = screen == activeScreen && !highlightQuickAddFab
-            TourBottomBarSlot(
-                screen = screen,
-                highlighted = isHighlighted,
-                modifier = Modifier.weight(1f)
-            )
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(FloatingGlassNavBarHeight)
+                .padding(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { screen ->
+                val isHighlighted = screen == activeScreen && !highlightQuickAddFab
+                TourBottomBarSlot(
+                    screen = screen,
+                    highlighted = isHighlighted,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.Center
-        ) {
-            if (highlightQuickAddFab) {
-                Surface(
-                    shape = CircleShape,
-                    color = colors.azurePrimary,
-                    shadowElevation = 0.dp,
-                    tonalElevation = 0.dp,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_plus,
-                            contentDescription = "Quick add action",
-                            tint = PureWhite,
-                            animateOnMount = false,
-                            repeatIntervalMillis = 0L,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            } else {
-                Spacer(modifier = Modifier.size(48.dp))
+        Spacer(modifier = Modifier.width(12.dp))
+
+        if (highlightQuickAddFab) {
+            Box(
+                modifier = Modifier
+                    .size(FloatingGlassNavBarHeight)
+                    .adaptiveBlueFabGlass(),
+                contentAlignment = Alignment.Center
+            ) {
+                ShiftlyAnimatedIcon(
+                    iconRes = R.drawable.ic_lucide_plus,
+                    contentDescription = "Quick add action",
+                    tint = PureWhite,
+                    animateOnMount = false,
+                    repeatIntervalMillis = 0L,
+                    modifier = Modifier.size(26.dp)
+                )
             }
+        } else {
+            Spacer(modifier = Modifier.size(FloatingGlassNavBarHeight))
         }
     }
 }
@@ -933,28 +950,28 @@ private fun TourBottomBarSlot(
         Column(
             modifier = modifier
                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .height(DockedBottomBarHeight),
+                .height(FloatingGlassNavBarHeight),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             ShiftlyAnimatedIcon(
                 iconRes = screen.selectedIconRes,
                 contentDescription = screen.label,
-                tint = colors.azureAccent,
+                tint = ElectricBlue,
                 animateOnMount = false,
                 repeatIntervalMillis = 0L,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(22.dp)
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = screen.label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
                     lineHeight = 14.sp
                 ),
-                color = colors.azureAccent,
+                color = colors.textPrimary,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis
@@ -964,7 +981,7 @@ private fun TourBottomBarSlot(
         Box(
             modifier = modifier
                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .height(DockedBottomBarHeight)
+                .height(FloatingGlassNavBarHeight)
         )
     }
 }
@@ -1529,11 +1546,57 @@ private fun QuickAddSecondaryActionTile(
     }
 }
 
-val DockedBottomBarHeight = 68.dp
+val FloatingGlassNavBarHeight = 64.dp
+val DockedBottomBarHeight = 76.dp
+private val FloatingGlassNavBarShape = RoundedCornerShape(32.dp)
+private val FloatingGlassNavIndicatorShape = RoundedCornerShape(24.dp)
+
+private fun Modifier.adaptiveBlueFabGlass(): Modifier = this
+    .shadow(
+        elevation = 12.dp,
+        shape = CircleShape,
+        ambientColor = ElectricBlue.copy(alpha = 0.35f),
+        spotColor = ElectricBlue.copy(alpha = 0.45f)
+    )
+    .clip(CircleShape)
+    .background(
+        brush = Brush.verticalGradient(
+            listOf(
+                ElectricBlue.copy(alpha = 0.88f),
+                Color(0xFF1D4ED8).copy(alpha = 0.82f)
+            )
+        ),
+        shape = CircleShape
+    )
+    .drawWithContent {
+        drawContent()
+        val strokePx = 1.dp.toPx()
+        val inset = strokePx / 2f
+        val outline = CircleShape.createOutline(
+            size = Size(
+                width = (size.width - strokePx).coerceAtLeast(0f),
+                height = (size.height - strokePx).coerceAtLeast(0f)
+            ),
+            layoutDirection = layoutDirection,
+            density = this
+        )
+        translate(left = inset, top = inset) {
+            drawOutline(
+                outline = outline,
+                brush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.45f),
+                        SoftBlue.copy(alpha = 0.15f)
+                    )
+                ),
+                style = Stroke(width = strokePx)
+            )
+        }
+    }
 
 /**
- * Solid edge-to-edge docked bottom navigation bar with 3 labeled tabs (Home, Tools, Profile)
- * and a far-right circular Quick Add (+) action button.
+ * Split floating Adaptive Frosted Glass bottom navigation bar with 3 destinations
+ * (Home, Tools, Profile) on the left and a separate floating Blue Glass Quick Add (+) FAB on the right.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -1550,21 +1613,29 @@ fun FloatingPillBottomBar(
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
 
-    Surface(
-        shape = RectangleShape,
-        color = colors.surface,
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
-        modifier = modifier.fillMaxWidth()
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        // Left Floating Dark Frosted Glass Nav Bar
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .height(DockedBottomBarHeight)
+                .weight(1f)
+                .height(FloatingGlassNavBarHeight)
+                .shadow(
+                    elevation = 10.dp,
+                    shape = FloatingGlassNavBarShape,
+                    ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.40f else 0.16f),
+                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.48f else 0.20f)
+                )
+                .adaptiveDarkGlass(shape = FloatingGlassNavBarShape, isDark = colors.isDark)
                 .selectableGroup()
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { screen ->
@@ -1576,48 +1647,63 @@ fun FloatingPillBottomBar(
                     modifier = Modifier.weight(1f)
                 )
             }
+        }
 
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                val fabInteraction = remember { MutableInteractionSource() }
-                Surface(
-                    shape = CircleShape,
-                    color = colors.azurePrimary,
-                    shadowElevation = 0.dp,
-                    tonalElevation = 0.dp,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
-                        .graphicsLayer {
-                            alpha = if (isFabHidden) 0f else 1f
-                        }
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = fabInteraction,
-                            indication = null,
-                            role = Role.Button
-                        ) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onFabClick()
-                        }
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = "Quick add action"
-                        }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_plus,
-                            contentDescription = null,
-                            tint = PureWhite,
-                            animateOnMount = false,
-                            repeatIntervalMillis = 0L,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+        Spacer(modifier = Modifier.width(12.dp))
+
+        // Right Floating Blue Adaptive Glass + FAB
+        val fabInteraction = remember { MutableInteractionSource() }
+        val fabPressed by fabInteraction.collectIsPressedAsState()
+        val fabScale by animateFloatAsState(
+            targetValue = if (fabPressed) 0.85f else 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            ),
+            label = "blueGlassFabScale"
+        )
+        val fabRotation by animateFloatAsState(
+            targetValue = if (isFabActive) 45f else 0f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium
+            ),
+            label = "blueGlassFabRotate"
+        )
+
+        Box(
+            modifier = Modifier
+                .size(FloatingGlassNavBarHeight)
+                .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
+                .graphicsLayer {
+                    scaleX = fabScale
+                    scaleY = fabScale
+                    alpha = if (isFabHidden) 0f else 1f
                 }
-            }
+                .adaptiveBlueFabGlass()
+                .clickable(
+                    interactionSource = fabInteraction,
+                    indication = null,
+                    role = Role.Button
+                ) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onFabClick()
+                }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "Quick add action"
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            ShiftlyAnimatedIcon(
+                iconRes = R.drawable.ic_lucide_plus,
+                contentDescription = null,
+                tint = PureWhite,
+                animateOnMount = false,
+                repeatIntervalMillis = 0L,
+                modifier = Modifier
+                    .size(26.dp)
+                    .graphicsLayer { rotationZ = fabRotation }
+            )
         }
     }
 }
@@ -1632,12 +1718,34 @@ private fun BottomNavItemSlot(
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
-    val contentTint = if (selected) colors.azureAccent else colors.textSecondary
+    val pressed by interactionSource.collectIsPressedAsState()
+    val iconScale by animateFloatAsState(
+        targetValue = if (pressed) 0.85f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "navItemIconScale"
+    )
+    val indicatorAlpha by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "navItemIndicatorAlpha"
+    )
 
-    Column(
+    val iconTint = if (selected) ElectricBlue else colors.textSecondary
+    val labelTint = if (selected) colors.textPrimary else colors.textSecondary
+    val indicatorBase = if (colors.isDark) Color.White.copy(alpha = 0.12f) else ElectricBlue.copy(alpha = 0.12f)
+
+    Box(
         modifier = modifier
+            .fillMaxHeight()
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .height(DockedBottomBarHeight)
+            .clip(FloatingGlassNavIndicatorShape)
+            .background(indicatorBase.copy(alpha = indicatorBase.alpha * indicatorAlpha))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -1650,41 +1758,51 @@ private fun BottomNavItemSlot(
                 this.selected = selected
                 contentDescription = screen.label
             },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentAlignment = Alignment.Center
     ) {
-        ShiftlyAnimatedIcon(
-            iconRes = if (selected) screen.selectedIconRes else screen.unselectedIconRes,
-            contentDescription = null,
-            tint = contentTint,
-            animateOnMount = false,
-            repeatIntervalMillis = 0L,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = screen.label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                fontSize = 11.sp,
-                lineHeight = 14.sp
-            ),
-            color = contentTint,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            ShiftlyAnimatedIcon(
+                iconRes = if (selected) screen.selectedIconRes else screen.unselectedIconRes,
+                contentDescription = null,
+                tint = iconTint,
+                triggerKey = selected,
+                animateOnMount = false,
+                repeatIntervalMillis = 0L,
+                modifier = Modifier
+                    .size(22.dp)
+                    .graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    }
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = screen.label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp
+                ),
+                color = labelTint,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Docked Bottom Bar")
+@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Split Floating Glass Bottom Bar")
 @Composable
 private fun FloatingPillBottomBarPreview() {
     ShiftlyTheme {
         Box(
             modifier = Modifier
-                .background(ShiftlyColors.current.background)
+                .background(ObsidianBackground)
                 .padding(vertical = 8.dp)
         ) {
             FloatingPillBottomBar(

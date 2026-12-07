@@ -7,16 +7,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +29,6 @@ import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.repository.ShiftlyRepository
-import com.example.shiftly.ui.navigation.DockedBottomBarHeight
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
@@ -63,6 +58,7 @@ fun HomeScreen(
 
     var payingLoan by remember { mutableStateOf<HomeActiveLoanItem?>(null) }
     var showAddLoanSheet by remember { mutableStateOf(false) }
+    var isHistoryOpen by remember { mutableStateOf(false) }
     var isInboxOpen by remember { mutableStateOf(false) }
 
     val handleNotificationItemClick: (InAppNotificationItem) -> Unit = { item ->
@@ -80,8 +76,17 @@ fun HomeScreen(
 
     HomeScreenContent(
         state = state,
+        isHistoryOpen = isHistoryOpen,
         isInboxOpen = isInboxOpen,
+        onHistoryClick = {
+            isInboxOpen = false
+            isHistoryOpen = !isHistoryOpen
+        },
+        onDismissHistory = {
+            isHistoryOpen = false
+        },
         onNotificationClick = {
+            isHistoryOpen = false
             if (isInboxOpen) {
                 isInboxOpen = false
                 viewModel.markAllNotificationsRead()
@@ -109,6 +114,7 @@ fun HomeScreen(
         onPayLoan = { loan -> payingLoan = loan },
         onAddLoan = { showAddLoanSheet = true },
         onTimelineItemClick = { item ->
+            isHistoryOpen = false
             when (item) {
                 is TimelineActivityItem.ShiftActivity -> onNavigateToDuties()
                 is TimelineActivityItem.ExpenseActivity -> onNavigateToExpense()
@@ -161,8 +167,11 @@ fun HomeScreen(
 @Composable
 fun HomeScreenContent(
     state: HomeUiState,
+    onHistoryClick: () -> Unit = {},
+    onDismissHistory: () -> Unit = {},
     onNotificationClick: () -> Unit,
     onOpenPendingSplits: () -> Unit,
+    isHistoryOpen: Boolean = false,
     isInboxOpen: Boolean = false,
     onDismissInbox: () -> Unit = {},
     onClearAllNotifications: () -> Unit = {},
@@ -180,24 +189,7 @@ fun HomeScreenContent(
 ) {
     val colors = ShiftlyColors.current
     val currency = state.currencySymbol
-
-    var selectedActivityFilter by remember { mutableStateOf(ActivityFilter.ALL) }
-    var isActivityExpanded by remember { mutableStateOf(false) }
-
-    val filteredTimeline = remember(state.timelineItems, selectedActivityFilter) {
-        when (selectedActivityFilter) {
-            ActivityFilter.ALL -> state.timelineItems
-            ActivityFilter.SHIFTS -> state.timelineItems.filterIsInstance<TimelineActivityItem.ShiftActivity>()
-            ActivityFilter.EXPENSES -> state.timelineItems.filter {
-                it is TimelineActivityItem.ExpenseActivity ||
-                    it is TimelineActivityItem.LoanPaymentActivity
-            }
-        }
-    }
-
-    val displayedTimeline = remember(filteredTimeline, isActivityExpanded) {
-        if (isActivityExpanded) filteredTimeline else filteredTimeline.take(5)
-    }
+    val canvasBackground = if (colors.isDark) ObsidianBackground else colors.background
 
     val attentionItems = remember(
         state.upcomingBillBanner,
@@ -255,7 +247,11 @@ fun HomeScreenContent(
 
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(canvasBackground)
+    ) {
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -263,121 +259,62 @@ fun HomeScreenContent(
                 .statusBarsPadding(),
             contentPadding = PaddingValues(
                 top = 8.dp,
-                bottom = navBarBottomPadding + DockedBottomBarHeight + 44.dp
+                bottom = navBarBottomPadding + 112.dp
             ),
-            verticalArrangement = Arrangement.Top
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "app_bar_header", contentType = "app_bar_header") {
-                Box(modifier = Modifier.padding(bottom = 8.dp)) {
-                    HomeAppBarHeader(
-                        unreadCount = state.unreadNotificationCount,
-                        isInboxOpen = isInboxOpen,
-                        onNotificationClick = onNotificationClick
-                    )
-                }
+                HomeAppBarHeader(
+                    unreadCount = state.unreadNotificationCount,
+                    isHistoryOpen = isHistoryOpen,
+                    isInboxOpen = isInboxOpen,
+                    onHistoryClick = onHistoryClick,
+                    onNotificationClick = onNotificationClick
+                )
             }
 
-            item(key = "cash_flow_hero", contentType = "cash_flow_hero") {
-                Box(modifier = Modifier.padding(bottom = 16.dp)) {
-                    HomeCashFlowHero(
-                        state = state,
-                        onToggleBalancePrivacy = onToggleBalancePrivacy
-                    )
-                }
+            item(key = "cash_flow_hero_card", contentType = "cash_flow_hero_card") {
+                HomeCashFlowHeroCard(
+                    state = state,
+                    onToggleBalancePrivacy = onToggleBalancePrivacy
+                )
             }
 
             item(key = "shift_pay_card", contentType = "shift_pay_card") {
-                Box(modifier = Modifier.padding(bottom = 10.dp)) {
-                    HomeShiftPayCard(
-                        cutoffSummary = state.cutoffSummary,
-                        currencySymbol = currency,
-                        isBalanceHidden = state.isBalanceHidden,
-                        onNavigateToDuties = onNavigateToDuties
-                    )
-                }
+                HomeShiftPayCard(
+                    cutoffSummary = state.cutoffSummary,
+                    currencySymbol = currency,
+                    isBalanceHidden = state.isBalanceHidden,
+                    onNavigateToDuties = onNavigateToDuties
+                )
             }
 
             item(key = "active_loans_card", contentType = "active_loans_card") {
-                Box(modifier = Modifier.padding(bottom = 16.dp)) {
-                    HomeActiveLoansCard(
-                        activeLoans = state.activeLoans,
-                        currencySymbol = currency,
-                        isBalanceHidden = state.isBalanceHidden,
-                        onPayLoan = onPayLoan,
-                        onAddLoan = onAddLoan
-                    )
-                }
+                HomeActiveLoansCard(
+                    activeLoans = state.activeLoans,
+                    currencySymbol = currency,
+                    isBalanceHidden = state.isBalanceHidden,
+                    onPayLoan = onPayLoan,
+                    onAddLoan = onAddLoan
+                )
             }
 
             if (attentionItems.isNotEmpty()) {
                 item(key = "attention_strip", contentType = "attention_strip") {
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 20.dp)
-                            .padding(bottom = 16.dp)
-                    ) {
+                    Box(modifier = Modifier.padding(horizontal = 20.dp)) {
                         HomeAttentionStrip(items = attentionItems)
                     }
                 }
             }
+        }
 
-            item(key = "recent_activity_header", contentType = "recent_activity_header") {
-                Box(modifier = Modifier.padding(bottom = 4.dp)) {
-                    HomeRecentActivityHeader(
-                        totalCount = filteredTimeline.size,
-                        selectedFilter = selectedActivityFilter,
-                        onFilterSelected = { selectedActivityFilter = it },
-                        isExpanded = isActivityExpanded,
-                        onToggleExpand = { isActivityExpanded = !isActivityExpanded }
-                    )
-                }
-            }
-
-            if (displayedTimeline.isEmpty()) {
-                item(key = "timeline_empty", contentType = "timeline_empty") {
-                    Text(
-                        text = if (selectedActivityFilter != ActivityFilter.ALL) {
-                            "No ${selectedActivityFilter.label.lowercase()} yet."
-                        } else {
-                            "No activity yet."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 16.dp)
-                    )
-                }
-            } else {
-                itemsIndexed(
-                    items = displayedTimeline,
-                    key = { _, item ->
-                        when (item) {
-                            is TimelineActivityItem.ShiftActivity -> "shift_${item.id}"
-                            is TimelineActivityItem.ExpenseActivity -> "expense_${item.id}"
-                            is TimelineActivityItem.ExtraIncomeActivity ->
-                                "extra_${item.subtitleTag}_${item.id}_${item.sortTimestamp}"
-                            is TimelineActivityItem.LoanPaymentActivity ->
-                                "loan_payment_${item.loanId}_${item.id}"
-                        }
-                    },
-                    contentType = { _, item ->
-                        when (item) {
-                            is TimelineActivityItem.ShiftActivity -> "timeline_shift"
-                            is TimelineActivityItem.ExpenseActivity -> "timeline_expense"
-                            is TimelineActivityItem.ExtraIncomeActivity -> "timeline_extra"
-                            is TimelineActivityItem.LoanPaymentActivity -> "timeline_loan_payment"
-                        }
-                    }
-                ) { _, item ->
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        HomeTimelineRow(
-                            item = item,
-                            currencySymbol = currency
-                        ) { onTimelineItemClick(item) }
-                    }
-                }
-            }
+        if (isHistoryOpen) {
+            HomeRecentActivityBottomSheet(
+                timelineItems = state.timelineItems,
+                currencySymbol = currency,
+                onDismiss = onDismissHistory,
+                onTimelineItemClick = onTimelineItemClick
+            )
         }
 
         if (isInboxOpen) {
@@ -391,7 +328,7 @@ fun HomeScreenContent(
         }
 
         NotificationHeadsUpBanner(
-            notification = if (isInboxOpen) null else state.pendingHeadsUpNotification,
+            notification = if (isInboxOpen || isHistoryOpen) null else state.pendingHeadsUpNotification,
             onTap = onNotificationItemClick,
             onDismiss = onDismissHeadsUpToast,
             referenceTimeMillis = notificationReferenceTimeMillis
@@ -408,11 +345,11 @@ private fun sampleHomePreviewState(
         userName = "James",
         currencySymbol = "₱",
         hourlyRate = 96.38,
-        netCashFlow = 2781.92,
-        totalGain = 3373.30,
-        totalLoss = 591.38,
-        pendingSplitsOwed = 720.0,
-        pendingSplitBillCount = 1,
+        netCashFlow = 3072.0,
+        totalGain = 3072.0,
+        totalLoss = 0.0,
+        pendingSplitsOwed = 0.0,
+        pendingSplitBillCount = 0,
         notifications = notifications,
         unreadNotificationCount = notifications.count { !it.isRead },
         pendingHeadsUpNotification = pendingHeadsUp,
@@ -423,58 +360,40 @@ private fun sampleHomePreviewState(
                 isFirstCutoff = true,
                 label = "1st Cutoff • Dec 1 to 15"
             ),
-            totalEarnings = 1493.89,
-            shiftDaysCount = 4,
-            totalHours = 15.5
+            totalEarnings = 3072.0,
+            shiftDaysCount = 8,
+            totalHours = 32.0
         ),
         activeLoans = listOf(
             HomeActiveLoanItem(
                 id = 1L,
-                name = "Laptop Installment",
-                remainingBalance = 12000.0,
-                suggestedPayment = 2000.0,
-                nextDueDateLabel = "Due Dec 15",
-                nextDueEpochDay = today.plusDays(8).toEpochDay(),
+                name = "Laptop",
+                remainingBalance = 45000.0,
+                suggestedPayment = 3750.0,
+                nextDueDateLabel = "Due Jan 7",
+                nextDueEpochDay = LocalDate.of(2027, 1, 7).toEpochDay(),
                 dueStatus = LoanDueStatus.UPCOMING
             )
         ),
         timelineItems = listOf(
             TimelineActivityItem.ShiftActivity(
                 id = 1,
-                title = "Campus Cafe Shift",
+                title = "Duty Shift",
                 timeRange = "2:00 PM to 6:00 PM",
                 durationLabel = "4h",
-                amount = 385.52,
+                amount = 384.0,
                 epochDay = today.toEpochDay(),
                 timestamp = 3L,
-                dateLabel = "Dec 7"
-            ),
-            TimelineActivityItem.LoanPaymentActivity(
-                id = 10,
-                loanId = 1L,
-                title = "Laptop Installment",
-                timeLabel = "Dec 7 • 02:15 PM",
-                amount = 2000.0,
-                epochDay = today.toEpochDay(),
-                timestamp = 2L
-            ),
-            TimelineActivityItem.ExpenseActivity(
-                id = 2,
-                title = "Tapsilog and Iced Coffee",
-                category = "Food",
-                timeLabel = "Dec 7",
-                amount = 145.0,
-                epochDay = today.toEpochDay(),
-                timestamp = 1L
+                dateLabel = "Dec 8"
             )
         )
     )
 }
 
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Home Dashboard")
+@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Home Adaptive Glass")
 @Composable
 private fun HomeScreenPreview() {
-    val today = LocalDate.of(2026, 12, 7)
+    val today = LocalDate.of(2026, 12, 8)
     val nowMillis = today.atTime(10, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     val sampleNotifications = listOf(
         InAppNotificationItem(
@@ -493,7 +412,7 @@ private fun HomeScreenPreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(ShiftlyColors.current.background)
+                .background(ObsidianBackground)
         ) {
             HomeScreenContent(
                 state = sampleHomePreviewState(today, notifications = sampleNotifications),

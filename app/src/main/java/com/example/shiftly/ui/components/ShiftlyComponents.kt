@@ -137,17 +137,37 @@ private val SheetTopShape = ShiftlyShapes.Sheet
 private val DialogCardShape = ShiftlyShapes.Dialog
 
 /**
- * iOS-style press feedback: scale 0.97 + slight alpha dip with a spring restore.
+ * Tactile spring press micro-interaction: subtle scale (0.965f) and opacity feedback on press
+ * with a responsive spring restore.
  */
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun Modifier.shiftlyPressEffect(
     interactionSource: InteractionSource,
     enabled: Boolean = true
-): Modifier = this
+): Modifier {
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (enabled && isPressed) 0.965f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "shiftlyPressScale"
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (enabled && isPressed) 0.88f else 1f,
+        animationSpec = tween(durationMillis = 90, easing = FastOutSlowInEasing),
+        label = "shiftlyPressAlpha"
+    )
+    return this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+        this.alpha = alpha
+    }
+}
 
 /**
- * Ripple-free clickable with the shared iOS press effect.
+ * Ripple-free clickable with shared tactile spring press and subtle haptic feedback.
  */
 @Composable
 fun Modifier.shiftlyPressClickable(
@@ -157,6 +177,7 @@ fun Modifier.shiftlyPressClickable(
     onClick: () -> Unit
 ): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
+    val haptics = LocalHapticFeedback.current
     return this
         .shiftlyPressEffect(interactionSource = interactionSource, enabled = enabled)
         .clickable(
@@ -165,7 +186,10 @@ fun Modifier.shiftlyPressClickable(
             enabled = enabled,
             onClickLabel = onClickLabel,
             role = role,
-            onClick = onClick
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
         )
 }
 
@@ -782,8 +806,16 @@ fun ShiftlyProgressBar(
     height: Dp = 5.dp
 ) {
     val clampedTarget = progress.coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = clampedTarget,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "shiftlyProgress"
+    )
     LinearProgressIndicator(
-        progress = { clampedTarget },
+        progress = { animatedProgress },
         color = color,
         trackColor = trackColor,
         strokeCap = StrokeCap.Round,
@@ -797,7 +829,7 @@ fun ShiftlyProgressBar(
 }
 
 /**
- * Tabular currency text that rolls smoothly between numeric values and animates privacy masking.
+ * Tabular currency text with smooth animated privacy masking and numeric transitions.
  */
 @Composable
 fun ShiftlyAnimatedCurrencyText(
@@ -822,19 +854,32 @@ fun ShiftlyAnimatedCurrencyText(
         showMinus = showMinus
     )
 
-    Text(
-        text = if (isHidden) hiddenText else formattedAmount,
-        style = style.tabular(),
-        color = color,
+    AnimatedContent(
+        targetState = if (isHidden) hiddenText else formattedAmount,
+        transitionSpec = {
+            (fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
+                slideInVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)) { it / 5 })
+                .togetherWith(
+                    fadeOut(animationSpec = tween(140, easing = FastOutSlowInEasing)) +
+                        slideOutVertically(animationSpec = tween(140, easing = FastOutSlowInEasing)) { -it / 5 }
+                )
+        },
         modifier = modifier,
-        maxLines = maxLines,
-        softWrap = softWrap,
-        overflow = overflow
-    )
+        label = "shiftlyCurrencyText"
+    ) { displayText ->
+        Text(
+            text = displayText,
+            style = style.tabular(),
+            color = color,
+            maxLines = maxLines,
+            softWrap = softWrap,
+            overflow = overflow
+        )
+    }
 }
 
 /**
- * Full-width primary action button with 14dp corner radius.
+ * Full-width primary action button with 14dp corner radius and tactile spring feedback.
  */
 @Composable
 fun ShiftlyPrimaryPillButton(
@@ -845,10 +890,14 @@ fun ShiftlyPrimaryPillButton(
     leadingIcon: (@Composable () -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
+    val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
 
     Button(
-        onClick = onClick,
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         enabled = enabled,
         interactionSource = interactionSource,
         shape = PrimaryButtonShape,
