@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -60,11 +64,8 @@ import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.repository.ShiftlyRepository
-import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyCollapsedTopBar
-import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyGroupLabel
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyScreenHeader
 import com.example.shiftly.ui.components.ShiftlyScreenTutorialSheet
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
@@ -79,8 +80,9 @@ import com.example.shiftly.ui.screens.profile.ManageCategoriesSheetContent
 import com.example.shiftly.ui.screens.profile.ShiftlySheetActionState
 import com.example.shiftly.ui.screens.savings.AddSavingsGoalSheet
 import com.example.shiftly.ui.screens.savings.SavingsGoalDetailSheet
+import com.example.shiftly.ui.theme.ObsidianBackground
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
@@ -457,10 +459,12 @@ fun ToolsScreenContent(
     }
 
     val p = spotlightProgress.value.coerceIn(0f, 1f)
+    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(ObsidianBackground)
             .onGloballyPositioned { coords ->
                 containerOriginInRoot = coords.positionInRoot()
                 containerSize = coords.size
@@ -492,7 +496,7 @@ fun ToolsScreenContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding(),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = navBarBottomPadding + 112.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 item(key = "tools_header", contentType = "header") {
@@ -757,6 +761,9 @@ fun ToolsScreenContent(
     )
 }
 
+private val ToolsGlassCardShape = RoundedCornerShape(20.dp)
+private val ToolsIconBadgeShape = RoundedCornerShape(12.dp)
+
 @Composable
 private fun ToolActionCard(
     title: String,
@@ -769,14 +776,10 @@ private fun ToolActionCard(
 ) {
     val colors = ShiftlyColors.current
     var iconBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
-    androidx.compose.material3.Surface(
-        shape = ShiftlyShapes.Card,
-        color = colors.surface,
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
+    Box(
         modifier = modifier
-            .heightIn(min = 104.dp)
-            .clip(ShiftlyShapes.Card)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 108.dp)
+            .adaptiveDarkGlass(shape = ToolsGlassCardShape)
             .shiftlyPressClickable(onClick = { onClickWithBounds(iconBoundsInRoot) })
     ) {
         Column(
@@ -787,15 +790,15 @@ private fun ToolActionCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.iconNeutralContainer),
+                    .size(40.dp)
+                    .clip(ToolsIconBadgeShape)
+                    .background(ObsidianBackground),
                 contentAlignment = Alignment.Center
             ) {
                 ShiftlyAnimatedIcon(
                     iconRes = iconRes,
                     contentDescription = null,
-                    tint = colors.iconNeutral,
+                    tint = PureWhite,
                     animateOnMount = false,
                     repeatIntervalMillis = 0L,
                     modifier = Modifier
@@ -844,15 +847,11 @@ private fun ToolStandaloneCard(
 ) {
     val colors = ShiftlyColors.current
     var iconBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
-    androidx.compose.material3.Surface(
-        shape = ShiftlyShapes.Card,
-        color = colors.surface,
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 60.dp)
-            .clip(ShiftlyShapes.Card)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 64.dp)
+            .adaptiveDarkGlass(shape = ToolsGlassCardShape)
             .shiftlyPressClickable(onClick = { onClickWithBounds(iconBoundsInRoot) })
     ) {
         Row(
@@ -864,15 +863,15 @@ private fun ToolStandaloneCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.iconNeutralContainer),
+                    .size(40.dp)
+                    .clip(ToolsIconBadgeShape)
+                    .background(ObsidianBackground),
                 contentAlignment = Alignment.Center
             ) {
                 ShiftlyAnimatedIcon(
                     iconRes = iconRes,
                     contentDescription = null,
-                    tint = colors.iconNeutral,
+                    tint = PureWhite,
                     animateOnMount = false,
                     repeatIntervalMillis = 0L,
                     modifier = Modifier
@@ -915,8 +914,11 @@ private fun ToolStandaloneCard(
 private fun ToolsScreenPreview() {
     val today = LocalDate.now()
     ShiftlyTheme {
-        ShiftlyBlueGradientBackground {
-            Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ObsidianBackground)
+        ) {
                 ToolsScreenContent(
                     currencySymbol = "₱",
                     shifts = listOf(
@@ -955,4 +957,3 @@ private fun ToolsScreenPreview() {
             }
         }
     }
-}

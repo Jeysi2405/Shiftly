@@ -7,10 +7,14 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,15 +45,15 @@ import com.example.shiftly.data.local.ManagedCategorySetting
 import com.example.shiftly.data.local.RecurringEntrySetting
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.repository.ShiftlyRepository
-import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyCollapsedTopBar
 import com.example.shiftly.ui.components.ShiftlyFeatureGuideSheet
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
+import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.ShiftlyScreenHeader
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
 import com.example.shiftly.ui.screens.lock.canUseBiometrics
+import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.utils.AppUpdateManager
@@ -96,6 +100,7 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     val suppressNextRelock = LocalSuppressNextRelock.current
     var activeSheet by remember { mutableStateOf<ActiveSettingsSheet?>(null) }
+    var showCsvExportPicker by remember { mutableStateOf(false) }
     var pendingFileRestoreMode by remember { mutableStateOf(RestoreMode.MERGE) }
     var pendingNotificationAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
@@ -241,6 +246,20 @@ fun ProfileScreen(
     ProfileScreenContent(
         state = state,
         onOpenSheet = onOpenSheet,
+        onSaveWorkRateAndCurrency = { newCurrency, newHourlyRate ->
+            if (newCurrency != state.currencySymbol) {
+                viewModel.changeCurrency(newCurrency, null)
+            }
+            viewModel.updateProfileDetails(
+                userName = state.userName,
+                jobTitle = state.jobTitle,
+                workplace = state.workplace,
+                workType = state.workType,
+                targetWeeklyHours = state.targetWeeklyHours,
+                defaultHourlyRate = newHourlyRate
+            )
+            onShowMessage("Shift rate and currency saved")
+        },
         onToggleNotifications = { enabled ->
             if (enabled) {
                 ensureNotificationPermissionThen {
@@ -280,8 +299,32 @@ fun ProfileScreen(
                 }
             }
         },
+        onExportBackup = triggerJsonShare,
+        onExportCsv = { showCsvExportPicker = true },
+        onRestoreBackup = {
+            pendingFileRestoreMode = RestoreMode.MERGE
+            suppressNextRelock()
+            backupFilePicker.launch(BACKUP_PICKER_MIME_TYPES)
+        },
         onReplayTutorial = onReplayTutorial
     )
+
+    if (showCsvExportPicker) {
+        ShiftlyOptionPickerBottomSheet(
+            title = "Export CSV",
+            options = listOf("Shifts CSV", "Expenses CSV"),
+            selectedOption = "Shifts CSV",
+            optionLabel = { it },
+            onSelect = { choice ->
+                if (choice == "Shifts CSV") {
+                    triggerShiftsCsvShare()
+                } else {
+                    triggerExpensesCsvShare()
+                }
+            },
+            onDismiss = { showCsvExportPicker = false }
+        )
+    }
 
     val sheetActionState = remember(activeSheet) { ShiftlySheetActionState() }
 
@@ -544,8 +587,12 @@ fun ProfileScreen(
 private fun ProfileScreenContent(
     state: ProfileUiState,
     onOpenSheet: (ActiveSettingsSheet) -> Unit,
+    onSaveWorkRateAndCurrency: (currencySymbol: String, hourlyRate: Double) -> Unit = { _, _ -> },
     onToggleNotifications: (Boolean) -> Unit,
     onToggleAppLock: (Boolean) -> Unit,
+    onExportBackup: () -> Unit = {},
+    onExportCsv: () -> Unit = {},
+    onRestoreBackup: () -> Unit = {},
     onReplayTutorial: () -> Unit = {},
     listState: LazyListState = rememberLazyListState()
 ) {
@@ -568,22 +615,24 @@ private fun ProfileScreenContent(
         }
     }
 
-    val currencyDisplayLabel = when (currency) {
-        "₱" -> "PHP (₱)"
-        "$" -> "USD ($)"
-        "€" -> "EUR (€)"
-        "£" -> "GBP (£)"
-        "¥" -> "JPY (¥)"
-        else -> currency
-    }
+    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianBackground)
+    ) {
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 112.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = 12.dp,
+                bottom = navBarBottomPadding + 112.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item(key = "profile_header", contentType = "header") {
@@ -607,131 +656,99 @@ private fun ProfileScreenContent(
                 )
             }
 
-            item(key = "profile_snapshot", contentType = "snapshot") {
-                ProfileSnapshotGlassCard(
+            item(key = "profile_overview_and_rate", contentType = "overview_and_rate") {
+                ProfileOverviewAndWorkRateCard(
                     currencySymbol = currency,
+                    defaultHourlyRate = state.defaultHourlyRate,
                     totalShifts = state.totalShifts,
                     totalHoursWorked = state.totalHoursWorked,
                     totalEarnings = state.totalEarnings,
-                    totalExpenses = state.totalExpenses
+                    totalExpenses = state.totalExpenses,
+                    onSaveWorkRateAndCurrency = onSaveWorkRateAndCurrency
                 )
             }
 
-            item(key = "settings_account", contentType = "settings_group") {
-                SettingsGroupCard(groupTitle = "Preferences") {
-                    SettingsChevronRow(
-                        iconRes = R.drawable.ic_lucide_circle_dollar_sign,
-                        title = "Currency",
-                        trailingText = currencyDisplayLabel,
-                        iconTint = colors.mintBright,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.CURRENCY) }
+            item(key = "profile_security_and_data", contentType = "security_and_data") {
+                ProfileSecurityAndDataCard(
+                    appLockEnabled = state.settings.appLockEnabled,
+                    appLockMethod = state.settings.appLockMethod,
+                    onToggleAppLock = onToggleAppLock,
+                    onConfigureAppLock = { onOpenSheet(ActiveSettingsSheet.APP_LOCK) },
+                    onExportBackup = onExportBackup,
+                    onExportCsv = onExportCsv,
+                    onRestoreBackup = onRestoreBackup
+                )
+            }
+
+            item(key = "profile_app_preferences", contentType = "app_preferences") {
+                ProfileGlassSettingsCard(title = "Preferences & App") {
+                    ProfilePitchBlackSwitchRow(
+                        iconRes = R.drawable.ic_lucide_bell,
+                        iconTint = colors.iosOrange,
+                        title = "Notifications",
+                        checked = state.settings.notificationsEnabled,
+                        onCheckedChange = onToggleNotifications,
+                        onRowClick = { onOpenSheet(ActiveSettingsSheet.NOTIFICATIONS) }
                     )
-                    SettingsChevronRow(
+                    ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_wallet,
+                        iconTint = colors.azureAccent,
                         title = "Budgets",
                         trailingText = if (state.monthlyBudget > 0.0) {
                             ShiftlyFormatters.formatCurrency(currency, state.monthlyBudget)
                         } else {
                             "Off"
                         },
-                        iconTint = colors.azureAccent,
                         onClick = { onOpenSheet(ActiveSettingsSheet.BUDGETS) }
                     )
-                    SettingsSwitchRow(
-                        iconRes = R.drawable.ic_lucide_bell,
-                        title = "Notifications",
-                        checked = state.settings.notificationsEnabled,
-                        onCheckedChange = onToggleNotifications,
-                        onRowClick = { onOpenSheet(ActiveSettingsSheet.NOTIFICATIONS) },
-                        iconTint = colors.iosOrange
-                    )
-                }
-            }
-
-            item(key = "settings_security", contentType = "settings_group") {
-                SettingsGroupCard(groupTitle = "Security") {
-                    SettingsSwitchRow(
-                        iconRes = R.drawable.ic_lucide_fingerprint,
-                        title = "App Lock",
-                        subtitle = if (state.settings.appLockEnabled) {
-                            "${state.settings.appLockMethod.replace(" Only", "")} · ${formatAppLockTimeoutLabel(state.settings.appLockTimeoutSeconds)}"
-                        } else {
-                            "Off"
-                        },
-                        checked = state.settings.appLockEnabled,
-                        onCheckedChange = onToggleAppLock,
-                        onRowClick = { onOpenSheet(ActiveSettingsSheet.APP_LOCK) },
-                        iconTint = colors.nightDiffPurple
-                    )
-                    SettingsChevronRow(
-                        iconRes = R.drawable.ic_lucide_cloud_upload,
-                        title = "Backup",
-                        iconTint = colors.azurePrimary,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.BACKUP_EXPORT) }
-                    )
-                }
-            }
-
-            item(key = "settings_support", contentType = "settings_group") {
-                SettingsGroupCard(groupTitle = "Support") {
-                    SettingsChevronRow(
-                        iconRes = R.drawable.ic_lucide_sparkles,
-                        title = "Features",
-                        iconTint = colors.azurePrimary,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.FEATURE_GUIDE) }
-                    )
-                    SettingsChevronRow(
+                    ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_rotate_ccw,
-                        title = "Tutorial",
-                        iconTint = colors.azurePrimary,
-                        onClick = onReplayTutorial
-                    )
-                    SettingsChevronRow(
-                        iconRes = R.drawable.ic_lucide_message_square,
-                        title = "Feedback",
-                        iconTint = colors.nightDiffPurple,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
-                    )
-                }
-            }
-
-            item(key = "settings_legal", contentType = "settings_group") {
-                SettingsGroupCard(groupTitle = "Legal") {
-                    SettingsChevronRow(
-                        iconRes = R.drawable.ic_lucide_file_text,
-                        title = "Terms",
-                        iconTint = colors.textSecondary,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
-                    )
-                    SettingsChevronRow(
-                        iconRes = R.drawable.ic_lucide_lock,
-                        title = "Privacy",
-                        iconTint = colors.mintBright,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
-                    )
-                    SettingsChevronRow(
-                        iconRes = R.drawable.ic_lucide_info,
-                        title = "Disclaimer",
-                        iconTint = colors.azurePrimary,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
-                    )
-                }
-            }
-
-            item(key = "settings_app", contentType = "settings_group") {
-                SettingsGroupCard(groupTitle = "App") {
-                    SettingsChevronRow(
-                        iconRes = R.drawable.ic_lucide_rotate_ccw,
+                        iconTint = colors.azureAccent,
                         title = "Check for Updates",
                         trailingText = "Version $appVersion",
-                        iconTint = colors.azureAccent,
                         onClick = { onOpenSheet(ActiveSettingsSheet.CHECK_UPDATES) }
                     )
-                    SettingsChevronRow(
+                    ProfilePitchBlackRow(
                         iconRes = R.drawable.ic_lucide_file_text,
-                        title = "View Log",
                         iconTint = colors.textSecondary,
+                        title = "View Log",
                         onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
+                    )
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_sparkles,
+                        iconTint = colors.azurePrimary,
+                        title = "Features",
+                        onClick = { onOpenSheet(ActiveSettingsSheet.FEATURE_GUIDE) }
+                    )
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_rotate_ccw,
+                        iconTint = colors.azurePrimary,
+                        title = "Tutorial",
+                        onClick = onReplayTutorial
+                    )
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_message_square,
+                        iconTint = colors.nightDiffPurple,
+                        title = "Feedback",
+                        onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
+                    )
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_file_text,
+                        iconTint = colors.textSecondary,
+                        title = "Terms",
+                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
+                    )
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_lock,
+                        iconTint = colors.mintBright,
+                        title = "Privacy",
+                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
+                    )
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_info,
+                        iconTint = colors.azurePrimary,
+                        title = "Disclaimer",
+                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
                     )
                 }
             }
@@ -865,21 +882,23 @@ private fun previewProfileState(): ProfileUiState = ProfileUiState(
 @Composable
 private fun ProfileSnapshotAndBackupPreview() {
     ShiftlyTheme {
-        ShiftlyBlueGradientBackground {
-            Box(modifier = Modifier.fillMaxSize()) {
-                ProfileScreenContent(
-                    state = previewProfileState(),
-                    onOpenSheet = {},
-                    onToggleNotifications = {},
-                    onToggleAppLock = {}
-                )
-                FloatingPillBottomBar(
-                    items = Screen.bottomNavItems,
-                    isSelected = { it == Screen.Profile },
-                    onSelect = {},
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-            }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ObsidianBackground)
+        ) {
+            ProfileScreenContent(
+                state = previewProfileState(),
+                onOpenSheet = {},
+                onToggleNotifications = {},
+                onToggleAppLock = {}
+            )
+            FloatingPillBottomBar(
+                items = Screen.bottomNavItems,
+                isSelected = { it == Screen.Profile },
+                onSelect = {},
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 }
@@ -888,22 +907,24 @@ private fun ProfileSnapshotAndBackupPreview() {
 @Composable
 private fun ProfileSettingsListPreview() {
     ShiftlyTheme {
-        ShiftlyBlueGradientBackground {
-            Box(modifier = Modifier.fillMaxSize()) {
-                ProfileScreenContent(
-                    state = previewProfileState(),
-                    onOpenSheet = {},
-                    onToggleNotifications = {},
-                    onToggleAppLock = {},
-                    listState = rememberLazyListState(initialFirstVisibleItemIndex = 2)
-                )
-                FloatingPillBottomBar(
-                    items = Screen.bottomNavItems,
-                    isSelected = { it == Screen.Profile },
-                    onSelect = {},
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-            }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ObsidianBackground)
+        ) {
+            ProfileScreenContent(
+                state = previewProfileState(),
+                onOpenSheet = {},
+                onToggleNotifications = {},
+                onToggleAppLock = {},
+                listState = rememberLazyListState(initialFirstVisibleItemIndex = 2)
+            )
+            FloatingPillBottomBar(
+                items = Screen.bottomNavItems,
+                isSelected = { it == Screen.Profile },
+                onSelect = {},
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 }

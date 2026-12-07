@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -68,9 +70,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -103,15 +108,23 @@ import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.ShiftlyVerticalHairlineDivider
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.ElectricBlue
+import com.example.shiftly.ui.screens.EmeraldSuccess
+import com.example.shiftly.ui.screens.RoseAlert
+import com.example.shiftly.ui.screens.SoftBlue
+import com.example.shiftly.ui.screens.adaptiveDarkGlass
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
 import com.example.shiftly.ui.screens.expense.categoryIcon
 import com.example.shiftly.ui.screens.lock.canUseBiometrics
 import com.example.shiftly.ui.screens.lock.launchBiometricUnlockPrompt
 import com.example.shiftly.ui.theme.InterFontFamily
+import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.PinSecurity
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -184,8 +197,13 @@ private fun shiftlySheetFieldColors(): androidx.compose.material3.TextFieldColor
     )
 }
 
+private val ProfileGlassCardShape = RoundedCornerShape(22.dp)
+private val ProfileInnerTileShape = RoundedCornerShape(14.dp)
+private val ProfileSecondaryPillColor = Color(0xFF1E293B)
+private val PROFILE_CURRENCY_SYMBOLS = listOf("₱", "$", "€", "£", "¥")
+
 /**
- * Tappable Apple-ID-style profile identity card surfacing name, role/workplace,
+ * Tappable adaptive frosted glass profile identity card surfacing name, role/workplace,
  * schedule type, weekly target hours, and default hourly rate.
  */
 @Composable
@@ -212,7 +230,7 @@ fun ProfileIdentityCard(
     val roleSummary = remember(jobTitle, workplace) {
         listOf(jobTitle.trim(), workplace.trim())
             .filter { it.isNotEmpty() }
-            .joinToString(" · ")
+            .joinToString(" • ")
     }
     val workMetadata = remember(workType, targetWeeklyHours, currencySymbol, defaultHourlyRate) {
         buildList {
@@ -223,47 +241,45 @@ fun ProfileIdentityCard(
             if (defaultHourlyRate > 0.0) {
                 add("${ShiftlyFormatters.formatCurrency(currencySymbol, defaultHourlyRate)}/hr")
             }
-        }.joinToString(" · ")
+        }.joinToString(" • ")
     }
 
-    Surface(
-        shape = ShiftlyShapes.Card,
-        color = colors.card,
-        shadowElevation = 0.dp,
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(ShiftlyShapes.Card)
-            .shiftlyPressClickable(onClick = onClick)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 72.dp)
+            .adaptiveDarkGlass(shape = ProfileGlassCardShape)
+            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 18.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(50.dp)
                     .clip(CircleShape)
-                    .background(colors.azureContainer),
+                    .background(ObsidianBackground),
                 contentAlignment = Alignment.Center
             ) {
                 if (initials.isNotEmpty()) {
                     Text(
                         text = initials,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
-                        color = colors.azureAccent
+                        color = SoftBlue
                     )
                 } else {
                     ShiftlyAnimatedIcon(
                         iconRes = R.drawable.ic_lucide_user,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = SoftBlue,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -276,18 +292,18 @@ fun ProfileIdentityCard(
                 Text(
                     text = trimmedName.ifEmpty { "Set Up Your Profile" },
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
                     ),
-                    color = colors.textPrimary,
+                    color = PureWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (roleSummary.isNotEmpty()) {
                     Text(
                         text = roleSummary,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily),
                         color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -297,10 +313,10 @@ fun ProfileIdentityCard(
                     Text(
                         text = workMetadata,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold
                         ).tabular(),
-                        color = colors.azureAccent,
+                        color = SoftBlue,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -317,6 +333,665 @@ fun ProfileIdentityCard(
     }
 }
 
+/**
+ * Unified Adaptive Frosted Glass card combining All-Time Snapshot (2x2 pitch-black stat grid)
+ * and inline Shift Rate & Currency controls with a rounded Save button.
+ */
+@Composable
+fun ProfileOverviewAndWorkRateCard(
+    currencySymbol: String,
+    defaultHourlyRate: Double,
+    totalShifts: Int,
+    totalHoursWorked: Double,
+    totalEarnings: Double,
+    totalExpenses: Double,
+    onSaveWorkRateAndCurrency: (currencySymbol: String, hourlyRate: Double) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    val haptics = LocalHapticFeedback.current
+
+    var selectedCurrency by remember(currencySymbol) { mutableStateOf(currencySymbol) }
+    var rateInput by remember(defaultHourlyRate) {
+        mutableStateOf(if (defaultHourlyRate > 0.0) formatEditableNumber(defaultHourlyRate) else "")
+    }
+    val parsedRate = remember(rateInput) { rateInput.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0 }
+    val isSaveEnabled = rateInput.isBlank() || (rateInput.toDoubleOrNull()?.isFinite() == true)
+
+    val inputTextStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontFamily = UrbanistFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        color = PureWhite
+    ).tabular()
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .adaptiveDarkGlass(shape = ProfileGlassCardShape)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+        ) {
+            Text(
+                text = "All-Time Snapshot",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.semantics { heading() }
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ProfilePitchBlackStatTile(
+                        label = "Shifts Logged",
+                        value = totalShifts.toString(),
+                        valueColor = PureWhite,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ProfilePitchBlackStatTile(
+                        label = "Total Hours",
+                        value = ShiftlyFormatters.formatHours(totalHoursWorked, compact = true),
+                        valueColor = PureWhite,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ProfilePitchBlackStatTile(
+                        label = "Shift Earnings",
+                        value = ShiftlyFormatters.formatCurrency(currencySymbol, totalEarnings),
+                        valueColor = EmeraldSuccess,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ProfilePitchBlackStatTile(
+                        label = "Tracked Expenses",
+                        value = ShiftlyFormatters.formatCurrency(currencySymbol, totalExpenses),
+                        valueColor = RoseAlert,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "Shift Rate & Currency",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.semantics { heading() }
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PROFILE_CURRENCY_SYMBOLS.forEach { symbol ->
+                    val isSelected = selectedCurrency == symbol
+                    val chipInteraction = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clip(CircleShape)
+                            .background(if (isSelected) ElectricBlue else ObsidianBackground)
+                            .shiftlyPressEffect(chipInteraction)
+                            .shiftlyPressClickable(role = Role.Tab) {
+                                if (!isSelected) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    selectedCurrency = symbol
+                                }
+                            }
+                            .semantics {
+                                selected = isSelected
+                                contentDescription = "Currency $symbol"
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = symbol,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Bold
+                            ).tabular(),
+                            color = PureWhite,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "Default Hourly Rate",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textSecondary
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .clip(ProfileInnerTileShape)
+                        .background(ObsidianBackground)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = selectedCurrency,
+                        style = inputTextStyle.copy(color = SoftBlue)
+                    )
+                    BasicTextField(
+                        value = rateInput,
+                        onValueChange = { rateInput = filterSingleDecimalInput(it, rateInput) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        cursorBrush = SolidColor(ElectricBlue),
+                        textStyle = inputTextStyle,
+                        decorationBox = { innerTextField ->
+                            Box(contentAlignment = Alignment.CenterStart) {
+                                if (rateInput.isEmpty()) {
+                                    Text(
+                                        text = "0.00",
+                                        style = inputTextStyle.copy(color = colors.textMuted)
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "/hr",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = colors.textSecondary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            val saveInteraction = remember { MutableInteractionSource() }
+            Button(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSaveWorkRateAndCurrency(selectedCurrency, parsedRate)
+                },
+                enabled = isSaveEnabled,
+                interactionSource = saveInteraction,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ElectricBlue,
+                    contentColor = PureWhite,
+                    disabledContainerColor = ElectricBlue.copy(alpha = 0.4f),
+                    disabledContentColor = PureWhite.copy(alpha = 0.7f)
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    disabledElevation = 0.dp
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .height(48.dp)
+                    .shiftlyPressEffect(saveInteraction, enabled = isSaveEnabled)
+            ) {
+                Text(
+                    text = "Save",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfilePitchBlackStatTile(
+    label: String,
+    value: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(ProfileInnerTileShape)
+            .background(ObsidianBackground)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Medium
+            ),
+            color = PureWhite,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp
+            ).tabular(),
+            color = valueColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
+ * Unified Adaptive Frosted Glass card combining App Lock (PIN & Biometrics) controls
+ * and Offline Backup / Export actions with pitch-black action rows and rounded pill buttons.
+ */
+@Composable
+fun ProfileSecurityAndDataCard(
+    appLockEnabled: Boolean,
+    appLockMethod: String,
+    onToggleAppLock: (Boolean) -> Unit,
+    onConfigureAppLock: () -> Unit,
+    onExportBackup: () -> Unit,
+    onExportCsv: () -> Unit,
+    onRestoreBackup: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    val haptics = LocalHapticFeedback.current
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .adaptiveDarkGlass(shape = ProfileGlassCardShape)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = "Security & Data",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.semantics { heading() }
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .clip(ProfileInnerTileShape)
+                    .background(ObsidianBackground)
+                    .shiftlyPressClickable(role = Role.Button, onClick = onConfigureAppLock)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ShiftlyAnimatedIcon(
+                    iconRes = R.drawable.ic_lucide_fingerprint,
+                    contentDescription = null,
+                    tint = ElectricBlue,
+                    animateOnMount = false,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "App Lock",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ),
+                    color = PureWhite,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                ShiftlyIosSwitch(
+                    checked = appLockEnabled,
+                    onCheckedChange = onToggleAppLock
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .clip(ProfileInnerTileShape)
+                    .background(ObsidianBackground)
+                    .shiftlyPressClickable(role = Role.Button, onClick = onConfigureAppLock)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ShiftlyAnimatedIcon(
+                    iconRes = R.drawable.ic_lucide_lock,
+                    contentDescription = null,
+                    tint = SoftBlue,
+                    animateOnMount = false,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "PIN & Biometrics",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ),
+                    color = PureWhite,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = appLockMethod.replace(" Only", ""),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                ShiftlyAnimatedIcon(
+                    iconRes = R.drawable.ic_lucide_chevron_right,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                    animateOnMount = false,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+
+            ProfileDataActionTile(
+                iconRes = R.drawable.ic_lucide_cloud_upload,
+                iconTint = ElectricBlue,
+                title = "Export Backup",
+                buttonLabel = "Export",
+                buttonColor = ElectricBlue,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onExportBackup()
+                }
+            )
+
+            ProfileDataActionTile(
+                iconRes = R.drawable.ic_lucide_file_text,
+                iconTint = EmeraldSuccess,
+                title = "Export CSV",
+                buttonLabel = "Export",
+                buttonColor = ElectricBlue,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onExportCsv()
+                }
+            )
+
+            ProfileDataActionTile(
+                iconRes = R.drawable.ic_lucide_rotate_ccw,
+                iconTint = SoftBlue,
+                title = "Restore Backup",
+                buttonLabel = "Restore",
+                buttonColor = ProfileSecondaryPillColor,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onRestoreBackup()
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfileDataActionTile(
+    @DrawableRes iconRes: Int,
+    iconTint: Color,
+    title: String,
+    buttonLabel: String,
+    buttonColor: Color,
+    onClick: () -> Unit
+) {
+    val buttonInteraction = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(ProfileInnerTileShape)
+            .background(ObsidianBackground)
+            .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ShiftlyAnimatedIcon(
+            iconRes = iconRes,
+            contentDescription = null,
+            tint = iconTint,
+            animateOnMount = false,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp
+            ),
+            color = PureWhite,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Button(
+            onClick = onClick,
+            interactionSource = buttonInteraction,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = buttonColor,
+                contentColor = PureWhite
+            ),
+            elevation = ButtonDefaults.buttonElevation(
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp
+            ),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier
+                .defaultMinSize(minWidth = 72.dp, minHeight = 48.dp)
+                .shiftlyPressEffect(buttonInteraction)
+        ) {
+            Text(
+                text = buttonLabel,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/**
+ * Compact Adaptive Frosted Glass container for secondary Profile preferences & app links,
+ * using pitch-black inner rows with zero dividers.
+ */
+@Composable
+fun ProfileGlassSettingsCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = ShiftlyColors.current
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .adaptiveDarkGlass(shape = ProfileGlassCardShape)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.semantics { heading() }
+            )
+            content()
+        }
+    }
+}
+
+@Composable
+fun ProfilePitchBlackRow(
+    @DrawableRes iconRes: Int,
+    iconTint: Color,
+    title: String,
+    trailingText: String? = null,
+    onClick: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(ProfileInnerTileShape)
+            .background(ObsidianBackground)
+            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ShiftlyAnimatedIcon(
+            iconRes = iconRes,
+            contentDescription = null,
+            tint = iconTint,
+            animateOnMount = false,
+            modifier = Modifier.size(19.dp)
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp
+            ),
+            color = PureWhite,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (!trailingText.isNullOrBlank()) {
+            Text(
+                text = trailingText,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Medium
+                ).tabular(),
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        ShiftlyAnimatedIcon(
+            iconRes = R.drawable.ic_lucide_chevron_right,
+            contentDescription = null,
+            tint = colors.textSecondary,
+            animateOnMount = false,
+            modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
+@Composable
+fun ProfilePitchBlackSwitchRow(
+    @DrawableRes iconRes: Int,
+    iconTint: Color,
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onRowClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 54.dp)
+            .clip(ProfileInnerTileShape)
+            .background(ObsidianBackground)
+            .shiftlyPressClickable(role = Role.Button, onClick = onRowClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ShiftlyAnimatedIcon(
+            iconRes = iconRes,
+            contentDescription = null,
+            tint = iconTint,
+            animateOnMount = false,
+            modifier = Modifier.size(19.dp)
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp
+            ),
+            color = PureWhite,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        ShiftlyIosSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+    }
+}
+
 @Composable
 fun ProfileSnapshotGlassCard(
     currencySymbol: String,
@@ -326,99 +1001,64 @@ fun ProfileSnapshotGlassCard(
     totalExpenses: Double
 ) {
     val colors = ShiftlyColors.current
-    ShiftlyGlassCard(cornerRadius = 16.dp, contentPadding = PaddingValues(18.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .adaptiveDarkGlass(shape = ProfileGlassCardShape)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Text(
-                text = "Overview",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 13.sp
+                text = "All-Time Snapshot",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold
                 ),
                 color = colors.textSecondary
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-            ) {
-                SnapshotStatColumn(
-                    label = "Shifts",
-                    value = totalShifts.toString(),
-                    valueColor = colors.textPrimary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 12.dp)
-                )
-                ShiftlyVerticalHairlineDivider(modifier = Modifier.fillMaxHeight())
-                SnapshotStatColumn(
-                    label = "Hours",
-                    value = ShiftlyFormatters.formatHours(totalHoursWorked, compact = true),
-                    valueColor = colors.textPrimary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp)
-                )
-            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ProfilePitchBlackStatTile(
+                        label = "Shifts Logged",
+                        value = totalShifts.toString(),
+                        valueColor = PureWhite,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ProfilePitchBlackStatTile(
+                        label = "Total Hours",
+                        value = ShiftlyFormatters.formatHours(totalHoursWorked, compact = true),
+                        valueColor = PureWhite,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
-            ShiftlyHairlineDivider()
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-            ) {
-                SnapshotStatColumn(
-                    label = "Earnings",
-                    value = ShiftlyFormatters.formatCurrency(currencySymbol, totalEarnings),
-                    valueColor = colors.mintTextOnSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 12.dp)
-                )
-                ShiftlyVerticalHairlineDivider(modifier = Modifier.fillMaxHeight())
-                SnapshotStatColumn(
-                    label = "Expenses",
-                    value = ShiftlyFormatters.formatCurrency(currencySymbol, totalExpenses),
-                    valueColor = colors.coralTextOnSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp)
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ProfilePitchBlackStatTile(
+                        label = "Shift Earnings",
+                        value = ShiftlyFormatters.formatCurrency(currencySymbol, totalEarnings),
+                        valueColor = EmeraldSuccess,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ProfilePitchBlackStatTile(
+                        label = "Tracked Expenses",
+                        value = ShiftlyFormatters.formatCurrency(currencySymbol, totalExpenses),
+                        valueColor = RoseAlert,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun SnapshotStatColumn(
-    label: String,
-    value: String,
-    valueColor: Color,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-    Column(
-        modifier = modifier.padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textSecondary
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 19.sp
-            ).tabular(),
-            color = valueColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 

@@ -62,7 +62,6 @@ import com.example.shiftly.ui.components.ShiftlyAnimatedCurrencyText
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyFormSelectorField
 import com.example.shiftly.ui.components.ShiftlyFormTextField
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
@@ -503,145 +502,134 @@ fun IouTrackerSheetContent(
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
 
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    itemList.forEachIndexed { idx, entry ->
-                        key(entry.id) {
-                            val rowShape = when {
-                                itemList.size == 1 -> RoundedCornerShape(18.dp)
-                                idx == 0 -> RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
-                                idx == itemList.lastIndex -> RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp)
-                                else -> RoundedCornerShape(0.dp)
-                            }
-                            ShiftlySwipeActionRow(
-                                shape = rowShape,
-                                startToEndAction = ShiftlySwipeAction(
-                                    iconRes = if (entry.isSettled) R.drawable.ic_lucide_rotate_ccw else R.drawable.ic_lucide_check,
-                                    label = if (entry.isSettled) "Reopen" else "Settle",
-                                    backgroundColor = if (entry.isSettled) colors.azurePrimary else colors.mintBright,
-                                    onTrigger = {
-                                        val currentIdx = itemList.indexOfFirst { it.id == entry.id }
-                                        if (currentIdx >= 0) {
-                                            val currentEntry = itemList[currentIdx]
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            itemList[currentIdx] = currentEntry.copy(isSettled = !currentEntry.isSettled)
-                                            onSaveEntries(itemList.toList())
-                                        }
+                itemList.forEachIndexed { idx, entry ->
+                    key(entry.id) {
+                        val rowShape = RoundedCornerShape(14.dp)
+                        ShiftlySwipeActionRow(
+                            shape = rowShape,
+                            startToEndAction = ShiftlySwipeAction(
+                                iconRes = if (entry.isSettled) R.drawable.ic_lucide_rotate_ccw else R.drawable.ic_lucide_check,
+                                label = if (entry.isSettled) "Reopen" else "Settle",
+                                backgroundColor = if (entry.isSettled) colors.azurePrimary else colors.mintBright,
+                                onTrigger = {
+                                    val currentIdx = itemList.indexOfFirst { it.id == entry.id }
+                                    if (currentIdx >= 0) {
+                                        val currentEntry = itemList[currentIdx]
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        itemList[currentIdx] = currentEntry.copy(isSettled = !currentEntry.isSettled)
+                                        onSaveEntries(itemList.toList())
                                     }
-                                ),
-                                endToStartAction = ShiftlySwipeAction(
-                                    iconRes = R.drawable.ic_lucide_trash_2,
-                                    label = "Delete",
-                                    backgroundColor = colors.coralBright,
-                                    onTrigger = {
-                                        val currentIdx = itemList.indexOfFirst { it.id == entry.id }
-                                        if (currentIdx >= 0) {
-                                            val removed = itemList.removeAt(currentIdx)
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onSaveEntries(itemList.toList())
-                                            lastDeletedIou = currentIdx to removed
-                                        }
+                                }
+                            ),
+                            endToStartAction = ShiftlySwipeAction(
+                                iconRes = R.drawable.ic_lucide_trash_2,
+                                label = "Delete",
+                                backgroundColor = colors.coralBright,
+                                onTrigger = {
+                                    val currentIdx = itemList.indexOfFirst { it.id == entry.id }
+                                    if (currentIdx >= 0) {
+                                        val removed = itemList.removeAt(currentIdx)
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onSaveEntries(itemList.toList())
+                                        lastDeletedIou = currentIdx to removed
                                     }
-                                )
+                                }
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(rowShape)
+                                    .background(colors.cardElevated)
+                                    .heightIn(min = 56.dp)
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(colors.cardElevated)
-                                        .heightIn(min = 56.dp)
-                                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Text(
-                                                text = entry.personName,
-                                                style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontFamily = InterFontFamily,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    fontSize = 15.sp
-                                                ),
-                                                color = if (entry.isSettled) colors.textSecondary else colors.textPrimary
-                                            )
-                                            if (entry.isSettled) {
-                                                Text(
-                                                    text = "• Settled",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = colors.mintInk
-                                                )
-                                            }
-                                        }
-
-                                        val subText = if (entry.isLent) {
-                                            "Lent • ${entry.note.ifBlank { "No note" }}"
-                                        } else {
-                                            "Borrowed • ${entry.note.ifBlank { "No note" }}"
-                                        }
-                                        Text(
-                                            text = subText,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = colors.textSecondary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Text(
-                                            text = "${if (entry.isLent) "+" else "-"}${ShiftlyFormatters.formatCurrency(currencySymbol, entry.amount)}",
+                                            text = entry.personName,
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.Bold
-                                            ).tabular(),
-                                            color = when {
-                                                entry.isSettled -> colors.textSecondary
-                                                entry.isLent -> colors.mintInk
-                                                else -> colors.coralInk
-                                            }
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 15.sp
+                                            ),
+                                            color = if (entry.isSettled) colors.textSecondary else colors.textPrimary
                                         )
-
-                                        ShiftlyIosSwitch(
-                                            checked = entry.isSettled,
-                                            onCheckedChange = { settled ->
-                                                val currentIdx = itemList.indexOfFirst { it.id == entry.id }
-                                                if (currentIdx >= 0) {
-                                                    itemList[currentIdx] = itemList[currentIdx].copy(isSettled = settled)
-                                                    onSaveEntries(itemList.toList())
-                                                }
-                                            }
-                                        )
-
-                                        IconButton(
-                                            onClick = { pendingDeleteEntry = entry },
-                                            modifier = Modifier.size(48.dp)
-                                        ) {
-                                            ShiftlyAnimatedIcon(
-                                                iconRes = R.drawable.ic_lucide_trash_2,
-                                                contentDescription = "Delete entry",
-                                                tint = colors.coralInk,
-                                                modifier = Modifier.size(18.dp)
+                                        if (entry.isSettled) {
+                                            Text(
+                                                text = "• Settled",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colors.mintInk
                                             )
                                         }
                                     }
+
+                                    val subText = if (entry.isLent) {
+                                        "Lent • ${entry.note.ifBlank { "No note" }}"
+                                    } else {
+                                        "Borrowed • ${entry.note.ifBlank { "No note" }}"
+                                    }
+                                    Text(
+                                        text = subText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                            }
-                            if (idx < itemList.lastIndex) {
-                                ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "${if (entry.isLent) "+" else "-"}${ShiftlyFormatters.formatCurrency(currencySymbol, entry.amount)}",
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFamily = InterFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ).tabular(),
+                                        color = when {
+                                            entry.isSettled -> colors.textSecondary
+                                            entry.isLent -> colors.mintInk
+                                            else -> colors.coralInk
+                                        }
+                                    )
+
+                                    ShiftlyIosSwitch(
+                                        checked = entry.isSettled,
+                                        onCheckedChange = { settled ->
+                                            val currentIdx = itemList.indexOfFirst { it.id == entry.id }
+                                            if (currentIdx >= 0) {
+                                                itemList[currentIdx] = itemList[currentIdx].copy(isSettled = settled)
+                                                onSaveEntries(itemList.toList())
+                                            }
+                                        }
+                                    )
+
+                                    IconButton(
+                                        onClick = { pendingDeleteEntry = entry },
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        ShiftlyAnimatedIcon(
+                                            iconRes = R.drawable.ic_lucide_trash_2,
+                                            contentDescription = "Delete entry",
+                                            tint = colors.coralInk,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -679,7 +667,7 @@ fun IouTrackerSheetContent(
                                 onSaveEntries(itemList.toList())
                                 lastDeletedIou = null
                             },
-                            modifier = Modifier.heightIn(min = 40.dp)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text(
                                 text = "Undo",
@@ -1141,7 +1129,7 @@ fun ActivityCalendarSheetContent(
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold
-                    ),
+                    ).tabular(),
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1241,19 +1229,22 @@ fun ActivityCalendarSheetContent(
                 }
 
                 if (shiftsForSelectedDate.isNotEmpty() || expensesForSelectedDate.isNotEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = colors.surface,
-                        shadowElevation = 0.dp,
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            shiftsForSelectedDate.forEachIndexed { idx, shift ->
-                                val zone = remember { ZoneId.systemDefault() }
-                                val startLocal = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime()
-                                val endLocal = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime()
-                                val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("h:mm a", locale) }
+                        shiftsForSelectedDate.forEach { shift ->
+                            val zone = remember { ZoneId.systemDefault() }
+                            val startLocal = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime()
+                            val endLocal = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime()
+                            val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("h:mm a", locale) }
 
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = colors.surface,
+                                shadowElevation = 0.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1276,7 +1267,7 @@ fun ActivityCalendarSheetContent(
                                         )
                                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(
-                                                text = "${startLocal.format(timeFormatter)} - ${endLocal.format(timeFormatter)}",
+                                                text = "${startLocal.format(timeFormatter)} to ${endLocal.format(timeFormatter)}",
                                                 style = MaterialTheme.typography.bodyMedium.copy(
                                                     fontFamily = InterFontFamily,
                                                     fontWeight = FontWeight.SemiBold
@@ -1287,7 +1278,7 @@ fun ActivityCalendarSheetContent(
                                             )
                                             Text(
                                                 text = "${ShiftlyFormatters.formatHours(shift.durationMinutes / 60.0, compact = true)} shift",
-                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFontFamily),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = InterFontFamily).tabular(),
                                                 color = colors.textSecondary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -1305,12 +1296,16 @@ fun ActivityCalendarSheetContent(
                                         softWrap = false
                                     )
                                 }
-                                if (idx < shiftsForSelectedDate.lastIndex || expensesForSelectedDate.isNotEmpty()) {
-                                    ShiftlyHairlineDivider(startInset = 44.dp)
-                                }
                             }
+                        }
 
-                            expensesForSelectedDate.forEachIndexed { idx, expense ->
+                        expensesForSelectedDate.forEach { expense ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = colors.surface,
+                                shadowElevation = 0.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1361,9 +1356,6 @@ fun ActivityCalendarSheetContent(
                                         maxLines = 1,
                                         softWrap = false
                                     )
-                                }
-                                if (idx < expensesForSelectedDate.lastIndex) {
-                                    ShiftlyHairlineDivider(startInset = 44.dp)
                                 }
                             }
                         }

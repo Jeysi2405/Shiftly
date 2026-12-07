@@ -123,10 +123,10 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
-internal val ElectricBlue = Color(0xFF3B82F6)
-internal val SoftBlue = Color(0xFF93C5FD)
-private val EmeraldSuccess = Color(0xFF10B981)
-private val RoseAlert = Color(0xFFF43F5E)
+val ElectricBlue = Color(0xFF3B82F6)
+val SoftBlue = Color(0xFF93C5FD)
+val EmeraldSuccess = Color(0xFF10B981)
+val RoseAlert = Color(0xFFF43F5E)
 private val LoanTrackDark = Color(0xFF1E222B)
 
 private val CashFlowHeroShape = RoundedCornerShape(24.dp)
@@ -142,7 +142,7 @@ private const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
  * Adaptive Dark Frosted Glass surface over pitch-black OLED canvas with layered slate tint,
  * subtle top-to-bottom luminance sheen, and a crisp 1.5.dp luminous top-lit glass rim.
  */
-internal fun Modifier.adaptiveDarkGlass(
+fun Modifier.adaptiveDarkGlass(
     shape: Shape
 ): Modifier = this
     .clip(shape)
@@ -172,7 +172,7 @@ internal fun Modifier.adaptiveDarkGlass(
             drawOutline(
                 outline = outline,
                 brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.06f))
+                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))
                 ),
                 style = Stroke(width = strokePx)
             )
@@ -1700,23 +1700,24 @@ private fun parseDecimalAmountInput(text: String): Double? {
 }
 
 /**
- * Modal bottom sheet for recording a loan payment with dedicated full-width stacked input boxes
- * for Amount, Payment Date, and Payment Time.
+ * Reusable loan payment form content with dedicated full-width stacked input boxes
+ * for Amount, Payment Date, Payment Time, and Save button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeLoanPaymentBottomSheet(
+fun HomeLoanPaymentFormContent(
     loan: HomeActiveLoanItem,
     currencySymbol: String,
-    onDismiss: () -> Unit,
-    onSave: (amountPaid: Double, datePaidMillis: Long) -> Unit
+    onSave: (amountPaid: Double, datePaidMillis: Long) -> Unit,
+    showLoanHeader: Boolean = true,
+    fieldContainerColor: Color = ShiftlyColors.current.cardElevated,
+    modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
     val zone = remember { ZoneId.systemDefault() }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var amountText by remember(loan.id) {
         mutableStateOf(formatPaymentEditableAmount(loan.suggestedPayment))
@@ -1738,38 +1739,11 @@ fun HomeLoanPaymentBottomSheet(
         textAlign = TextAlign.Start
     ).tabular()
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.surface,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = ShiftlyShapes.Sheet,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 36.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(colors.separator)
-                )
-            }
-        }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(top = 8.dp, bottom = 24.dp)
-        ) {
+        if (showLoanHeader) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1796,132 +1770,127 @@ fun HomeLoanPaymentBottomSheet(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "Amount",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = if (isOverRemaining) RoseAlert else colors.textSecondary
-                    )
-                    Surface(
-                        shape = HomeInputBoxShape,
-                        color = colors.cardElevated,
-                        shadowElevation = 0.dp,
-                        tonalElevation = 0.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = currencySymbol,
-                                style = inputTextStyle.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.textSecondary
-                                )
-                            )
-                            BasicTextField(
-                                value = amountText,
-                                onValueChange = { input ->
-                                    amountText = sanitizeDecimalAmountInput(input)
-                                },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                cursorBrush = SolidColor(ElectricBlue),
-                                textStyle = inputTextStyle.copy(
-                                    color = if (isOverRemaining) RoseAlert else colors.textPrimary
-                                ),
-                                decorationBox = { innerTextField ->
-                                    Box(contentAlignment = Alignment.CenterStart) {
-                                        if (amountText.isEmpty()) {
-                                            Text(
-                                                text = "0.00",
-                                                style = inputTextStyle.copy(color = colors.textMuted)
-                                            )
-                                        }
-                                        innerTextField()
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-
-                LoanPaymentSelectorBox(
-                    label = "Payment Date",
-                    value = selectedDate.format(dateFormatter),
-                    leadingIconRes = R.drawable.ic_lucide_calendar,
-                    onClick = { showDatePicker = true }
-                )
-
-                LoanPaymentSelectorBox(
-                    label = "Payment Time",
-                    value = selectedTime.format(timeFormatter),
-                    leadingIconRes = R.drawable.ic_lucide_clock,
-                    onClick = { showTimePicker = true }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(22.dp))
-
-            val saveInteraction = remember { MutableInteractionSource() }
-            Button(
-                onClick = {
-                    val amount = parsedAmount ?: return@Button
-                    val paymentMillis = ZonedDateTime.of(selectedDate, selectedTime, zone)
-                        .toInstant()
-                        .toEpochMilli()
-                    onSave(amount, paymentMillis)
-                },
-                enabled = isValid,
-                interactionSource = saveInteraction,
-                shape = RoundedPillButtonShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = ElectricBlue,
-                    contentColor = PureWhite,
-                    disabledContainerColor = ElectricBlue.copy(alpha = 0.4f),
-                    disabledContentColor = PureWhite.copy(alpha = 0.7f)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "Amount",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Medium
                 ),
-                elevation = ButtonDefaults.buttonElevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 0.dp,
-                    focusedElevation = 0.dp,
-                    hoveredElevation = 0.dp,
-                    disabledElevation = 0.dp
-                ),
+                color = if (isOverRemaining) RoseAlert else colors.textSecondary
+            )
+            Surface(
+                shape = HomeInputBoxShape,
+                color = fieldContainerColor,
+                shadowElevation = 0.dp,
+                tonalElevation = 0.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .height(50.dp)
-                    .shiftlyPressEffect(saveInteraction, enabled = isValid)
+                    .heightIn(min = 52.dp)
             ) {
-                Text(
-                    text = "Save",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = currencySymbol,
+                        style = inputTextStyle.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textSecondary
+                        )
                     )
-                )
+                    BasicTextField(
+                        value = amountText,
+                        onValueChange = { input ->
+                            amountText = sanitizeDecimalAmountInput(input)
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        cursorBrush = SolidColor(ElectricBlue),
+                        textStyle = inputTextStyle.copy(
+                            color = if (isOverRemaining) RoseAlert else colors.textPrimary
+                        ),
+                        decorationBox = { innerTextField ->
+                            Box(contentAlignment = Alignment.CenterStart) {
+                                if (amountText.isEmpty()) {
+                                    Text(
+                                        text = "0.00",
+                                        style = inputTextStyle.copy(color = colors.textMuted)
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
+        }
+
+        LoanPaymentSelectorBox(
+            label = "Payment Date",
+            value = selectedDate.format(dateFormatter),
+            leadingIconRes = R.drawable.ic_lucide_calendar,
+            containerColor = fieldContainerColor,
+            onClick = { showDatePicker = true }
+        )
+
+        LoanPaymentSelectorBox(
+            label = "Payment Time",
+            value = selectedTime.format(timeFormatter),
+            leadingIconRes = R.drawable.ic_lucide_clock,
+            containerColor = fieldContainerColor,
+            onClick = { showTimePicker = true }
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        val saveInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = {
+                val amount = parsedAmount ?: return@Button
+                val paymentMillis = ZonedDateTime.of(selectedDate, selectedTime, zone)
+                    .toInstant()
+                    .toEpochMilli()
+                onSave(amount, paymentMillis)
+            },
+            enabled = isValid,
+            interactionSource = saveInteraction,
+            shape = RoundedPillButtonShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = ElectricBlue,
+                contentColor = PureWhite,
+                disabledContainerColor = ElectricBlue.copy(alpha = 0.4f),
+                disabledContentColor = PureWhite.copy(alpha = 0.7f)
+            ),
+            elevation = ButtonDefaults.buttonElevation(
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp,
+                focusedElevation = 0.dp,
+                hoveredElevation = 0.dp,
+                disabledElevation = 0.dp
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .height(50.dp)
+                .shiftlyPressEffect(saveInteraction, enabled = isValid)
+        ) {
+            Text(
+                text = "Save",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+            )
         }
     }
 
@@ -2047,11 +2016,66 @@ fun HomeLoanPaymentBottomSheet(
     }
 }
 
+/**
+ * Modal bottom sheet for recording a loan payment with dedicated full-width stacked input boxes
+ * for Amount, Payment Date, and Payment Time.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeLoanPaymentBottomSheet(
+    loan: HomeActiveLoanItem,
+    currencySymbol: String,
+    onDismiss: () -> Unit,
+    onSave: (amountPaid: Double, datePaidMillis: Long) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = ShiftlyShapes.Sheet,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(colors.separator)
+                )
+            }
+        }
+    ) {
+        HomeLoanPaymentFormContent(
+            loan = loan,
+            currencySymbol = currencySymbol,
+            onSave = onSave,
+            showLoanHeader = true,
+            fieldContainerColor = colors.cardElevated,
+            modifier = Modifier
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(top = 8.dp, bottom = 24.dp)
+        )
+    }
+}
+
 @Composable
 private fun LoanPaymentSelectorBox(
     label: String,
     value: String,
     @DrawableRes leadingIconRes: Int,
+    containerColor: Color = ShiftlyColors.current.cardElevated,
     onClick: () -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -2069,7 +2093,7 @@ private fun LoanPaymentSelectorBox(
         )
         Surface(
             shape = HomeInputBoxShape,
-            color = colors.cardElevated,
+            color = containerColor,
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
             modifier = Modifier

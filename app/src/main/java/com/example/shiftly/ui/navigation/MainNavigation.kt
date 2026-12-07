@@ -2,9 +2,11 @@ package com.example.shiftly.ui.navigation
 
 import android.app.Activity
 import android.os.SystemClock
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -13,12 +15,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -50,10 +50,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -62,7 +65,11 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -89,9 +96,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -99,10 +109,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.size.Scale
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -116,8 +130,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.shiftly.R
 import com.example.shiftly.data.local.CutoffScheduleConfig
+import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.LoanDueStatus
-import com.example.shiftly.data.local.ShiftEntity
+import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.data.local.actualIsCompleted
 import com.example.shiftly.data.local.actualProgressFraction
 import com.example.shiftly.data.local.actualRemainingBalance
@@ -126,32 +141,36 @@ import com.example.shiftly.data.local.nextDueDate
 import com.example.shiftly.data.local.paidMonthsClamped
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
+import com.example.shiftly.ui.components.ShiftlyDialogShell
+import com.example.shiftly.ui.components.ShiftlyFormSelectorField
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyMainTabTourOverlay
+import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.AnalyticsScreen
 import com.example.shiftly.ui.screens.ElectricBlue
 import com.example.shiftly.ui.screens.HomeActiveLoanItem
-import com.example.shiftly.ui.screens.HomeLoanPaymentBottomSheet
+import com.example.shiftly.ui.screens.HomeLoanPaymentFormContent
 import com.example.shiftly.ui.screens.HomeScreen
+import com.example.shiftly.ui.screens.RoseAlert
 import com.example.shiftly.ui.screens.SoftBlue
 import com.example.shiftly.ui.screens.ToolsScreen
 import com.example.shiftly.ui.screens.WelcomeScreen
 import com.example.shiftly.ui.screens.allowance.AllowanceScreen
 import com.example.shiftly.ui.screens.duties.DutiesScreen
 import com.example.shiftly.ui.screens.duties.DutiesViewModel
-import com.example.shiftly.ui.screens.duties.ManualShiftBottomSheet
-import com.example.shiftly.ui.screens.expense.AddExpenseBottomSheet
+import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
 import com.example.shiftly.ui.screens.expense.ExpenseScreen
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
+import com.example.shiftly.ui.screens.expense.categoryIcon
+import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
 import com.example.shiftly.ui.screens.lock.AppLockGateScreen
 import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
 import com.example.shiftly.ui.screens.profile.ProfileScreen
-import com.example.shiftly.ui.screens.recurring.AddEditRecurringBillBottomSheet
 import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
-import com.example.shiftly.ui.screens.recurring.RecurringBillsViewModel
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
 import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.ObsidianBackground
@@ -165,9 +184,11 @@ import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.RecurringEngine
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.workers.ShiftlyDailyWorker
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.LocalTime
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -176,7 +197,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class FabFeatureOption(
+private enum class QuickActionTab(
     val label: String,
     @DrawableRes val iconRes: Int,
     val unselectedIconTint: Color
@@ -191,9 +212,9 @@ private enum class FabFeatureOption(
         iconRes = R.drawable.ic_lucide_clock,
         unselectedIconTint = Color(0xFFF59E0B)
     ),
-    PAY_BILL(
-        label = "Pay Bill",
-        iconRes = R.drawable.ic_lucide_banknote,
+    LOAN(
+        label = "Loan",
+        iconRes = R.drawable.ic_lucide_file_text,
         unselectedIconTint = Color(0xFF10B981)
     )
 }
@@ -215,7 +236,7 @@ private val MAIN_TAB_TOUR_STEPS by lazy {
         ),
         MainTourStep(
             title = "Quick Actions",
-            description = "Tap the + button at the far right of the bottom bar to toggle quick actions for Expense, Shift, and Pay Bill.",
+            description = "Tap the + button at the far right of the bottom bar to open quick actions for Expense, Shift, and Loan.",
             targetScreen = Screen.Home,
             highlightQuickAddFab = true
         ),
@@ -401,20 +422,9 @@ private fun MainDashboardShell(
         .collectAsStateWithLifecycle(initialValue = null)
     var tourStep by rememberSaveable { mutableIntStateOf(0) }
 
-    var isFabToggleOpen by remember { mutableStateOf(false) }
-    var selectedFabOption by remember { mutableStateOf(FabFeatureOption.EXPENSE) }
-    var activeFabSheet by remember { mutableStateOf<FabFeatureOption?>(null) }
-    var fabEditingShift by remember { mutableStateOf<ShiftEntity?>(null) }
-
-    BackHandler(enabled = isFabToggleOpen) {
-        isFabToggleOpen = false
-    }
-
-    LaunchedEffect(isSubScreen) {
-        if (isSubScreen) {
-            isFabToggleOpen = false
-        }
-    }
+    var isQuickActionSheetOpen by remember { mutableStateOf(false) }
+    var selectedQuickTab by remember { mutableStateOf(QuickActionTab.EXPENSE) }
+    var showAddLoanSheet by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -512,7 +522,6 @@ private fun MainDashboardShell(
 
     val onBottomBarSelect: (Screen) -> Unit = remember(navController, currentRoute, navigateToTab) {
         { screen: Screen ->
-            isFabToggleOpen = false
             if (screen == Screen.Tools && (
                     currentRoute == Screen.Duties.route ||
                     currentRoute == Screen.Expense.route ||
@@ -536,7 +545,7 @@ private fun MainDashboardShell(
             currentDestination?.hierarchy?.any { it.route == screen.route } == true
         }
     }
-    val onFabClick = remember { { isFabToggleOpen = !isFabToggleOpen } }
+    val onFabClick = remember { { isQuickActionSheetOpen = true } }
 
     val onNavigateToDuties = remember(navigateToTab) { { navigateToTab(Screen.Duties) } }
     val onNavigateToExpense = remember(navigateToTab) { { navigateToTab(Screen.Expense) } }
@@ -640,7 +649,7 @@ private fun MainDashboardShell(
                             items = Screen.bottomNavItems,
                             isSelected = isNavItemSelected,
                             onSelect = onBottomBarSelect,
-                            isFabActive = isFabToggleOpen,
+                            isFabActive = isQuickActionSheetOpen,
                             onFabClick = onFabClick
                         )
                     }
@@ -773,54 +782,6 @@ private fun MainDashboardShell(
                         }
                     }
                 }
-
-                if (isFabToggleOpen && !isSubScreen) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                isFabToggleOpen = false
-                            }
-                    )
-                }
-
-                AnimatedVisibility(
-                    visible = isFabToggleOpen && !isSubScreen,
-                    enter = fadeIn(tween(170, easing = FastOutSlowInEasing)) +
-                        scaleIn(
-                            initialScale = 0.92f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
-                        ) +
-                        slideInVertically(
-                            animationSpec = tween(190, easing = FastOutSlowInEasing),
-                            initialOffsetY = { it / 3 }
-                        ),
-                    exit = fadeOut(tween(130, easing = FastOutSlowInEasing)) +
-                        slideOutVertically(
-                            animationSpec = tween(130, easing = FastOutSlowInEasing),
-                            targetOffsetY = { it / 4 }
-                        ),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = FloatingGlassNavBarHeight + 24.dp)
-                ) {
-                    FabSegmentedPillToggle(
-                        selectedOption = selectedFabOption,
-                        onSelect = { option ->
-                            selectedFabOption = option
-                            isFabToggleOpen = false
-                            activeFabSheet = option
-                        }
-                    )
-                }
             }
             }
 
@@ -857,47 +818,34 @@ private fun MainDashboardShell(
         }
     }
 
-    if (activeFabSheet == FabFeatureOption.SHIFT || fabEditingShift != null) {
-        FabShiftSheetsHost(
+    if (isQuickActionSheetOpen) {
+        UnifiedQuickActionBottomSheet(
             repository = repository,
-            showLogSheet = activeFabSheet == FabFeatureOption.SHIFT,
-            editingShift = fabEditingShift,
-            onDismissLog = {
-                if (activeFabSheet == FabFeatureOption.SHIFT) {
-                    activeFabSheet = null
-                }
+            selectedTab = selectedQuickTab,
+            onSelectTab = { selectedQuickTab = it },
+            onOpenAddLoan = {
+                isQuickActionSheetOpen = false
+                showAddLoanSheet = true
             },
-            onSwitchToEdit = { existing ->
-                activeFabSheet = null
-                fabEditingShift = existing
-            },
-            onDismissEdit = { fabEditingShift = null },
+            onDismiss = { isQuickActionSheetOpen = false },
             onShowMessage = showMessage
         )
     }
 
-    when (activeFabSheet) {
-        FabFeatureOption.EXPENSE -> {
-            FabExpenseSheetHost(
-                repository = repository,
-                onDismiss = { activeFabSheet = null },
-                onShowMessage = showMessage
-            )
-        }
-
-        FabFeatureOption.PAY_BILL -> {
-            FabPayBillSheetHost(
-                repository = repository,
-                onOpenRecurringBills = {
-                    activeFabSheet = null
-                    onOpenRecurringBills()
-                },
-                onDismiss = { activeFabSheet = null },
-                onShowMessage = showMessage
-            )
-        }
-
-        FabFeatureOption.SHIFT, null -> Unit
+    if (showAddLoanSheet) {
+        val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
+        AddEditInstallmentLoanSheet(
+            currencySymbol = currencySymbol,
+            editingLoan = null,
+            onDismiss = { showAddLoanSheet = false },
+            onSave = { newLoan ->
+                scope.launch {
+                    repository.addOrUpdateInstallmentLoan(newLoan)
+                }
+                showAddLoanSheet = false
+                showMessage("Loan \"${newLoan.gadgetName}\" added")
+            }
+        )
     }
 }
 
@@ -1008,15 +956,144 @@ private fun TourBottomBarSlot(
     }
 }
 
-private val FabToggleTrackBackground = Color(0xFF0B0F17)
-private val FabToggleTrackBorder = Color.White.copy(alpha = 0.16f)
-private val FabTogglePillRadius = CircleShape
-private val PayBillRowShape = RoundedCornerShape(14.dp)
+private val QuickSheetSurface = Color(0xFF111622)
+private val QuickSwitcherTrack = Color(0xFF090D16)
+private val QuickSwitcherRim = Color.White.copy(alpha = 0.16f)
+private val QuickReceiptThumbShape = RoundedCornerShape(10.dp)
+private val QuickLoanCardShape = RoundedCornerShape(14.dp)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun UnifiedQuickActionBottomSheet(
+    repository: ShiftlyRepository,
+    selectedTab: QuickActionTab,
+    onSelectTab: (QuickActionTab) -> Unit,
+    onOpenAddLoan: () -> Unit,
+    onDismiss: () -> Unit,
+    onShowMessage: (String) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val expenseViewModel: ExpenseViewModel = viewModel(factory = ExpenseViewModel.Factory(repository))
+    val dutiesViewModel: DutiesViewModel = viewModel(factory = DutiesViewModel.Factory(repository))
+    val expenseState by expenseViewModel.uiState.collectAsStateWithLifecycle()
+    val dutiesState by dutiesViewModel.uiState.collectAsStateWithLifecycle()
+    val allLoans by repository.allInstallmentLoans.collectAsStateWithLifecycle(initialValue = emptyList())
+    val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = QuickSheetSurface,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = ShiftlyShapes.Sheet,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(Color.White.copy(alpha = 0.22f))
+                )
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 6.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            QuickActionSegmentedSwitcher(
+                selectedTab = selectedTab,
+                onSelect = onSelectTab
+            )
+
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = {
+                    fadeIn(tween(180, easing = FastOutSlowInEasing)) togetherWith
+                        fadeOut(tween(120, easing = FastOutSlowInEasing))
+                },
+                label = "quickActionTabContent"
+            ) { tab ->
+                when (tab) {
+                    QuickActionTab.EXPENSE -> {
+                        QuickExpenseFormContent(
+                            currencySymbol = expenseState.currencySymbol,
+                            availableCategories = expenseState.availableCategories,
+                            onSave = { title, amount, category, date, receiptPath ->
+                                expenseViewModel.addExpense(
+                                    title = title,
+                                    amount = amount,
+                                    category = category,
+                                    date = date,
+                                    receiptImagePath = receiptPath
+                                )
+                                onDismiss()
+                                onShowMessage("Expense saved")
+                            }
+                        )
+                    }
+
+                    QuickActionTab.SHIFT -> {
+                        QuickShiftFormContent(
+                            defaultDate = dutiesState.selectedDutyDate,
+                            onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType ->
+                                dutiesViewModel.logManualShift(
+                                    date = date,
+                                    startHour = startHour,
+                                    startMinute = startMinute,
+                                    endHour = endHour,
+                                    endMinute = endMinute,
+                                    overtimeNote = note,
+                                    dayType = dayType,
+                                    onResult = { saved ->
+                                        if (saved) {
+                                            onDismiss()
+                                            onShowMessage("Shift logged")
+                                        } else {
+                                            onShowMessage("A shift is already logged for this date")
+                                        }
+                                    }
+                                )
+                            }
+                        )
+                    }
+
+                    QuickActionTab.LOAN -> {
+                        QuickLoanFormContent(
+                            repository = repository,
+                            allLoans = allLoans,
+                            currencySymbol = currencySymbol,
+                            onOpenAddLoan = onOpenAddLoan,
+                            onPaid = { loanName, amountPaid ->
+                                onDismiss()
+                                onShowMessage(
+                                    "Paid ${ShiftlyFormatters.formatCurrency(currencySymbol, amountPaid)} for $loanName"
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
-private fun FabSegmentedPillToggle(
-    selectedOption: FabFeatureOption,
-    onSelect: (FabFeatureOption) -> Unit,
+private fun QuickActionSegmentedSwitcher(
+    selectedTab: QuickActionTab,
+    onSelect: (QuickActionTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val haptics = LocalHapticFeedback.current
@@ -1024,68 +1101,64 @@ private fun FabSegmentedPillToggle(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 14.dp,
-                shape = FabTogglePillRadius,
-                ambientColor = Color.Black.copy(alpha = 0.65f),
-                spotColor = Color.Black.copy(alpha = 0.75f)
-            )
-            .clip(FabTogglePillRadius)
-            .background(FabToggleTrackBackground)
+            .clip(CircleShape)
+            .background(QuickSwitcherTrack)
             .border(
                 width = 1.5.dp,
-                color = FabToggleTrackBorder,
-                shape = FabTogglePillRadius
+                color = QuickSwitcherRim,
+                shape = CircleShape
             )
             .padding(4.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FabFeatureOption.entries.forEach { option ->
-            val isSelected = option == selectedOption
+        QuickActionTab.entries.forEach { tab ->
+            val isSelected = tab == selectedTab
             val interactionSource = remember { MutableInteractionSource() }
             val containerColor by animateColorAsState(
                 targetValue = if (isSelected) PureWhite else Color.Transparent,
                 animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-                label = "fabToggleContainer"
+                label = "quickSwitcherBg"
             )
             val iconTint by animateColorAsState(
-                targetValue = if (isSelected) ObsidianBackground else option.unselectedIconTint,
+                targetValue = if (isSelected) ObsidianBackground else tab.unselectedIconTint,
                 animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-                label = "fabToggleIconTint"
+                label = "quickSwitcherIcon"
             )
             val labelColor by animateColorAsState(
                 targetValue = if (isSelected) ObsidianBackground else PureWhite,
                 animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-                label = "fabToggleLabelColor"
+                label = "quickSwitcherLabel"
             )
 
             Row(
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(FabTogglePillRadius)
+                    .clip(CircleShape)
                     .background(containerColor)
                     .shiftlyPressEffect(interactionSource)
                     .clickable(
                         interactionSource = interactionSource,
                         indication = null,
-                        role = Role.Button
+                        role = Role.Tab
                     ) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelect(option)
+                        if (!isSelected) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(tab)
+                        }
                     }
                     .padding(horizontal = 8.dp, vertical = 12.dp)
                     .semantics(mergeDescendants = true) {
                         selected = isSelected
-                        contentDescription = option.label
+                        contentDescription = tab.label
                     },
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ShiftlyAnimatedIcon(
-                    iconRes = option.iconRes,
+                    iconRes = tab.iconRes,
                     contentDescription = null,
                     tint = iconTint,
                     animateOnMount = false,
@@ -1094,7 +1167,7 @@ private fun FabSegmentedPillToggle(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = option.label,
+                    text = tab.label,
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold,
@@ -1111,163 +1184,557 @@ private fun FabSegmentedPillToggle(
     }
 }
 
-@Composable
-private fun FabShiftSheetsHost(
-    repository: ShiftlyRepository,
-    showLogSheet: Boolean,
-    editingShift: ShiftEntity?,
-    onDismissLog: () -> Unit,
-    onSwitchToEdit: (ShiftEntity) -> Unit,
-    onDismissEdit: () -> Unit,
-    onShowMessage: (String) -> Unit
-) {
-    val haptics = LocalHapticFeedback.current
-    val dutiesViewModel: DutiesViewModel = viewModel(factory = DutiesViewModel.Factory(repository))
-    val dutiesState by dutiesViewModel.uiState.collectAsStateWithLifecycle()
-
-    if (showLogSheet) {
-        ManualShiftBottomSheet(
-            selectedDate = dutiesState.selectedDutyDate,
-            hourlyRate = dutiesState.defaultHourlyRate,
-            currencySymbol = dutiesState.currencySymbol,
-            presets = dutiesState.shiftTimePresets,
-            title = "Log Shift",
-            confirmButtonText = "Save Shift",
-            blockedEpochDays = dutiesState.loggedEpochDays,
-            onSwitchToEdit = { duplicateDate ->
-                dutiesState.shiftsByEpochDay[duplicateDate.toEpochDay()]?.let(onSwitchToEdit)
-            },
-            onSavePreset = { sH, sM, eH, eM ->
-                dutiesViewModel.saveShiftTimePreset(sH, sM, eH, eM)
-                onShowMessage("Preset saved")
-            },
-            onDeletePreset = { presetId ->
-                dutiesViewModel.deleteShiftTimePreset(presetId)
-            },
-            onDismiss = onDismissLog,
-            onSave = { date, sH, sM, eH, eM, note, dayType ->
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                dutiesViewModel.logManualShift(
-                    date = date,
-                    startHour = sH,
-                    startMinute = sM,
-                    endHour = eH,
-                    endMinute = eM,
-                    overtimeNote = note,
-                    dayType = dayType,
-                    onResult = { saved ->
-                        if (saved) {
-                            onDismissLog()
-                            onShowMessage("Shift logged")
-                        } else {
-                            onShowMessage("A shift is already logged for this date")
-                        }
-                    }
-                )
-            }
-        )
-    }
-
-    editingShift?.let { targetShift ->
-        val zone = remember { ZoneId.systemDefault() }
-        val startLocalTime = remember(targetShift.id, targetShift.timeInMillis) {
-            Instant.ofEpochMilli(targetShift.timeInMillis).atZone(zone).toLocalTime()
-        }
-        val endLocalTime = remember(targetShift.id, targetShift.timeOutMillis) {
-            Instant.ofEpochMilli(targetShift.timeOutMillis).atZone(zone).toLocalTime()
-        }
-        val initialDayType = remember(targetShift.id, targetShift.dayType) {
-            runCatching { DayType.valueOf(targetShift.dayType) }.getOrNull() ?: DayType.ORDINARY
-        }
-
-        ManualShiftBottomSheet(
-            selectedDate = LocalDate.ofEpochDay(targetShift.dateEpochDay),
-            hourlyRate = targetShift.lockedHourlyRate,
-            currencySymbol = dutiesState.currencySymbol,
-            presets = dutiesState.shiftTimePresets,
-            title = "Edit Shift",
-            confirmButtonText = "Update Shift",
-            initialStartHour24 = startLocalTime.hour,
-            initialStartMinute = startLocalTime.minute,
-            initialEndHour24 = endLocalTime.hour,
-            initialEndMinute = endLocalTime.minute,
-            initialNote = targetShift.overtimeNote,
-            initialDayType = initialDayType,
-            showPresets = false,
-            blockedEpochDays = dutiesState.loggedEpochDays - targetShift.dateEpochDay,
-            onDismiss = onDismissEdit,
-            onSave = { date, sH, sM, eH, eM, note, dayType ->
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                dutiesViewModel.editShift(
-                    shift = targetShift,
-                    date = date,
-                    startHour = sH,
-                    startMinute = sM,
-                    endHour = eH,
-                    endMinute = eM,
-                    dayType = dayType,
-                    overtimeNote = note,
-                    onResult = { updated ->
-                        if (updated) {
-                            onDismissEdit()
-                            onShowMessage("Shift updated")
-                        } else {
-                            onShowMessage("A shift is already logged for that date")
-                        }
-                    }
-                )
-            }
-        )
-    }
-}
-
-@Composable
-private fun FabExpenseSheetHost(
-    repository: ShiftlyRepository,
-    onDismiss: () -> Unit,
-    onShowMessage: (String) -> Unit
-) {
-    val haptics = LocalHapticFeedback.current
-    val expenseViewModel: ExpenseViewModel = viewModel(factory = ExpenseViewModel.Factory(repository))
-    val expenseState by expenseViewModel.uiState.collectAsStateWithLifecycle()
-
-    AddExpenseBottomSheet(
-        currencySymbol = expenseState.currencySymbol,
-        availableCategories = expenseState.availableCategories,
-        onDismiss = onDismiss,
-        onSaveExpense = { title, amount, category, date, receiptPath ->
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            expenseViewModel.addExpense(title, amount, category, date, receiptPath)
-            onShowMessage("Expense saved")
-        }
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FabPayBillSheetHost(
-    repository: ShiftlyRepository,
-    onOpenRecurringBills: () -> Unit,
-    onDismiss: () -> Unit,
-    onShowMessage: (String) -> Unit
+private fun QuickExpenseFormContent(
+    currencySymbol: String,
+    availableCategories: List<String>,
+    onSave: (title: String, amount: Double, category: String, date: LocalDate, receiptPath: String?) -> Unit
 ) {
     val context = LocalContext.current
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
+    val suppressNextRelock = LocalSuppressNextRelock.current
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
+    val categoryOptions = remember(availableCategories) {
+        availableCategories.ifEmpty { ExpenseViewModel.EXPENSE_CATEGORIES }
+    }
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
-    val allLoans by repository.allInstallmentLoans.collectAsStateWithLifecycle(initialValue = emptyList())
-    val allBills by repository.allRecurringBills.collectAsStateWithLifecycle(initialValue = emptyList())
+    var amountText by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var selectedCategory by remember(categoryOptions) {
+        mutableStateOf(categoryOptions.firstOrNull() ?: "Food")
+    }
+    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    var savedReceiptPath by remember { mutableStateOf<String?>(null) }
+    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
+    var isProcessingCameraPhoto by remember { mutableStateOf(false) }
 
-    val expenseViewModel: ExpenseViewModel = viewModel(factory = ExpenseViewModel.Factory(repository))
-    val recurringViewModel: RecurringBillsViewModel = viewModel(factory = RecurringBillsViewModel.Factory(repository))
-    val recurringState by recurringViewModel.uiState.collectAsStateWithLifecycle()
+    var showCategoryPrompt by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
 
-    var payingLoan by remember { mutableStateOf<HomeActiveLoanItem?>(null) }
-    var showAddBillSheet by remember { mutableStateOf(false) }
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val previousPath = savedReceiptPath
+            scope.launch {
+                val savedPath = withContext(Dispatchers.IO) {
+                    if (!previousPath.isNullOrBlank()) {
+                        ReceiptStorageHelper.deleteReceiptFile(previousPath)
+                    }
+                    ReceiptStorageHelper.saveUriToLocalReceipts(context, uri)
+                }
+                savedReceiptPath = savedPath
+            }
+        }
+    }
 
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val file = pendingCameraFile
+        pendingCameraFile = null
+        if (success && file != null) {
+            isProcessingCameraPhoto = true
+            val previousPath = savedReceiptPath
+            scope.launch {
+                try {
+                    val savedPath = withContext(Dispatchers.IO) {
+                        if (file.exists() && file.length() > 0L) {
+                            ReceiptStorageHelper.applyTimestampWatermark(file)
+                            if (!previousPath.isNullOrBlank()) {
+                                ReceiptStorageHelper.deleteReceiptFile(previousPath)
+                            }
+                            file.absolutePath
+                        } else {
+                            file.delete()
+                            null
+                        }
+                    }
+                    if (savedPath != null) {
+                        savedReceiptPath = savedPath
+                    }
+                } finally {
+                    isProcessingCameraPhoto = false
+                }
+            }
+        } else if (file != null) {
+            scope.launch(Dispatchers.IO) { file.delete() }
+        }
+    }
+
+    val thumbSizePx = with(LocalDensity.current) { 52.dp.roundToPx() }
+    val receiptThumbRequest = remember(savedReceiptPath, thumbSizePx, context) {
+        savedReceiptPath?.let { path ->
+            ImageRequest.Builder(context)
+                .data(File(path))
+                .size(thumbSizePx, thumbSizePx)
+                .scale(Scale.FILL)
+                .crossfade(true)
+                .build()
+        }
+    }
+
+    val parsedAmount = remember(amountText) { amountText.toDoubleOrNull() ?: 0.0 }
+    val canSubmit = description.isNotBlank() && parsedAmount.isFinite() && parsedAmount > 0.0 && !isProcessingCameraPhoto
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ShiftlyFormTextField(
+            label = "Amount",
+            value = amountText,
+            onValueChange = { input ->
+                val filtered = input.filter { it.isDigit() || it == '.' }
+                if (filtered.count { it == '.' } <= 1) amountText = filtered
+            },
+            placeholder = "0.00",
+            leadingPrefix = currencySymbol,
+            prefixColor = RoseAlert,
+            keyboardType = KeyboardType.Decimal,
+            isTabular = true,
+            cursorColor = ElectricBlue,
+            containerColor = ObsidianBackground
+        )
+
+        ShiftlyFormTextField(
+            label = "Description",
+            value = description,
+            onValueChange = { description = it },
+            placeholder = "Coffee, lunch, or groceries",
+            containerColor = ObsidianBackground
+        )
+
+        ShiftlyFormSelectorField(
+            label = "Category",
+            value = selectedCategory,
+            onClick = { showCategoryPrompt = true },
+            leadingIconRes = categoryIcon(selectedCategory),
+            leadingIconTint = RoseAlert,
+            containerColor = ObsidianBackground
+        )
+
+        ShiftlyFormSelectorField(
+            label = "Date",
+            value = selectedDate.format(dateFormatter),
+            onClick = { showDatePicker = true },
+            leadingIconRes = R.drawable.ic_lucide_calendar,
+            isTabular = true,
+            containerColor = ObsidianBackground
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = "Receipt",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = colors.textSecondary
+            )
+
+            if (receiptThumbRequest != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(QuickLoanCardShape)
+                        .background(ObsidianBackground)
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    AsyncImage(
+                        model = receiptThumbRequest,
+                        contentDescription = "Receipt preview",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(QuickReceiptThumbShape)
+                    )
+                    Text(
+                        text = "Receipt attached",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = PureWhite,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(
+                        onClick = {
+                            val oldPath = savedReceiptPath
+                            savedReceiptPath = null
+                            if (!oldPath.isNullOrBlank()) {
+                                scope.launch(Dispatchers.IO) {
+                                    ReceiptStorageHelper.deleteReceiptFile(oldPath)
+                                }
+                            }
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        ShiftlyAnimatedIcon(
+                            iconRes = R.drawable.ic_lucide_x,
+                            contentDescription = "Remove receipt",
+                            tint = RoseAlert,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    val galleryInteraction = remember { MutableInteractionSource() }
+                    Button(
+                        onClick = {
+                            suppressNextRelock()
+                            galleryLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        enabled = !isProcessingCameraPhoto,
+                        interactionSource = galleryInteraction,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ObsidianBackground,
+                            contentColor = PureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .shiftlyPressEffect(galleryInteraction)
+                    ) {
+                        ShiftlyAnimatedIcon(
+                            iconRes = R.drawable.ic_lucide_image,
+                            contentDescription = null,
+                            tint = SoftBlue,
+                            animateOnMount = false,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Gallery",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+
+                    val cameraInteraction = remember { MutableInteractionSource() }
+                    Button(
+                        onClick = {
+                            suppressNextRelock()
+                            scope.launch {
+                                val created = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        ReceiptStorageHelper.createCameraReceiptTarget(context)
+                                    }.getOrNull()
+                                } ?: return@launch
+                                pendingCameraFile = created.first
+                                val launched = runCatching {
+                                    cameraLauncher.launch(created.second)
+                                }.isSuccess
+                                if (!launched) {
+                                    pendingCameraFile = null
+                                    withContext(Dispatchers.IO) { created.first.delete() }
+                                }
+                            }
+                        },
+                        enabled = !isProcessingCameraPhoto,
+                        interactionSource = cameraInteraction,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ObsidianBackground,
+                            contentColor = PureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .shiftlyPressEffect(cameraInteraction)
+                    ) {
+                        ShiftlyAnimatedIcon(
+                            iconRes = R.drawable.ic_lucide_camera,
+                            contentDescription = null,
+                            tint = SoftBlue,
+                            animateOnMount = false,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        val saveInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = {
+                if (canSubmit) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSave(description.trim(), parsedAmount, selectedCategory, selectedDate, savedReceiptPath)
+                }
+            },
+            enabled = canSubmit,
+            interactionSource = saveInteraction,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = ElectricBlue,
+                contentColor = PureWhite,
+                disabledContainerColor = ElectricBlue.copy(alpha = 0.4f),
+                disabledContentColor = PureWhite.copy(alpha = 0.7f)
+            ),
+            elevation = ButtonDefaults.buttonElevation(
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp,
+                disabledElevation = 0.dp
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .height(50.dp)
+                .shiftlyPressEffect(saveInteraction, enabled = canSubmit)
+        ) {
+            Text(
+                text = "Save",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+        }
+    }
+
+    if (showCategoryPrompt) {
+        CategoryPromptSheet(
+            categoryOptions = categoryOptions,
+            selectedCategory = selectedCategory,
+            onSelectCategory = { selectedCategory = it },
+            onDismiss = { showCategoryPrompt = false }
+        )
+    }
+
+    if (showDatePicker) {
+        QuickDatePickerDialog(
+            initialDate = selectedDate,
+            onDismiss = { showDatePicker = false },
+            onConfirm = { picked ->
+                selectedDate = picked
+                showDatePicker = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuickShiftFormContent(
+    defaultDate: LocalDate,
+    onSave: (
+        date: LocalDate,
+        startHour: Int,
+        startMinute: Int,
+        endHour: Int,
+        endMinute: Int,
+        note: String,
+        dayType: DayType
+    ) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = LocalHapticFeedback.current
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
+    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
+
+    var selectedDate by remember { mutableStateOf(defaultDate) }
+    var startHour by remember { mutableIntStateOf(9) }
+    var startMinute by remember { mutableIntStateOf(0) }
+    var endHour by remember { mutableIntStateOf(17) }
+    var endMinute by remember { mutableIntStateOf(0) }
+    var selectedDayType by remember { mutableStateOf(DayType.ORDINARY) }
+    var shiftNote by remember { mutableStateOf("") }
+
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showStartTimePicker by remember { mutableStateOf(false) }
+    var showEndTimePicker by remember { mutableStateOf(false) }
+    var showDayTypePicker by remember { mutableStateOf(false) }
+
+    val startLocal = remember(startHour, startMinute) { LocalTime.of(startHour, startMinute) }
+    val endLocal = remember(endHour, endMinute) { LocalTime.of(endHour, endMinute) }
+    val endsNextDay = !endLocal.isAfter(startLocal)
+    val dayTypeLabel = remember(selectedDayType) {
+        selectedDayType.holidayBadge?.let { "${selectedDayType.shortLabel} ($it)" }
+            ?: selectedDayType.shortLabel
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ShiftlyFormSelectorField(
+            label = "Date",
+            value = selectedDate.format(dateFormatter),
+            onClick = { showDatePicker = true },
+            leadingIconRes = R.drawable.ic_lucide_calendar,
+            isTabular = true,
+            containerColor = ObsidianBackground
+        )
+
+        ShiftlyFormSelectorField(
+            label = "Start Time",
+            value = startLocal.format(timeFormatter),
+            onClick = { showStartTimePicker = true },
+            leadingIconRes = R.drawable.ic_lucide_clock,
+            isTabular = true,
+            containerColor = ObsidianBackground
+        )
+
+        ShiftlyFormSelectorField(
+            label = if (endsNextDay) "End Time (+1 day)" else "End Time",
+            value = endLocal.format(timeFormatter),
+            onClick = { showEndTimePicker = true },
+            labelColor = if (endsNextDay) SoftBlue else colors.textSecondary,
+            leadingIconRes = R.drawable.ic_lucide_clock,
+            isTabular = true,
+            containerColor = ObsidianBackground
+        )
+
+        ShiftlyFormSelectorField(
+            label = "Day Type",
+            value = dayTypeLabel,
+            onClick = { showDayTypePicker = true },
+            containerColor = ObsidianBackground
+        )
+
+        ShiftlyFormTextField(
+            label = "Shift Note",
+            value = shiftNote,
+            onValueChange = { shiftNote = it },
+            placeholder = "Optional note",
+            containerColor = ObsidianBackground
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        val saveInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onSave(
+                    selectedDate,
+                    startHour,
+                    startMinute,
+                    endHour,
+                    endMinute,
+                    shiftNote.trim(),
+                    selectedDayType
+                )
+            },
+            interactionSource = saveInteraction,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = ElectricBlue,
+                contentColor = PureWhite
+            ),
+            elevation = ButtonDefaults.buttonElevation(
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .height(50.dp)
+                .shiftlyPressEffect(saveInteraction)
+        ) {
+            Text(
+                text = "Save",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+        }
+    }
+
+    if (showDatePicker) {
+        QuickDatePickerDialog(
+            initialDate = selectedDate,
+            onDismiss = { showDatePicker = false },
+            onConfirm = { picked ->
+                selectedDate = picked
+                showDatePicker = false
+            }
+        )
+    }
+
+    if (showStartTimePicker) {
+        QuickTimePickerDialog(
+            title = "Start Time",
+            initialHour = startHour,
+            initialMinute = startMinute,
+            onDismiss = { showStartTimePicker = false },
+            onConfirm = { h, m ->
+                startHour = h
+                startMinute = m
+                showStartTimePicker = false
+            }
+        )
+    }
+
+    if (showEndTimePicker) {
+        QuickTimePickerDialog(
+            title = "End Time",
+            initialHour = endHour,
+            initialMinute = endMinute,
+            onDismiss = { showEndTimePicker = false },
+            onConfirm = { h, m ->
+                endHour = h
+                endMinute = m
+                showEndTimePicker = false
+            }
+        )
+    }
+
+    if (showDayTypePicker) {
+        ShiftlyOptionPickerBottomSheet(
+            title = "Day Type",
+            options = DayType.entries,
+            selectedOption = selectedDayType,
+            optionLabel = { option ->
+                option.holidayBadge?.let { "${option.shortLabel} ($it)" } ?: option.shortLabel
+            },
+            onSelect = { selectedDayType = it },
+            onDismiss = { showDayTypePicker = false }
+        )
+    }
+}
+
+@Composable
+private fun QuickLoanFormContent(
+    repository: ShiftlyRepository,
+    allLoans: List<InstallmentLoanWithPayments>,
+    currencySymbol: String,
+    onOpenAddLoan: () -> Unit,
+    onPaid: (loanName: String, amountPaid: Double) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now() }
     val monthDayFormatter = remember { DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH) }
 
@@ -1275,7 +1742,7 @@ private fun FabPayBillSheetHost(
         allLoans
             .filter { !it.actualIsCompleted && it.actualRemainingBalance > 0.009 }
             .sortedWith(
-                compareBy<com.example.shiftly.data.local.InstallmentLoanWithPayments> { it.loan.nextDueDate() }
+                compareBy<InstallmentLoanWithPayments> { it.loan.nextDueDate() }
                     .thenByDescending { it.loan.id }
             )
             .map { entry ->
@@ -1306,380 +1773,289 @@ private fun FabPayBillSheetHost(
             }
     }
 
-    val activeBills = remember(allBills) {
-        allBills
-            .filter { it.isEnabled }
-            .sortedBy { it.dueEpochDay }
-    }
-
-    if (payingLoan == null && !showAddBillSheet) {
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            sheetState = sheetState,
-            containerColor = colors.surface,
-            scrimColor = shiftlySheetScrimColor(),
-            tonalElevation = 0.dp,
-            shape = ShiftlyShapes.Sheet,
-            dragHandle = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp, bottom = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(colors.separator)
-                    )
-                }
-            }
+    if (activeLoans.isEmpty()) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 6.dp, bottom = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .clip(QuickLoanCardShape)
+                    .background(ObsidianBackground)
+                    .padding(horizontal = 16.dp, vertical = 20.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Pay Bill",
-                    style = MaterialTheme.typography.titleLarge.copy(
+                    text = "No active loans",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = colors.textSecondary
+                )
+            }
+
+            val addInteraction = remember { MutableInteractionSource() }
+            Button(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOpenAddLoan()
+                },
+                interactionSource = addInteraction,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ElectricBlue,
+                    contentColor = PureWhite
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .height(50.dp)
+                    .shiftlyPressEffect(addInteraction)
+            ) {
+                Text(
+                    text = "Add Loan",
+                    style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() }
-                )
-
-                if (activeLoans.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "Active Loans",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colors.textSecondary
-                        )
-
-                        activeLoans.forEach { loan ->
-                            val remainingLabel = ShiftlyFormatters.formatCurrency(
-                                currencySymbol,
-                                loan.remainingBalance
-                            )
-                            val dueColor = if (loan.dueStatus == LoanDueStatus.OVERDUE) {
-                                Color(0xFFF43F5E)
-                            } else {
-                                colors.textSecondary
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(PayBillRowShape)
-                                    .background(ObsidianBackground)
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = loan.name,
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = PureWhite,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "$remainingLabel • ${loan.nextDueDateLabel}",
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.Medium
-                                        ).tabular(),
-                                        color = dueColor,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                val payInteraction = remember { MutableInteractionSource() }
-                                Button(
-                                    onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        payingLoan = loan
-                                    },
-                                    interactionSource = payInteraction,
-                                    shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = ElectricBlue,
-                                        contentColor = PureWhite
-                                    ),
-                                    elevation = ButtonDefaults.buttonElevation(
-                                        defaultElevation = 0.dp,
-                                        pressedElevation = 0.dp
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                                    modifier = Modifier
-                                        .defaultMinSize(minWidth = 64.dp, minHeight = 48.dp)
-                                        .shiftlyPressEffect(payInteraction)
-                                ) {
-                                    Text(
-                                        text = "Pay",
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (activeBills.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "Recurring Bills",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colors.textSecondary
-                        )
-
-                        activeBills.forEach { bill ->
-                            val dueDateLabel = LocalDate.ofEpochDay(bill.dueEpochDay)
-                                .format(monthDayFormatter)
-                            val amountLabel = ShiftlyFormatters.formatCurrency(
-                                currencySymbol,
-                                bill.amount
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(PayBillRowShape)
-                                    .background(ObsidianBackground)
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = bill.title,
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = PureWhite,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "$amountLabel • Due $dueDateLabel",
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.Medium
-                                        ).tabular(),
-                                        color = colors.textSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                val billPayInteraction = remember { MutableInteractionSource() }
-                                Button(
-                                    onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        expenseViewModel.addExpense(
-                                            title = bill.title,
-                                            amount = bill.amount,
-                                            category = bill.category,
-                                            date = LocalDate.now(),
-                                            receiptImagePath = null
-                                        )
-                                        onDismiss()
-                                        onShowMessage("Paid $amountLabel for ${bill.title}")
-                                    },
-                                    interactionSource = billPayInteraction,
-                                    shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = ElectricBlue,
-                                        contentColor = PureWhite
-                                    ),
-                                    elevation = ButtonDefaults.buttonElevation(
-                                        defaultElevation = 0.dp,
-                                        pressedElevation = 0.dp
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                                    modifier = Modifier
-                                        .defaultMinSize(minWidth = 64.dp, minHeight = 48.dp)
-                                        .shiftlyPressEffect(billPayInteraction)
-                                ) {
-                                    Text(
-                                        text = "Pay",
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (activeLoans.isEmpty() && activeBills.isEmpty()) {
-                    Text(
-                        text = "No active loans or recurring bills",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = colors.textSecondary
                     )
-                }
+                )
+            }
+        }
+    } else {
+        var selectedLoanId by remember(activeLoans) {
+            mutableLongStateOf(activeLoans.first().id)
+        }
+        val selectedLoan = activeLoans.firstOrNull { it.id == selectedLoanId } ?: activeLoans.first()
+        var showLoanPicker by remember { mutableStateOf(false) }
 
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (activeLoans.size > 1) {
+                ShiftlyFormSelectorField(
+                    label = "Loan",
+                    value = "${selectedLoan.name} • ${ShiftlyFormatters.formatCurrency(currencySymbol, selectedLoan.remainingBalance)}",
+                    onClick = { showLoanPicker = true },
+                    leadingIconRes = R.drawable.ic_lucide_file_text,
+                    isTabular = true,
+                    containerColor = ObsidianBackground
+                )
+            } else {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(QuickLoanCardShape)
+                        .background(ObsidianBackground)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val addBillInteraction = remember { MutableInteractionSource() }
-                    Button(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            showAddBillSheet = true
-                        },
-                        interactionSource = addBillInteraction,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ElectricBlue,
-                            contentColor = PureWhite
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(
-                            defaultElevation = 0.dp,
-                            pressedElevation = 0.dp
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .shiftlyPressEffect(addBillInteraction)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "Add Bill",
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            text = selectedLoan.name,
+                            style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Bold
                             ),
-                            maxLines = 1
+                            color = PureWhite,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                    }
-
-                    val allBillsInteraction = remember { MutableInteractionSource() }
-                    OutlinedButton(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onOpenRecurringBills()
-                        },
-                        interactionSource = allBillsInteraction,
-                        shape = CircleShape,
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = PureWhite
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .shiftlyPressEffect(allBillsInteraction)
-                    ) {
                         Text(
-                            text = "Manage Bills",
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            text = "Remaining ${ShiftlyFormatters.formatCurrency(currencySymbol, selectedLoan.remainingBalance)}",
+                            style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            maxLines = 1
+                                fontWeight = FontWeight.Medium
+                            ).tabular(),
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Text(
+                        text = selectedLoan.nextDueDateLabel,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ).tabular(),
+                        color = if (selectedLoan.dueStatus == LoanDueStatus.OVERDUE) RoseAlert else SoftBlue
+                    )
                 }
             }
+
+            HomeLoanPaymentFormContent(
+                loan = selectedLoan,
+                currencySymbol = currencySymbol,
+                showLoanHeader = false,
+                fieldContainerColor = ObsidianBackground,
+                onSave = { amountPaid, datePaidMillis ->
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    scope.launch {
+                        val saved = repository.recordLoanPayment(
+                            loanId = selectedLoan.id,
+                            amountPaid = amountPaid,
+                            datePaidMillis = datePaidMillis
+                        )
+                        if (saved) {
+                            onPaid(selectedLoan.name, amountPaid)
+                        }
+                    }
+                }
+            )
+        }
+
+        if (showLoanPicker) {
+            ShiftlyOptionPickerBottomSheet(
+                title = "Select Loan",
+                options = activeLoans,
+                selectedOption = selectedLoan,
+                optionLabel = { loan ->
+                    "${loan.name} • ${ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)}"
+                },
+                onSelect = { selectedLoanId = it.id },
+                onDismiss = { showLoanPicker = false }
+            )
         }
     }
+}
 
-    payingLoan?.let { selectedLoan ->
-        HomeLoanPaymentBottomSheet(
-            loan = selectedLoan,
-            currencySymbol = currencySymbol,
-            onDismiss = { payingLoan = null },
-            onSave = { amountPaid, datePaidMillis ->
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                scope.launch {
-                    val saved = repository.recordLoanPayment(
-                        loanId = selectedLoan.id,
-                        amountPaid = amountPaid,
-                        datePaidMillis = datePaidMillis
-                    )
-                    if (saved) {
-                        onShowMessage(
-                            "Paid ${ShiftlyFormatters.formatCurrency(currencySymbol, amountPaid)} for ${selectedLoan.name}"
-                        )
-                    }
-                }
-                payingLoan = null
-                onDismiss()
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuickDatePickerDialog(
+    initialDate: LocalDate,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val initialMillis = remember(initialDate) {
+        initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    }
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val picked = datePickerState.selectedDateMillis?.let { millis ->
+                        Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                    } ?: initialDate
+                    onConfirm(picked)
+                },
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Text(
+                    text = "Done",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = ElectricBlue
+                )
             }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Text(
+                    text = "Cancel",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textSecondary
+                )
+            }
+        },
+        shape = ShiftlyShapes.Dialog,
+        tonalElevation = 0.dp,
+        colors = DatePickerDefaults.colors(containerColor = colors.surface)
+    ) {
+        DatePicker(
+            state = datePickerState,
+            title = null,
+            headline = null,
+            showModeToggle = false,
+            colors = DatePickerDefaults.colors(
+                containerColor = colors.surface,
+                titleContentColor = colors.textPrimary,
+                headlineContentColor = colors.textPrimary,
+                weekdayContentColor = colors.textSecondary,
+                subheadContentColor = colors.textSecondary,
+                yearContentColor = colors.textPrimary,
+                currentYearContentColor = ElectricBlue,
+                selectedYearContentColor = PureWhite,
+                selectedYearContainerColor = ElectricBlue,
+                dayContentColor = colors.textPrimary,
+                disabledDayContentColor = colors.textSecondary.copy(alpha = 0.45f),
+                selectedDayContentColor = PureWhite,
+                selectedDayContainerColor = ElectricBlue,
+                todayContentColor = ElectricBlue,
+                todayDateBorderColor = Color.Transparent
+            )
         )
     }
+}
 
-    if (showAddBillSheet) {
-        AddEditRecurringBillBottomSheet(
-            currencySymbol = recurringState.currencySymbol,
-            availableCategories = recurringState.availableCategories,
-            editingBill = null,
-            onDismiss = { showAddBillSheet = false },
-            onSave = { title, amount, category, frequency, dueDate, dueHour, dueMinute, isEnabled ->
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                recurringViewModel.saveBill(
-                    existing = null,
-                    title = title,
-                    amount = amount,
-                    category = category,
-                    frequency = frequency,
-                    dueDate = dueDate,
-                    dueHour = dueHour,
-                    dueMinute = dueMinute,
-                    isEnabled = isEnabled
-                ) { posted ->
-                    scope.launch(Dispatchers.IO) {
-                        val bills = repository.allRecurringBills.first()
-                        ShiftlyDailyWorker.scheduleNextRecurringCheck(
-                            context = context,
-                            nextDue = RecurringEngine.earliestNextDueDateTime(bills)
-                        )
-                    }
-                    showAddBillSheet = false
-                    onDismiss()
-                    onShowMessage(
-                        if (posted > 0) "Saved and posted $posted due bills to Expenses"
-                        else "Recurring bill added"
-                    )
-                }
-            }
-        )
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuickTimePickerDialog(
+    title: String,
+    initialHour: Int,
+    initialMinute: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int, Int) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val timePickerState = rememberTimePickerState(
+        initialHour = initialHour,
+        initialMinute = initialMinute,
+        is24Hour = false
+    )
+    ShiftlyDialogShell(
+        title = title,
+        onDismiss = onDismiss,
+        actionLabel = "Done",
+        onAction = { onConfirm(timePickerState.hour, timePickerState.minute) }
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(vertical = 8.dp)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            TimePicker(
+                state = timePickerState,
+                colors = TimePickerDefaults.colors(
+                    clockDialColor = colors.cardElevated,
+                    clockDialSelectedContentColor = PureWhite,
+                    clockDialUnselectedContentColor = colors.textSecondary,
+                    selectorColor = ElectricBlue,
+                    containerColor = colors.surface,
+                    periodSelectorBorderColor = Color.Transparent,
+                    periodSelectorSelectedContainerColor = ElectricBlue,
+                    periodSelectorUnselectedContainerColor = colors.cardElevated,
+                    periodSelectorSelectedContentColor = PureWhite,
+                    periodSelectorUnselectedContentColor = colors.textPrimary,
+                    timeSelectorSelectedContainerColor = ElectricBlue,
+                    timeSelectorUnselectedContainerColor = colors.cardElevated,
+                    timeSelectorSelectedContentColor = PureWhite,
+                    timeSelectorUnselectedContentColor = colors.textPrimary
+                )
+            )
+        }
     }
 }
 
