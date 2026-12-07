@@ -55,6 +55,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -80,10 +82,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -98,6 +103,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -132,30 +138,12 @@ private val DialogCardShape = ShiftlyShapes.Dialog
 /**
  * iOS-style press feedback: scale 0.97 + slight alpha dip with a spring restore.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun Modifier.shiftlyPressEffect(
     interactionSource: InteractionSource,
     enabled: Boolean = true
-): Modifier {
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressed = enabled && isPressed
-    val scaleState = animateFloatAsState(
-        targetValue = if (pressed) 0.97f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
-        label = "shiftlyPressScale"
-    )
-    val alphaState = animateFloatAsState(
-        targetValue = if (pressed) 0.84f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
-        label = "shiftlyPressAlpha"
-    )
-    return this.graphicsLayer {
-        val s = scaleState.value
-        scaleX = s
-        scaleY = s
-        alpha = alphaState.value
-    }
-}
+): Modifier = this
 
 /**
  * Ripple-free clickable with the shared iOS press effect.
@@ -190,14 +178,9 @@ fun ShiftlyCollapsedTopBar(
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
-    AnimatedVisibility(
-        visible = isCollapsed,
-        enter = fadeIn(animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)),
-        exit = fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium)),
-        modifier = modifier
-    ) {
+    if (isCollapsed) {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .background(colors.collapsedTopBar)
                 .statusBarsPadding()
@@ -514,22 +497,6 @@ fun ShiftlyDialogShell(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val slideOffsetY = remember { Animatable(140f) }
-    val cardAlpha = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        launch {
-            slideOffsetY.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
-            )
-        }
-        launch {
-            cardAlpha.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium)
-            )
-        }
-    }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -553,10 +520,6 @@ fun ShiftlyDialogShell(
                 modifier = Modifier
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()
-                    .graphicsLayer {
-                        translationY = slideOffsetY.value
-                        alpha = cardAlpha.value
-                    }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -608,16 +571,8 @@ fun ShiftlyIosSwitch(
 ) {
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
-    val trackColor by animateColorAsState(
-        targetValue = if (checked) colors.azurePrimary else colors.switchOffTrack,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-        label = "iosSwitchTrack"
-    )
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 22.dp else 2.dp,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-        label = "iosSwitchThumb"
-    )
+    val trackColor = if (checked) colors.azurePrimary else colors.switchOffTrack
+    val thumbOffset = if (checked) 22.dp else 2.dp
 
     Box(
         modifier = modifier
@@ -677,11 +632,7 @@ fun ShiftlyIosSegmentedControl(
     ) {
         options.forEach { option ->
             val isSelected = selectedOption == option
-            val segmentBg by animateColorAsState(
-                targetValue = if (isSelected) colors.azurePrimary else Color.Transparent,
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
-                label = "iosSegmentBg"
-            )
+            val segmentBg = if (isSelected) colors.azurePrimary else Color.Transparent
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -737,15 +688,6 @@ fun ShiftlyGlassCard(
             .fillMaxWidth()
             .clip(shape)
             .background(containerColor)
-            .then(
-                if (animateSize) {
-                    Modifier.animateContentSize(
-                        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
-                    )
-                } else {
-                    Modifier
-                }
-            )
             .padding(contentPadding)
     ) {
         Column(content = content)
@@ -846,25 +788,9 @@ fun ShiftlyProgressBar(
     height: Dp = 5.dp
 ) {
     val clampedTarget = progress.coerceIn(0f, 1f)
-    val animatedProgress by animateFloatAsState(
-        targetValue = clampedTarget,
-        animationSpec = spring(
-            dampingRatio = 0.85f,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "shiftlyProgress"
-    )
-    val animatedColor by animateColorAsState(
-        targetValue = color,
-        animationSpec = spring(
-            dampingRatio = 0.85f,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "shiftlyProgressColor"
-    )
     LinearProgressIndicator(
-        progress = { animatedProgress.coerceIn(0f, 1f) },
-        color = animatedColor,
+        progress = { clampedTarget },
+        color = color,
         trackColor = trackColor,
         strokeCap = StrokeCap.Round,
         gapSize = 0.dp,
@@ -895,78 +821,22 @@ fun ShiftlyAnimatedCurrencyText(
     overflow: TextOverflow = TextOverflow.Ellipsis
 ) {
     val safeTarget = if (amount.isFinite()) amount else 0.0
-    var fromAmount by remember { mutableDoubleStateOf(safeTarget) }
-    var targetAmount by remember { mutableDoubleStateOf(safeTarget) }
-    val progress = remember { Animatable(1f) }
-
-    LaunchedEffect(safeTarget) {
-        val currentVal = fromAmount + (targetAmount - fromAmount) * progress.value.toDouble()
-        if (abs(safeTarget - currentVal) < 0.005) {
-            fromAmount = safeTarget
-            targetAmount = safeTarget
-            progress.snapTo(1f)
-        } else {
-            fromAmount = currentVal
-            targetAmount = safeTarget
-            progress.snapTo(0f)
-            progress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
-            )
-            fromAmount = safeTarget
-        }
-    }
-
-    val displayedAmount = if (progress.value >= 0.999f) {
-        targetAmount
-    } else {
-        val raw = fromAmount + (targetAmount - fromAmount) * progress.value.toDouble()
-        val fromWholeOnly = (abs(fromAmount) * 100.0).roundToLong() % 100L == 0L
-        val targetWholeOnly = (abs(targetAmount) * 100.0).roundToLong() % 100L == 0L
-        if (fromWholeOnly && targetWholeOnly) {
-            raw.roundToLong().toDouble()
-        } else {
-            raw
-        }
-    }
-
     val formattedAmount = ShiftlyFormatters.formatCurrency(
         symbol = currencySymbol,
-        amount = displayedAmount,
+        amount = safeTarget,
         showPlus = showPlus,
         showMinus = showMinus
     )
 
-    AnimatedContent(
-        targetState = isHidden,
+    Text(
+        text = if (isHidden) hiddenText else formattedAmount,
+        style = style.tabular(),
+        color = color,
         modifier = modifier,
-        transitionSpec = {
-            val dir = if (targetState) -1 else 1
-            (fadeIn(tween(220)) + slideInVertically(
-                animationSpec = spring(
-                    dampingRatio = 0.85f,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            ) { (it / 5) * dir }) togetherWith
-                (fadeOut(tween(160)) + slideOutVertically(
-                    animationSpec = spring(
-                        dampingRatio = 0.85f,
-                        stiffness = Spring.StiffnessMedium
-                    )
-                ) { -(it / 5) * dir }) using
-                SizeTransform(clip = false)
-        },
-        label = "shiftlyCurrencyPrivacy"
-    ) { hidden ->
-        Text(
-            text = if (hidden) hiddenText else formattedAmount,
-            style = style.tabular(),
-            color = color,
-            maxLines = maxLines,
-            softWrap = softWrap,
-            overflow = overflow
-        )
-    }
+        maxLines = maxLines,
+        softWrap = softWrap,
+        overflow = overflow
+    )
 }
 
 /**
@@ -1212,11 +1082,7 @@ fun ShiftlySubScreenTopBar(
                 )
             }
         }
-        AnimatedVisibility(
-            visible = showDivider,
-            enter = fadeIn(tween(150)),
-            exit = fadeOut(tween(150))
-        ) {
+        if (showDivider) {
             ShiftlyHairlineDivider()
         }
     }
@@ -1520,22 +1386,6 @@ fun ShiftlyConfirmDialog(
     onConfirm: () -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val slideOffsetY = remember { Animatable(140f) }
-    val cardAlpha = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        launch {
-            slideOffsetY.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
-            )
-        }
-        launch {
-            cardAlpha.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium)
-            )
-        }
-    }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -1559,10 +1409,6 @@ fun ShiftlyConfirmDialog(
                 modifier = Modifier
                     .widthIn(max = 380.dp)
                     .fillMaxWidth()
-                    .graphicsLayer {
-                        translationY = slideOffsetY.value
-                        alpha = cardAlpha.value
-                    }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -1673,22 +1519,6 @@ fun ShiftlyDeleteConfirmDialog(
     onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val slideOffsetY = remember { Animatable(140f) }
-    val cardAlpha = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        launch {
-            slideOffsetY.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
-            )
-        }
-        launch {
-            cardAlpha.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium)
-            )
-        }
-    }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -1713,10 +1543,6 @@ fun ShiftlyDeleteConfirmDialog(
                 modifier = Modifier
                     .widthIn(max = 360.dp)
                     .fillMaxWidth()
-                    .graphicsLayer {
-                        translationY = slideOffsetY.value
-                        alpha = cardAlpha.value
-                    }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -2050,11 +1876,7 @@ private fun FeatureGuideCategoryCard(
     onToggle: () -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 90f else 0f,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-        label = "featureGuideChevron"
-    )
+    val chevronRotation = if (isExpanded) 90f else 0f
 
     Surface(
         shape = ShiftlyShapes.Card,
@@ -2102,11 +1924,7 @@ private fun FeatureGuideCategoryCard(
                 )
             }
 
-            AnimatedVisibility(
-                visible = isExpanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
+            if (isExpanded) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2353,12 +2171,6 @@ fun ShiftlyMainTabTourOverlay(
                     modifier = Modifier
                         .widthIn(max = 392.dp)
                         .fillMaxWidth()
-                        .animateContentSize(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow
-                            )
-                        )
                 ) {
                     Column(
                         modifier = Modifier
@@ -2535,14 +2347,6 @@ fun ShiftlySwipeActionRow(
         val currentOffset = offsetX.value
         if (currentOffset > 2f && startToEndAction != null) {
             val isArmed = currentOffset >= triggerThresholdPx
-            val iconScale by animateFloatAsState(
-                targetValue = if (isArmed) 1.12f else 0.85f,
-                animationSpec = spring(
-                    dampingRatio = 0.7f,
-                    stiffness = Spring.StiffnessMedium
-                ),
-                label = "swipeStartIconScale"
-            )
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -2559,12 +2363,7 @@ fun ShiftlySwipeActionRow(
                         contentDescription = null,
                         tint = startToEndAction.contentColor,
                         triggerKey = if (isArmed) true else null,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .graphicsLayer {
-                                scaleX = iconScale
-                                scaleY = iconScale
-                            }
+                        modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = startToEndAction.label,
@@ -2578,14 +2377,6 @@ fun ShiftlySwipeActionRow(
             }
         } else if (currentOffset < -2f && endToStartAction != null) {
             val isArmed = -currentOffset >= triggerThresholdPx
-            val iconScale by animateFloatAsState(
-                targetValue = if (isArmed) 1.12f else 0.85f,
-                animationSpec = spring(
-                    dampingRatio = 0.7f,
-                    stiffness = Spring.StiffnessMedium
-                ),
-                label = "swipeEndIconScale"
-            )
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -2610,12 +2401,7 @@ fun ShiftlySwipeActionRow(
                         contentDescription = null,
                         tint = endToStartAction.contentColor,
                         triggerKey = if (isArmed) true else null,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .graphicsLayer {
-                                scaleX = iconScale
-                                scaleY = iconScale
-                            }
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -2646,13 +2432,7 @@ fun ShiftlySwipeActionRow(
                         onDragEnd = {
                             val finalOffset = offsetX.value
                             scope.launch {
-                                offsetX.animateTo(
-                                    targetValue = 0f,
-                                    animationSpec = spring(
-                                        dampingRatio = 0.78f,
-                                        stiffness = Spring.StiffnessMediumLow
-                                    )
-                                )
+                                offsetX.snapTo(0f)
                             }
                             val startAction = currentStartAction
                             val endAction = currentEndAction
@@ -2664,13 +2444,7 @@ fun ShiftlySwipeActionRow(
                         },
                         onDragCancel = {
                             scope.launch {
-                                offsetX.animateTo(
-                                    targetValue = 0f,
-                                    animationSpec = spring(
-                                        dampingRatio = 0.78f,
-                                        stiffness = Spring.StiffnessMediumLow
-                                    )
-                                )
+                                offsetX.snapTo(0f)
                             }
                         }
                     )
@@ -2695,90 +2469,329 @@ private data class ConfettiParticle(
 /**
  * Pure-Compose celebratory confetti particle burst triggered whenever [triggerCount] increments above 0.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun ShiftlyConfettiOverlay(
     triggerCount: Int,
     modifier: Modifier = Modifier
 ) {
-    if (triggerCount <= 0) return
+    // Animations disabled: confetti burst overlay is a no-op.
+}
 
+/**
+ * Dedicated full-width stacked input box with label above, `SlateSurfaceVariant` fill,
+ * 12.dp corners, minimum 52.dp height, zero borders, and optional leading prefix / trailing suffix.
+ */
+@Composable
+fun ShiftlyFormTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    leadingPrefix: String? = null,
+    prefixColor: Color = ShiftlyColors.current.textSecondary,
+    trailingSuffix: String? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    isTabular: Boolean = keyboardType != KeyboardType.Text,
+    cursorColor: Color = ShiftlyColors.current.azureAccent,
+    containerColor: Color = ShiftlyColors.current.cardElevated,
+    focusRequester: FocusRequester? = null
+) {
     val colors = ShiftlyColors.current
-    val palette = remember(colors) {
-        listOf(
-            colors.mintBright,
-            colors.azurePrimary,
-            colors.iosOrange,
-            colors.nightDiffPurple,
-            colors.coralBright,
-            PureWhite
+    val baseStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.Medium,
+        color = colors.textPrimary,
+        textAlign = TextAlign.Start
+    )
+    val resolvedStyle = if (isTabular) {
+        baseStyle.copy(fontFeatureSettings = "tnum")
+    } else {
+        baseStyle
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp
+            ),
+            color = colors.textSecondary
         )
-    }
-    val particles = remember(triggerCount) {
-        val rng = Random(triggerCount * 31 + 7)
-        List(48) {
-            val angleDeg = -165f + rng.nextFloat() * 150f
-            ConfettiParticle(
-                angleRad = Math.toRadians(angleDeg.toDouble()).toFloat(),
-                speedFactor = 0.45f + rng.nextFloat() * 0.75f,
-                sizeDp = 5f + rng.nextFloat() * 4.5f,
-                aspectRatio = 0.5f + rng.nextFloat() * 0.4f,
-                isCircle = rng.nextFloat() < 0.35f,
-                rotationOffsetDeg = rng.nextFloat() * 360f,
-                rotationSpeedDeg = (rng.nextFloat() - 0.5f) * 720f,
-                colorIndex = rng.nextInt(6)
-            )
-        }
-    }
-
-    val anim = remember(triggerCount) { Animatable(0f) }
-    LaunchedEffect(triggerCount) {
-        anim.snapTo(0f)
-        anim.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 1500, easing = LinearEasing)
-        )
-    }
-
-    val t = anim.value
-    if (t <= 0.001f || t >= 0.999f) return
-
-    Canvas(modifier = modifier) {
-        val originX = size.width * 0.5f
-        val originY = size.height * 0.28f
-        val maxSpeed = size.minDimension * 1.15f
-        val gravity = size.height * 1.65f
-        val easeDrag = 1f - (1f - t) * (1f - t)
-        val alpha = if (t < 0.65f) 1f else ((1f - t) / 0.35f).coerceIn(0f, 1f)
-
-        particles.forEach { p ->
-            val speed = maxSpeed * p.speedFactor
-            val vx = cos(p.angleRad) * speed
-            val vy = sin(p.angleRad) * speed
-            val x = originX + vx * easeDrag
-            val y = originY + vy * easeDrag + 0.5f * gravity * t * t
-            val sizePx = p.sizeDp.dp.toPx()
-            val particleColor = palette[p.colorIndex % palette.size].copy(alpha = alpha)
-
-            if (p.isCircle) {
-                drawCircle(
-                    color = particleColor,
-                    radius = sizePx * 0.5f,
-                    center = Offset(x, y)
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = containerColor,
+            shadowElevation = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (leadingPrefix != null) {
+                    Text(
+                        text = leadingPrefix,
+                        style = resolvedStyle.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = prefixColor
+                        )
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                    cursorBrush = SolidColor(cursorColor),
+                    textStyle = resolvedStyle,
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (value.isEmpty()) {
+                                Text(
+                                    text = placeholder,
+                                    style = resolvedStyle.copy(color = colors.textMuted),
+                                    textAlign = TextAlign.Start
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 )
-            } else {
-                val widthPx = sizePx * 1.35f
-                val heightPx = sizePx * p.aspectRatio
-                rotate(
-                    degrees = p.rotationOffsetDeg + p.rotationSpeedDeg * t,
-                    pivot = Offset(x, y)
-                ) {
-                    drawRect(
-                        color = particleColor,
-                        topLeft = Offset(x - widthPx * 0.5f, y - heightPx * 0.5f),
-                        size = Size(widthPx, heightPx)
+                if (trailingSuffix != null) {
+                    Text(
+                        text = trailingSuffix,
+                        style = resolvedStyle.copy(
+                            fontWeight = FontWeight.Medium,
+                            color = colors.textSecondary
+                        )
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Uniform full-width selectable field box with label above, `SlateSurfaceVariant` fill,
+ * 12.dp corners, minimum 52.dp height, selected value on the left, and trailing chevron.
+ */
+@Composable
+fun ShiftlyFormSelectorField(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    labelColor: Color = ShiftlyColors.current.textSecondary,
+    @DrawableRes leadingIconRes: Int? = null,
+    leadingIconTint: Color = ShiftlyColors.current.azureInk,
+    @DrawableRes trailingIconRes: Int = R.drawable.ic_lucide_chevron_right,
+    trailingIconTint: Color = ShiftlyColors.current.textSecondary,
+    isTabular: Boolean = false,
+    containerColor: Color = ShiftlyColors.current.cardElevated
+) {
+    val colors = ShiftlyColors.current
+    val valueStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.Medium,
+        color = colors.textPrimary,
+        textAlign = TextAlign.Start
+    ).let { if (isTabular) it.copy(fontFeatureSettings = "tnum") else it }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp
+            ),
+            color = labelColor
+        )
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = containerColor,
+            shadowElevation = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .shiftlyPressClickable(onClick = onClick)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (leadingIconRes != null) {
+                        ShiftlyAnimatedIcon(
+                            iconRes = leadingIconRes,
+                            contentDescription = null,
+                            tint = leadingIconTint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Text(
+                        text = value,
+                        style = valueStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                ShiftlyAnimatedIcon(
+                    iconRes = trailingIconRes,
+                    contentDescription = "Select $label",
+                    tint = trailingIconTint,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Clean `ModalBottomSheet` option picker with >= 48.dp row height, `ElectricBlue` highlight +
+ * checkmark for the active option, zero borders, zero dividers, zero pills, zero animations.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> ShiftlyOptionPickerBottomSheet(
+    title: String,
+    options: List<T>,
+    selectedOption: T,
+    optionLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+    optionIconRes: ((T) -> Int?)? = null,
+    optionSubtitle: ((T) -> String?)? = null,
+    equalsPredicate: (T, T) -> Boolean = { a, b -> a == b }
+) {
+    val colors = ShiftlyColors.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        dragHandle = { ShiftlySheetDragHandle() },
+        shape = SheetTopShape
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ShiftlySheetHeader(title = title)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                options.forEach { option ->
+                    val isSelected = equalsPredicate(option, selectedOption)
+                    val iconRes = optionIconRes?.invoke(option)
+                    val subtitle = optionSubtitle?.invoke(option)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isSelected) colors.azureContainer else colors.cardElevated)
+                            .shiftlyPressClickable(role = Role.RadioButton) {
+                                onSelect(option)
+                                onDismiss()
+                            }
+                            .semantics(mergeDescendants = true) {
+                                selected = isSelected
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (iconRes != null) {
+                                ShiftlyAnimatedIcon(
+                                    iconRes = iconRes,
+                                    contentDescription = null,
+                                    tint = if (isSelected) colors.azurePrimary else colors.textSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = optionLabel(option),
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                    ),
+                                    color = if (isSelected) colors.azurePrimary else colors.textPrimary
+                                )
+                                if (!subtitle.isNullOrBlank()) {
+                                    Text(
+                                        text = subtitle,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = InterFontFamily,
+                                            fontWeight = FontWeight.Medium
+                                        ),
+                                        color = colors.textSecondary
+                                    )
+                                }
+                            }
+                        }
+                        if (isSelected) {
+                            ShiftlyAnimatedIcon(
+                                iconRes = R.drawable.ic_lucide_check,
+                                contentDescription = "Selected",
+                                tint = colors.azurePrimary,
+                                animateOnMount = false,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            ShiftlySheetCloseButton(
+                label = "Close",
+                onClick = onDismiss
+            )
         }
     }
 }

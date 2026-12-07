@@ -52,6 +52,7 @@ import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
 import com.example.shiftly.ui.screens.lock.canUseBiometrics
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,9 @@ private enum class ActiveSettingsSheet {
     FEEDBACK,
     LEGAL_TERMS,
     LEGAL_PRIVACY,
-    LEGAL_DISCLAIMER
+    LEGAL_DISCLAIMER,
+    CHECK_UPDATES,
+    VIEW_LOG
 }
 
 @Composable
@@ -85,7 +88,12 @@ fun ProfileScreen(
 ) {
     val viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val viewLogState by viewModel.viewLogState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val installedVersion = remember(context) {
+        AppUpdateManager.getInstalledVersionName(context)
+    }
     val scope = rememberCoroutineScope()
     val suppressNextRelock = LocalSuppressNextRelock.current
     var activeSheet by remember { mutableStateOf<ActiveSettingsSheet?>(null) }
@@ -104,7 +112,7 @@ fun ProfileScreen(
             }
         } else {
             viewModel.updateNotificationsEnabled(false)
-            onShowMessage("Notification permission denied — enable in Android Settings")
+            onShowMessage("Notification permission denied. Enable in Android Settings.")
         }
     }
 
@@ -220,7 +228,16 @@ fun ProfileScreen(
         }
     }
 
-    val onOpenSheet = remember { { sheet: ActiveSettingsSheet -> activeSheet = sheet } }
+    val onOpenSheet = remember(installedVersion) {
+        { sheet: ActiveSettingsSheet ->
+            when (sheet) {
+                ActiveSettingsSheet.CHECK_UPDATES -> viewModel.checkForUpdates(installedVersion)
+                ActiveSettingsSheet.VIEW_LOG -> viewModel.loadReleaseLog()
+                else -> Unit
+            }
+            activeSheet = sheet
+        }
+    }
 
     ProfileScreenContent(
         state = state,
@@ -250,7 +267,7 @@ fun ProfileScreen(
                     activeSheet = ActiveSettingsSheet.APP_LOCK
                     onShowMessage(
                         if (needsPinSetup) "Set a 4-digit PIN to enable App Lock"
-                        else "Review lock method—no biometrics detected"
+                        else "Review lock method. No biometrics detected."
                     )
                 }
                 else -> {
@@ -515,6 +532,36 @@ fun ProfileScreen(
             )
         }
 
+        ActiveSettingsSheet.CHECK_UPDATES -> {
+            AppUpdateBottomSheet(
+                state = updateState,
+                onDismiss = {
+                    viewModel.dismissUpdateSheet(context)
+                    activeSheet = null
+                },
+                onDownload = { viewModel.startUpdateDownload(context) },
+                onCancelDownload = { viewModel.cancelUpdateDownload(context) },
+                onInstall = { apkFile ->
+                    suppressNextRelock()
+                    val launched = runCatching {
+                        AppUpdateManager.installApk(context, apkFile)
+                    }.getOrElse { false }
+                    if (!launched) {
+                        onShowMessage("Allow Shiftly to install apps, then tap Install Update again")
+                    }
+                },
+                onRetry = { viewModel.checkForUpdates(installedVersion) }
+            )
+        }
+
+        ActiveSettingsSheet.VIEW_LOG -> {
+            ViewLogBottomSheet(
+                state = viewLogState,
+                onDismiss = { activeSheet = null },
+                onRetry = { viewModel.loadReleaseLog() }
+            )
+        }
+
         null -> Unit
     }
 }
@@ -532,10 +579,7 @@ private fun ProfileScreenContent(
     val context = LocalContext.current
     val currency = state.currencySymbol
     val appVersion = remember(context) {
-        runCatching {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "3.9.0"
+        AppUpdateManager.getInstalledVersionName(context)
     }
 
     val isTitleCollapsed by remember {
@@ -716,10 +760,23 @@ private fun ProfileScreenContent(
                         iconTint = colors.azurePrimary,
                         onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
                     )
-                    ShiftlyHairlineDivider(startInset = 62.dp)
-                    SettingsStaticRow(
-                        title = "Version",
-                        value = appVersion
+                }
+            }
+
+            item(key = "settings_app", contentType = "settings_group") {
+                SettingsGroupCard(groupTitle = "App") {
+                    SettingsChevronRow(
+                        iconRes = R.drawable.ic_lucide_rotate_ccw,
+                        title = "Check for Updates",
+                        trailingText = "Version $appVersion",
+                        iconTint = colors.azureAccent,
+                        onClick = { onOpenSheet(ActiveSettingsSheet.CHECK_UPDATES) }
+                    )
+                    SettingsChevronRow(
+                        iconRes = R.drawable.ic_lucide_file_text,
+                        title = "View Log",
+                        iconTint = colors.textSecondary,
+                        onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
                     )
                 }
             }
@@ -750,10 +807,7 @@ private fun launchFeedbackEmail(
             append(senderName.trim())
         }
         if (includeDeviceInfo) {
-            val appVersion = runCatching {
-                @Suppress("DEPRECATION")
-                context.packageManager.getPackageInfo(context.packageName, 0).versionName
-            }.getOrNull()?.takeIf { it.isNotBlank() } ?: "3.9.0"
+            val appVersion = AppUpdateManager.getInstalledVersionName(context)
             val deviceModel = listOf(Build.MANUFACTURER, Build.MODEL)
                 .filter { it.isNotBlank() }
                 .joinToString(" ")

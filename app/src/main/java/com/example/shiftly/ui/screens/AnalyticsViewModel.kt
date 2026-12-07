@@ -170,6 +170,7 @@ class AnalyticsViewModel(
 
         // Exclude auto-credited Duties cutoff entries (cutoffKey != null) to avoid double counting
         val manualAllowances = allowanceEntries.filter { it.cutoffKey.isNullOrBlank() }
+        val spendingExpenses = expenses.filterNot { it.isSavingsTransfer() }
 
         val today = LocalDate.now()
         val zone = ZoneId.systemDefault()
@@ -184,7 +185,7 @@ class AnalyticsViewModel(
         val periodManualAllowances = manualAllowances.filter {
             it.dateEpochDay in periodStart.toEpochDay()..periodEnd.toEpochDay()
         }
-        val periodExpenses = expenses.filter {
+        val periodExpenses = spendingExpenses.filter {
             it.dateEpochDay in periodStart.toEpochDay()..periodEnd.toEpochDay()
         }
 
@@ -216,7 +217,7 @@ class AnalyticsViewModel(
             shifts = shifts,
             extraIncomes = extraIncomes,
             manualAllowances = manualAllowances,
-            expenses = expenses
+            expenses = spendingExpenses
         )
 
         val spendDenom = totalExpense.takeIf { it > 0.0 } ?: 1.0
@@ -253,15 +254,15 @@ class AnalyticsViewModel(
         // Under-budget days streak (based on Monthly Budget connected from Welcome/Settings)
         val currentMonthYm = YearMonth.from(today)
         val monthStartEp = currentMonthYm.atDay(1).toEpochDay()
-        val monthEndEp = currentMonthYm.atEndOfMonth().toEpochDay()
-        val monthSpend = expenses.filter { it.dateEpochDay in monthStartEp..monthEndEp }.sumOf { it.amount }
+        val monthEndEp = today.toEpochDay()
+        val monthSpend = spendingExpenses.filter { it.dateEpochDay in monthStartEp..monthEndEp }.sumOf { it.amount }
 
         val dailyCap = if (monthlyBudget > 0.0) {
             monthlyBudget / currentMonthYm.lengthOfMonth().toDouble()
         } else {
             0.0
         }
-        val expenseByDay = expenses.groupBy { it.dateEpochDay }
+        val expenseByDay = spendingExpenses.groupBy { it.dateEpochDay }
             .mapValues { (_, list) -> list.sumOf { it.amount } }
         var streak = 0
         if (dailyCap > 0.0) {
@@ -278,7 +279,7 @@ class AnalyticsViewModel(
             rate = rate,
             monthlyBudget = monthlyBudget,
             monthSpend = monthSpend,
-            allExpenses = expenses,
+            allExpenses = spendingExpenses,
             periodExpenses = periodExpenses,
             categoryInsights = categoryInsights
         )
@@ -338,10 +339,19 @@ class AnalyticsViewModel(
         // 3. Projected End-of-Month Spend Calculation
         val daysInMonth = currentMonthYm.lengthOfMonth()
         val daysElapsed = today.dayOfMonth.coerceAtLeast(1)
-        val currentMonthExpensesList = expenses.filter { it.dateEpochDay in monthStartEp..today.toEpochDay() }
+        val remainingDays = (daysInMonth - daysElapsed).coerceAtLeast(0)
+        val currentMonthExpensesList = spendingExpenses.filter { it.dateEpochDay in monthStartEp..today.toEpochDay() }
         val currentMonthSpentSoFar = currentMonthExpensesList.sumOf { it.amount }
-        val dailyAveragePace = currentMonthSpentSoFar / daysElapsed.toDouble()
-        val projectedMonthlySpend = dailyAveragePace * daysInMonth
+        val dailyAveragePace = if (daysElapsed >= 7) {
+            currentMonthSpentSoFar / daysElapsed.toDouble()
+        } else {
+            val trailingStartEp = today.minusDays(29).toEpochDay()
+            val trailing30Spend = spendingExpenses
+                .filter { it.dateEpochDay in trailingStartEp..today.toEpochDay() }
+                .sumOf { it.amount }
+            maxOf(trailing30Spend / 30.0, currentMonthSpentSoFar / 14.0)
+        }
+        val projectedMonthlySpend = currentMonthSpentSoFar + (dailyAveragePace * remainingDays)
         val isProjectedWithinBudget = if (monthlyBudget > 0.0) {
             projectedMonthlySpend <= monthlyBudget
         } else {
@@ -446,15 +456,15 @@ class AnalyticsViewModel(
         return when (range) {
             AnalyticsRange.DAY -> today to today
             AnalyticsRange.WEEK -> {
-                val start = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                start to start.plusDays(6)
+                val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                val monthStart = today.withDayOfMonth(1)
+                maxOf(weekStart, monthStart) to today
             }
             AnalyticsRange.MONTH -> {
-                val ym = YearMonth.from(today)
-                ym.atDay(1) to ym.atEndOfMonth()
+                today.withDayOfMonth(1) to today
             }
             AnalyticsRange.YEAR -> {
-                LocalDate.of(today.year, 1, 1) to LocalDate.of(today.year, 12, 31)
+                LocalDate.of(today.year, 1, 1) to today
             }
         }
     }
@@ -496,7 +506,8 @@ class AnalyticsViewModel(
                         0.0
                     }
                     val exp = dayExpenses.filter {
-                        Instant.ofEpochMilli(it.dateEpochDay * 86400000L).atZone(zone).hour in hours
+                        val ts = it.createdAtMillis.takeIf { ms -> ms > 0L } ?: (it.dateEpochDay * 86_400_000L)
+                        Instant.ofEpochMilli(ts).atZone(zone).hour in hours
                     }.sumOf { it.amount }
                     IncomeExpenseBarBucket(label, inc, exp)
                 }
@@ -504,16 +515,28 @@ class AnalyticsViewModel(
 
             AnalyticsRange.WEEK -> {
                 val start = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                val monthStart = today.withDayOfMonth(1)
+                val activeStartEp = maxOf(start, monthStart).toEpochDay()
+                val todayEp = today.toEpochDay()
                 (0..6).map { offset ->
                     val d = start.plusDays(offset.toLong())
                     val label = d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.ENGLISH)
                     val ep = d.toEpochDay()
+                    val isActive = ep in activeStartEp..todayEp
                     IncomeExpenseBarBucket(
                         label = label,
-                        income = shiftsByDay[ep].orEmpty().sumOf { it.totalEarned } +
-                            extraByDay[ep].orEmpty().sumOf { it.amount } +
-                            allowanceByDay[ep].orEmpty().sumOf { it.amount },
-                        expense = expensesByDay[ep].orEmpty().sumOf { it.amount }
+                        income = if (isActive) {
+                            shiftsByDay[ep].orEmpty().sumOf { it.totalEarned } +
+                                extraByDay[ep].orEmpty().sumOf { it.amount } +
+                                allowanceByDay[ep].orEmpty().sumOf { it.amount }
+                        } else {
+                            0.0
+                        },
+                        expense = if (isActive) {
+                            expensesByDay[ep].orEmpty().sumOf { it.amount }
+                        } else {
+                            0.0
+                        }
                     )
                 }
             }
@@ -521,6 +544,7 @@ class AnalyticsViewModel(
             AnalyticsRange.MONTH -> {
                 val ym = YearMonth.from(today)
                 val endDay = ym.lengthOfMonth()
+                val todayEp = today.toEpochDay()
                 val slots = listOf(
                     "1" to (1..6),
                     "7" to (7..13),
@@ -529,7 +553,9 @@ class AnalyticsViewModel(
                     "$endDay" to (endDay..endDay)
                 )
                 slots.map { (label, dayRange) ->
-                    val eps = dayRange.map { ym.atDay(it).toEpochDay() }
+                    val eps = dayRange
+                        .map { ym.atDay(it).toEpochDay() }
+                        .filter { it <= todayEp }
                     IncomeExpenseBarBucket(
                         label = label,
                         income = eps.sumOf { ep ->
@@ -544,30 +570,31 @@ class AnalyticsViewModel(
 
             AnalyticsRange.YEAR -> {
                 val currentYear = today.year
+                val todayEp = today.toEpochDay()
                 val monthlyIncome = DoubleArray(12)
                 val monthlyExpense = DoubleArray(12)
 
                 shifts.forEach { shift ->
                     val d = LocalDate.ofEpochDay(shift.dateEpochDay)
-                    if (d.year == currentYear) {
+                    if (d.year == currentYear && shift.dateEpochDay <= todayEp) {
                         monthlyIncome[d.monthValue - 1] += shift.totalEarned
                     }
                 }
                 extraIncomes.forEach { inc ->
                     val d = LocalDate.ofEpochDay(inc.dateEpochDay)
-                    if (d.year == currentYear) {
+                    if (d.year == currentYear && inc.dateEpochDay <= todayEp) {
                         monthlyIncome[d.monthValue - 1] += inc.amount
                     }
                 }
                 manualAllowances.forEach { entry ->
                     val d = LocalDate.ofEpochDay(entry.dateEpochDay)
-                    if (d.year == currentYear) {
+                    if (d.year == currentYear && entry.dateEpochDay <= todayEp) {
                         monthlyIncome[d.monthValue - 1] += entry.amount
                     }
                 }
                 expenses.forEach { exp ->
                     val d = LocalDate.ofEpochDay(exp.dateEpochDay)
-                    if (d.year == currentYear) {
+                    if (d.year == currentYear && exp.dateEpochDay <= todayEp) {
                         monthlyExpense[d.monthValue - 1] += exp.amount
                     }
                 }
@@ -640,7 +667,13 @@ class AnalyticsViewModel(
         }
 
         if (periodExpenses.isEmpty()) {
-            tips.add("No expenses recorded in ${range.fullLabel.lowercase()} — log expenses to unlock trend tips.")
+            val periodPhrase = when (range) {
+                AnalyticsRange.DAY -> "today"
+                AnalyticsRange.WEEK -> "this week"
+                AnalyticsRange.MONTH -> "this month"
+                AnalyticsRange.YEAR -> "this year"
+            }
+            tips.add("No expenses recorded $periodPhrase. Log expenses to unlock trend tips.")
         } else {
             val totalPeriodSpend = periodExpenses.sumOf { it.amount }
             val savedIfTrim15 = totalPeriodSpend * 0.15
@@ -649,6 +682,12 @@ class AnalyticsViewModel(
             )
         }
         return tips
+    }
+
+    private fun ExpenseEntity.isSavingsTransfer(): Boolean {
+        val normalized = category.trim()
+        return normalized.equals("Savings", ignoreCase = true) ||
+            normalized.equals("Savings Goal", ignoreCase = true)
     }
 
     class Factory(private val repository: ShiftlyRepository) : ViewModelProvider.Factory {

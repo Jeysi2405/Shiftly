@@ -1,7 +1,6 @@
 package com.example.shiftly.ui.screens.savings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +14,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,13 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,7 +56,10 @@ import com.example.shiftly.ui.components.ShiftlyConfettiOverlay
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyDialogShell
 import com.example.shiftly.ui.components.ShiftlyEmptyState
+import com.example.shiftly.ui.components.ShiftlyFormSelectorField
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyHairlineDivider
+import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.ShiftlyPrimaryPillButton
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlyScreenTutorialSheet
@@ -76,6 +75,7 @@ import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.SavingsGoalMath
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -138,81 +138,40 @@ fun AddSavingsGoalSheet(
         ) {
             ShiftlySheetHeader(title = "New Savings Goal")
 
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    // Row 1: Goal Name
-                    GoalFormInsetRow(
-                        label = "Goal Name",
-                        value = titleInput,
-                        onValueChange = {
-                            titleInput = it
-                            errorText = null
-                        },
-                        placeholder = "e.g. Laptop"
-                    )
+                ShiftlyFormTextField(
+                    label = "Goal Name",
+                    value = titleInput,
+                    onValueChange = {
+                        titleInput = it
+                        errorText = null
+                    },
+                    placeholder = "e.g. Laptop"
+                )
 
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+                ShiftlyFormTextField(
+                    label = "Target Amount",
+                    value = targetInput,
+                    onValueChange = {
+                        targetInput = filterSingleDecimal(it, targetInput)
+                        errorText = null
+                    },
+                    placeholder = "0.00",
+                    leadingPrefix = currencySymbol,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true
+                )
 
-                    // Row 2: Target Amount
-                    GoalFormInsetRow(
-                        label = "Target Amount",
-                        value = targetInput,
-                        onValueChange = {
-                            targetInput = filterSingleDecimal(it, targetInput)
-                            errorText = null
-                        },
-                        placeholder = "0.00",
-                        prefix = currencySymbol,
-                        isNumeric = true
-                    )
-
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                    // Row 3: Target Date
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .shiftlyPressClickable { showDatePicker = true }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Target Date",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_calendar,
-                                contentDescription = null,
-                                tint = colors.azureInk,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Text(
-                                text = formattedTargetDate,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ).tabular(),
-                                color = colors.textPrimary
-                            )
-                        }
-                    }
-                }
+                ShiftlyFormSelectorField(
+                    label = "Target Date",
+                    value = formattedTargetDate,
+                    onClick = { showDatePicker = true },
+                    leadingIconRes = R.drawable.ic_lucide_calendar,
+                    isTabular = true
+                )
             }
 
             if (!errorText.isNullOrBlank()) {
@@ -237,13 +196,28 @@ fun AddSavingsGoalSheet(
                 }
             }
 
-            ShiftlySheetBottomButtons(
-                onCancel = onDismiss,
-                onAction = submitGoal,
-                cancelLabel = "Cancel",
-                actionLabel = "Save",
-                actionEnabled = isValid
-            )
+            Button(
+                onClick = submitGoal,
+                enabled = isValid,
+                shape = ShiftlyShapes.Control,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.azurePrimary,
+                    contentColor = PureWhite,
+                    disabledContainerColor = colors.azurePrimary.copy(alpha = 0.4f),
+                    disabledContentColor = PureWhite.copy(alpha = 0.7f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "Save",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+            }
         }
     }
 
@@ -340,6 +314,7 @@ fun SavingsGoalDetailSheet(
     var pendingDeleteGoal by remember { mutableStateOf<SavingsGoalEntity?>(null) }
     var pendingDeleteDeposit by remember { mutableStateOf<SavingsDepositEntity?>(null) }
     var showTutorialSheet by remember { mutableStateOf(false) }
+    var showGoalPicker by remember { mutableStateOf(false) }
     var confettiTrigger by remember { mutableIntStateOf(0) }
     val haptics = LocalHapticFeedback.current
 
@@ -437,41 +412,13 @@ fun SavingsGoalDetailSheet(
                         }
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        goals.forEach { entry ->
-                            val isSelected = entry.goal.id == selectedItem.goal.id
-                            Box(
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .shiftlyPressClickable {
-                                        selectedGoalId = entry.goal.id
-                                        onSelectActiveGoal(entry.goal.id)
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = if (isSelected) colors.azurePrimary else colors.cardElevated,
-                                    shadowElevation = 0.dp
-                                ) {
-                                    Text(
-                                        text = entry.goal.title,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = InterFontFamily),
-                                        color = if (isSelected) PureWhite else colors.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    ShiftlyFormSelectorField(
+                        label = "Active Goal",
+                        value = selectedItem.goal.title,
+                        onClick = { showGoalPicker = true },
+                        leadingIconRes = R.drawable.ic_lucide_piggy_bank,
+                        leadingIconTint = colors.mintBright
+                    )
                 }
 
                 val goal = selectedItem.goal
@@ -625,34 +572,29 @@ fun SavingsGoalDetailSheet(
                     color = colors.textPrimary
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.cardElevated,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        GoalFormInsetRow(
-                            label = "Amount ($currencySymbol)",
-                            value = depositAmountInput,
-                            onValueChange = {
-                                depositAmountInput = filterSingleDecimal(it, depositAmountInput)
-                                depositError = null
-                            },
-                            placeholder = "0.00",
-                            prefix = currencySymbol,
-                            isNumeric = true
-                        )
+                    ShiftlyFormTextField(
+                        label = "Amount",
+                        value = depositAmountInput,
+                        onValueChange = {
+                            depositAmountInput = filterSingleDecimal(it, depositAmountInput)
+                            depositError = null
+                        },
+                        placeholder = "0.00",
+                        leadingPrefix = currencySymbol,
+                        keyboardType = KeyboardType.Decimal,
+                        isTabular = true
+                    )
 
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                        GoalFormInsetRow(
-                            label = "Note (optional)",
-                            value = depositNoteInput,
-                            onValueChange = { depositNoteInput = it },
-                            placeholder = "Note"
-                        )
-                    }
+                    ShiftlyFormTextField(
+                        label = "Note (optional)",
+                        value = depositNoteInput,
+                        onValueChange = { depositNoteInput = it },
+                        placeholder = "Optional note"
+                    )
                 }
                 if (!depositError.isNullOrBlank()) {
                     Text(
@@ -787,6 +729,22 @@ fun SavingsGoalDetailSheet(
         }
     }
 
+    if (showGoalPicker && selectedItem != null) {
+        ShiftlyOptionPickerBottomSheet(
+            title = "Select Goal",
+            options = goals,
+            selectedOption = selectedItem,
+            optionLabel = { it.goal.title },
+            optionIconRes = { R.drawable.ic_lucide_piggy_bank },
+            equalsPredicate = { a, b -> a.goal.id == b.goal.id },
+            onSelect = { entry ->
+                selectedGoalId = entry.goal.id
+                onSelectActiveGoal(entry.goal.id)
+            },
+            onDismiss = { showGoalPicker = false }
+        )
+    }
+
     if (showTutorialSheet) {
         ShiftlyScreenTutorialSheet(
             title = "Savings Goals Guide",
@@ -850,83 +808,5 @@ private fun GoalMetricColumn(
             ).tabular(),
             color = valueColor
         )
-    }
-}
-
-@Composable
-private fun GoalFormInsetRow(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    prefix: String? = null,
-    isNumeric: Boolean = false
-) {
-    val colors = ShiftlyColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            ),
-            color = colors.textPrimary,
-            maxLines = 1
-        )
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (prefix != null && value.isNotEmpty()) {
-                Text(
-                    text = prefix,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary
-                    )
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = if (isNumeric) KeyboardType.Decimal else KeyboardType.Text
-                ),
-                cursorBrush = SolidColor(colors.azureAccent),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.End
-                ).let { if (isNumeric) it.tabular() else it },
-                decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterEnd) {
-                        if (value.isEmpty()) {
-                            Text(
-                                text = placeholder,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    color = colors.textSecondary
-                                ),
-                                textAlign = TextAlign.End
-                            )
-                        }
-                        inner()
-                    }
-                },
-                modifier = Modifier.width(150.dp)
-            )
-        }
     }
 }

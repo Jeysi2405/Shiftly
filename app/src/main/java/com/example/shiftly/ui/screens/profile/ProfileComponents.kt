@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -37,6 +39,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -107,6 +110,8 @@ import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.PinSecurity
 import com.example.shiftly.utils.ShiftlyFormatters
+import java.io.File
+import java.util.Locale
 
 private val THEME_MODE_OPTIONS = listOf(
     "SYSTEM" to "System Default",
@@ -535,7 +540,8 @@ fun SettingsChevronRow(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 15.sp
+                    fontSize = 15.sp,
+                    fontFeatureSettings = "tnum"
                 ),
                 color = colors.textSecondary,
                 maxLines = 1,
@@ -1409,21 +1415,9 @@ fun BudgetsEditorSheetContent(
     var isCategoryLimitsExpanded by remember { mutableStateOf(false) }
     var isManageCategoriesExpanded by remember { mutableStateOf(false) }
 
-    val monthlyChevronRotation by animateFloatAsState(
-        targetValue = if (isMonthlyExpanded) 90f else 0f,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-        label = "monthlyChevron"
-    )
-    val categoryChevronRotation by animateFloatAsState(
-        targetValue = if (isCategoryLimitsExpanded) 90f else 0f,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-        label = "categoryChevron"
-    )
-    val manageChevronRotation by animateFloatAsState(
-        targetValue = if (isManageCategoriesExpanded) 90f else 0f,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-        label = "manageChevron"
-    )
+    val monthlyChevronRotation = if (isMonthlyExpanded) 90f else 0f
+    val categoryChevronRotation = if (isCategoryLimitsExpanded) 90f else 0f
+    val manageChevronRotation = if (isManageCategoriesExpanded) 90f else 0f
 
     val editedBudgets = remember(currentCategoryBudgets) {
         mutableStateListOf<Pair<String, String>>().apply {
@@ -1575,11 +1569,7 @@ fun BudgetsEditorSheetContent(
                     }
                 }
 
-                AnimatedVisibility(
-                    visible = isMonthlyExpanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
+                if (isMonthlyExpanded) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1652,11 +1642,7 @@ fun BudgetsEditorSheetContent(
                         }
                     }
 
-                    AnimatedVisibility(
-                        visible = isCategoryLimitsExpanded,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut()
-                    ) {
+                    if (isCategoryLimitsExpanded) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1762,11 +1748,7 @@ fun BudgetsEditorSheetContent(
                     }
                 }
 
-                AnimatedVisibility(
-                    visible = isManageCategoriesExpanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
+                if (isManageCategoriesExpanded) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -3141,5 +3123,675 @@ private fun FeedbackInsetTextField(
                     }
             )
         }
+    }
+}
+
+// =============================================================================
+// In-App Update & Release Log Sheets
+// =============================================================================
+
+private fun formatMegabytes(bytes: Long): String {
+    val mb = bytes.coerceAtLeast(0L) / (1024.0 * 1024.0)
+    return String.format(Locale.US, "%.1f MB", mb)
+}
+
+private fun formatSpeedMbPerSec(bytesPerSec: Long): String {
+    val mbPerSec = bytesPerSec.coerceAtLeast(0L) / (1024.0 * 1024.0)
+    return String.format(Locale.US, "%.1f MB/s", mbPerSec)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppUpdateBottomSheet(
+    state: UpdateState,
+    onDismiss: () -> Unit,
+    onDownload: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onInstall: (File) -> Unit,
+    onRetry: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        dragHandle = null,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Check for Updates",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = colors.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .widthIn(min = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .shiftlyPressClickable(role = Role.Button, onClick = onDismiss)
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Close",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.azureAccent
+                    )
+                }
+            }
+
+            when (state) {
+                UpdateState.Idle, UpdateState.Checking -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            color = colors.azurePrimary,
+                            strokeWidth = 3.dp,
+                            modifier = Modifier.size(30.dp)
+                        )
+                        Text(
+                            text = "Checking for updates...",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = colors.textSecondary
+                        )
+                    }
+                }
+
+                is UpdateState.UpToDate -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ShiftlyAnimatedIcon(
+                            iconRes = R.drawable.ic_lucide_circle_check,
+                            contentDescription = null,
+                            tint = colors.mintBright,
+                            animateOnMount = false,
+                            repeatIntervalMillis = 0L,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Text(
+                            text = "You are up to date",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = colors.textPrimary
+                        )
+                        Text(
+                            text = "Version ${state.currentVersion}",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = InterFontFamily,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = colors.textSecondary
+                        )
+                    }
+                    Button(
+                        onClick = onDismiss,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.cardElevated,
+                            contentColor = colors.textPrimary
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                    ) {
+                        Text(
+                            text = "Done",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                }
+
+                is UpdateState.Available -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Version ${state.latestVersion}",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = colors.textPrimary
+                        )
+                        if (state.sizeBytes > 0L) {
+                            Text(
+                                text = formatMegabytes(state.sizeBytes),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = InterFontFamily,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = colors.textSecondary
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.cardElevated,
+                        shadowElevation = 0.dp,
+                        tonalElevation = 0.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "What changed",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = colors.textPrimary
+                            )
+                            state.changelogBullets.forEach { bullet ->
+                                ReleaseBulletLine(text = bullet)
+                            }
+                        }
+                    }
+
+                    Button(
+                        onClick = onDownload,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.azurePrimary,
+                            contentColor = PureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                    ) {
+                        Text(
+                            text = "Download Update",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                }
+
+                is UpdateState.Downloading -> {
+                    val fraction = (state.percent / 100f).coerceIn(0f, 1f)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Downloading Version ${state.latestVersion}",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "${state.percent}%",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = colors.azureAccent
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(colors.cardElevated)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(fraction = fraction)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(colors.azurePrimary)
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (state.totalBytes > 0L) {
+                                    "${formatMegabytes(state.downloadedBytes)} / ${formatMegabytes(state.totalBytes)}"
+                                } else {
+                                    formatMegabytes(state.downloadedBytes)
+                                },
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = InterFontFamily,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = colors.textSecondary
+                            )
+                            Text(
+                                text = formatSpeedMbPerSec(state.speedBytesPerSec),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = InterFontFamily,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = colors.textSecondary
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = onCancelDownload,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.cardElevated,
+                            contentColor = colors.textPrimary
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                    ) {
+                        Text(
+                            text = "Cancel Download",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                }
+
+                is UpdateState.ReadyToInstall -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ShiftlyAnimatedIcon(
+                            iconRes = R.drawable.ic_lucide_circle_check,
+                            contentDescription = null,
+                            tint = colors.mintBright,
+                            animateOnMount = false,
+                            repeatIntervalMillis = 0L,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Text(
+                            text = "Version ${state.latestVersion} is ready",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = colors.textPrimary
+                        )
+                    }
+
+                    Button(
+                        onClick = { onInstall(state.apkFile) },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.azurePrimary,
+                            contentColor = PureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                    ) {
+                        Text(
+                            text = "Install Update",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                }
+
+                is UpdateState.Error -> {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.cardElevated,
+                        shadowElevation = 0.dp,
+                        tonalElevation = 0.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Update failed",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = state.message,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = InterFontFamily
+                                ),
+                                color = colors.textSecondary
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = onRetry,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.azurePrimary,
+                            contentColor = PureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                    ) {
+                        Text(
+                            text = "Try Again",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ViewLogBottomSheet(
+    state: ViewLogState,
+    onDismiss: () -> Unit,
+    onRetry: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        dragHandle = null,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Update Log",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = colors.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .widthIn(min = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .shiftlyPressClickable(role = Role.Button, onClick = onDismiss)
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Close",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.azureAccent
+                    )
+                }
+            }
+
+            when (state) {
+                ViewLogState.Loading -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            color = colors.azurePrimary,
+                            strokeWidth = 3.dp,
+                            modifier = Modifier.size(30.dp)
+                        )
+                        Text(
+                            text = "Loading release log...",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = colors.textSecondary
+                        )
+                    }
+                }
+
+                is ViewLogState.Loaded -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        state.entries.forEach { entry ->
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = colors.cardElevated,
+                                shadowElevation = 0.dp,
+                                tonalElevation = 0.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Version ${entry.versionName}",
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = InterFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            color = colors.textPrimary
+                                        )
+                                        if (entry.publishedDate.isNotBlank()) {
+                                            Text(
+                                                text = entry.publishedDate,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFamily = InterFontFamily,
+                                                    fontFeatureSettings = "tnum"
+                                                ),
+                                                color = colors.textSecondary
+                                            )
+                                        }
+                                    }
+
+                                    entry.changes.forEach { change ->
+                                        ReleaseBulletLine(text = change)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                is ViewLogState.Error -> {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.cardElevated,
+                        shadowElevation = 0.dp,
+                        tonalElevation = 0.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = state.message,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = InterFontFamily
+                            ),
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+
+                    Button(
+                        onClick = onRetry,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.azurePrimary,
+                            contentColor = PureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                    ) {
+                        Text(
+                            text = "Try Again",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+    }
+}
+
+@Composable
+private fun ReleaseBulletLine(text: String) {
+    val colors = ShiftlyColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = "•",
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.SemiBold
+            ),
+            color = colors.azureAccent
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = InterFontFamily,
+                lineHeight = 20.sp
+            ),
+            color = colors.textPrimary,
+            modifier = Modifier.weight(1f)
+        )
     }
 }

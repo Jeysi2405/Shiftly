@@ -1,5 +1,6 @@
 package com.example.shiftly.ui.screens.profile
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -10,14 +11,56 @@ import com.example.shiftly.data.local.CategoryBudgetSetting
 import com.example.shiftly.data.local.ManagedCategorySetting
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.utils.AppUpdateManager
+import com.example.shiftly.utils.ReleaseLogEntry
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+@Immutable
+sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object Checking : UpdateState
+    data class UpToDate(val currentVersion: String) : UpdateState
+    data class Available(
+        val currentVersion: String,
+        val latestVersion: String,
+        val changelogBullets: List<String>,
+        val downloadUrl: String,
+        val sizeBytes: Long
+    ) : UpdateState
+    data class Downloading(
+        val latestVersion: String,
+        val downloadedBytes: Long,
+        val totalBytes: Long,
+        val percent: Int,
+        val speedBytesPerSec: Long
+    ) : UpdateState
+    data class ReadyToInstall(
+        val latestVersion: String,
+        val apkFile: File
+    ) : UpdateState
+    data class Error(val message: String) : UpdateState
+}
+
+@Immutable
+sealed interface ViewLogState {
+    data object Loading : ViewLogState
+    data class Loaded(
+        val entries: List<ReleaseLogEntry>,
+        val isOfflineFallback: Boolean = false
+    ) : ViewLogState
+    data class Error(val message: String) : ViewLogState
+}
 
 @Immutable
 data class ProfileUiState(
@@ -250,6 +293,149 @@ class ProfileViewModel(
         viewModelScope.launch {
             onResult(runCatching { repository.generateExpensesCsvExportFile() })
         }
+    }
+
+    private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
+
+    private val _viewLogState = MutableStateFlow<ViewLogState>(ViewLogState.Loading)
+    val viewLogState: StateFlow<ViewLogState> = _viewLogState.asStateFlow()
+
+    private var updateCheckJob: Job? = null
+    private var updateDownloadJob: Job? = null
+    private var viewLogJob: Job? = null
+    private var lastAvailableUpdate: UpdateState.Available? = null
+
+    fun checkForUpdates(currentVersion: String) {
+        if (_updateState.value is UpdateState.Downloading) return
+        updateCheckJob?.cancel()
+        updateCheckJob = viewModelScope.launch {
+            _updateState.value = UpdateState.Checking
+            AppUpdateManager.checkLatestRelease().fold(
+                onSuccess = { release ->
+                    if (AppUpdateManager.isUpdateAvailable(currentVersion, release.versionName)) {
+                        val available = UpdateState.Available(
+                            currentVersion = currentVersion,
+                            latestVersion = release.versionName,
+                            changelogBullets = release.changelogBullets,
+                            downloadUrl = release.downloadUrl,
+                            sizeBytes = release.sizeBytes
+                        )
+                        lastAvailableUpdate = available
+                        _updateState.value = available
+                    } else {
+                        lastAvailableUpdate = null
+                        _updateState.value = UpdateState.UpToDate(currentVersion)
+                    }
+                },
+                onFailure = { error ->
+                    val message = error.message?.takeIf { it.isNotBlank() }
+                        ?: "Could not check for updates. Check your internet connection."
+                    _updateState.value = UpdateState.Error(message)
+                }
+            )
+        }
+    }
+
+    fun startUpdateDownload(context: Context) {
+        val available = (_updateState.value as? UpdateState.Available)
+            ?: lastAvailableUpdate
+            ?: return
+        val appContext = context.applicationContext
+
+        updateDownloadJob?.cancel()
+        updateDownloadJob = viewModelScope.launch {
+            _updateState.value = UpdateState.Downloading(
+                latestVersion = available.latestVersion,
+                downloadedBytes = 0L,
+                totalBytes = available.sizeBytes,
+                percent = 0,
+                speedBytesPerSec = 0L
+            )
+            try {
+                AppUpdateManager.downloadApk(
+                    context = appContext,
+                    downloadUrl = available.downloadUrl,
+                    expectedSizeBytes = available.sizeBytes
+                ).collect { progress ->
+                    _updateState.value = UpdateState.Downloading(
+                        latestVersion = available.latestVersion,
+                        downloadedBytes = progress.downloadedBytes,
+                        totalBytes = progress.totalBytes,
+                        percent = progress.percent,
+                        speedBytesPerSec = progress.speedBytesPerSec
+                    )
+                }
+                val apkFile = AppUpdateManager.getDownloadedApkFile(appContext)
+                if (apkFile.exists() && apkFile.length() > 0L) {
+                    _updateState.value = UpdateState.ReadyToInstall(
+                        latestVersion = available.latestVersion,
+                        apkFile = apkFile
+                    )
+                } else {
+                    _updateState.value = UpdateState.Error("Downloaded installer file was not found.")
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (error: Throwable) {
+                val message = error.message?.takeIf { it.isNotBlank() }
+                    ?: "Download failed. Please try again."
+                _updateState.value = UpdateState.Error(message)
+            }
+        }
+    }
+
+    fun cancelUpdateDownload(context: Context) {
+        updateDownloadJob?.cancel()
+        updateDownloadJob = null
+        AppUpdateManager.cleanUpStaleApks(context.applicationContext)
+        _updateState.value = lastAvailableUpdate ?: UpdateState.Idle
+    }
+
+    fun dismissUpdateSheet(context: Context) {
+        if (_updateState.value is UpdateState.Downloading) {
+            cancelUpdateDownload(context)
+        }
+        updateCheckJob?.cancel()
+        updateCheckJob = null
+        if (_updateState.value !is UpdateState.ReadyToInstall) {
+            _updateState.value = UpdateState.Idle
+        }
+    }
+
+    fun loadReleaseLog() {
+        viewLogJob?.cancel()
+        viewLogJob = viewModelScope.launch {
+            _viewLogState.value = ViewLogState.Loading
+            AppUpdateManager.fetchReleaseHistory().fold(
+                onSuccess = { entries ->
+                    if (entries.isNotEmpty()) {
+                        _viewLogState.value = ViewLogState.Loaded(
+                            entries = entries,
+                            isOfflineFallback = false
+                        )
+                    } else {
+                        _viewLogState.value = ViewLogState.Loaded(
+                            entries = AppUpdateManager.LOCAL_FALLBACK_RELEASE_LOG,
+                            isOfflineFallback = true
+                        )
+                    }
+                },
+                onFailure = {
+                    _viewLogState.value = ViewLogState.Loaded(
+                        entries = AppUpdateManager.LOCAL_FALLBACK_RELEASE_LOG,
+                        isOfflineFallback = true
+                    )
+                }
+            )
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        updateCheckJob?.cancel()
+        updateDownloadJob?.cancel()
+        viewLogJob?.cancel()
     }
 
     class Factory(private val repository: ShiftlyRepository) : ViewModelProvider.Factory {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +58,7 @@ import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.ui.components.ShiftlyConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyEmptyState
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
@@ -70,6 +73,7 @@ import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.SplitBillMath
@@ -295,129 +299,30 @@ fun NewSplitBillSheetContent(
     ) {
         ShiftlySheetHeader(title = "New Split")
 
-        // Total + Label Fields in a single inset-grouped container
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = colors.cardElevated,
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Total Amount",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "$currencySymbol ",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.azureAccent
-                            )
-                        )
-                        BasicTextField(
-                            value = amountInput,
-                            onValueChange = { input ->
-                                val filtered = input.filter { it.isDigit() || it == '.' }
-                                if (filtered.count { it == '.' } <= 1) amountInput = filtered
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            cursorBrush = SolidColor(colors.azureAccent),
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.textPrimary,
-                                textAlign = TextAlign.End
-                            ).tabular(),
-                            decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.CenterEnd) {
-                                    if (amountInput.isEmpty()) {
-                                        Text(
-                                            text = "0.00",
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = InterFontFamily,
-                                                color = colors.textSecondary
-                                            ),
-                                            textAlign = TextAlign.End
-                                        )
-                                    }
-                                    inner()
-                                }
-                            },
-                            modifier = Modifier.width(100.dp)
-                        )
-                    }
-                }
+            ShiftlyFormTextField(
+                label = "Total Amount",
+                value = amountInput,
+                onValueChange = { input ->
+                    val filtered = input.filter { it.isDigit() || it == '.' }
+                    if (filtered.count { it == '.' } <= 1) amountInput = filtered
+                },
+                placeholder = "0.00",
+                leadingPrefix = currencySymbol,
+                prefixColor = colors.azureAccent,
+                keyboardType = KeyboardType.Decimal,
+                isTabular = true
+            )
 
-                ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Bill Label",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    BasicTextField(
-                        value = titleInput,
-                        onValueChange = { titleInput = it },
-                        singleLine = true,
-                        cursorBrush = SolidColor(colors.azureAccent),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.textPrimary,
-                            textAlign = TextAlign.End
-                        ),
-                        decorationBox = { inner ->
-                            Box(contentAlignment = Alignment.CenterEnd) {
-                                if (titleInput.isEmpty()) {
-                                    Text(
-                                        text = "e.g. Dinner",
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = InterFontFamily,
-                                            color = colors.textSecondary
-                                        ),
-                                        textAlign = TextAlign.End
-                                    )
-                                }
-                                inner()
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 16.dp)
-                    )
-                }
-            }
+            ShiftlyFormTextField(
+                label = "Bill Label",
+                value = titleInput,
+                onValueChange = { titleInput = it },
+                placeholder = "e.g., Dinner"
+            )
         }
 
         // Persons Stepper & Clean Flat Inset-Grouped Person Rows
@@ -428,7 +333,7 @@ fun NewSplitBillSheetContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "PERSONS ($personCount)",
+                    text = "Persons ($personCount)",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = InterFontFamily,
                         letterSpacing = 0.5.sp
@@ -505,23 +410,26 @@ fun NewSplitBillSheetContent(
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    for (index in 0 until personCount) {
-                        val isSelf = index == 0
-                        val nameValue = customNames.getOrElse(index) { if (isSelf) "You" else "Person ${index + 1}" }
-                        val isPaid = customPaidStates.getOrElse(index) { isSelf }
+                for (index in 0 until personCount) {
+                    val isSelf = index == 0
+                    val nameValue = customNames.getOrElse(index) { if (isSelf) "You" else "Person ${index + 1}" }
+                    val isPaid = customPaidStates.getOrElse(index) { isSelf }
 
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.cardElevated,
+                        shadowElevation = 0.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 52.dp)
-                                .padding(horizontal = 14.dp, vertical = 4.dp),
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -533,56 +441,44 @@ fun NewSplitBillSheetContent(
                                 },
                                 singleLine = true,
                                 cursorBrush = SolidColor(colors.azureAccent),
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Medium,
-                                    color = colors.textPrimary
+                                    color = colors.textPrimary,
+                                    textAlign = TextAlign.Start
                                 ),
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(end = 12.dp)
                             )
 
-                            Box(
+                            Row(
                                 modifier = Modifier
                                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(RoundedCornerShape(8.dp))
                                     .shiftlyPressClickable {
                                         ensurePaidCapacity(index + 1)
                                         customPaidStates[index] = !isPaid
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = if (isPaid) colors.mintContainer else colors.surface,
-                                    shadowElevation = 0.dp
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        ShiftlyAnimatedIcon(
-                                            iconRes = if (isPaid) R.drawable.ic_lucide_check else R.drawable.ic_lucide_x,
-                                            contentDescription = null,
-                                            tint = if (isPaid) colors.mintInk else colors.textSecondary,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Text(
-                                            text = if (isPaid) "Paid" else "Unpaid",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.SemiBold
-                                            ),
-                                            color = if (isPaid) colors.mintInk else colors.textSecondary
-                                        )
                                     }
-                                }
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                ShiftlyAnimatedIcon(
+                                    iconRes = if (isPaid) R.drawable.ic_lucide_check else R.drawable.ic_lucide_x,
+                                    contentDescription = null,
+                                    tint = if (isPaid) colors.mintInk else colors.textSecondary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = if (isPaid) "Paid" else "Unpaid",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = if (isPaid) colors.mintInk else colors.textSecondary
+                                )
                             }
-                        }
-                        if (index < personCount - 1) {
-                            ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
                         }
                     }
                 }
@@ -590,9 +486,10 @@ fun NewSplitBillSheetContent(
         }
 
         // Bold "Per Person" Result Banner
+        val hasPositiveAmount = totalAmount > 0.0
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = colors.mintContainer,
+            color = if (hasPositiveAmount) colors.mintContainer else colors.cardElevated,
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -615,7 +512,7 @@ fun NewSplitBillSheetContent(
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp
                     ).tabular(),
-                    color = colors.mintTextOnSurface
+                    color = if (hasPositiveAmount) colors.mintTextOnSurface else colors.textPrimary
                 )
             }
         }
@@ -649,9 +546,8 @@ fun NewSplitBillSheetContent(
             }
         }
 
-        ShiftlySheetBottomButtons(
-            onCancel = onDismiss,
-            onAction = {
+        Button(
+            onClick = {
                 if (isValid) {
                     onSaveSplitBill(
                         titleInput,
@@ -663,10 +559,26 @@ fun NewSplitBillSheetContent(
                     )
                 }
             },
-            cancelLabel = "Cancel",
-            actionLabel = "Save",
-            actionEnabled = isValid
-        )
+            enabled = isValid,
+            shape = ShiftlyShapes.Control,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.azurePrimary,
+                contentColor = PureWhite,
+                disabledContainerColor = colors.azurePrimary.copy(alpha = 0.4f),
+                disabledContentColor = PureWhite.copy(alpha = 0.7f)
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+        ) {
+            Text(
+                text = "Save",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold
+                )
+            )
+        }
     }
 }
 

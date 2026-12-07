@@ -432,25 +432,13 @@ fun ToolsScreenContent(
     var launchSequence by remember { mutableLongStateOf(0L) }
 
     fun launchWithSpotlight(
-        rowKey: String,
-        @DrawableRes iconRes: Int,
-        bounds: Rect,
-        isBottomSheet: Boolean,
+        @Suppress("UNUSED_PARAMETER") rowKey: String,
+        @Suppress("UNUSED_PARAMETER") @DrawableRes iconRes: Int,
+        @Suppress("UNUSED_PARAMETER") bounds: Rect,
+        @Suppress("UNUSED_PARAMETER") isBottomSheet: Boolean,
         action: () -> Unit
     ) {
-        if (activeSpotlight != null) return
-        if (!animationsEnabled || bounds.isEmpty || containerSize.width <= 0) {
-            action()
-            return
-        }
-        activeSpotlight = ToolSpotlightRequest(
-            id = ++launchSequence,
-            rowKey = rowKey,
-            iconRes = iconRes,
-            sourceBoundsInRoot = bounds,
-            isBottomSheet = isBottomSheet,
-            onLaunch = action
-        )
+        action()
     }
 
     val isTitleCollapsed by remember(listState) {
@@ -564,11 +552,11 @@ fun ToolsScreenContent(
                                 ToolGroupedRow(
                                     title = "IOUs",
                                     metric = state.iouSummaryText,
-                                    iconRes = R.drawable.ic_lucide_circle_dollar_sign,
+                                    iconRes = R.drawable.ic_lucide_banknote,
                                     metricColor = if (state.iouSummaryText.contains("you owe", ignoreCase = true)) colors.coralInk else colors.mintInk,
                                     isSpotlightHidden = activeSpotlight?.rowKey == "ious",
                                     onClickWithBounds = { bounds ->
-                                        launchWithSpotlight("ious", R.drawable.ic_lucide_circle_dollar_sign, bounds, isBottomSheet = true, onOpenIouTracker)
+                                        launchWithSpotlight("ious", R.drawable.ic_lucide_banknote, bounds, isBottomSheet = true, onOpenIouTracker)
                                     }
                                 )
                                 ShiftlyHairlineDivider(startInset = 62.dp)

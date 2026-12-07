@@ -297,11 +297,6 @@ fun RecurringBillsScreenContent(
                     }
                     Box(
                         modifier = Modifier
-                            .animateItem(
-                                fadeInSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy),
-                                placementSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
-                                fadeOutSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy)
-                            )
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp)
                     ) {

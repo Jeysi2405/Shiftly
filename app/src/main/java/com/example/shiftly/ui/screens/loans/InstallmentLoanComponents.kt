@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,13 +43,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,8 +79,9 @@ import com.example.shiftly.ui.components.ShiftlyConfettiOverlay
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyDialogShell
 import com.example.shiftly.ui.components.ShiftlyEmptyState
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
-import com.example.shiftly.ui.components.ShiftlyIosSegmentedControl
+import com.example.shiftly.ui.components.ShiftlyFormSelectorField
+import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.ShiftlyPrimaryPillButton
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
@@ -93,6 +92,7 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.InterFontFamily
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
@@ -1107,53 +1107,6 @@ fun InstallmentLoanDetailsSheet(
     }
 }
 
-@Composable
-private fun LoanTimePickerRow(
-    formattedTime: String,
-    onClick: () -> Unit
-) {
-    val colors = ShiftlyColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .shiftlyPressClickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = "Time Paid",
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            ),
-            color = colors.textPrimary,
-            maxLines = 1
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            ShiftlyAnimatedIcon(
-                iconRes = R.drawable.ic_lucide_clock,
-                contentDescription = null,
-                tint = colors.azureInk,
-                modifier = Modifier.size(17.dp)
-            )
-            Text(
-                text = formattedTime,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Medium
-                ).tabular(),
-                color = colors.textPrimary
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LoanPaymentEditorDialog(
@@ -1200,42 +1153,36 @@ private fun LoanPaymentEditorDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp)
+                .imePadding()
+                .padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    LoanInsetFieldRow(
-                        label = "Amount Paid",
-                        value = amountText,
-                        onValueChange = { input ->
-                            val filtered = input.filter { it.isDigit() || it == '.' }
-                            if (filtered.count { it == '.' } <= 1) amountText = filtered
-                        },
-                        placeholder = "0.00",
-                        prefix = currencySymbol,
-                        keyboardType = KeyboardType.Decimal
-                    )
-                    LoanDatePickerRow(
-                        label = "Date Paid",
-                        formattedDate = selectedDate.format(dateFormatter),
-                        onClick = { showDatePicker = true }
-                    )
-                    LoanTimePickerRow(
-                        formattedTime = selectedTime.format(timeFormatter),
-                        onClick = { showTimePicker = true }
-                    )
-                }
-            }
+            ShiftlyFormTextField(
+                label = "Amount Paid",
+                value = amountText,
+                onValueChange = { input ->
+                    val filtered = input.filter { it.isDigit() || it == '.' }
+                    if (filtered.count { it == '.' } <= 1) amountText = filtered
+                },
+                placeholder = "0.00",
+                leadingPrefix = currencySymbol,
+                keyboardType = KeyboardType.Decimal,
+                isTabular = true
+            )
+            ShiftlyFormSelectorField(
+                label = "Date Paid",
+                value = selectedDate.format(dateFormatter),
+                onClick = { showDatePicker = true },
+                leadingIconRes = R.drawable.ic_lucide_calendar,
+                isTabular = true
+            )
+            ShiftlyFormSelectorField(
+                label = "Time Paid",
+                value = selectedTime.format(timeFormatter),
+                onClick = { showTimePicker = true },
+                leadingIconRes = R.drawable.ic_lucide_clock,
+                isTabular = true
+            )
         }
     }
 
@@ -1370,6 +1317,7 @@ fun AddEditInstallmentLoanSheet(
     }
     var dueDateEditedManually by remember(editingLoan) { mutableStateOf(editingLoan != null) }
 
+    var showInterestTypePicker by remember { mutableStateOf(false) }
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showDueDatePicker by remember { mutableStateOf(false) }
 
@@ -1464,190 +1412,189 @@ fun AddEditInstallmentLoanSheet(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.cardElevated,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        LoanInsetFieldRow(
-                            label = "Product Name",
-                            value = gadgetName,
-                            onValueChange = { gadgetName = it },
-                            placeholder = "e.g. Laptop"
-                        )
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+                ShiftlyFormTextField(
+                    label = "Product Name",
+                    value = gadgetName,
+                    onValueChange = { gadgetName = it },
+                    placeholder = "e.g. Laptop"
+                )
 
-                        LoanInsetFieldRow(
-                            label = "Cash Price",
-                            value = cashPriceText,
-                            onValueChange = { input ->
-                                val filtered = input.filter { it.isDigit() || it == '.' }
-                                if (filtered.count { it == '.' } <= 1) cashPriceText = filtered
-                            },
-                            placeholder = "0.00",
-                            prefix = currencySymbol,
-                            keyboardType = KeyboardType.Decimal
-                        )
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+                ShiftlyFormTextField(
+                    label = "Cash Price",
+                    value = cashPriceText,
+                    onValueChange = { input ->
+                        val filtered = input.filter { it.isDigit() || it == '.' }
+                        if (filtered.count { it == '.' } <= 1) cashPriceText = filtered
+                    },
+                    placeholder = "0.00",
+                    leadingPrefix = currencySymbol,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true
+                )
 
-                        LoanInsetFieldRow(
-                            label = "Downpayment",
-                            value = downpaymentText,
-                            onValueChange = { input ->
-                                val filtered = input.filter { it.isDigit() || it == '.' }
-                                if (filtered.count { it == '.' } <= 1) downpaymentText = filtered
-                            },
-                            placeholder = "0.00",
-                            prefix = currencySymbol,
-                            keyboardType = KeyboardType.Decimal
-                        )
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+                ShiftlyFormTextField(
+                    label = "Down Payment",
+                    value = downpaymentText,
+                    onValueChange = { input ->
+                        val filtered = input.filter { it.isDigit() || it == '.' }
+                        if (filtered.count { it == '.' } <= 1) downpaymentText = filtered
+                    },
+                    placeholder = "0.00",
+                    leadingPrefix = currencySymbol,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true
+                )
 
-                        LoanInsetFieldRow(
-                            label = "Interest Rate (%)",
-                            value = interestRateText,
-                            onValueChange = { input ->
-                                val filtered = input.filter { it.isDigit() || it == '.' }
-                                if (filtered.count { it == '.' } <= 1) interestRateText = filtered
-                            },
-                            placeholder = "0",
-                            keyboardType = KeyboardType.Decimal
-                        )
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+                ShiftlyFormTextField(
+                    label = "Interest Rate (%)",
+                    value = interestRateText,
+                    onValueChange = { input ->
+                        val filtered = input.filter { it.isDigit() || it == '.' }
+                        if (filtered.count { it == '.' } <= 1) interestRateText = filtered
+                    },
+                    placeholder = "0",
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true
+                )
 
-                        Box(
+                ShiftlyFormSelectorField(
+                    label = "Interest Type",
+                    value = if (isMonthlyRate) "Monthly %" else "Total %",
+                    onClick = { showInterestTypePicker = true }
+                )
+
+                ShiftlyFormTextField(
+                    label = "Terms (Months)",
+                    value = termsText,
+                    onValueChange = { input ->
+                        val filtered = input.filter { it.isDigit() }.take(3)
+                        termsText = filtered
+                    },
+                    placeholder = "12",
+                    keyboardType = KeyboardType.Number,
+                    isTabular = true
+                )
+
+                ShiftlyFormSelectorField(
+                    label = "Start Date",
+                    value = startDate.format(dateFormatter),
+                    onClick = { showStartDatePicker = true },
+                    leadingIconRes = R.drawable.ic_lucide_calendar,
+                    isTabular = true
+                )
+
+                ShiftlyFormSelectorField(
+                    label = "Monthly Due Date",
+                    value = firstDueDate.format(dateFormatter),
+                    onClick = { showDueDatePicker = true },
+                    leadingIconRes = R.drawable.ic_lucide_calendar,
+                    isTabular = true
+                )
+
+                if (parsedCashPrice > 0.0) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.cardElevated,
+                        shadowElevation = 0.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            ShiftlyIosSegmentedControl(
-                                options = listOf("Monthly %", "Total %"),
-                                selectedOption = if (isMonthlyRate) "Monthly %" else "Total %",
-                                onOptionSelected = { selected ->
-                                    isMonthlyRate = (selected == "Monthly %")
-                                },
-                                containerColor = colors.surface
+                            Text(
+                                text = "Summary",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary
                             )
-                        }
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                        LoanInsetFieldRow(
-                            label = "Terms (Months)",
-                            value = termsText,
-                            onValueChange = { input ->
-                                val filtered = input.filter { it.isDigit() }.take(3)
-                                termsText = filtered
-                            },
-                            placeholder = "12",
-                            keyboardType = KeyboardType.Number
-                        )
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                        LoanDatePickerRow(
-                            label = "Start Date",
-                            formattedDate = startDate.format(dateFormatter),
-                            onClick = { showStartDatePicker = true }
-                        )
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                        LoanDatePickerRow(
-                            label = "Monthly Due Date",
-                            formattedDate = firstDueDate.format(dateFormatter),
-                            onClick = { showDueDatePicker = true }
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.cardElevated,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "Summary",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary
-                        )
-                        LoanPreviewRow(
-                            label = "Est. / Month",
-                            value = if (parsedTerms > 0 && computedMonthly > 0.0) {
-                                ShiftlyFormatters.formatCurrency(currencySymbol, computedMonthly)
+                            LoanPreviewRow(
+                                label = "Est. / Month",
+                                value = if (parsedTerms > 0 && computedMonthly > 0.0) {
+                                    ShiftlyFormatters.formatCurrency(currencySymbol, computedMonthly)
+                                } else {
+                                    ShiftlyFormatters.formatCurrency(currencySymbol, 0.0)
+                                },
+                                valueColor = colors.textPrimary
+                            )
+                            LoanPreviewRow(
+                                label = "Final Price",
+                                value = ShiftlyFormatters.formatCurrency(currencySymbol, previewLoan.finalPrice)
+                            )
+                            val interestPct = if (parsedTerms > 0 && computedMonthly > 0.0) {
+                                previewLoan.interestPercent
                             } else {
-                                "—"
-                            },
-                            valueColor = colors.textPrimary
-                        )
-                        LoanPreviewRow(
-                            label = "Final Price",
-                            value = if (parsedTerms > 0 && computedMonthly > 0.0) {
-                                ShiftlyFormatters.formatCurrency(currencySymbol, previewLoan.finalPrice)
-                            } else {
-                                "—"
+                                null
                             }
-                        )
-                        val interestPct = if (parsedTerms > 0 && computedMonthly > 0.0) {
-                            previewLoan.interestPercent
-                        } else {
-                            null
-                        }
-                        LoanPreviewRow(
-                            label = "Total Interest",
-                            value = if (parsedTerms > 0 && computedMonthly > 0.0) {
-                                val amt = ShiftlyFormatters.formatCurrency(currencySymbol, previewLoan.totalInterest)
-                                if (interestPct != null) "$amt (${String.format(locale, "%.1f", interestPct)}%)" else amt
-                            } else {
-                                "—"
-                            },
-                            valueColor = if (previewLoan.totalInterest > 0.0) colors.iosOrange else colors.mintInk
-                        )
-                        LoanPreviewRow(
-                            label = "Remaining Balance",
-                            value = if (parsedTerms > 0 && computedMonthly > 0.0) {
-                                ShiftlyFormatters.formatCurrency(currencySymbol, previewLoan.remainingBalance)
-                            } else {
-                                "—"
-                            },
-                            valueColor = colors.azureInk
-                        )
-                        LoanPreviewRow(
-                            label = "Estimated End Date",
-                            value = if (parsedTerms > 0) {
-                                previewLoan.contractEndDate().format(dateFormatter)
-                            } else {
-                                "—"
+                            LoanPreviewRow(
+                                label = "Total Interest",
+                                value = run {
+                                    val amt = ShiftlyFormatters.formatCurrency(currencySymbol, previewLoan.totalInterest)
+                                    if (interestPct != null) "$amt (${String.format(locale, "%.1f", interestPct)}%)" else amt
+                                },
+                                valueColor = if (previewLoan.totalInterest > 0.0) colors.iosOrange else colors.mintInk
+                            )
+                            LoanPreviewRow(
+                                label = "Remaining Balance",
+                                value = ShiftlyFormatters.formatCurrency(currencySymbol, previewLoan.remainingBalance),
+                                valueColor = colors.azureInk
+                            )
+                            if (parsedTerms > 0) {
+                                LoanPreviewRow(
+                                    label = "Estimated End Date",
+                                    value = previewLoan.contractEndDate().format(dateFormatter)
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            ShiftlySheetBottomButtons(
-                onCancel = onDismiss,
-                onAction = {
+            Button(
+                onClick = {
                     if (isValid) {
                         onSave(previewLoan)
                     }
                 },
-                cancelLabel = "Cancel",
-                actionLabel = "Save",
-                actionEnabled = isValid
-            )
+                enabled = isValid,
+                shape = ShiftlyShapes.Control,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.azurePrimary,
+                    contentColor = PureWhite,
+                    disabledContainerColor = colors.azurePrimary.copy(alpha = 0.4f),
+                    disabledContentColor = PureWhite.copy(alpha = 0.7f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "Save",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+            }
         }
+    }
+
+    if (showInterestTypePicker) {
+        ShiftlyOptionPickerBottomSheet(
+            title = "Select Interest Type",
+            options = listOf("Monthly %", "Total %"),
+            selectedOption = if (isMonthlyRate) "Monthly %" else "Total %",
+            optionLabel = { it },
+            onSelect = { isMonthlyRate = (it == "Monthly %") },
+            onDismiss = { showInterestTypePicker = false }
+        )
     }
 
     if (showStartDatePicker) {
@@ -1729,132 +1676,6 @@ private fun LoanDatePickerDialog(
                 todayDateBorderColor = colors.azureAccent
             )
         )
-    }
-}
-
-@Composable
-private fun LoanDatePickerRow(
-    label: String,
-    formattedDate: String,
-    onClick: () -> Unit
-) {
-    val colors = ShiftlyColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .shiftlyPressClickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            ),
-            color = colors.textPrimary,
-            maxLines = 1
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            ShiftlyAnimatedIcon(
-                iconRes = R.drawable.ic_lucide_calendar,
-                contentDescription = null,
-                tint = colors.azureInk,
-                modifier = Modifier.size(17.dp)
-            )
-            Text(
-                text = formattedDate,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Medium
-                ).tabular(),
-                color = colors.textPrimary
-            )
-        }
-    }
-}
-
-@Composable
-private fun LoanInsetFieldRow(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    prefix: String? = null,
-    keyboardType: KeyboardType = KeyboardType.Text
-) {
-    val colors = ShiftlyColors.current
-    val isNumeric = keyboardType != KeyboardType.Text
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            ),
-            color = colors.textPrimary,
-            maxLines = 1,
-            modifier = Modifier.padding(end = 10.dp)
-        )
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (prefix != null && value.isNotEmpty()) {
-                Text(
-                    text = prefix,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary
-                    )
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                cursorBrush = SolidColor(colors.azureAccent),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.End
-                ).let { if (isNumeric) it.tabular() else it },
-                decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterEnd) {
-                        if (value.isEmpty()) {
-                            Text(
-                                text = placeholder,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    color = colors.textSecondary
-                                ),
-                                textAlign = TextAlign.End
-                            )
-                        }
-                        inner()
-                    }
-                },
-                modifier = Modifier.width(136.dp)
-            )
-        }
     }
 }
 

@@ -4,24 +4,18 @@ import android.app.Activity
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -74,11 +68,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -136,8 +129,6 @@ import com.example.shiftly.ui.screens.expense.ExpenseViewModel
 import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
 import com.example.shiftly.ui.screens.lock.AppLockGateScreen
 import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
-import com.example.shiftly.ui.screens.lock.ShiftlyPostUnlockSkeletonOverlay
-import com.example.shiftly.ui.screens.lock.ShiftlyScreenSkeletonOverlay
 import com.example.shiftly.ui.screens.profile.ProfileScreen
 import com.example.shiftly.ui.screens.recurring.AddEditRecurringBillBottomSheet
 import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
@@ -162,8 +153,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private val NavBarPillShape = ShiftlyShapes.Pill
 
 private enum class ActiveQuickAddSheet {
     LOG_SHIFT,
@@ -193,15 +182,9 @@ private val MAIN_TAB_TOUR_STEPS by lazy {
         ),
         MainTourStep(
             title = "Quick Add Modal",
-            description = "Tap the floating + button above the bar to open Quick Add for shifts, expenses, allowance, split bills, recurring bills, loans, goals, and IOUs.",
+            description = "Tap the + button at the far right of the bottom bar to open Quick Add for shifts, expenses, allowance, split bills, recurring bills, loans, goals, and IOUs.",
             targetScreen = Screen.Home,
             highlightQuickAddFab = true
-        ),
-        MainTourStep(
-            title = "Analytics",
-            description = "Compare work earnings, spending categories, work hours, and daily patterns.",
-            targetScreen = Screen.Analytics,
-            highlightQuickAddFab = false
         ),
         MainTourStep(
             title = "Tools",
@@ -218,19 +201,6 @@ private val MAIN_TAB_TOUR_STEPS by lazy {
     )
 }
 
-private fun <T> shiftlyNavSpring() = spring<T>(
-    dampingRatio = Spring.DampingRatioNoBouncy,
-    stiffness = Spring.StiffnessMediumLow
-)
-
-private fun shiftlyEnter(): EnterTransition = fadeIn(tween(140))
-
-private fun shiftlyExit(): ExitTransition = fadeOut(tween(110))
-
-private fun shiftlyPopEnter(): EnterTransition = fadeIn(tween(140))
-
-private fun shiftlyPopExit(): ExitTransition = fadeOut(tween(110))
-
 @Composable
 fun MainAppScreen() {
     val context = LocalContext.current
@@ -245,16 +215,8 @@ fun MainAppScreen() {
 
     var hasInitializedLock by rememberSaveable { mutableStateOf(false) }
     var isSessionUnlocked by rememberSaveable { mutableStateOf(false) }
-    var showPostUnlockSkeleton by rememberSaveable { mutableStateOf(false) }
     var suppressRelockOnce by remember { mutableStateOf(false) }
     var lastBackgroundElapsedRealtime by rememberSaveable { mutableLongStateOf(-1L) }
-
-    LaunchedEffect(showPostUnlockSkeleton) {
-        if (showPostUnlockSkeleton) {
-            delay(2_000L)
-            showPostUnlockSkeleton = false
-        }
-    }
 
     LaunchedEffect(settings) {
         val loaded = settings ?: return@LaunchedEffect
@@ -263,7 +225,6 @@ fun MainAppScreen() {
             isSessionUnlocked = !loaded.appLockEnabled
         } else if (!loaded.appLockEnabled) {
             isSessionUnlocked = true
-            showPostUnlockSkeleton = false
             lastBackgroundElapsedRealtime = -1L
         }
     }
@@ -284,7 +245,6 @@ fun MainAppScreen() {
                         val elapsedMs = SystemClock.elapsedRealtime() - bgTimestamp
                         if (elapsedMs >= timeoutSec * 1000L) {
                             isSessionUnlocked = false
-                            showPostUnlockSkeleton = false
                         }
                     }
                     lastBackgroundElapsedRealtime = -1L
@@ -297,7 +257,6 @@ fun MainAppScreen() {
                     if (enabled && !suppressRelockOnce && !isConfigChange) {
                         if (timeoutSec <= 0) {
                             isSessionUnlocked = false
-                            showPostUnlockSkeleton = false
                             lastBackgroundElapsedRealtime = -1L
                         } else if (isSessionUnlocked) {
                             lastBackgroundElapsedRealtime = SystemClock.elapsedRealtime()
@@ -327,21 +286,14 @@ fun MainAppScreen() {
                         .background(colors.background)
                 )
             } else {
-                AnimatedContent(
-                    targetState = shouldShowLockGate,
-                    transitionSpec = {
-                        fadeIn(tween(160)) togetherWith fadeOut(tween(140))
-                    },
-                    label = "AppLockGateTransition"
-                ) { isLocked ->
-                    if (isLocked) {
+                val isLocked = shouldShowLockGate
+                if (isLocked) {
                         AppLockGateScreen(
                             method = loadedSettings.appLockMethod,
                             pinHash = loadedSettings.appLockPinHash,
                             userName = userName.ifBlank { "Shiftly" },
                             onUnlocked = {
                                 lastBackgroundElapsedRealtime = -1L
-                                showPostUnlockSkeleton = true
                                 isSessionUnlocked = true
                             },
                             onUpgradeLegacyPin = { rawPin ->
@@ -356,14 +308,7 @@ fun MainAppScreen() {
                             }
                         )
                     } else {
-                        AnimatedContent(
-                            targetState = hasCompletedOnboarding,
-                            transitionSpec = {
-                                fadeIn(shiftlyNavSpring<Float>()) togetherWith fadeOut(shiftlyNavSpring<Float>())
-                            },
-                            label = "OnboardingToMainTransition",
-                        ) { completed ->
-                            when (completed) {
+                        when (val completed = hasCompletedOnboarding) {
                                 null -> {
                                     Box(
                                         modifier = Modifier
@@ -394,21 +339,10 @@ fun MainAppScreen() {
                                 }
 
                                 true -> {
-                                    Box(modifier = Modifier.fillMaxSize()) {
-                                        MainDashboardShell(repository = repository)
-                                        AnimatedVisibility(
-                                            visible = showPostUnlockSkeleton,
-                                            enter = fadeIn(tween(120)),
-                                            exit = fadeOut(tween(280))
-                                        ) {
-                                            ShiftlyPostUnlockSkeletonOverlay()
-                                        }
-                                    }
+                                    MainDashboardShell(repository = repository)
                                 }
                             }
-                        }
                     }
-                }
             }
         }
     }
@@ -438,20 +372,6 @@ private fun MainDashboardShell(
     var activeQuickAddSheet by remember { mutableStateOf<ActiveQuickAddSheet?>(null) }
     var quickEditingShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var quickSplitTrigger by remember { mutableIntStateOf(0) }
-    var previousRoute by rememberSaveable { mutableStateOf<String?>(null) }
-    var showRouteSkeleton by remember { mutableStateOf(false) }
-
-    LaunchedEffect(currentRoute) {
-        val route = currentRoute ?: return@LaunchedEffect
-        if (previousRoute == null) {
-            previousRoute = route
-        } else if (previousRoute != route) {
-            previousRoute = route
-            showRouteSkeleton = true
-            delay(500L)
-            showRouteSkeleton = false
-        }
-    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -598,14 +518,7 @@ private fun MainDashboardShell(
 
     var fabBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
     var rootOriginInRoot by remember { mutableStateOf(Offset.Zero) }
-    val quickAddProgress by animateFloatAsState(
-        targetValue = if (showQuickActionSheet) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = 280f
-        ),
-        label = "quickAddModalProgress"
-    )
+    val quickAddProgress = if (showQuickActionSheet) 1f else 0f
 
     ShiftlyBlueGradientBackground {
         Box(
@@ -625,7 +538,7 @@ private fun MainDashboardShell(
                             .padding(horizontal = 20.dp, vertical = 8.dp)
                     ) { data ->
                         Surface(
-                            shape = NavBarPillShape,
+                            shape = ShiftlyShapes.Card,
                             color = colors.cardElevated,
                             shadowElevation = 0.dp,
                             tonalElevation = 0.dp,
@@ -686,13 +599,7 @@ private fun MainDashboardShell(
                     }
                 },
                 bottomBar = {
-                    AnimatedVisibility(
-                        visible = !isSubScreen,
-                        enter = slideInVertically(shiftlyNavSpring<IntOffset>()) { it } +
-                            fadeIn(shiftlyNavSpring<Float>()),
-                        exit = slideOutVertically(shiftlyNavSpring<IntOffset>()) { it } +
-                            fadeOut(shiftlyNavSpring<Float>())
-                    ) {
+                    if (!isSubScreen) {
                         FloatingPillBottomBar(
                             items = Screen.bottomNavItems,
                             isSelected = isNavItemSelected,
@@ -714,10 +621,22 @@ private fun MainDashboardShell(
                         navController = navController,
                         startDestination = Screen.Home.route,
                         modifier = Modifier.fillMaxSize(),
-                        enterTransition = { shiftlyEnter() },
-                        exitTransition = { shiftlyExit() },
-                        popEnterTransition = { shiftlyPopEnter() },
-                        popExitTransition = { shiftlyPopExit() }
+                        enterTransition = {
+                            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                                slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 16 }
+                        },
+                        exitTransition = {
+                            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                                slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { -it / 24 }
+                        },
+                        popEnterTransition = {
+                            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                                slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { -it / 16 }
+                        },
+                        popExitTransition = {
+                            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                                slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { it / 24 }
+                        }
                     ) {
                     composable(Screen.Home.route) {
                         Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
@@ -819,16 +738,6 @@ private fun MainDashboardShell(
                             )
                         }
                     }
-                }
-                AnimatedVisibility(
-                    visible = showRouteSkeleton,
-                    enter = fadeIn(tween(80)),
-                    exit = fadeOut(tween(180))
-                ) {
-                    ShiftlyScreenSkeletonOverlay(
-                        route = currentRoute,
-                        includeBottomBar = false
-                    )
                 }
             }
             }
@@ -972,53 +881,49 @@ private fun TourHighlightedBottomBar(
 ) {
     val colors = ShiftlyColors.current
 
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.End
+            .height(DockedBottomBarHeight)
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (highlightQuickAddFab) {
-            Surface(
-                shape = CircleShape,
-                color = colors.azurePrimary,
-                border = BorderStroke(2.dp, PureWhite.copy(alpha = 0.85f)),
-                shadowElevation = 8.dp,
-                modifier = Modifier.size(60.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_plus,
-                        contentDescription = "Quick add action",
-                        tint = PureWhite,
-                        animateOnMount = true,
-                        repeatIntervalMillis = 0L,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-            }
-        } else {
-            Spacer(modifier = Modifier.size(60.dp))
+        items.forEach { screen ->
+            val isHighlighted = screen == activeScreen && !highlightQuickAddFab
+            TourBottomBarSlot(
+                screen = screen,
+                highlighted = isHighlighted,
+                modifier = Modifier.weight(1f)
+            )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.Center
         ) {
-            items.forEach { screen ->
-                val isSelectedTab = screen == activeScreen
-                val isHighlighted = isSelectedTab && !highlightQuickAddFab
-                TourBottomBarSlot(
-                    screen = screen,
-                    isSelectedTab = isSelectedTab,
-                    highlighted = isHighlighted
-                )
+            if (highlightQuickAddFab) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.azurePrimary,
+                    shadowElevation = 0.dp,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        ShiftlyAnimatedIcon(
+                            iconRes = R.drawable.ic_lucide_plus,
+                            contentDescription = "Quick add action",
+                            tint = PureWhite,
+                            animateOnMount = false,
+                            repeatIntervalMillis = 0L,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            } else {
+                Spacer(modifier = Modifier.size(48.dp))
             }
         }
     }
@@ -1027,92 +932,48 @@ private fun TourHighlightedBottomBar(
 @Composable
 private fun TourBottomBarSlot(
     screen: Screen,
-    isSelectedTab: Boolean,
     highlighted: Boolean,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
-    val highlightFill = if (colors.isDark) colors.cardElevated else PureWhite
-    val highlightContentColor = if (colors.isDark) PureWhite else colors.azurePrimary
 
-    when {
-        highlighted -> {
-            Surface(
-                shape = NavBarPillShape,
-                color = highlightFill,
-                border = BorderStroke(1.5.dp, colors.azureAccent),
-                shadowElevation = 6.dp,
-                modifier = modifier
-                    .defaultMinSize(minWidth = 48.dp)
-                    .height(48.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = screen.selectedIconRes,
-                        contentDescription = screen.label,
-                        tint = highlightContentColor,
-                        animateOnMount = true,
-                        repeatIntervalMillis = 0L,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(7.dp))
-                    Text(
-                        text = screen.label,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.5.sp
-                        ),
-                        color = highlightContentColor,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-        }
-
-        isSelectedTab -> {
-            // Preserve the expanded pill's exact horizontal footprint when the + FAB is spotlighted above
-            Box(
-                modifier = modifier
-                    .defaultMinSize(minWidth = 48.dp)
-                    .height(48.dp)
-                    .padding(horizontal = 16.dp)
-                    .graphicsLayer { alpha = 0f },
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Spacer(modifier = Modifier.size(22.dp))
-                    Spacer(modifier = Modifier.width(7.dp))
-                    Text(
-                        text = screen.label,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.5.sp
-                        ),
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-        }
-
-        else -> {
-            Box(
-                modifier = modifier
-                    .defaultMinSize(minWidth = 48.dp)
-                    .height(48.dp)
-                    .padding(horizontal = 12.dp)
+    if (highlighted) {
+        Column(
+            modifier = modifier
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .height(DockedBottomBarHeight),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            ShiftlyAnimatedIcon(
+                iconRes = screen.selectedIconRes,
+                contentDescription = screen.label,
+                tint = colors.azureAccent,
+                animateOnMount = false,
+                repeatIntervalMillis = 0L,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = screen.label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp
+                ),
+                color = colors.azureAccent,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
+    } else {
+        Box(
+            modifier = modifier
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .height(DockedBottomBarHeight)
+        )
     }
 }
 
@@ -1513,7 +1374,7 @@ private fun QuickAddPromptModalOverlay(
                                 color = colors.textPrimary
                             )
                             // Target landing spacer for the animated + -> × button at the upper-right
-                            Box(modifier = Modifier.size(38.dp))
+                            Box(modifier = Modifier.size(48.dp))
                         }
 
                     Column(
@@ -1530,8 +1391,8 @@ private fun QuickAddPromptModalOverlay(
                             QuickAddPrimaryTile(
                                 title = "Log Shift",
                                 iconRes = R.drawable.ic_lucide_clock,
-                                iconTint = colors.mintBright,
-                                iconContainerColor = colors.mintContainer,
+                                iconTint = colors.azureAccent,
+                                iconContainerColor = colors.azureContainer,
                                 surfaceColor = groupCardColor,
                                 onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.LOG_SHIFT) },
                                 modifier = Modifier.weight(1f)
@@ -1539,8 +1400,8 @@ private fun QuickAddPromptModalOverlay(
                             QuickAddPrimaryTile(
                                 title = "Add Expense",
                                 iconRes = R.drawable.ic_lucide_receipt_text,
-                                iconTint = colors.coralBright,
-                                iconContainerColor = colors.coralContainer,
+                                iconTint = colors.azureAccent,
+                                iconContainerColor = colors.azureContainer,
                                 surfaceColor = groupCardColor,
                                 onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.ADD_EXPENSE) },
                                 modifier = Modifier.weight(1f)
@@ -1578,8 +1439,8 @@ private fun QuickAddPromptModalOverlay(
                             QuickAddPrimaryTile(
                                 title = "Recurring",
                                 iconRes = R.drawable.ic_lucide_repeat,
-                                iconTint = colors.iosOrange,
-                                iconContainerColor = colors.orangeContainer,
+                                iconTint = colors.azureAccent,
+                                iconContainerColor = colors.azureContainer,
                                 surfaceColor = groupCardColor,
                                 onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.NEW_RECURRING_BILL) },
                                 modifier = Modifier.weight(1f)
@@ -1587,8 +1448,8 @@ private fun QuickAddPromptModalOverlay(
                             QuickAddPrimaryTile(
                                 title = "Loan",
                                 iconRes = R.drawable.ic_lucide_file_text,
-                                iconTint = colors.nightDiffPurple,
-                                iconContainerColor = colors.nightDiffPurpleContainer,
+                                iconTint = colors.azureAccent,
+                                iconContainerColor = colors.azureContainer,
                                 surfaceColor = groupCardColor,
                                 onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.NEW_INSTALLMENT_LOAN) },
                                 modifier = Modifier.weight(1f)
@@ -1602,17 +1463,17 @@ private fun QuickAddPromptModalOverlay(
                             QuickAddPrimaryTile(
                                 title = "Goal",
                                 iconRes = R.drawable.ic_lucide_piggy_bank,
-                                iconTint = colors.mintBright,
-                                iconContainerColor = colors.mintContainer,
+                                iconTint = colors.azureAccent,
+                                iconContainerColor = colors.azureContainer,
                                 surfaceColor = groupCardColor,
                                 onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.NEW_SAVINGS_GOAL) },
                                 modifier = Modifier.weight(1f)
                             )
                             QuickAddPrimaryTile(
                                 title = "IOU",
-                                iconRes = R.drawable.ic_lucide_circle_dollar_sign,
-                                iconTint = colors.coralBright,
-                                iconContainerColor = colors.coralContainer,
+                                iconRes = R.drawable.ic_lucide_banknote,
+                                iconTint = colors.azureAccent,
+                                iconContainerColor = colors.azureContainer,
                                 surfaceColor = groupCardColor,
                                 onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.ADD_IOU) },
                                 modifier = Modifier.weight(1f)
@@ -1626,7 +1487,7 @@ private fun QuickAddPromptModalOverlay(
 
         // Animated + -> × button traveling between the FAB position and upper-right card corner
         if (!cardRestingBoundsInRoot.isEmpty || !fabBoundsInRoot.isEmpty) {
-            val slotInsetPx = with(density) { 37.dp.toPx() }
+            val slotInsetPx = with(density) { 42.dp.toPx() }
             val restingTarget = if (!cardRestingBoundsInRoot.isEmpty) {
                 Offset(
                     x = cardRestingBoundsInRoot.right - containerOriginInRoot.x - slotInsetPx,
@@ -1649,9 +1510,9 @@ private fun QuickAddPromptModalOverlay(
                 x = lerp(startCenter.x, targetCenter.x, p),
                 y = lerp(startCenter.y, targetCenter.y, p)
             )
-            val buttonSizeDp = lerp(60.dp, 38.dp, p)
+            val buttonSizeDp = 48.dp
             val buttonSizePx = with(density) { buttonSizeDp.toPx() }
-            val iconSizeDp = lerp(26.dp, 20.dp, p)
+            val iconSizeDp = lerp(22.dp, 20.dp, p)
 
             Surface(
                 shape = CircleShape,
@@ -1755,10 +1616,13 @@ private fun QuickAddPrimaryTile(
     }
 }
 
+val DockedBottomBarHeight = 68.dp
+
 /**
- * Full-width floating pill bottom navigation bar (4 tabs with expanding active pill) paired with a
- * detached circular Quick Add (+) button floating at its upper-right corner.
+ * Solid edge-to-edge docked bottom navigation bar with 3 labeled tabs (Home, Tools, Profile)
+ * and a far-right circular Quick Add (+) action button.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun FloatingPillBottomBar(
     items: List<Screen>,
@@ -1773,82 +1637,72 @@ fun FloatingPillBottomBar(
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
 
-    val fabRotationState = animateFloatAsState(
-        targetValue = if (isFabActive) 45f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = 280f
-        ),
-        label = "fabRotation"
-    )
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.End
+    Surface(
+        shape = RectangleShape,
+        color = colors.surface,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
+        modifier = modifier.fillMaxWidth()
     ) {
-        // Detached Quick Add Circle Button floating at upper-right above the nav bar
-        Surface(
-            shape = CircleShape,
-            color = colors.azurePrimary,
-            shadowElevation = if (isFabHidden) 0.dp else 6.dp,
-            tonalElevation = 0.dp,
-            modifier = Modifier
-                .size(60.dp)
-                .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
-                .graphicsLayer { alpha = if (isFabHidden) 0f else 1f }
-                .clip(CircleShape)
-                .shiftlyPressClickable(role = Role.Button) {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onFabClick()
-                }
-                .semantics(mergeDescendants = true) {
-                    contentDescription = "Quick add action"
-                }
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                ShiftlyAnimatedIcon(
-                    iconRes = R.drawable.ic_lucide_plus,
-                    contentDescription = "Quick add action",
-                    tint = PureWhite,
-                    triggerKey = isFabActive,
-                    animateOnMount = false,
-                    repeatIntervalMillis = 0L,
-                    modifier = Modifier
-                        .size(26.dp)
-                        .graphicsLayer { rotationZ = fabRotationState.value }
-                )
-            }
-        }
-
-        // Full-width floating pill bottom navigation bar
-        Surface(
-            shape = NavBarPillShape,
-            color = colors.navBarSurface,
-            shadowElevation = 6.dp,
-            tonalElevation = 0.dp,
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .navigationBarsPadding()
+                .height(DockedBottomBarHeight)
+                .selectableGroup()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .selectableGroup()
-                    .padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            items.forEach { screen ->
+                val onClick = remember(screen, onSelect) { { onSelect(screen) } }
+                BottomNavItemSlot(
+                    screen = screen,
+                    selected = isSelected(screen),
+                    onClick = onClick,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center
             ) {
-                items.forEach { screen ->
-                    val onClick = remember(screen, onSelect) { { onSelect(screen) } }
-                    BottomNavItemSlot(
-                        screen = screen,
-                        selected = isSelected(screen),
-                        onClick = onClick
-                    )
+                val fabInteraction = remember { MutableInteractionSource() }
+                Surface(
+                    shape = CircleShape,
+                    color = colors.azurePrimary,
+                    shadowElevation = 0.dp,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
+                        .graphicsLayer {
+                            alpha = if (isFabHidden) 0f else 1f
+                        }
+                        .clip(CircleShape)
+                        .clickable(
+                            interactionSource = fabInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onFabClick()
+                        }
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = "Quick add action"
+                        }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        ShiftlyAnimatedIcon(
+                            iconRes = R.drawable.ic_lucide_plus,
+                            contentDescription = null,
+                            tint = PureWhite,
+                            animateOnMount = false,
+                            repeatIntervalMillis = 0L,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         }
@@ -1864,90 +1718,54 @@ private fun BottomNavItemSlot(
 ) {
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
-    val activePillBg = if (colors.isDark) {
-        Color.White.copy(alpha = 0.12f)
-    } else {
-        colors.azurePrimary.copy(alpha = 0.12f)
-    }
-    val activeContentColor = if (colors.isDark) PureWhite else colors.azurePrimary
+    val interactionSource = remember { MutableInteractionSource() }
+    val contentTint = if (selected) colors.azureAccent else colors.textSecondary
 
-    val selectionProgress by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = 280f
-        ),
-        label = "navSelectionProgress"
-    )
-    val p = selectionProgress.coerceIn(0f, 1f)
-    val pillColor = lerpColor(Color.Transparent, activePillBg, p)
-    val contentTint = lerpColor(colors.textSecondary, activeContentColor, p)
-    val horizontalPad = lerp(12.dp, 16.dp, p)
-
-    Box(
+    Column(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp)
-            .height(48.dp)
-            .clip(NavBarPillShape)
-            .background(pillColor)
-            .shiftlyPressClickable(role = Role.Tab) {
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .height(DockedBottomBarHeight)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Tab
+            ) {
                 if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
             .semantics(mergeDescendants = true) {
                 this.selected = selected
                 contentDescription = screen.label
-            }
-            .padding(horizontal = horizontalPad),
-        contentAlignment = Alignment.Center
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            ShiftlyAnimatedIcon(
-                iconRes = if (selected) screen.selectedIconRes else screen.unselectedIconRes,
-                contentDescription = null,
-                tint = contentTint,
-                triggerKey = if (selected) screen.route else null,
-                animateOnMount = false,
-                repeatIntervalMillis = 0L,
-                modifier = Modifier.size(22.dp)
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .graphicsLayer {
-                        alpha = p
-                        translationX = (1f - p) * (-4.dp.toPx())
-                        clip = true
-                    }
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        val currentWidth = (placeable.width * p).roundToInt()
-                        layout(currentWidth, placeable.height) {
-                            placeable.placeRelative(0, 0)
-                        }
-                    }
-            ) {
-                Spacer(modifier = Modifier.width(7.dp))
-                Text(
-                    text = screen.label,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.5.sp
-                    ),
-                    color = contentTint,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-        }
+        ShiftlyAnimatedIcon(
+            iconRes = if (selected) screen.selectedIconRes else screen.unselectedIconRes,
+            contentDescription = null,
+            tint = contentTint,
+            animateOnMount = false,
+            repeatIntervalMillis = 0L,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = screen.label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = InterFontFamily,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                fontSize = 11.sp,
+                lineHeight = 14.sp
+            ),
+            color = contentTint,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Docked iOS Bottom Bar")
+@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Docked Bottom Bar")
 @Composable
 private fun FloatingPillBottomBarPreview() {
     ShiftlyTheme {

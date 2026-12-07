@@ -129,11 +129,7 @@ fun AnalyticsRangeSegmentedControl(
                 .padding(3.dp)
         ) {
             val segmentWidth = maxWidth / entries.size
-            val thumbOffset by animateDpAsState(
-                targetValue = segmentWidth * selectedIndex,
-                animationSpec = spring(dampingRatio = 0.8f),
-                label = "analyticsSegmentThumbOffset"
-            )
+            val thumbOffset = segmentWidth * selectedIndex
 
             Box(
                 modifier = Modifier
@@ -217,19 +213,10 @@ fun IncomeVsExpenseGlassChartCard(
     }
 
     val revealProgress = remember { Animatable(1f) }
-    var lastRange by remember { mutableStateOf(state.selectedRange) }
     var scrubbedIndex by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(state.selectedRange) {
         scrubbedIndex = null
-        if (lastRange != state.selectedRange) {
-            lastRange = state.selectedRange
-            revealProgress.snapTo(0f)
-            revealProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 460, easing = FastOutSlowInEasing)
-            )
-        }
     }
 
     LaunchedEffect(buckets.size) {
@@ -249,13 +236,8 @@ fun IncomeVsExpenseGlassChartCard(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val scrubbedBucket = scrubbedIndex?.let { buckets.getOrNull(it) }
-            AnimatedContent(
-                targetState = scrubbedBucket,
-                transitionSpec = {
-                    fadeIn(tween(150)) togetherWith fadeOut(tween(120))
-                },
-                label = "chartScrubHeader"
-            ) { bucket ->
+            run {
+                val bucket = scrubbedBucket
                 if (bucket == null) {
                     Row(
                         modifier = Modifier
@@ -370,33 +352,17 @@ fun IncomeVsExpenseGlassChartCard(
                     }
                 }
 
-                val netPillContainer by animateColorAsState(
-                    targetValue = if (net >= 0) colors.mintContainer else colors.coralContainer,
-                    animationSpec = spring(dampingRatio = 0.85f),
-                    label = "analyticsNetPillBg"
+                val netTextColor = if (net >= 0) colors.mintTextOnSurface else colors.coralTextOnSurface
+                ShiftlyAnimatedCurrencyText(
+                    currencySymbol = currency,
+                    amount = net,
+                    showPlus = net > 0.0,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = netTextColor
                 )
-                val netPillText by animateColorAsState(
-                    targetValue = if (net >= 0) colors.mintTextOnSurface else colors.coralTextOnSurface,
-                    animationSpec = spring(dampingRatio = 0.85f),
-                    label = "analyticsNetPillText"
-                )
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = netPillContainer,
-                    shadowElevation = 0.dp
-                ) {
-                    ShiftlyAnimatedCurrencyText(
-                        currencySymbol = currency,
-                        amount = net,
-                        showPlus = net > 0.0,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = netPillText,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
             }
 
             ShiftlyHairlineDivider()
@@ -908,9 +874,6 @@ fun EarningsHoursBreakdownCard(
     overtimeHours: Double
 ) {
     val colors = ShiftlyColors.current
-    val totalSplitHours = remember(regularHours, nightDiffHours, overtimeHours) {
-        (regularHours + nightDiffHours + overtimeHours).coerceAtLeast(0.1)
-    }
     InsightCardContainer(title = "Work Hours") {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -931,46 +894,6 @@ fun EarningsHoursBreakdownCard(
                 style = MaterialTheme.typography.labelLarge.tabular(),
                 color = colors.textSecondary
             )
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(5.dp)
-                .clip(RoundedCornerShape(50))
-                .background(colors.cardElevated)
-                .semantics {
-                    contentDescription = "Hours split: ${ShiftlyFormatters.formatHours(regularHours)} regular, ${ShiftlyFormatters.formatHours(nightDiffHours)} night diff, ${ShiftlyFormatters.formatHours(overtimeHours)} overtime"
-                },
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            if (regularHours > 0.0) {
-                Box(
-                    modifier = Modifier
-                        .weight((regularHours / totalSplitHours).toFloat().coerceAtLeast(0.08f))
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(50))
-                        .background(colors.textPrimary)
-                )
-            }
-            if (nightDiffHours > 0.0) {
-                Box(
-                    modifier = Modifier
-                        .weight((nightDiffHours / totalSplitHours).toFloat().coerceAtLeast(0.08f))
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(50))
-                        .background(colors.nightDiffPurple)
-                )
-            }
-            if (overtimeHours > 0.0) {
-                Box(
-                    modifier = Modifier
-                        .weight((overtimeHours / totalSplitHours).toFloat().coerceAtLeast(0.08f))
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(50))
-                        .background(colors.coralBright)
-                )
-            }
         }
 
         ShiftlyHairlineDivider()
@@ -1213,19 +1136,14 @@ fun BudgetAndSavingsSummaryCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Surface(
-                            shape = ShiftlyShapes.Pill,
-                            color = colors.mintContainer,
-                            shadowElevation = 0.dp
-                        ) {
+                        if (hasBudget) {
                             Text(
                                 text = "$streakDays / ${streakTargetDays}d",
-                                style = MaterialTheme.typography.labelSmall.copy(
+                                style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ).tabular(),
-                                color = colors.mintInk,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                color = colors.mintInk
                             )
                         }
                         ShiftlyAnimatedIcon(
@@ -1236,14 +1154,16 @@ fun BudgetAndSavingsSummaryCard(
                         )
                     }
                 }
-                ShiftlyProgressBar(
-                    progress = streakFraction,
-                    color = colors.mintBright,
-                    trackColor = colors.cardElevated,
-                    modifier = Modifier.semantics {
-                        contentDescription = "$streakDays of $streakTargetDays days on budget"
-                    }
-                )
+                if (hasBudget) {
+                    ShiftlyProgressBar(
+                        progress = streakFraction,
+                        color = colors.mintBright,
+                        trackColor = colors.cardElevated,
+                        modifier = Modifier.semantics {
+                            contentDescription = "$streakDays of $streakTargetDays days on budget"
+                        }
+                    )
+                }
             }
 
             ShiftlyHairlineDivider()
@@ -1269,25 +1189,18 @@ fun BudgetAndSavingsSummaryCard(
                         color = colors.textPrimary
                     )
 
-                    Surface(
-                        shape = ShiftlyShapes.Pill,
-                        color = if (isPositive) colors.mintContainer else colors.coralContainer,
-                        shadowElevation = 0.dp
-                    ) {
-                        Text(
-                            text = if (isPositive) {
-                                "Net +${ShiftlyFormatters.formatCurrency(currencySymbol, netAmount)}"
-                            } else {
-                                "Deficit -${ShiftlyFormatters.formatCurrency(currencySymbol, -netAmount)}"
-                            },
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ).tabular(),
-                            color = if (isPositive) colors.mintInk else colors.coralInk,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
+                    Text(
+                        text = if (isPositive) {
+                            "Net +${ShiftlyFormatters.formatCurrency(currencySymbol, netAmount)}"
+                        } else {
+                            "Deficit -${ShiftlyFormatters.formatCurrency(currencySymbol, -netAmount)}"
+                        },
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ).tabular(),
+                        color = if (isPositive) colors.mintInk else colors.coralInk
+                    )
                 }
                 ShiftlyProgressBar(
                     progress = progressFraction.coerceIn(0.02f, 1f),
@@ -1338,21 +1251,14 @@ fun BudgetAndSavingsSummaryCard(
                 }
 
                 if (isWithinBudget != null) {
-                    Surface(
-                        shape = ShiftlyShapes.Pill,
-                        color = if (isWithinBudget) colors.mintContainer else colors.coralContainer,
-                        shadowElevation = 0.dp
-                    ) {
-                        Text(
-                            text = if (isWithinBudget) "Within budget" else "Over budget",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = if (isWithinBudget) colors.mintInk else colors.coralInk,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
+                    Text(
+                        text = if (isWithinBudget) "Within budget" else "Over budget",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = if (isWithinBudget) colors.mintInk else colors.coralInk
+                    )
                 }
             }
         }

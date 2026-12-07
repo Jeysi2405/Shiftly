@@ -1,27 +1,11 @@
 package com.example.shiftly.ui.screens
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,19 +26,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -64,6 +45,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,20 +72,16 @@ import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.ui.components.ShiftlyAnimatedCurrencyText
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
-import com.example.shiftly.ui.components.ShiftlyGlassCard
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyProgressBar
-import com.example.shiftly.ui.components.ShiftlyVerticalHairlineDivider
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
-import com.example.shiftly.ui.screens.expense.CategorySpendSummary
 import com.example.shiftly.ui.screens.expense.categoryIcon
 import com.example.shiftly.ui.theme.InterFontFamily
-import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
+import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.Instant
 import java.time.LocalDate
@@ -110,12 +90,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val HERO_PAGE_LABELS = listOf("Total Balance", "Shift Earnings", "Savings Goals")
-private val HomePillShape = ShiftlyShapes.Pill
 private val HomeCardShape = ShiftlyShapes.Card
 private val HomeBannerShape = ShiftlyShapes.Card
 private val HomeButtonShape = ShiftlyShapes.Control
@@ -189,9 +166,10 @@ private fun notificationVisualStyle(type: InAppNotificationType): NotificationVi
 }
 
 /**
- * Top header displaying the Home greeting heading above a quiet sentence-case date subtitle,
+ * Top header displaying the Home greeting heading on a single compact line
  * plus notifications button aligned cleanly at top right.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun HomeGreetingHeader(
     unreadCount: Int = 0,
@@ -202,11 +180,20 @@ fun HomeGreetingHeader(
     greetingHourOverride: Int? = null
 ) {
     val colors = ShiftlyColors.current
-    val locale = LocalConfiguration.current.locales[0]
-    val today = remember(todayOverride) { todayOverride ?: LocalDate.now() }
-    val fullDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, MMM d", locale) }
-    val formattedDate = remember(today, fullDateFormatter) { today.format(fullDateFormatter) }
-    val resolvedHour = remember(greetingHourOverride) { greetingHourOverride ?: LocalTime.now().hour }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var liveHour by remember { mutableIntStateOf(LocalTime.now().hour) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START || event == Lifecycle.Event.ON_RESUME) {
+                liveHour = LocalTime.now().hour
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val resolvedHour = greetingHourOverride ?: LocalTime.now().hour.also { currentHour ->
+        if (liveHour != currentHour) liveHour = currentHour
+    }
     val greeting = remember(resolvedHour) { greetingForHour(resolvedHour) }
     val display = remember(userName) { userName.trim().ifEmpty { "Shiftly" } }
 
@@ -223,89 +210,52 @@ fun HomeGreetingHeader(
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
+        Text(
+            text = if (userName.isNotBlank()) "$greeting $display" else greeting.trimEnd(','),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Medium
+            ),
+            color = colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
                 .padding(end = 12.dp)
-        ) {
-            Text(
-                text = if (userName.isNotBlank()) "$greeting $display" else greeting.trimEnd(','),
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 28.sp,
-                    lineHeight = 34.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() }
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = formattedDate,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Medium
-                ).tabular(),
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+                .semantics { heading() }
+        )
 
+        val bellInteraction = remember { MutableInteractionSource() }
         Box(
-            modifier = Modifier.padding(top = 2.dp),
+            modifier = Modifier.size(48.dp),
             contentAlignment = Alignment.Center
         ) {
-            val bellInteraction = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier.size(48.dp),
-                contentAlignment = Alignment.Center
+            IconButton(
+                onClick = onNotificationClick,
+                interactionSource = bellInteraction,
+                modifier = Modifier
+                    .size(48.dp)
+                    .semantics { contentDescription = notificationDescription }
             ) {
-                IconButton(
-                    onClick = onNotificationClick,
-                    interactionSource = bellInteraction,
+                ShiftlyAnimatedIcon(
+                    iconRes = R.drawable.ic_lucide_bell,
+                    contentDescription = null,
+                    tint = if (isInboxOpen) colors.azureAccent else colors.textPrimary,
+                    triggerKey = isInboxOpen,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            if (unreadCount > 0) {
+                Box(
                     modifier = Modifier
-                        .size(48.dp)
-                        .shiftlyPressEffect(bellInteraction)
-                        .semantics { contentDescription = notificationDescription }
-                ) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_bell,
-                        contentDescription = null,
-                        tint = if (isInboxOpen) colors.azureAccent else colors.textPrimary,
-                        triggerKey = isInboxOpen,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                if (unreadCount > 0) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 6.dp, end = 6.dp)
-                            .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
-                            .clip(CircleShape)
-                            .background(colors.coralBright)
-                            .padding(horizontal = 3.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (unreadCount > 9) "9+" else unreadCount.toString(),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
-                                fontSize = 9.sp,
-                                lineHeight = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            ).tabular(),
-                            color = PureWhite,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
+                        .align(Alignment.TopEnd)
+                        .padding(top = 11.dp, end = 11.dp)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(colors.coralBright)
+                )
             }
         }
     }
@@ -328,52 +278,20 @@ fun NotificationInboxDropdown(
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
 
+    if (!visible) return
     Box(modifier = modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(animationSpec = spring(dampingRatio = 0.8f)),
-            exit = fadeOut(animationSpec = spring(dampingRatio = 0.8f))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = if (colors.isDark) 0.56f else 0.32f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onDismiss
-                    )
-            )
-        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.56f else 0.32f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss
+                )
+        )
 
-        AnimatedVisibility(
-            visible = visible,
-            enter = slideInVertically(
-                initialOffsetY = { -it / 4 },
-                animationSpec = spring(
-                    dampingRatio = 0.8f,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            ) + expandVertically(
-                expandFrom = Alignment.Top,
-                animationSpec = spring(
-                    dampingRatio = 0.8f,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            ) + fadeIn(animationSpec = spring(dampingRatio = 0.8f)),
-            exit = slideOutVertically(
-                targetOffsetY = { -it / 4 },
-                animationSpec = spring(
-                    dampingRatio = 0.8f,
-                    stiffness = Spring.StiffnessMedium
-                )
-            ) + shrinkVertically(
-                shrinkTowards = Alignment.Top,
-                animationSpec = spring(
-                    dampingRatio = 0.8f,
-                    stiffness = Spring.StiffnessMedium
-                )
-            ) + fadeOut(animationSpec = spring(dampingRatio = 0.8f)),
+        Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
@@ -414,21 +332,14 @@ fun NotificationInboxDropdown(
                                 color = colors.textPrimary
                             )
                             if (unreadCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(HomePillShape)
-                                        .background(colors.coralContainer)
-                                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = "$unreadCount new",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = InterFontFamily,
-                                            fontWeight = FontWeight.Bold
-                                        ).tabular(),
-                                        color = colors.coralInk
-                                    )
-                                }
+                                Text(
+                                    text = "$unreadCount new",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    ).tabular(),
+                                    color = colors.coralInk
+                                )
                             }
                         }
 
@@ -496,13 +407,7 @@ fun NotificationInboxDropdown(
                                 key = { _, item -> item.id },
                                 contentType = { _, _ -> "inbox_notification" }
                             ) { _, item ->
-                                Box(
-                                    modifier = Modifier.animateItem(
-                                        fadeInSpec = spring(dampingRatio = 0.8f),
-                                        placementSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-                                        fadeOutSpec = spring(dampingRatio = 0.8f)
-                                    )
-                                ) {
+                                Box {
                                     NotificationInboxRow(
                                         item = item,
                                         locale = locale,
@@ -642,31 +547,17 @@ fun NotificationHeadsUpBanner(
             .padding(top = 8.dp, start = 16.dp, end = 16.dp),
         contentAlignment = Alignment.TopCenter
     ) {
-        AnimatedVisibility(
-            visible = notification != null,
-            enter = slideInVertically(
-                initialOffsetY = { -it - 40 },
-                animationSpec = spring(
-                    dampingRatio = 0.8f,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            ) + fadeIn(animationSpec = spring(dampingRatio = 0.8f)),
-            exit = slideOutVertically(
-                targetOffsetY = { -it - 40 },
-                animationSpec = spring(
-                    dampingRatio = 0.8f,
-                    stiffness = Spring.StiffnessMedium
-                )
-            ) + fadeOut(animationSpec = spring(dampingRatio = 0.8f))
-        ) {
-            val item = displayedItem ?: return@AnimatedVisibility
-            key(item.id) {
-                NotificationHeadsUpCard(
-                    item = item,
-                    referenceTimeMillis = referenceTimeMillis,
-                    onTap = { onTap(item) },
-                    onDismiss = { onDismiss(item.id) }
-                )
+        if (notification != null) {
+            val item = displayedItem
+            if (item != null) {
+                key(item.id) {
+                    NotificationHeadsUpCard(
+                        item = item,
+                        referenceTimeMillis = referenceTimeMillis,
+                        onTap = { onTap(item) },
+                        onDismiss = { onDismiss(item.id) }
+                    )
+                }
             }
         }
     }
@@ -682,9 +573,8 @@ private fun NotificationHeadsUpCard(
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val visual = notificationVisualStyle(item.type)
-    val scope = rememberCoroutineScope()
-    val offsetX = remember { Animatable(0f) }
-    val offsetY = remember { Animatable(0f) }
+    var offsetX by remember { mutableStateOf(0f) }
+    var offsetY by remember { mutableStateOf(0f) }
     var dismissedBySwipe by remember { mutableStateOf(false) }
 
     val timeLabel = remember(item.timestampMillis, referenceTimeMillis, locale) {
@@ -704,11 +594,11 @@ private fun NotificationHeadsUpCard(
             .widthIn(max = 420.dp)
             .fillMaxWidth()
             .graphicsLayer {
-                translationX = offsetX.value
-                translationY = offsetY.value
+                translationX = offsetX
+                translationY = offsetY
                 val dismissProgress = maxOf(
-                    abs(offsetX.value) / 260f,
-                    (-offsetY.value) / 140f
+                    abs(offsetX) / 260f,
+                    (-offsetY) / 140f
                 ).coerceIn(0f, 1f)
                 alpha = 1f - dismissProgress * 0.85f
             }
@@ -716,38 +606,22 @@ private fun NotificationHeadsUpCard(
                 detectDragGestures(
                     onDrag = { change, dragAmount ->
                         change.consume()
-                        scope.launch {
-                            offsetX.snapTo(offsetX.value + dragAmount.x)
-                            offsetY.snapTo((offsetY.value + dragAmount.y).coerceAtMost(16f))
-                        }
+                        offsetX += dragAmount.x
+                        offsetY = (offsetY + dragAmount.y).coerceAtMost(16f)
                     },
                     onDragEnd = {
                         if (dismissedBySwipe) return@detectDragGestures
-                        val curX = offsetX.value
-                        val curY = offsetY.value
-                        if (curY < -54f || abs(curX) > 130f) {
+                        if (offsetY < -54f || abs(offsetX) > 130f) {
                             dismissedBySwipe = true
-                            scope.launch {
-                                if (curY < -54f) {
-                                    offsetY.animateTo(-220f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium))
-                                } else {
-                                    val targetX = if (curX > 0f) 600f else -600f
-                                    offsetX.animateTo(targetX, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium))
-                                }
-                                onDismiss()
-                            }
+                            onDismiss()
                         } else {
-                            scope.launch {
-                                launch { offsetX.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium)) }
-                                launch { offsetY.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium)) }
-                            }
+                            offsetX = 0f
+                            offsetY = 0f
                         }
                     },
                     onDragCancel = {
-                        scope.launch {
-                            launch { offsetX.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium)) }
-                            launch { offsetY.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium)) }
-                        }
+                        offsetX = 0f
+                        offsetY = 0f
                     }
                 )
             }
@@ -821,7 +695,7 @@ private fun NotificationHeadsUpCard(
                 Box(
                     modifier = Modifier
                         .size(width = 28.dp, height = 3.dp)
-                        .clip(HomePillShape)
+                        .clip(RoundedCornerShape(2.dp))
                         .background(colors.separator)
                 )
             }
@@ -829,583 +703,240 @@ private fun NotificationHeadsUpCard(
     }
 }
 
+enum class HomeHeroTab(val label: String) {
+    BALANCE("Balance"),
+    SHIFTS("Shifts"),
+    SAVINGS("Savings")
+}
+
 @Composable
-fun HomeHeroPager(
+fun HomeOpenCanvasHero(
     state: HomeUiState,
     onOpenGoalDetail: (goalId: Long?) -> Unit,
     onOpenAddGoal: () -> Unit,
-    onSelectActiveGoal: (Long) -> Unit,
     onToggleBalancePrivacy: () -> Unit = {},
-    onNavigateToDuties: () -> Unit = {}
+    modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
-    val pagerState = rememberPagerState(pageCount = { 3 })
-    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
     val currency = state.currencySymbol
-    val uniformHeroHeight = 216.dp
+    var selectedTab by rememberSaveable { mutableStateOf(HomeHeroTab.BALANCE) }
+
+    val totalSaved = remember(state.savingsGoals) {
+        state.savingsGoals.sumOf { it.progress.savedAmount }
+    }
+    val activeGoalCount = remember(state.savingsGoals) {
+        state.savingsGoals.size
+    }
+    val primaryGoalId = remember(state.savingsGoals) {
+        state.savingsGoals.firstOrNull { it.goalWithDeposits.goal.isActive }?.goalWithDeposits?.goal?.id
+            ?: state.savingsGoals.firstOrNull()?.goalWithDeposits?.goal?.id
+    }
+
+    val heroAmount = when (selectedTab) {
+        HomeHeroTab.BALANCE -> state.totalBalance
+        HomeHeroTab.SHIFTS -> state.cutoffSummary.totalEarnings
+        HomeHeroTab.SAVINGS -> totalSaved
+    }
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        HorizontalPager(
-            state = pagerState,
-            key = { it },
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            pageSpacing = 12.dp
-        ) { page ->
-            Box(
-                modifier = Modifier.graphicsLayer {
-                    val pageOffset = (
-                        (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-                    ).coerceIn(-1f, 1f)
-                    val fraction = 1f - abs(pageOffset)
-                    val scale = 0.94f + 0.06f * fraction
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = 0.72f + 0.28f * fraction
-                }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier.selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                when (page) {
-                0 -> {
-                    ShiftlyGlassCard(
-                        cornerRadius = 16.dp,
+                HomeHeroTab.entries.forEach { tab ->
+                    val selected = selectedTab == tab
+                    val tabColor = if (selected) colors.azureAccent else colors.textSecondary
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(uniformHeroHeight),
-                        contentPadding = PaddingValues(18.dp)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Tab
+                            ) {
+                                if (!selected) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    selectedTab = tab
+                                }
+                            }
+                            .semantics {
+                                this.selected = selected
+                                contentDescription = tab.label
+                            }
+                            .padding(end = 12.dp),
+                        contentAlignment = Alignment.CenterStart
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Total Balance",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
-                                        color = colors.textSecondary
-                                    )
-                                    var privacyTapCount by remember { mutableIntStateOf(0) }
-                                    Box(
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(CircleShape)
-                                            .shiftlyPressClickable {
-                                                privacyTapCount++
-                                                onToggleBalancePrivacy()
-                                            }
-                                            .semantics {
-                                                contentDescription = if (state.isBalanceHidden) "Show balance" else "Hide balance"
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        AnimatedContent(
-                                            targetState = state.isBalanceHidden,
-                                            transitionSpec = {
-                                                (fadeIn(tween(180)) + scaleIn(
-                                                    initialScale = 0.85f,
-                                                    animationSpec = tween(180)
-                                                )) togetherWith (fadeOut(tween(140)) + scaleOut(
-                                                    targetScale = 0.85f,
-                                                    animationSpec = tween(140)
-                                                ))
-                                            },
-                                            label = "privacyEyeIcon"
-                                        ) { hidden ->
-                                            ShiftlyAnimatedIcon(
-                                                iconRes = if (hidden) R.drawable.ic_lucide_eye_off else R.drawable.ic_lucide_eye,
-                                                contentDescription = null,
-                                                tint = colors.textSecondary,
-                                                triggerKey = hidden,
-                                                animateOnMount = privacyTapCount > 0,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                                ShiftlyAnimatedCurrencyText(
-                                    currencySymbol = currency,
-                                    amount = state.totalBalance,
-                                    isHidden = state.isBalanceHidden,
-                                    style = MaterialTheme.typography.displayMedium.copy(
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 32.sp
-                                    ),
-                                    color = colors.textPrimary
-                                )
-                            }
-
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                ShiftlyHairlineDivider()
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    HeroMetricColumn(
-                                        label = "Income",
-                                        currencySymbol = currency,
-                                        amount = state.totalIncome,
-                                        isIncome = true,
-                                        isHidden = state.isBalanceHidden,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    ShiftlyVerticalHairlineDivider(
-                                        modifier = Modifier
-                                            .padding(horizontal = 12.dp)
-                                            .height(34.dp)
-                                    )
-                                    HeroMetricColumn(
-                                        label = "Expenses",
-                                        currencySymbol = currency,
-                                        amount = state.totalExpenses,
-                                        isIncome = false,
-                                        isHidden = state.isBalanceHidden,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                        }
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                            ),
+                            color = tabColor,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
-                }
-
-                1 -> {
-                    val cutoff = state.cutoffSummary
-                    ShiftlyGlassCard(
-                        cornerRadius = 16.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(uniformHeroHeight)
-                            .clip(HomeCardShape)
-                            .shiftlyPressClickable(onClick = onNavigateToDuties),
-                        contentPadding = PaddingValues(18.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 48.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Shift Earnings",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
-                                        color = colors.textSecondary
-                                    )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Text(
-                                            text = cutoff.window.label,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.Medium
-                                            ).tabular(),
-                                            color = colors.mintTextOnSurface
-                                        )
-                                        ShiftlyAnimatedIcon(
-                                            iconRes = R.drawable.ic_lucide_chevron_right,
-                                            contentDescription = "Open Duties",
-                                            tint = colors.mintTextOnSurface,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                    }
-                                }
-                                ShiftlyAnimatedCurrencyText(
-                                    currencySymbol = currency,
-                                    amount = cutoff.totalEarnings,
-                                    isHidden = state.isBalanceHidden,
-                                    style = MaterialTheme.typography.displayMedium.copy(
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 32.sp
-                                    ),
-                                    color = colors.mintTextOnSurface
-                                )
-                            }
-
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                ShiftlyHairlineDivider()
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    val daysLabel = if (cutoff.shiftDaysCount == 1) "1 day" else "${cutoff.shiftDaysCount} days"
-                                    FlatSubStatColumn(
-                                        label = "Shift Days",
-                                        value = daysLabel,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    ShiftlyVerticalHairlineDivider(
-                                        modifier = Modifier
-                                            .padding(horizontal = 12.dp)
-                                            .height(34.dp)
-                                    )
-                                    FlatSubStatColumn(
-                                        label = "Shift Hours",
-                                        value = ShiftlyFormatters.formatHours(cutoff.totalHours),
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                else -> {
-                    SavingsGoalsHeroCard(
-                        goals = state.savingsGoals,
-                        currencySymbol = currency,
-                        isBalanceHidden = state.isBalanceHidden,
-                        onOpenGoalDetail = onOpenGoalDetail,
-                        onOpenAddGoal = onOpenAddGoal,
-                        onSelectActiveGoal = onSelectActiveGoal,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(uniformHeroHeight)
-                    )
                 }
             }
+
+            val eyeInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clickable(
+                        interactionSource = eyeInteraction,
+                        indication = null,
+                        role = Role.Button
+                    ) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleBalancePrivacy()
+                    }
+                    .semantics {
+                        contentDescription = if (state.isBalanceHidden) "Show balance" else "Hide balance"
+                    },
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                ShiftlyAnimatedIcon(
+                    iconRes = if (state.isBalanceHidden) R.drawable.ic_lucide_eye_off else R.drawable.ic_lucide_eye,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                    triggerKey = state.isBalanceHidden,
+                    animateOnMount = false,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
+
+        ShiftlyAnimatedCurrencyText(
+            currencySymbol = currency,
+            amount = heroAmount,
+            isHidden = state.isBalanceHidden,
+            style = MaterialTheme.typography.displayMedium.copy(
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 36.sp,
+                lineHeight = 42.sp
+            ).tabular(),
+            color = colors.textPrimary,
+            maxLines = 1,
+            softWrap = false
+        )
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.Center,
+                .padding(top = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            repeat(3) { index ->
-                val active = pagerState.currentPage == index
-                val indicatorWidth by animateDpAsState(
-                    targetValue = if (active) 20.dp else 7.dp,
-                    animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-                    label = "heroIndicatorWidth"
-                )
-                val indicatorColor by animateColorAsState(
-                    targetValue = if (active) colors.azureAccent else colors.separator,
-                    animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
-                    label = "heroIndicatorColor"
-                )
-                Box(
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 32.dp)
-                        .clip(HomePillShape)
-                        .shiftlyPressClickable(
-                            role = Role.Tab,
-                            onClick = {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(
-                                        page = index,
-                                        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
-                                    )
-                                }
-                            }
-                        )
-                        .semantics {
-                            selected = active
-                            contentDescription = "${HERO_PAGE_LABELS[index]}, card ${index + 1} of 3"
-                        }
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = indicatorWidth, height = 7.dp)
-                            .clip(CircleShape)
-                            .background(indicatorColor)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SavingsGoalsHeroCard(
-    goals: List<SavingsGoalCardItem>,
-    currencySymbol: String,
-    isBalanceHidden: Boolean = false,
-    onOpenGoalDetail: (goalId: Long?) -> Unit,
-    onOpenAddGoal: () -> Unit,
-    onSelectActiveGoal: (Long) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-    val locale = LocalConfiguration.current.locales[0]
-    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
-    var selectedGoalId by remember { mutableStateOf<Long?>(null) }
-
-    val resolved = remember(goals, selectedGoalId) {
-        val effectiveGoalId = selectedGoalId?.takeIf { id ->
-            goals.any { it.goalWithDeposits.goal.id == id }
-        } ?: goals.firstOrNull { it.goalWithDeposits.goal.isActive }?.goalWithDeposits?.goal?.id
-            ?: goals.firstOrNull()?.goalWithDeposits?.goal?.id
-        val idx = goals.indexOfFirst { it.goalWithDeposits.goal.id == effectiveGoalId }.coerceAtLeast(0)
-        idx to goals.getOrNull(idx)
-    }
-    val safeIdx = resolved.first
-    val current = resolved.second
-
-    ShiftlyGlassCard(
-        cornerRadius = 16.dp,
-        modifier = modifier,
-        contentPadding = PaddingValues(18.dp)
-    ) {
-        if (current == null) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Savings Goals",
-                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
-                            color = colors.textSecondary
-                        )
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_piggy_bank,
-                            contentDescription = null,
-                            tint = colors.mintTextOnSurface,
-                            modifier = Modifier.size(18.dp)
-                        )
+            when (selectedTab) {
+                HomeHeroTab.BALANCE -> {
+                    val inText = if (state.isBalanceHidden) {
+                        "+${currency}•••• In"
+                    } else {
+                        "${ShiftlyFormatters.formatCurrency(currency, state.totalIncome, showPlus = true)} In"
                     }
-                    ShiftlyAnimatedCurrencyText(
-                        currencySymbol = currencySymbol,
-                        amount = 0.0,
-                        isHidden = isBalanceHidden,
-                        style = MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 30.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                }
-
-                val addGoalInteraction = remember { MutableInteractionSource() }
-                Button(
-                    onClick = onOpenAddGoal,
-                    interactionSource = addGoalInteraction,
-                    shape = HomeButtonShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.azurePrimary,
-                        contentColor = colors.onAzurePrimary
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(
-                        defaultElevation = 0.dp,
-                        pressedElevation = 0.dp
-                    ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .shiftlyPressEffect(addGoalInteraction)
-                ) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_plus,
-                        contentDescription = null,
-                        tint = colors.onAzurePrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    val outText = if (state.isBalanceHidden) {
+                        "-${currency}•••• Out"
+                    } else {
+                        "${ShiftlyFormatters.formatCurrency(currency, state.totalExpenses, showMinus = true)} Out"
+                    }
                     Text(
-                        text = "Add Goal",
-                        style = MaterialTheme.typography.labelLarge.copy(
+                        text = inText,
+                        style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold
-                        ),
-                        color = colors.onAzurePrimary
+                        ).tabular(),
+                        color = colors.mintBright,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = outText,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ).tabular(),
+                        color = colors.coralBright,
+                        maxLines = 1
                     )
                 }
-            }
-        } else {
-            val goal = current.goalWithDeposits.goal
-            val progress = current.progress
-            val targetDateLabel = remember(current, dateFormatter) {
-                current.targetDate.format(dateFormatter)
-            }
 
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = goal.title,
-                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            if (goals.size > 1) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .shiftlyPressClickable {
-                                            val prev = if (safeIdx > 0) safeIdx - 1 else goals.lastIndex
-                                            val targetId = goals[prev].goalWithDeposits.goal.id
-                                            selectedGoalId = targetId
-                                            onSelectActiveGoal(targetId)
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    ShiftlyAnimatedIcon(
-                                        iconRes = R.drawable.ic_lucide_chevron_left,
-                                        contentDescription = "Previous goal",
-                                        tint = colors.textPrimary,
-                                        triggerKey = selectedGoalId,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Text(
-                                    text = "${safeIdx + 1}/${goals.size}",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Medium
-                                    ).tabular(),
-                                    color = colors.textSecondary
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .shiftlyPressClickable {
-                                            val next = if (safeIdx < goals.lastIndex) safeIdx + 1 else 0
-                                            val targetId = goals[next].goalWithDeposits.goal.id
-                                            selectedGoalId = targetId
-                                            onSelectActiveGoal(targetId)
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    ShiftlyAnimatedIcon(
-                                        iconRes = R.drawable.ic_lucide_chevron_right,
-                                        contentDescription = "Next goal",
-                                        tint = colors.textPrimary,
-                                        triggerKey = selectedGoalId,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    text = "Goal • $targetDateLabel",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Medium
-                                    ).tabular(),
-                                    color = colors.mintTextOnSurface
-                                )
-                            }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ShiftlyAnimatedCurrencyText(
-                            currencySymbol = currencySymbol,
-                            amount = progress.savedAmount,
-                            isHidden = isBalanceHidden,
-                            style = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 26.sp
-                            ),
-                            color = colors.mintTextOnSurface,
-                            softWrap = false
-                        )
-                        ShiftlyProgressBar(
-                            progress = progress.progressFraction,
-                            color = colors.mintBright,
-                            trackColor = colors.cardElevated,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                HomeHeroTab.SHIFTS -> {
+                    val hoursText = "${ShiftlyFormatters.formatHours(state.cutoffSummary.totalHours, compact = true)} worked"
+                    val count = state.cutoffSummary.shiftDaysCount
+                    val shiftsText = if (count == 1) "1 shift" else "$count shifts"
+                    Text(
+                        text = hoursText,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Medium
+                        ).tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = shiftsText,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Medium
+                        ).tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1
+                    )
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FlatSubStatCurrencyColumn(
-                            label = "Remaining",
-                            currencySymbol = currencySymbol,
-                            amount = progress.leftToSave,
-                            isHidden = isBalanceHidden,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ShiftlyVerticalHairlineDivider(
-                            modifier = Modifier
-                                .padding(horizontal = 12.dp)
-                                .height(30.dp)
-                        )
-                        if (progress.isCompleted) {
-                            FlatSubStatColumn(
-                                label = "Per Day",
-                                value = "Goal reached",
-                                modifier = Modifier.weight(1f)
-                            )
-                        } else {
-                            FlatSubStatCurrencyColumn(
-                                label = "Per Day",
-                                currencySymbol = currencySymbol,
-                                amount = progress.neededPerDay,
-                                isHidden = isBalanceHidden,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                HomeHeroTab.SAVINGS -> {
+                    val goalsLabel = when (activeGoalCount) {
+                        0 -> "No active goals"
+                        1 -> "1 active goal"
+                        else -> "$activeGoalCount active goals"
                     }
-
-                    val viewGoalsInteraction = remember { MutableInteractionSource() }
-                    TextButton(
-                        onClick = { onOpenGoalDetail(goal.id) },
-                        interactionSource = viewGoalsInteraction,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    Text(
+                        text = goalsLabel,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Medium
+                        ).tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1
+                    )
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .shiftlyPressEffect(viewGoalsInteraction)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button
+                            ) {
+                                if (activeGoalCount == 0) {
+                                    onOpenAddGoal()
+                                } else {
+                                    onOpenGoalDetail(primaryGoalId)
+                                }
+                            },
+                        contentAlignment = Alignment.CenterStart
                     ) {
                         Text(
                             text = "View Goals",
-                            style = MaterialTheme.typography.labelMedium.copy(
+                            style = MaterialTheme.typography.bodyMedium.copy(
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
-                            color = colors.azureAccent
+                            color = colors.azureAccent,
+                            maxLines = 1
                         )
                     }
                 }
@@ -1414,129 +945,29 @@ private fun SavingsGoalsHeroCard(
     }
 }
 
-@Composable
-private fun HeroMetricColumn(
-    label: String,
-    currencySymbol: String,
-    amount: Double,
-    isIncome: Boolean,
-    isHidden: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        ShiftlyAnimatedIcon(
-            iconRes = if (isIncome) R.drawable.ic_lucide_trending_up else R.drawable.ic_lucide_trending_down,
-            contentDescription = null,
-            tint = if (isIncome) colors.mintTextOnSurface else colors.coralTextOnSurface,
-            modifier = Modifier.size(18.dp)
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Medium
-                ),
-                color = colors.textSecondary
-            )
-            ShiftlyAnimatedCurrencyText(
-                currencySymbol = currencySymbol,
-                amount = amount,
-                showPlus = isIncome,
-                showMinus = !isIncome,
-                isHidden = isHidden,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = if (isIncome) colors.mintTextOnSurface else colors.coralTextOnSurface
-            )
-        }
-    }
-}
-
-@Composable
-private fun FlatSubStatCurrencyColumn(
-    label: String,
-    currencySymbol: String,
-    amount: Double,
-    isHidden: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Medium
-            ),
-            color = colors.textSecondary
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        ShiftlyAnimatedCurrencyText(
-            currencySymbol = currencySymbol,
-            amount = amount,
-            isHidden = isHidden,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold
-            ),
-            color = colors.textPrimary
-        )
-    }
-}
-
-@Composable
-private fun FlatSubStatColumn(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Medium
-            ),
-            color = colors.textSecondary
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold
-            ).tabular(),
-            color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+private fun formatCutoffRangeLabel(startDate: LocalDate, endDate: LocalDate): String {
+    val monthFormatter = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
+    val startMonth = startDate.format(monthFormatter)
+    val endMonth = endDate.format(monthFormatter)
+    return if (startDate.month == endDate.month && startDate.year == endDate.year) {
+        "$startMonth ${startDate.dayOfMonth} to ${endDate.dayOfMonth}"
+    } else {
+        "$startMonth ${startDate.dayOfMonth} to $endMonth ${endDate.dayOfMonth}"
     }
 }
 
 /**
- * Interactive monthly budget summary card showing spending progress, remaining cap, and quick edit access.
+ * Two equal-width SlateSurface summary tiles for Monthly Budget and Work Hours.
  */
 @Composable
-fun MonthlyBudgetCard(
+fun HomeSummaryTilesRow(
     mtdExpenses: Double,
     monthlyBudget: Double,
+    isBalanceHidden: Boolean,
+    cutoffSummary: CutoffShiftSummary,
     currencySymbol: String,
-    onClick: () -> Unit,
+    onOpenBudgetSettings: () -> Unit,
+    onNavigateToDuties: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
@@ -1549,136 +980,165 @@ fun MonthlyBudgetCard(
         }
     }
     val nearLimit = hasBudget && budgetRatio >= 0.80f
-    val budgetPct = (budgetRatio * 100f).roundToInt()
+    val isOverBudget = hasBudget && mtdExpenses > monthlyBudget
+    val deltaAmount = if (isOverBudget) {
+        mtdExpenses - monthlyBudget
+    } else {
+        (monthlyBudget - mtdExpenses).coerceAtLeast(0.0)
+    }
 
-    Surface(
-        shape = HomeCardShape,
-        color = colors.card,
-        shadowElevation = 0.dp,
+    val spentLabel = if (isBalanceHidden) {
+        "${currencySymbol}•••• spent"
+    } else {
+        "${ShiftlyFormatters.formatCurrency(currencySymbol, mtdExpenses)} spent"
+    }
+
+    val cutoffRangeLabel = remember(cutoffSummary.window.startDate, cutoffSummary.window.endDate) {
+        formatCutoffRangeLabel(cutoffSummary.window.startDate, cutoffSummary.window.endDate)
+    }
+
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(HomeCardShape)
-            .shiftlyPressClickable(onClick = onClick)
-            .semantics(mergeDescendants = true) {
-                contentDescription = if (hasBudget) {
-                    "Monthly budget $budgetPct percent used, tap to edit limits"
-                } else {
-                    "No monthly budget cap set, tap to set monthly budget"
-                }
-            }
+            .padding(horizontal = 20.dp)
+            .height(IntrinsicSize.Max),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
+        Surface(
+            shape = HomeCardShape,
+            color = colors.surface,
+            shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .weight(1f)
+                .fillMaxHeight()
+                .defaultMinSize(minHeight = 48.dp)
+                .clip(HomeCardShape)
+                .shiftlyPressClickable(onClick = onOpenBudgetSettings)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "Monthly Budget",
-                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = InterFontFamily),
-                    color = colors.textPrimary
-                )
-                if (hasBudget) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "${ShiftlyFormatters.formatCurrency(currencySymbol, mtdExpenses)} of ${ShiftlyFormatters.formatCurrency(currencySymbol, monthlyBudget)}",
-                            style = MaterialTheme.typography.labelMedium.tabular(),
-                            color = if (nearLimit) colors.coralInk else colors.mintInk
-                        )
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_chevron_right,
-                            contentDescription = null,
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "${ShiftlyFormatters.formatCurrency(currencySymbol, mtdExpenses)} spent",
-                            style = MaterialTheme.typography.labelMedium.tabular(),
-                            color = colors.mintInk
-                        )
-                        Surface(
-                            shape = HomePillShape,
-                            color = colors.cardElevated,
-                            shadowElevation = 0.dp
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = "Set cap",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = colors.azureInk
-                                )
-                                ShiftlyAnimatedIcon(
-                                    iconRes = R.drawable.ic_lucide_chevron_right,
-                                    contentDescription = null,
-                                    tint = colors.azureInk,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            ShiftlyProgressBar(
-                progress = budgetRatio,
-                color = if (nearLimit) colors.coralBright else colors.mintBright,
-                trackColor = colors.cardElevated
-            )
-
-            if (hasBudget) {
-                val isOverBudget = mtdExpenses > monthlyBudget
-                val deltaAmount = if (isOverBudget) {
-                    mtdExpenses - monthlyBudget
-                } else {
-                    (monthlyBudget - mtdExpenses).coerceAtLeast(0.0)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = if (isOverBudget) {
+                        text = "Monthly Budget",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = spentLabel,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ).tabular(),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                if (hasBudget) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ShiftlyProgressBar(
+                            progress = budgetRatio,
+                            color = if (nearLimit) colors.coralBright else colors.mintBright,
+                            trackColor = colors.cardElevated
+                        )
+                        val remainingLabel = if (isBalanceHidden) {
+                            "${currencySymbol}•••• left"
+                        } else if (isOverBudget) {
                             "Over by ${ShiftlyFormatters.formatCurrency(currencySymbol, deltaAmount)}"
                         } else {
                             "${ShiftlyFormatters.formatCurrency(currencySymbol, deltaAmount)} left"
-                        },
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ).tabular(),
-                        color = if (isOverBudget) colors.coralInk else colors.textSecondary
-                    )
+                        }
+                        Text(
+                            text = remainingLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ).tabular(),
+                            color = if (isOverBudget) colors.coralBright else colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                } else {
                     Text(
-                        text = "$budgetPct% used",
-                        style = MaterialTheme.typography.labelSmall.copy(
+                        text = "Set Limit",
+                        style = MaterialTheme.typography.labelLarge.copy(
                             fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ).tabular(),
-                        color = if (nearLimit) colors.coralInk else colors.textSecondary
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.azureAccent,
+                        maxLines = 1
                     )
                 }
+            }
+        }
+
+        Surface(
+            shape = HomeCardShape,
+            color = colors.surface,
+            shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .defaultMinSize(minHeight = 48.dp)
+                .clip(HomeCardShape)
+                .shiftlyPressClickable(onClick = onNavigateToDuties)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Work Hours",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = ShiftlyFormatters.formatHours(cutoffSummary.totalHours, compact = true),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ).tabular(),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = cutoffRangeLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ).tabular(),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
@@ -1768,26 +1228,25 @@ fun HomeAttentionStrip(
                 }
 
                 if (secondaryItems.isNotEmpty()) {
-                    Surface(
-                        shape = HomePillShape,
-                        color = colors.cardElevated,
-                        shadowElevation = 0.dp,
+                    val expandInteraction = remember { MutableInteractionSource() }
+                    TextButton(
+                        onClick = { expanded = !expanded },
+                        interactionSource = expandInteraction,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 32.dp)
-                            .clip(HomePillShape)
-                            .shiftlyPressClickable(
-                                onClickLabel = if (expanded) "Collapse alerts" else "Show ${secondaryItems.size} more alerts",
-                                onClick = { expanded = !expanded }
-                            )
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .shiftlyPressEffect(expandInteraction)
+                            .semantics {
+                                contentDescription = if (expanded) "Collapse alerts" else "Show ${secondaryItems.size} more alerts"
+                            }
                     ) {
                         Text(
                             text = if (expanded) "Hide" else "+${secondaryItems.size}",
-                            style = MaterialTheme.typography.labelSmall.copy(
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ).tabular(),
-                            color = colors.azureInk,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            color = colors.azureInk
                         )
                     }
                 } else {
@@ -1800,14 +1259,9 @@ fun HomeAttentionStrip(
                 }
             }
 
-            AnimatedVisibility(
-                visible = expanded && secondaryItems.isNotEmpty(),
-                enter = expandVertically(spring(dampingRatio = 0.85f)) + fadeIn(),
-                exit = shrinkVertically(spring(dampingRatio = 0.85f)) + fadeOut()
-            ) {
+            if (expanded && secondaryItems.isNotEmpty()) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     secondaryItems.forEach { item ->
-                        ShiftlyHairlineDivider(startInset = 60.dp)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1869,156 +1323,6 @@ fun HomeAttentionStrip(
     }
 }
 
-/**
- * Compact 2-column glance card summarizing top monthly spending (taps to Analytics)
- * and monthly logged shift hours (taps to Duties).
- */
-@Composable
-fun HomeMonthGlanceCard(
-    monthName: String,
-    monthlyTotalSpent: Double,
-    topCategory: CategorySpendSummary?,
-    hoursSummary: MonthlyHoursSummary,
-    currencySymbol: String,
-    onViewInsights: () -> Unit,
-    onNavigateToDuties: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-    val breakdownParts = remember(hoursSummary) {
-        buildList {
-            if (hoursSummary.nightDiffHours > 0.0) {
-                add("${ShiftlyFormatters.formatHours(hoursSummary.nightDiffHours, compact = true)} ND")
-            }
-            if (hoursSummary.overtimeHours > 0.0) {
-                add("${ShiftlyFormatters.formatHours(hoursSummary.overtimeHours, compact = true)} OT")
-            }
-        }
-    }
-    val hoursBreakdownText = if (breakdownParts.isNotEmpty()) {
-        breakdownParts.joinToString(" · ")
-    } else {
-        null
-    }
-
-    Surface(
-        shape = HomeCardShape,
-        color = colors.card,
-        shadowElevation = 0.dp,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .padding(vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(HomeButtonShape)
-                    .shiftlyPressClickable(onClick = onViewInsights)
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "Top spend · $monthName",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (topCategory != null) {
-                    val pct = (topCategory.fraction * 100f).roundToInt()
-                    Text(
-                        text = "${topCategory.category} · ${ShiftlyFormatters.formatCurrency(currencySymbol, topCategory.totalAmount)}",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "$pct% of ${ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotalSpent)}",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ).tabular(),
-                        color = colors.coralInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else {
-                    Text(
-                        text = "No spend yet",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            ShiftlyVerticalHairlineDivider(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(vertical = 4.dp)
-            )
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(HomeButtonShape)
-                    .shiftlyPressClickable(onClick = onNavigateToDuties)
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "Hours · $monthName",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = ShiftlyFormatters.formatHours(hoursSummary.totalHours, compact = true),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ).tabular(),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (hoursBreakdownText != null) {
-                    Text(
-                        text = hoursBreakdownText,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ).tabular(),
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
-}
-
 enum class ActivityFilter(val label: String) {
     ALL("All"),
     SHIFTS("Shifts"),
@@ -2037,10 +1341,12 @@ fun HomeRecentActivityHeader(
     val haptics = LocalHapticFeedback.current
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -2057,34 +1363,27 @@ fun HomeRecentActivityHeader(
                     color = colors.textPrimary,
                     modifier = Modifier.semantics { heading() }
                 )
-                Surface(
-                    shape = HomePillShape,
-                    color = colors.card,
-                    shadowElevation = 0.dp
-                ) {
-                    Text(
-                        text = totalCount.toString(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ).tabular(),
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
+                Text(
+                    text = totalCount.toString(),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ).tabular(),
+                    color = colors.textSecondary
+                )
             }
 
-            val seeAllInteraction = remember { MutableInteractionSource() }
+            val viewAllInteraction = remember { MutableInteractionSource() }
             TextButton(
                 onClick = onToggleExpand,
-                interactionSource = seeAllInteraction,
+                interactionSource = viewAllInteraction,
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .shiftlyPressEffect(seeAllInteraction)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .shiftlyPressEffect(viewAllInteraction)
             ) {
                 Text(
-                    text = if (isExpanded) "Show Less" else "See All",
+                    text = if (isExpanded) "Show Less" else "View All",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold
@@ -2097,63 +1396,42 @@ fun HomeRecentActivityHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .selectableGroup(),
+                .selectableGroup()
+                .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ActivityFilter.entries.forEach { filter ->
                 val selected = selectedFilter == filter
-                val chipBg by animateColorAsState(
-                    targetValue = if (selected) colors.azurePrimary else colors.card,
-                    animationSpec = spring(
-                        dampingRatio = 0.85f,
-                        stiffness = Spring.StiffnessMediumLow
-                    ),
-                    label = "activityChipBg"
-                )
-                val chipTextColor by animateColorAsState(
-                    targetValue = if (selected) colors.onAzurePrimary else colors.textSecondary,
-                    animationSpec = spring(
-                        dampingRatio = 0.85f,
-                        stiffness = Spring.StiffnessMediumLow
-                    ),
-                    label = "activityChipText"
-                )
+                val tabTextColor = if (selected) colors.azureAccent else colors.textSecondary
                 Box(
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(HomePillShape)
-                        .shiftlyPressClickable(
-                            role = Role.Tab,
-                            onClick = {
-                                if (!selected) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
-                                onFilterSelected(filter)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Tab
+                        ) {
+                            if (!selected) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             }
-                        )
+                            onFilterSelected(filter)
+                        }
                         .semantics {
                             this.selected = selected
                             contentDescription = "${filter.label} filter"
-                        },
-                    contentAlignment = Alignment.Center
+                        }
+                        .padding(end = 10.dp),
+                    contentAlignment = Alignment.CenterStart
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(HomePillShape)
-                            .background(chipBg)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = filter.label,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                            ),
-                            color = chipTextColor
-                        )
-                    }
+                    Text(
+                        text = filter.label,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                        ),
+                        color = tabTextColor
+                    )
                 }
             }
         }
@@ -2170,7 +1448,8 @@ fun HomeTimelineRow(
     val iconRes = when (item) {
         is TimelineActivityItem.ShiftActivity -> R.drawable.ic_lucide_clock
         is TimelineActivityItem.ExtraIncomeActivity -> R.drawable.ic_lucide_trending_up
-        is TimelineActivityItem.ExpenseActivity -> categoryIcon(item.category)
+        is TimelineActivityItem.ExpenseActivity ->
+            if (item.isSavings) R.drawable.ic_lucide_piggy_bank else categoryIcon(item.category)
     }
     Row(
         modifier = Modifier
@@ -2178,28 +1457,36 @@ fun HomeTimelineRow(
             .heightIn(min = 60.dp)
             .shiftlyPressClickable(onClick = onClick)
             .semantics(mergeDescendants = true) {}
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(colors.iconNeutralContainer),
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surface),
             contentAlignment = Alignment.Center
         ) {
             ShiftlyAnimatedIcon(
                 iconRes = iconRes,
                 contentDescription = null,
-                tint = colors.iconNeutral,
-                modifier = Modifier.size(18.dp)
+                tint = colors.textPrimary,
+                modifier = Modifier.size(20.dp)
             )
         }
 
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             when (item) {
                 is TimelineActivityItem.ShiftActivity -> {
+                    val shiftMeta = if (item.dateLabel.isNotBlank()) {
+                        "${item.timeRange} • ${item.dateLabel}"
+                    } else {
+                        "${item.timeRange} • ${item.durationLabel}"
+                    }
                     Text(
                         text = item.title,
                         style = MaterialTheme.typography.titleSmall,
@@ -2208,9 +1495,11 @@ fun HomeTimelineRow(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${item.timeRange} • ${item.durationLabel}",
+                        text = shiftMeta,
                         style = MaterialTheme.typography.bodySmall.tabular(),
-                        color = colors.textSecondary
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -2224,8 +1513,10 @@ fun HomeTimelineRow(
                     )
                     Text(
                         text = "${item.subtitleTag} • ${item.timeLabel}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -2239,8 +1530,10 @@ fun HomeTimelineRow(
                     )
                     Text(
                         text = "${item.category} • ${item.timeLabel}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -2254,7 +1547,9 @@ fun HomeTimelineRow(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
-                    color = colors.mintInk
+                    color = colors.mintBright,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
 
@@ -2265,18 +1560,26 @@ fun HomeTimelineRow(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
-                    color = colors.mintInk
+                    color = colors.mintBright,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
 
             is TimelineActivityItem.ExpenseActivity -> {
                 Text(
-                    text = ShiftlyFormatters.formatCurrency(currencySymbol, item.amount, showMinus = true),
+                    text = ShiftlyFormatters.formatCurrency(
+                        currencySymbol,
+                        item.amount,
+                        showMinus = !item.isSavings
+                    ),
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
-                    color = colors.coralInk
+                    color = if (item.isSavings) colors.cyanAccent else colors.coralBright,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

@@ -577,8 +577,7 @@ private fun WelcomeDarkNavyBackdrop(modifier: Modifier = Modifier) {
 private fun WelcomeIntroSequenceOverlay(
     onFinished: () -> Unit
 ) {
-    val context = LocalContext.current
-    val animationsEnabled = remember(context) { isSystemAnimationEnabled(context) }
+    val animationsEnabled = false
     val latestOnFinished by rememberUpdatedState(onFinished)
 
     var stage by remember { mutableIntStateOf(0) }

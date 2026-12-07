@@ -24,12 +24,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,18 +52,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,9 +68,12 @@ import com.example.shiftly.data.local.AllowanceSource
 import com.example.shiftly.data.local.CutoffScheduleConfig
 import com.example.shiftly.ui.components.ShiftlyDialogShell
 import com.example.shiftly.ui.components.ShiftlyEmptyState
+import com.example.shiftly.ui.components.ShiftlyFormSelectorField
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
+import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
@@ -84,7 +83,9 @@ import com.example.shiftly.ui.components.ShiftlyVerticalHairlineDivider
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.InterFontFamily
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.CutoffCalculator
 import com.example.shiftly.utils.CutoffWindow
@@ -501,12 +502,13 @@ fun AddAllowanceBottomSheet(
     val colors = ShiftlyColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val locale = LocalConfiguration.current.locales[0]
-    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale) }
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
 
     var amountText by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var selectedSource by remember { mutableStateOf(AllowanceSource.SALARY) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    var showSourcePicker by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
 
     val amountFocusRequester = remember { FocusRequester() }
@@ -541,304 +543,89 @@ fun AddAllowanceBottomSheet(
         ) {
             ShiftlySheetHeader(title = "Add Allowance")
 
-            var isSourceExpanded by remember { mutableStateOf(false) }
-
-            // Card 1: Amount & Description
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    // Row 1: Amount
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Amount",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "$currencySymbol ",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.mintInk
-                                )
-                            )
-                            BasicTextField(
-                                value = amountText,
-                                onValueChange = { input ->
-                                    val filtered = input.filter { it.isDigit() || it == '.' }
-                                    if (filtered.count { it == '.' } <= 1) amountText = filtered
-                                },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                cursorBrush = SolidColor(colors.mintInk),
-                                textStyle = MaterialTheme.typography.titleLarge.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.textPrimary,
-                                    textAlign = TextAlign.End
-                                ).tabular(),
-                                decorationBox = { inner ->
-                                    Box(contentAlignment = Alignment.CenterEnd) {
-                                        if (amountText.isEmpty()) {
-                                            Text(
-                                                text = "0.00",
-                                                style = MaterialTheme.typography.titleLarge.copy(
-                                                    fontFamily = InterFontFamily,
-                                                    color = colors.textSecondary
-                                                ),
-                                                textAlign = TextAlign.End
-                                            )
-                                        }
-                                        inner()
-                                    }
-                                },
-                                modifier = Modifier
-                                    .width(120.dp)
-                                    .focusRequester(amountFocusRequester)
-                            )
-                        }
-                    }
+                ShiftlyFormTextField(
+                    label = "Amount",
+                    value = amountText,
+                    onValueChange = { input ->
+                        val filtered = input.filter { it.isDigit() || it == '.' }
+                        if (filtered.count { it == '.' } <= 1) amountText = filtered
+                    },
+                    placeholder = "0.00",
+                    leadingPrefix = currencySymbol,
+                    prefixColor = colors.mintInk,
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                    isTabular = true,
+                    cursorColor = colors.mintInk,
+                    focusRequester = amountFocusRequester
+                )
 
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+                ShiftlyFormTextField(
+                    label = "Description",
+                    value = title,
+                    onValueChange = { title = it },
+                    placeholder = "e.g., Weekly allowance"
+                )
 
-                    // Row 2: Description
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Description",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        BasicTextField(
-                            value = title,
-                            onValueChange = { title = it },
-                            singleLine = true,
-                            cursorBrush = SolidColor(colors.azureAccent),
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textPrimary,
-                                textAlign = TextAlign.End
-                            ),
-                            decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.CenterEnd) {
-                                    if (title.isEmpty()) {
-                                        Text(
-                                            text = "e.g., Weekly allowance",
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = InterFontFamily,
-                                                color = colors.textSecondary
-                                            ),
-                                            textAlign = TextAlign.End
-                                        )
-                                    }
-                                    inner()
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 16.dp)
-                        )
-                    }
-                }
+                ShiftlyFormSelectorField(
+                    label = "Source",
+                    value = selectedSource,
+                    onClick = { showSourcePicker = true },
+                    leadingIconRes = allowanceSourceIcon(selectedSource),
+                    leadingIconTint = colors.mintBright
+                )
+
+                ShiftlyFormSelectorField(
+                    label = "Date",
+                    value = formattedSelectedDate,
+                    onClick = { showDatePicker = true },
+                    leadingIconRes = R.drawable.ic_lucide_calendar,
+                    isTabular = true
+                )
             }
 
-            // Card 2: Source Dropdown & Date
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .shiftlyPressClickable { isSourceExpanded = !isSourceExpanded }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Source",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            ShiftlyIosIconTile(
-                                iconRes = allowanceSourceIcon(selectedSource),
-                                backgroundColor = colors.mintBright,
-                                size = 24.dp,
-                                cornerRadius = 6.dp,
-                                iconSize = 20.dp
-                            )
-                            Text(
-                                text = selectedSource,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ),
-                                color = colors.textPrimary
-                            )
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_chevron_right,
-                                contentDescription = "Toggle source dropdown",
-                                tint = colors.textSecondary,
-                                triggerKey = isSourceExpanded,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .graphicsLayer { rotationZ = if (isSourceExpanded) 90f else 0f }
-                            )
-                        }
-                    }
-
-                    AnimatedVisibility(
-                        visible = isSourceExpanded,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut()
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            AllowanceSource.ALL.forEach { source ->
-                                val isSelected = selectedSource == source
-                                ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 50.dp)
-                                        .background(if (isSelected) colors.mintContainer else Color.Transparent)
-                                        .shiftlyPressClickable {
-                                            selectedSource = source
-                                            isSourceExpanded = false
-                                        }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        ShiftlyAnimatedIcon(
-                                            iconRes = allowanceSourceIcon(source),
-                                            contentDescription = null,
-                                            tint = if (isSelected) colors.mintInk else colors.textSecondary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Text(
-                                            text = source,
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.SemiBold
-                                            ),
-                                            color = colors.textPrimary
-                                        )
-                                    }
-                                    if (isSelected) {
-                                        ShiftlyAnimatedIcon(
-                                            iconRes = R.drawable.ic_lucide_check,
-                                            contentDescription = "Selected",
-                                            tint = colors.mintInk,
-                                            animateOnMount = true,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                    // Date Row
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .shiftlyPressClickable { showDatePicker = true }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Date",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_calendar,
-                                contentDescription = null,
-                                tint = colors.azureInk,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Text(
-                                text = formattedSelectedDate,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ).tabular(),
-                                color = colors.textPrimary
-                            )
-                        }
-                    }
-                }
-            }
-
-            ShiftlySheetBottomButtons(
-                onCancel = onDismiss,
-                onAction = {
+            Button(
+                onClick = {
                     if (isValid) {
                         onSave(title.trim(), parsedAmount, selectedSource, selectedDate)
                     }
                 },
-                actionLabel = "Add",
-                actionEnabled = isValid
-            )
+                enabled = isValid,
+                shape = ShiftlyShapes.Control,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.azurePrimary,
+                    contentColor = PureWhite,
+                    disabledContainerColor = colors.azurePrimary.copy(alpha = 0.4f),
+                    disabledContentColor = PureWhite.copy(alpha = 0.7f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "Save",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+            }
         }
+    }
+
+    if (showSourcePicker) {
+        ShiftlyOptionPickerBottomSheet(
+            title = "Select Source",
+            options = AllowanceSource.ALL,
+            selectedOption = selectedSource,
+            optionLabel = { it },
+            optionIconRes = { allowanceSourceIcon(it) },
+            onSelect = { selectedSource = it },
+            onDismiss = { showSourcePicker = false }
+        )
     }
 
     if (showDatePicker) {
@@ -901,6 +688,7 @@ fun ChangeCutoffScheduleSheet(
     var day1 by remember(currentConfig) { mutableIntStateOf(initial.day1) }
     var day2 by remember(currentConfig) { mutableIntStateOf(initial.day2) }
     var weeklyDay by remember(currentConfig) { mutableIntStateOf(initial.weeklyDayOfWeek) }
+    var showModePicker by remember { mutableStateOf(false) }
 
     val previewConfig = remember(mode, day1, day2, weeklyDay) {
         CutoffScheduleConfig(
@@ -938,40 +726,14 @@ fun ChangeCutoffScheduleSheet(
         ) {
             ShiftlySheetHeader(title = "Payday Cutoff Schedule")
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CUTOFF_MODE_OPTIONS.forEach { (optionMode, label) ->
-                    val isSelected = mode == optionMode
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(if (isSelected) colors.azurePrimary else colors.cardElevated)
-                            .clickable(role = Role.Tab) {
-                                mode = optionMode
-                                if (optionMode == CutoffScheduleConfig.MODE_SEMI_MONTHLY && day1 >= day2) {
-                                    day1 = day1.coerceIn(1, 27)
-                                    day2 = (day1 + 15).coerceIn(day1 + 1, CutoffScheduleConfig.END_OF_MONTH_DAY)
-                                }
-                            }
-                            .semantics { selected = isSelected },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = if (isSelected) colors.onAzurePrimary else colors.textPrimary,
-                            maxLines = 1
-                        )
-                    }
-                }
+            val selectedModeLabel = remember(mode) {
+                CUTOFF_MODE_OPTIONS.firstOrNull { it.first == mode }?.second ?: "Semi-Monthly"
             }
+            ShiftlyFormSelectorField(
+                label = "Schedule Type",
+                value = selectedModeLabel,
+                onClick = { showModePicker = true }
+            )
 
             when (mode) {
                 CutoffScheduleConfig.MODE_SEMI_MONTHLY -> {
@@ -1123,6 +885,24 @@ fun ChangeCutoffScheduleSheet(
             )
         }
     }
+
+    if (showModePicker) {
+        ShiftlyOptionPickerBottomSheet(
+            title = "Select Schedule Type",
+            options = CUTOFF_MODE_OPTIONS,
+            selectedOption = CUTOFF_MODE_OPTIONS.firstOrNull { it.first == mode } ?: CUTOFF_MODE_OPTIONS.first(),
+            optionLabel = { it.second },
+            equalsPredicate = { a, b -> a.first == b.first },
+            onSelect = { (optionMode, _) ->
+                mode = optionMode
+                if (optionMode == CutoffScheduleConfig.MODE_SEMI_MONTHLY && day1 >= day2) {
+                    day1 = day1.coerceIn(1, 27)
+                    day2 = (day1 + 15).coerceIn(day1 + 1, CutoffScheduleConfig.END_OF_MONTH_DAY)
+                }
+            },
+            onDismiss = { showModePicker = false }
+        )
+    }
 }
 
 @Composable
@@ -1136,7 +916,7 @@ private fun PresetChip(
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(12.dp))
             .background(if (selected) colors.mintContainer else colors.cardElevated)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected },

@@ -11,18 +11,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,11 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -62,8 +60,11 @@ import com.example.shiftly.data.local.PaycheckDeductionsSetting
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.ui.components.ShiftlyAnimatedCurrencyText
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFormSelectorField
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
+import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetCloseButton
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
@@ -77,6 +78,7 @@ import com.example.shiftly.ui.screens.expense.categoryIcon
 import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.DayOfWeek
@@ -214,88 +216,80 @@ fun PaycheckEstimatorSheetContent(
             modifier = Modifier.padding(horizontal = 4.dp)
         )
 
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.cardElevated,
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                DeductionConfigRow(
-                    title = "SSS Contribution",
-                    enabled = updatedSetting.sssEnabled,
-                    amountText = sssAmountText,
-                    suffix = currencySymbol,
-                    onToggle = { active ->
-                        updateAndNotify(updatedSetting.copy(sssEnabled = active))
-                    },
-                    onAmountChange = { input ->
-                        sssAmountText = input
-                        updateAndNotify(updatedSetting.copy(sssAmount = input.toDoubleOrNull() ?: 0.0))
-                    }
-                )
-                ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
+            DeductionConfigRow(
+                title = "SSS Contribution",
+                enabled = updatedSetting.sssEnabled,
+                amountText = sssAmountText,
+                suffix = currencySymbol,
+                onToggle = { active ->
+                    updateAndNotify(updatedSetting.copy(sssEnabled = active))
+                },
+                onAmountChange = { input ->
+                    sssAmountText = input
+                    updateAndNotify(updatedSetting.copy(sssAmount = input.toDoubleOrNull() ?: 0.0))
+                }
+            )
 
-                DeductionConfigRow(
-                    title = "PhilHealth",
-                    enabled = updatedSetting.philhealthEnabled,
-                    amountText = philhealthAmountText,
-                    suffix = currencySymbol,
-                    onToggle = { active ->
-                        updateAndNotify(updatedSetting.copy(philhealthEnabled = active))
-                    },
-                    onAmountChange = { input ->
-                        philhealthAmountText = input
-                        updateAndNotify(updatedSetting.copy(philhealthAmount = input.toDoubleOrNull() ?: 0.0))
-                    }
-                )
-                ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
+            DeductionConfigRow(
+                title = "PhilHealth",
+                enabled = updatedSetting.philhealthEnabled,
+                amountText = philhealthAmountText,
+                suffix = currencySymbol,
+                onToggle = { active ->
+                    updateAndNotify(updatedSetting.copy(philhealthEnabled = active))
+                },
+                onAmountChange = { input ->
+                    philhealthAmountText = input
+                    updateAndNotify(updatedSetting.copy(philhealthAmount = input.toDoubleOrNull() ?: 0.0))
+                }
+            )
 
-                DeductionConfigRow(
-                    title = "Pag-IBIG Fund",
-                    enabled = updatedSetting.pagibigEnabled,
-                    amountText = pagibigAmountText,
-                    suffix = currencySymbol,
-                    onToggle = { active ->
-                        updateAndNotify(updatedSetting.copy(pagibigEnabled = active))
-                    },
-                    onAmountChange = { input ->
-                        pagibigAmountText = input
-                        updateAndNotify(updatedSetting.copy(pagibigAmount = input.toDoubleOrNull() ?: 0.0))
-                    }
-                )
-                ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
+            DeductionConfigRow(
+                title = "Pag-IBIG Fund",
+                enabled = updatedSetting.pagibigEnabled,
+                amountText = pagibigAmountText,
+                suffix = currencySymbol,
+                onToggle = { active ->
+                    updateAndNotify(updatedSetting.copy(pagibigEnabled = active))
+                },
+                onAmountChange = { input ->
+                    pagibigAmountText = input
+                    updateAndNotify(updatedSetting.copy(pagibigAmount = input.toDoubleOrNull() ?: 0.0))
+                }
+            )
 
-                DeductionConfigRow(
-                    title = "Withholding Tax",
-                    enabled = updatedSetting.taxEnabled,
-                    amountText = taxPercentText,
-                    suffix = "%",
-                    placeholder = "0.0",
-                    onToggle = { active ->
-                        updateAndNotify(updatedSetting.copy(taxEnabled = active))
-                    },
-                    onAmountChange = { input ->
-                        taxPercentText = input
-                        updateAndNotify(updatedSetting.copy(taxPercent = input.toDoubleOrNull() ?: 0.0))
-                    }
-                )
-                ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
+            DeductionConfigRow(
+                title = "Withholding Tax",
+                enabled = updatedSetting.taxEnabled,
+                amountText = taxPercentText,
+                suffix = "%",
+                placeholder = "0.0",
+                onToggle = { active ->
+                    updateAndNotify(updatedSetting.copy(taxEnabled = active))
+                },
+                onAmountChange = { input ->
+                    taxPercentText = input
+                    updateAndNotify(updatedSetting.copy(taxPercent = input.toDoubleOrNull() ?: 0.0))
+                }
+            )
 
-                DeductionConfigRow(
-                    title = "Other / Custom",
-                    enabled = updatedSetting.customEnabled,
-                    amountText = customAmountText,
-                    suffix = currencySymbol,
-                    onToggle = { active ->
-                        updateAndNotify(updatedSetting.copy(customEnabled = active))
-                    },
-                    onAmountChange = { input ->
-                        customAmountText = input
-                        updateAndNotify(updatedSetting.copy(customAmount = input.toDoubleOrNull() ?: 0.0))
-                    }
-                )
-            }
+            DeductionConfigRow(
+                title = "Other / Custom",
+                enabled = updatedSetting.customEnabled,
+                amountText = customAmountText,
+                suffix = currencySymbol,
+                onToggle = { active ->
+                    updateAndNotify(updatedSetting.copy(customEnabled = active))
+                },
+                onAmountChange = { input ->
+                    customAmountText = input
+                    updateAndNotify(updatedSetting.copy(customAmount = input.toDoubleOrNull() ?: 0.0))
+                }
+            )
         }
 
         ShiftlySheetCloseButton(
@@ -316,88 +310,59 @@ private fun DeductionConfigRow(
     onAmountChange: (String) -> Unit
 ) {
     val colors = ShiftlyColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    val isPercent = suffix == "%"
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = colors.cardElevated,
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            ShiftlyIosSwitch(
-                checked = enabled,
-                onCheckedChange = onToggle
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        if (enabled) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = colors.surface,
-                shadowElevation = 0.dp
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    BasicTextField(
-                        value = amountText,
-                        onValueChange = { input ->
-                            val filtered = input.filter { it.isDigit() || it == '.' }
-                            if (filtered.count { it == '.' } <= 1) onAmountChange(filtered)
-                        },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        cursorBrush = SolidColor(colors.azureAccent),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textPrimary,
-                            textAlign = TextAlign.End
-                        ).tabular(),
-                        decorationBox = { inner ->
-                            Box(contentAlignment = Alignment.CenterEnd) {
-                                if (amountText.isEmpty()) {
-                                    Text(
-                                        text = placeholder,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = InterFontFamily,
-                                            color = colors.textSecondary
-                                        ),
-                                        textAlign = TextAlign.End
-                                    )
-                                }
-                                inner()
-                            }
-                        },
-                        modifier = Modifier.width(64.dp)
-                    )
-                    Text(
-                        text = suffix,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = colors.textSecondary
-                    )
-                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                ShiftlyIosSwitch(
+                    checked = enabled,
+                    onCheckedChange = onToggle
+                )
+            }
+
+            if (enabled) {
+                ShiftlyFormTextField(
+                    label = if (isPercent) "Rate (%)" else "Amount",
+                    value = amountText,
+                    onValueChange = { input ->
+                        val filtered = input.filter { it.isDigit() || it == '.' }
+                        if (filtered.count { it == '.' } <= 1) onAmountChange(filtered)
+                    },
+                    placeholder = placeholder,
+                    leadingPrefix = if (isPercent) null else suffix,
+                    trailingSuffix = if (isPercent) "%" else null,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true,
+                    containerColor = colors.surface
+                )
             }
         }
     }
@@ -423,6 +388,7 @@ fun IouTrackerSheetContent(
     var personName by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
     var isLent by remember { mutableStateOf(true) }
+    var showTypePicker by remember { mutableStateOf(false) }
     var noteText by remember { mutableStateOf("") }
     var pendingDeleteEntry by remember { mutableStateOf<IouEntrySetting?>(null) }
     var lastDeletedIou by remember { mutableStateOf<Pair<Int, IouEntrySetting>?>(null) }
@@ -510,10 +476,10 @@ fun IouTrackerSheetContent(
             modifier = Modifier.padding(horizontal = 4.dp)
         )
 
-        IouDirectionToggle(
-            isLent = isLent,
-            onSelectLent = { isLent = it },
-            containerColor = colors.cardElevated
+        ShiftlyFormSelectorField(
+            label = "Type",
+            value = if (isLent) "Lent" else "Borrowed",
+            onClick = { showTypePicker = true }
         )
 
         IouFormCard(
@@ -683,11 +649,7 @@ fun IouTrackerSheetContent(
             }
         }
 
-        AnimatedVisibility(
-            visible = lastDeletedIou != null,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
-        ) {
+        if (lastDeletedIou != null) {
             lastDeletedIou?.let { (deletedIdx, deletedEntry) ->
                 Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -761,6 +723,17 @@ fun IouTrackerSheetContent(
         )
     }
 
+    if (showTypePicker) {
+        ShiftlyOptionPickerBottomSheet(
+            title = "Select Type",
+            options = listOf("Lent", "Borrowed"),
+            selectedOption = if (isLent) "Lent" else "Borrowed",
+            optionLabel = { it },
+            onSelect = { isLent = (it == "Lent") },
+            onDismiss = { showTypePicker = false }
+        )
+    }
+
     pendingDeleteEntry?.let { entryToDelete ->
         ShiftlyDeleteConfirmDialog(
             title = "Delete Record?",
@@ -788,6 +761,7 @@ fun AddIouBottomSheet(
     var personName by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
     var isLent by remember { mutableStateOf(true) }
+    var showTypePicker by remember { mutableStateOf(false) }
     var noteText by remember { mutableStateOf("") }
 
     val parsedAmount = remember(amountText) { amountText.toDoubleOrNull() ?: 0.0 }
@@ -814,10 +788,10 @@ fun AddIouBottomSheet(
         ) {
             ShiftlySheetHeader(title = "Add IOU")
 
-            IouDirectionToggle(
-                isLent = isLent,
-                onSelectLent = { isLent = it },
-                containerColor = colors.cardElevated
+            ShiftlyFormSelectorField(
+                label = "Type",
+                value = if (isLent) "Lent" else "Borrowed",
+                onClick = { showTypePicker = true }
             )
 
             IouFormCard(
@@ -830,75 +804,44 @@ fun AddIouBottomSheet(
                 onNoteTextChange = { noteText = it }
             )
 
-            ShiftlySheetBottomButtons(
-                onCancel = onDismiss,
-                onAction = {
+            Button(
+                onClick = {
                     if (isValid) {
                         onSave(personName.trim(), parsedAmount, isLent, noteText.trim())
                     }
                 },
-                cancelLabel = "Cancel",
-                actionLabel = "Save IOU",
-                actionEnabled = isValid
-            )
+                enabled = isValid,
+                shape = ShiftlyShapes.Control,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.azurePrimary,
+                    contentColor = PureWhite,
+                    disabledContainerColor = colors.azurePrimary.copy(alpha = 0.4f),
+                    disabledContentColor = PureWhite.copy(alpha = 0.7f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "Save",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+            }
         }
     }
-}
 
-@Composable
-private fun IouDirectionToggle(
-    isLent: Boolean,
-    onSelectLent: (Boolean) -> Unit,
-    containerColor: Color
-) {
-    val colors = ShiftlyColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(9.dp))
-            .background(containerColor)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(if (isLent) colors.mintContainer else Color.Transparent)
-                .shiftlyPressClickable(role = Role.Tab) { onSelectLent(true) },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Lent",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = if (isLent) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = 13.sp
-                ),
-                color = if (isLent) colors.mintInk else colors.textSecondary
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(if (!isLent) colors.coralContainer else Color.Transparent)
-                .shiftlyPressClickable(role = Role.Tab) { onSelectLent(false) },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Borrowed",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = if (!isLent) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = 13.sp
-                ),
-                color = if (!isLent) colors.coralInk else colors.textSecondary
-            )
-        }
+    if (showTypePicker) {
+        ShiftlyOptionPickerBottomSheet(
+            title = "Select Type",
+            options = listOf("Lent", "Borrowed"),
+            selectedOption = if (isLent) "Lent" else "Borrowed",
+            optionLabel = { it },
+            onSelect = { isLent = (it == "Lent") },
+            onDismiss = { showTypePicker = false }
+        )
     }
 }
 
@@ -912,118 +855,34 @@ private fun IouFormCard(
     noteText: String,
     onNoteTextChange: (String) -> Unit
 ) {
-    val colors = ShiftlyColors.current
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = colors.cardElevated,
-        shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            IouInsetRow(
-                label = "Person Name",
-                value = personName,
-                onValueChange = onPersonNameChange,
-                placeholder = "Name"
-            )
-            ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-            IouInsetRow(
-                label = "Amount ($currencySymbol)",
-                value = amountText,
-                onValueChange = { input ->
-                    val filtered = input.filter { it.isDigit() || it == '.' }
-                    if (filtered.count { it == '.' } <= 1) onAmountTextChange(filtered)
-                },
-                placeholder = "0.00",
-                prefix = currencySymbol,
-                isNumeric = true
-            )
-            ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-            IouInsetRow(
-                label = "Note (optional)",
-                value = noteText,
-                onValueChange = onNoteTextChange,
-                placeholder = "Note"
-            )
-        }
-    }
-}
-
-@Composable
-private fun IouInsetRow(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    prefix: String? = null,
-    isNumeric: Boolean = false
-) {
-    val colors = ShiftlyColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            ),
-            color = colors.textPrimary,
-            maxLines = 1
+        ShiftlyFormTextField(
+            label = "Person Name",
+            value = personName,
+            onValueChange = onPersonNameChange,
+            placeholder = "e.g., Juan"
         )
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (prefix != null && value.isNotEmpty()) {
-                Text(
-                    text = prefix,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary
-                    )
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = if (isNumeric) KeyboardType.Decimal else KeyboardType.Text
-                ),
-                cursorBrush = SolidColor(colors.azureAccent),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.End
-                ).let { if (isNumeric) it.tabular() else it },
-                decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterEnd) {
-                        if (value.isEmpty()) {
-                            Text(
-                                text = placeholder,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    color = colors.textSecondary
-                                ),
-                                textAlign = TextAlign.End
-                            )
-                        }
-                        inner()
-                    }
-                },
-                modifier = Modifier.width(150.dp)
-            )
-        }
+        ShiftlyFormTextField(
+            label = "Amount",
+            value = amountText,
+            onValueChange = { input ->
+                val filtered = input.filter { it.isDigit() || it == '.' }
+                if (filtered.count { it == '.' } <= 1) onAmountTextChange(filtered)
+            },
+            placeholder = "0.00",
+            leadingPrefix = currencySymbol,
+            keyboardType = KeyboardType.Decimal,
+            isTabular = true
+        )
+        ShiftlyFormTextField(
+            label = "Note",
+            value = noteText,
+            onValueChange = onNoteTextChange,
+            placeholder = "Optional"
+        )
     }
 }
 

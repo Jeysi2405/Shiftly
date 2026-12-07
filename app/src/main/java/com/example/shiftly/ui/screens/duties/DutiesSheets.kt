@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -15,8 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -48,7 +49,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.R
@@ -56,7 +56,9 @@ import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyDialogShell
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
+import com.example.shiftly.ui.components.ShiftlyFormSelectorField
+import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.ShiftlyPrimaryPillButton
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetCloseButton
@@ -67,7 +69,9 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.InterFontFamily
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -115,7 +119,7 @@ private fun CompactShiftScheduleGrid(
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
-    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, MMM d", locale) }
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
 
     var showDatePicker by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
@@ -124,255 +128,52 @@ private fun CompactShiftScheduleGrid(
     val startLocal = remember(startHour24, startMinute) { LocalTime.of(startHour24, startMinute) }
     val endLocal = remember(endHour24, endMinute) { LocalTime.of(endHour24, endMinute) }
     val endsNextDay = !endLocal.isAfter(startLocal)
+    val dayTypeLabel = remember(selectedDayType) {
+        selectedDayType.holidayBadge?.let { "${selectedDayType.shortLabel} ($it)" }
+            ?: selectedDayType.shortLabel
+    }
 
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = colors.cardElevated,
-        shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // Row 1: Date
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 50.dp)
-                    .shiftlyPressClickable { showDatePicker = true }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Date",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = colors.textPrimary
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_calendar,
-                        contentDescription = null,
-                        tint = colors.azureInk,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Text(
-                        text = date.format(dateFormatter),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ).tabular(),
-                        color = colors.textPrimary
-                    )
-                }
-            }
+        ShiftlyFormSelectorField(
+            label = "Date",
+            value = date.format(dateFormatter),
+            onClick = { showDatePicker = true },
+            leadingIconRes = R.drawable.ic_lucide_calendar,
+            isTabular = true
+        )
 
-            ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+        ShiftlyFormSelectorField(
+            label = "Day Type",
+            value = dayTypeLabel,
+            onClick = onDayTypeClick
+        )
 
-            // Row 2: Day Type
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 50.dp)
-                    .shiftlyPressClickable(onClick = onDayTypeClick)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "Day Type",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    selectedDayType.holidayBadge?.let { badge ->
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = colors.coralContainer,
-                            shadowElevation = 0.dp
-                        ) {
-                            Text(
-                                text = badge,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp
-                                ),
-                                color = colors.coralInk,
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                            )
-                        }
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = selectedDayType.shortLabel,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = colors.textPrimary
-                    )
-                    ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_chevron_right,
-                        contentDescription = "Choose day type",
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
+        ShiftlyFormSelectorField(
+            label = "Start Time",
+            value = format12HourTime(startLocal),
+            onClick = { showStartTimePicker = true },
+            leadingIconRes = R.drawable.ic_lucide_clock,
+            isTabular = true
+        )
 
-            ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+        ShiftlyFormSelectorField(
+            label = if (endsNextDay) "End Time (+1 day)" else "End Time",
+            value = format12HourTime(endLocal),
+            onClick = { showEndTimePicker = true },
+            labelColor = if (endsNextDay) colors.azureAccent else colors.textSecondary,
+            leadingIconRes = R.drawable.ic_lucide_clock,
+            isTabular = true
+        )
 
-            // Row 3: Start Time
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 50.dp)
-                    .shiftlyPressClickable { showStartTimePicker = true }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Start Time",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = colors.textPrimary
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_clock,
-                        contentDescription = null,
-                        tint = colors.azureInk,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Text(
-                        text = format12HourTime(startLocal),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = colors.textPrimary
-                    )
-                }
-            }
-
-            ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-            // Row 4: End Time
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 50.dp)
-                    .shiftlyPressClickable { showEndTimePicker = true }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (endsNextDay) "End (+1 day)" else "End Time",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = if (endsNextDay) colors.azureAccent else colors.textPrimary
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_clock,
-                        contentDescription = null,
-                        tint = colors.azureInk,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Text(
-                        text = format12HourTime(endLocal),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = colors.textPrimary
-                    )
-                }
-            }
-
-            ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-            // Row 5: Shift Note
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 50.dp)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Shift Note",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = colors.textPrimary
-                )
-                BasicTextField(
-                    value = shiftNote,
-                    onValueChange = onShiftNoteChange,
-                    singleLine = true,
-                    cursorBrush = SolidColor(colors.azureAccent),
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.textPrimary,
-                        textAlign = TextAlign.End
-                    ),
-                    decorationBox = { inner ->
-                        Box(contentAlignment = Alignment.CenterEnd) {
-                            if (shiftNote.isEmpty()) {
-                                Text(
-                                    text = "Optional",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = InterFontFamily,
-                                        color = colors.textSecondary
-                                    ),
-                                    textAlign = TextAlign.End
-                                )
-                            }
-                            inner()
-                        }
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 16.dp)
-                )
-            }
-        }
+        ShiftlyFormTextField(
+            label = "Shift Note",
+            value = shiftNote,
+            onValueChange = onShiftNoteChange,
+            placeholder = "Optional note"
+        )
     }
 
     if (showDatePicker) {
@@ -529,52 +330,54 @@ private fun ShiftTimePresetsStrip(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Presets",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Medium
-                ),
-                color = colors.textSecondary
-            )
-
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(50))
-                    .shiftlyPressClickable(enabled = !alreadyExists, onClick = onSaveCurrentAsPreset),
-                contentAlignment = Alignment.Center
+        if (presets.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = if (alreadyExists) colors.cardElevated else colors.azureContainer,
-                    shadowElevation = 0.dp
+                Text(
+                    text = "Presets",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textSecondary
+                )
+
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .shiftlyPressClickable(enabled = !alreadyExists, onClick = onSaveCurrentAsPreset),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (alreadyExists) colors.cardElevated else colors.azureContainer,
+                        shadowElevation = 0.dp
                     ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = if (alreadyExists) R.drawable.ic_lucide_check else R.drawable.ic_lucide_plus,
-                            contentDescription = null,
-                            tint = if (alreadyExists) colors.mintTextOnSurface else colors.azureAccent,
-                            triggerKey = alreadyExists,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(
-                            text = if (alreadyExists) "Saved" else "Save Time",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = if (alreadyExists) colors.mintTextOnSurface else colors.azureAccent
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            ShiftlyAnimatedIcon(
+                                iconRes = if (alreadyExists) R.drawable.ic_lucide_check else R.drawable.ic_lucide_plus,
+                                contentDescription = null,
+                                tint = if (alreadyExists) colors.mintTextOnSurface else colors.azureAccent,
+                                triggerKey = alreadyExists,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = if (alreadyExists) "Saved" else "Save Time",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = if (alreadyExists) colors.mintTextOnSurface else colors.azureAccent
+                            )
+                        }
                     }
                 }
             }
@@ -596,7 +399,7 @@ private fun ShiftTimePresetsStrip(
                     Box(
                         modifier = Modifier
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(12.dp))
                             .shiftlyPressClickable {
                                 if (!isActive) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelectPreset(preset)
@@ -608,7 +411,7 @@ private fun ShiftTimePresetsStrip(
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(50),
+                            shape = RoundedCornerShape(12.dp),
                             color = if (isActive) colors.azurePrimary else colors.cardElevated,
                             shadowElevation = 0.dp
                         ) {
@@ -953,12 +756,12 @@ fun ManualShiftSheetContent(
                             modifier = Modifier
                                 .padding(start = 8.dp)
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(12.dp))
                                 .shiftlyPressClickable { onSwitchToEdit(pickedDate) },
                             contentAlignment = Alignment.Center
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(50),
+                                shape = RoundedCornerShape(12.dp),
                                 color = colors.surface,
                                 shadowElevation = 0.dp
                             ) {
@@ -984,17 +787,37 @@ fun ManualShiftSheetContent(
             wageDetails = wageDetails
         )
 
-        ShiftlySheetBottomButtons(
-            onCancel = onDismiss,
-            onAction = saveAction,
-            actionLabel = if (title.contains("Edit", ignoreCase = true)) "Update" else "Save",
-            actionEnabled = !isDateAlreadyLogged
-        )
+        Button(
+            onClick = saveAction,
+            enabled = !isDateAlreadyLogged,
+            shape = ShiftlyShapes.Control,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.azurePrimary,
+                contentColor = PureWhite,
+                disabledContainerColor = colors.azurePrimary.copy(alpha = 0.4f),
+                disabledContentColor = PureWhite.copy(alpha = 0.7f)
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+        ) {
+            Text(
+                text = "Save",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold
+                )
+            )
+        }
     }
 
     if (showDayTypeSheet) {
-        DayTypePromptSheet(
-            selectedDayType = selectedDayType,
+        ShiftlyOptionPickerBottomSheet(
+            title = "Select Day Type",
+            options = DayType.orderedForSelection,
+            selectedOption = selectedDayType,
+            optionLabel = { it.label },
+            optionSubtitle = { it.holidayBadge },
             onSelect = { selectedDayType = it },
             onDismiss = { showDayTypeSheet = false }
         )
@@ -1069,19 +892,22 @@ fun DutiesSettingsSheet(
                     color = colors.textSecondary
                 )
             } else {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.cardElevated,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        presets.forEachIndexed { idx, preset ->
+                    presets.forEach { preset ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = colors.cardElevated,
+                            shadowElevation = 0.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 52.dp)
-                                    .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1108,9 +934,6 @@ fun DutiesSettingsSheet(
                                         modifier = Modifier.size(19.dp)
                                     )
                                 }
-                            }
-                            if (idx < presets.lastIndex) {
-                                ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
                             }
                         }
                     }
@@ -1184,97 +1007,26 @@ private fun BasicPresetTimeSelectorCard(
     val endLocal = remember(endHour24, endMinute) { LocalTime.of(endHour24, endMinute) }
     val endsNextDay = !endLocal.isAfter(startLocal)
 
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = colors.cardElevated,
-            shadowElevation = 0.dp,
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 56.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .shiftlyPressClickable { showStartTimePicker = true }
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = R.drawable.ic_lucide_clock,
-                    contentDescription = null,
-                    tint = colors.azureAccent,
-                    modifier = Modifier.size(17.dp)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(
-                        text = "Start time",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = colors.textSecondary,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = format12HourTime(startLocal),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = colors.textPrimary,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
+        ShiftlyFormSelectorField(
+            label = "Start Time",
+            value = format12HourTime(startLocal),
+            onClick = { showStartTimePicker = true },
+            leadingIconRes = R.drawable.ic_lucide_clock,
+            isTabular = true
+        )
 
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = colors.cardElevated,
-            shadowElevation = 0.dp,
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 56.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .shiftlyPressClickable { showEndTimePicker = true }
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = R.drawable.ic_lucide_clock,
-                    contentDescription = null,
-                    tint = colors.azureAccent,
-                    modifier = Modifier.size(17.dp)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(
-                        text = if (endsNextDay) "End (+1 day)" else "End time",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = if (endsNextDay) colors.azureAccent else colors.textSecondary,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = format12HourTime(endLocal),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = colors.textPrimary,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
+        ShiftlyFormSelectorField(
+            label = if (endsNextDay) "End Time (+1 day)" else "End Time",
+            value = format12HourTime(endLocal),
+            onClick = { showEndTimePicker = true },
+            labelColor = if (endsNextDay) colors.azureAccent else colors.textSecondary,
+            leadingIconRes = R.drawable.ic_lucide_clock,
+            isTabular = true
+        )
     }
 
     if (showStartTimePicker) {

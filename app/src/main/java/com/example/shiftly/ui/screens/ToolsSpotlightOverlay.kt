@@ -68,8 +68,7 @@ internal fun ToolsSpotlightOverlay(
 ) {
     if (request == null) return
 
-    val context = LocalContext.current
-    val animationsEnabled = remember(context) { isSystemAnimationEnabled(context) }
+    val animationsEnabled = false
     val zoomThroughProgress = remember(request.id) { Animatable(0f) }
     val overlayAlpha = remember(request.id) { Animatable(1f) }
     val animationDoneSignal = remember(request.id) { CompletableDeferred<Unit>() }

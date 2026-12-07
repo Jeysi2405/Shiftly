@@ -16,12 +16,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,14 +45,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,10 +57,13 @@ import com.example.shiftly.R
 import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.ui.components.ShiftlyDialogShell
 import com.example.shiftly.ui.components.ShiftlyEmptyState
+import com.example.shiftly.ui.components.ShiftlyFormSelectorField
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
+import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySheetHeader
@@ -77,6 +76,7 @@ import com.example.shiftly.ui.screens.expense.categoryIcon
 import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.RecurringEngine
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -89,7 +89,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToLong
 
-private val REPEAT_FREQUENCIES = listOf("Everyday", "Weekly", "Monthly")
+private val REPEAT_FREQUENCIES = listOf("Daily", "Weekly", "Monthly")
 private val FALLBACK_RECURRING_CATEGORIES = listOf("Bills", "Food", "Transport", "Supplies", "Other")
 
 @Composable
@@ -430,7 +430,7 @@ fun AddEditRecurringBillBottomSheet(
     val colors = ShiftlyColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val locale = LocalConfiguration.current.locales[0]
-    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale) }
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("h:mm a", locale) }
 
     val categoryOptions = remember(availableCategories) {
@@ -456,7 +456,7 @@ fun AddEditRecurringBillBottomSheet(
     var selectedFrequency by remember(editingBill?.id) {
         mutableStateOf(
             when {
-                editingBill?.frequency.equals("Everyday", ignoreCase = true) || editingBill?.frequency.equals("Daily", ignoreCase = true) -> "Everyday"
+                editingBill?.frequency.equals("Everyday", ignoreCase = true) || editingBill?.frequency.equals("Daily", ignoreCase = true) -> "Daily"
                 editingBill?.frequency.equals("Weekly", ignoreCase = true) -> "Weekly"
                 else -> "Monthly"
             }
@@ -472,6 +472,7 @@ fun AddEditRecurringBillBottomSheet(
     var isEnabled by remember(editingBill?.id) { mutableStateOf(editingBill?.isEnabled ?: true) }
 
     var showCategoryPrompt by remember { mutableStateOf(false) }
+    var showFrequencyPicker by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
@@ -512,329 +513,68 @@ fun AddEditRecurringBillBottomSheet(
                 title = if (editingBill == null) "New Recurring Bill" else "Edit Recurring Bill"
             )
 
-            // Amount & Title Card
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Bill Amount",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "$currencySymbol ",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.coralInk
-                                )
-                            )
-                            BasicTextField(
-                                value = amountText,
-                                onValueChange = { input ->
-                                    val filtered = input.filter { it.isDigit() || it == '.' }
-                                    if (filtered.count { it == '.' } <= 1) amountText = filtered
-                                },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                cursorBrush = SolidColor(colors.coralInk),
-                                textStyle = MaterialTheme.typography.titleLarge.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.textPrimary,
-                                    textAlign = TextAlign.End
-                                ).tabular(),
-                                decorationBox = { inner ->
-                                    Box(contentAlignment = Alignment.CenterEnd) {
-                                        if (amountText.isEmpty()) {
-                                            Text(
-                                                text = "0.00",
-                                                style = MaterialTheme.typography.titleLarge.copy(
-                                                    fontFamily = InterFontFamily,
-                                                    color = colors.textSecondary
-                                                ),
-                                                textAlign = TextAlign.End
-                                            )
-                                        }
-                                        inner()
-                                    }
-                                },
-                                modifier = Modifier
-                                    .width(100.dp)
-                                    .focusRequester(amountFocusRequester)
-                            )
-                        }
-                    }
+                ShiftlyFormTextField(
+                    label = "Bill Amount",
+                    value = amountText,
+                    onValueChange = { input ->
+                        val filtered = input.filter { it.isDigit() || it == '.' }
+                        if (filtered.count { it == '.' } <= 1) amountText = filtered
+                    },
+                    placeholder = "0.00",
+                    leadingPrefix = currencySymbol,
+                    prefixColor = colors.coralInk,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true,
+                    cursorColor = colors.coralInk,
+                    focusRequester = amountFocusRequester
+                )
 
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+                ShiftlyFormTextField(
+                    label = "Bill Title",
+                    value = title,
+                    onValueChange = { title = it },
+                    placeholder = "e.g. Fiber Wi-Fi"
+                )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Bill Title",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        BasicTextField(
-                            value = title,
-                            onValueChange = { title = it },
-                            singleLine = true,
-                            cursorBrush = SolidColor(colors.azureAccent),
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textPrimary,
-                                textAlign = TextAlign.End
-                            ),
-                            decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.CenterEnd) {
-                                    if (title.isEmpty()) {
-                                        Text(
-                                            text = "e.g. Fiber Wi-Fi",
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = InterFontFamily,
-                                                color = colors.textSecondary
-                                            ),
-                                            textAlign = TextAlign.End
-                                        )
-                                    }
-                                    inner()
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 16.dp)
-                        )
-                    }
-                }
-            }
+                ShiftlyFormSelectorField(
+                    label = "Category",
+                    value = selectedCategory,
+                    onClick = { showCategoryPrompt = true },
+                    leadingIconRes = if (selectedCategory.equals("Bills", ignoreCase = true)) {
+                        R.drawable.ic_lucide_file_text
+                    } else {
+                        categoryIcon(selectedCategory)
+                    },
+                    leadingIconTint = colors.coralBright
+                )
 
-            // Category & Frequency Card
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .shiftlyPressClickable { showCategoryPrompt = true }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Category",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            ShiftlyIosIconTile(
-                                iconRes = categoryIcon(selectedCategory),
-                                backgroundColor = colors.coralBright,
-                                size = 24.dp,
-                                cornerRadius = 6.dp,
-                                iconSize = 20.dp
-                            )
-                            Text(
-                                text = selectedCategory,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ),
-                                color = colors.textPrimary
-                            )
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_chevron_right,
-                                contentDescription = "Select Category",
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+                ShiftlyFormSelectorField(
+                    label = "Frequency",
+                    value = selectedFrequency,
+                    onClick = { showFrequencyPicker = true },
+                    leadingIconRes = R.drawable.ic_lucide_repeat,
+                    leadingIconTint = colors.azureAccent
+                )
 
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+                ShiftlyFormSelectorField(
+                    label = "Due Date",
+                    value = formattedDueDate,
+                    onClick = { showDatePicker = true },
+                    leadingIconRes = R.drawable.ic_lucide_calendar,
+                    isTabular = true
+                )
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "Frequency",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(colors.surface)
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            REPEAT_FREQUENCIES.forEach { freq ->
-                                val isSelected = selectedFrequency.equals(freq, ignoreCase = true)
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isSelected) colors.azurePrimary else Color.Transparent)
-                                        .shiftlyPressClickable { selectedFrequency = freq },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = freq,
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = InterFontFamily,
-                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                            fontSize = 13.sp
-                                        ),
-                                        color = if (isSelected) PureWhite else colors.textSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Next Due Date & Time Card
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .shiftlyPressClickable { showDatePicker = true }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Due Date",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_calendar,
-                                contentDescription = null,
-                                tint = colors.azureAccent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = formattedDueDate,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ).tabular(),
-                                color = colors.textPrimary
-                            )
-                        }
-                    }
-
-                    ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .shiftlyPressClickable { showTimePicker = true }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Due Time",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_clock,
-                                contentDescription = null,
-                                tint = colors.azureAccent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = formattedDueTime,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ).tabular(),
-                                color = colors.textPrimary
-                            )
-                        }
-                    }
-                }
+                ShiftlyFormSelectorField(
+                    label = "Due Time",
+                    value = formattedDueTime,
+                    onClick = { showTimePicker = true },
+                    leadingIconRes = R.drawable.ic_lucide_clock,
+                    isTabular = true
+                )
             }
 
             if (editingBill != null) {
@@ -869,9 +609,8 @@ fun AddEditRecurringBillBottomSheet(
                 }
             }
 
-            ShiftlySheetBottomButtons(
-                onCancel = onDismiss,
-                onAction = {
+            Button(
+                onClick = {
                     if (isValid) {
                         onSave(
                             title.trim(),
@@ -885,10 +624,26 @@ fun AddEditRecurringBillBottomSheet(
                         )
                     }
                 },
-                cancelLabel = "Cancel",
-                actionLabel = "Save",
-                actionEnabled = isValid
-            )
+                enabled = isValid,
+                shape = ShiftlyShapes.Control,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.azurePrimary,
+                    contentColor = PureWhite,
+                    disabledContainerColor = colors.azurePrimary.copy(alpha = 0.4f),
+                    disabledContentColor = PureWhite.copy(alpha = 0.7f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "Save",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+            }
         }
     }
 
@@ -898,6 +653,18 @@ fun AddEditRecurringBillBottomSheet(
             selectedCategory = selectedCategory,
             onSelectCategory = { selectedCategory = it },
             onDismiss = { showCategoryPrompt = false }
+        )
+    }
+
+    if (showFrequencyPicker) {
+        ShiftlyOptionPickerBottomSheet(
+            title = "Select Frequency",
+            options = REPEAT_FREQUENCIES,
+            selectedOption = selectedFrequency,
+            optionLabel = { it },
+            equalsPredicate = { a, b -> a.equals(b, ignoreCase = true) },
+            onSelect = { selectedFrequency = it },
+            onDismiss = { showFrequencyPicker = false }
         )
     }
 

@@ -2,29 +2,29 @@
 
 > Track every earned peso, work shift, and daily expense—calm, private, and offline.
 
-[![Version](https://img.shields.io/badge/Version-3.9.0-0A84FF?style=for-the-badge)](../../releases/latest)
-[![Platform](https://img.shields.io/badge/Android-8.0%2B-30D158?style=for-the-badge&logo=android&logoColor=white)](./release/Shiftly%203.9.0.apk)
-[![Download APK](https://img.shields.io/badge/Download-Shiftly%203.9.0%20APK-1C1C1E?style=for-the-badge)](./release/Shiftly%203.9.0.apk)
+[![Version](https://img.shields.io/badge/Version-4.0.0-0A84FF?style=for-the-badge)](../../releases/latest)
+[![Platform](https://img.shields.io/badge/Android-8.0%2B-30D158?style=for-the-badge&logo=android&logoColor=white)](./release/Shiftly-v4.0.0.apk)
+[![Download APK](https://img.shields.io/badge/Download-Shiftly%204.0.0%20APK-1C1C1E?style=for-the-badge)](./release/Shiftly-v4.0.0.apk)
 
 ---
 
-## Download Shiftly 3.9.0 (APK)
+## Download Shiftly 4.0.0 (APK)
 
-- **Direct APK Download:** [Download Shiftly 3.9.0 APK](./release/Shiftly%203.9.0.apk)
-- **GitHub Releases:** [Release v3.9.0](../../releases/latest)
+- **Direct APK Download:** [Download Shiftly 4.0.0 APK](./release/Shiftly-v4.0.0.apk)
+- **GitHub Releases:** [Release v4.0.0](../../releases/latest)
 
-> **Quick Install:** Download `Shiftly 3.9.0.apk` on your Android phone and open it to install. *(If prompted, allow installing unknown apps for your browser or file manager.)*
-
----
-
-### Upgrading to v3.9.0
-
-> - **From v3.3.0 or newer:** Install `Shiftly 3.9.0.apk` directly and tap **Update**—your data upgrades automatically (`Room DB v9`).
-> - **From v3.2.0 or earlier:** Back up via **Profile → Backup → Export JSON**, uninstall the older build, install `Shiftly 3.9.0.apk`, and restore via **Restore Backup**.
+> **Quick Install:** Download `Shiftly-v4.0.0.apk` on your Android phone and open it to install. *(If prompted, allow installing unknown apps for your browser or file manager.)*
 
 ---
 
-## What's Inside Shiftly 3.9.0
+### Upgrading to v4.0.0
+
+> - **From v3.3.0 or newer:** Install `Shiftly-v4.0.0.apk` directly and tap **Update**—your data upgrades automatically (`Room DB v9`).
+> - **From v3.2.0 or earlier:** Back up via **Profile → Backup → Export JSON**, uninstall the older build, install `Shiftly-v4.0.0.apk`, and restore via **Restore Backup**.
+
+---
+
+## What's Inside Shiftly 4.0.0
 
 1. **Shifts & Work Pay**
    Tap **Log Shift** or any calendar date with saved time presets, automatic pay math (`Regular Day`, `Rest Day`, and Holiday acronyms like `SNW Day` & `RH + Rest`, plus overtime and night differential), upcoming shift reminders, monthly goals, and swipe-to-edit/delete cards.

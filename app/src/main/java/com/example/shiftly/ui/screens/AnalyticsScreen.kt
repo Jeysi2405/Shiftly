@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,8 +47,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.R
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
-import com.example.shiftly.ui.components.ShiftlyCollapsedTopBar
 import com.example.shiftly.ui.components.ShiftlyGroupLabel
+import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyScreenTutorialSheet
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
@@ -186,11 +189,7 @@ fun AnalyticsScreenContent(
 ) {
     val colors = ShiftlyColors.current
     var showMoreInsights by rememberSaveable { mutableStateOf(false) }
-    val moreChevronRotation by animateFloatAsState(
-        targetValue = if (showMoreInsights) 90f else 0f,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-        label = "moreInsightsChevron"
-    )
+    val moreChevronRotation = if (showMoreInsights) 90f else 0f
     val isTitleCollapsed by remember(listState) {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 70
@@ -340,11 +339,7 @@ fun AnalyticsScreenContent(
                         }
                     }
 
-                    AnimatedVisibility(
-                        visible = showMoreInsights,
-                        enter = expandVertically(spring(dampingRatio = 0.85f)) + fadeIn(),
-                        exit = shrinkVertically(spring(dampingRatio = 0.85f)) + fadeOut()
-                    ) {
+                    if (showMoreInsights) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             PeakShiftSpendPatternCard(
                                 topEarningDayLabel = state.topEarningDayLabel,
@@ -362,11 +357,35 @@ fun AnalyticsScreenContent(
             }
         }
 
-        ShiftlyCollapsedTopBar(
-            title = "Analytics",
-            isCollapsed = isTitleCollapsed,
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
+        if (isTitleCollapsed) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .background(if (colors.isDark) Color(0xFF0B0F17) else colors.background)
+                    .statusBarsPadding()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Analytics",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                ShiftlyHairlineDivider()
+            }
+        }
     }
 }
 
@@ -417,7 +436,7 @@ private fun AnalyticsWeeklyPreview() {
         streakTargetDays = 14,
         dailyBudgetAllowance = 120.0,
         plainLanguageTips = listOf(
-            "You spent 20% more on food than last week — packing 2 campus lunches saves ~₱240.",
+            "You spent 20% more on food than last week. Packing 2 campus lunches saves ~₱240.",
             "Trimming 15% of variable spend frees up ₱165 toward your tuition goal."
         ),
         unsettledSplitsAmount = 720.0,

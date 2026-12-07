@@ -3,21 +3,11 @@ package com.example.shiftly.ui.components.icons
 import android.content.Context
 import android.provider.Settings
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -28,9 +18,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -221,71 +209,6 @@ fun ShiftlyAnimatedIcon(
     repeatIntervalMillis: Long = 0L,
     onAnimationEnd: (() -> Unit)? = null
 ) {
-    val context = LocalContext.current
-    val animationsEnabled = remember(context) { isSystemAnimationEnabled(context) }
-    val progress = remember { Animatable(0f) }
-    var isAnimating by remember { mutableStateOf(false) }
-    var hasMounted by remember { mutableStateOf(false) }
-    val latestOnAnimationEnd by rememberUpdatedState(onAnimationEnd)
-
-    val isTier1 = remember(iconRes) { tier1DrawerFor(iconRes) != null }
-
-    LaunchedEffect(
-        triggerKey,
-        animateOnMount,
-        animationsEnabled
-    ) {
-        val shouldAnimate = if (!hasMounted) {
-            hasMounted = true
-            animateOnMount
-        } else {
-            triggerKey != null
-        }
-        if (!animationsEnabled) {
-            isAnimating = false
-            progress.snapTo(0f)
-            if (shouldAnimate) {
-                latestOnAnimationEnd?.invoke()
-            }
-            return@LaunchedEffect
-        }
-
-        if (shouldAnimate) {
-            isAnimating = true
-            progress.snapTo(0f)
-            try {
-                if (!isTier1) {
-                    progress.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = 120f
-                        ),
-                        initialVelocity = 0f
-                    )
-                } else if (usesStrokeDrawTiming(iconRes)) {
-                    progress.animateTo(
-                        targetValue = 1f,
-                        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing)
-                    )
-                } else {
-                    progress.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = 100f
-                        ),
-                        initialVelocity = 0f
-                    )
-                }
-                latestOnAnimationEnd?.invoke()
-            } finally {
-                isAnimating = false
-                progress.snapTo(0f)
-            }
-        }
-    }
-
     val semanticsModifier = if (contentDescription != null) {
         Modifier.semantics {
             this.contentDescription = contentDescription
@@ -302,8 +225,8 @@ fun ShiftlyAnimatedIcon(
         Canvas(modifier = modifier.then(semanticsModifier)) {
             val drawCtx = LucideDrawContext(
                 tint = tint,
-                progress = progress.value,
-                isAnimating = isAnimating,
+                progress = 0f,
+                isAnimating = false,
                 scratchPath = scratchPath,
                 pathMeasure = pathMeasure
             )
@@ -316,18 +239,7 @@ fun ShiftlyAnimatedIcon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
             tint = tint,
-            modifier = modifier.graphicsLayer {
-                if (isAnimating) {
-                    val p = progress.value
-                    val arch = sin(p * PI).toFloat()
-                    val decay = (1f - p * 0.85f).coerceAtLeast(0f)
-                    val tilt = (sin(p * 2f * PI) * decay).toFloat()
-                    val s = 1f + 0.18f * arch
-                    scaleX = s
-                    scaleY = s
-                    rotationZ = 9f * tilt
-                }
-            }
+            modifier = modifier
         )
     }
 }

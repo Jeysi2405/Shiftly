@@ -76,7 +76,8 @@ sealed class TimelineActivityItem {
         val durationLabel: String,
         val amount: Double,
         val epochDay: Long,
-        val timestamp: Long
+        val timestamp: Long,
+        val dateLabel: String = ""
     ) : TimelineActivityItem() {
         override val sortEpochDay: Long get() = epochDay
         override val sortTimestamp: Long get() = timestamp
@@ -90,7 +91,8 @@ sealed class TimelineActivityItem {
         val timeLabel: String,
         val amount: Double,
         val epochDay: Long,
-        val timestamp: Long
+        val timestamp: Long,
+        val isSavings: Boolean = false
     ) : TimelineActivityItem() {
         override val sortEpochDay: Long get() = epochDay
         override val sortTimestamp: Long get() = timestamp
@@ -271,7 +273,8 @@ class HomeViewModel(
         val totalIncome = shifts.sumOf { it.totalEarned } +
             extraIncomes.sumOf { it.amount } +
             manualAllowances.sumOf { it.amount }
-        val totalExpenses = expenses.sumOf { it.amount }
+        val nonSavingsExpenses = expenses.filterNot { it.isSavingsTransfer() }
+        val totalExpenses = nonSavingsExpenses.sumOf { it.amount }
         val totalBalance = totalIncome - totalExpenses
 
         val monthShifts = shifts.filter { it.dateEpochDay in monthStartEpoch..monthEndEpoch }
@@ -282,8 +285,10 @@ class HomeViewModel(
             manualAllowances
                 .filter { it.dateEpochDay in monthStartEpoch..monthEndEpoch }
                 .sumOf { it.amount }
-        val mtdExpensesList = expenses.filter { it.dateEpochDay in monthStartEpoch..monthEndEpoch }
-        val mtdExpenses = mtdExpensesList.sumOf { it.amount }
+        val mtdSpendingList = expenses.filter { exp ->
+            exp.dateEpochDay in monthStartEpoch..monthEndEpoch && !exp.isSavingsTransfer()
+        }
+        val mtdExpenses = mtdSpendingList.sumOf { it.amount }
 
         var monthNdMins = 0L
         var monthOtMins = 0L
@@ -359,7 +364,7 @@ class HomeViewModel(
         }
 
         val mtdDenom = mtdExpenses.takeIf { it > 0.0 } ?: 1.0
-        val monthlyTopCategories = mtdExpensesList
+        val monthlyTopCategories = mtdSpendingList
             .groupBy { it.category }
             .map { (cat, list) ->
                 val sum = list.sumOf { it.amount }
@@ -374,17 +379,19 @@ class HomeViewModel(
         val shiftItems = shifts.take(15).map { shift ->
             val startStr = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime().format(timeFormatter)
             val endStr = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime().format(timeFormatter)
+            val dateLabel = LocalDate.ofEpochDay(shift.dateEpochDay).format(monthDayFormatter)
             val hrs = shift.durationMinutes / 60
             val mins = shift.durationMinutes % 60
             val dur = if (hrs > 0 && mins > 0) "${hrs}h ${mins}m" else if (hrs > 0) "${hrs}h" else "${mins}m"
             TimelineActivityItem.ShiftActivity(
                 id = shift.id,
                 title = shift.overtimeNote.ifBlank { "Duty Shift" },
-                timeRange = "$startStr – $endStr",
+                timeRange = "$startStr to $endStr",
                 durationLabel = dur,
                 amount = shift.totalEarned,
                 epochDay = shift.dateEpochDay,
-                timestamp = shift.timeInMillis
+                timestamp = shift.timeInMillis,
+                dateLabel = dateLabel
             )
         }
 
@@ -414,16 +421,24 @@ class HomeViewModel(
             )
         }
 
+        val goalTitles = rawGoals
+            .map { it.goal.title }
+            .filter { it.isNotBlank() }
+            .sortedByDescending { it.length }
+
         val expenseItems = expenses.take(15).map { exp ->
             val dateLabel = LocalDate.ofEpochDay(exp.dateEpochDay).format(monthDayFormatter)
+            val isSavings = exp.isSavingsTransfer()
+            val displayTitle = if (isSavings) formatSavingsTitle(exp.title, goalTitles) else exp.title
             TimelineActivityItem.ExpenseActivity(
                 id = exp.id,
-                title = exp.title,
-                category = exp.category,
+                title = displayTitle,
+                category = if (isSavings) "Savings" else exp.category,
                 timeLabel = dateLabel,
                 amount = exp.amount,
                 epochDay = exp.dateEpochDay,
-                timestamp = exp.createdAtMillis.takeIf { it > 0L } ?: (exp.dateEpochDay * 86_400_000L + exp.id)
+                timestamp = exp.createdAtMillis.takeIf { it > 0L } ?: (exp.dateEpochDay * 86_400_000L + exp.id),
+                isSavings = isSavings
             )
         }
 
@@ -543,6 +558,35 @@ class HomeViewModel(
         viewModelScope.launch {
             repository.deleteSavingsGoal(goal)
         }
+    }
+
+    private fun ExpenseEntity.isSavingsTransfer(): Boolean {
+        val normalized = category.trim()
+        return normalized.equals("Savings", ignoreCase = true) ||
+            normalized.equals("Savings Goal", ignoreCase = true)
+    }
+
+    private fun formatSavingsTitle(rawTitle: String, goalTitles: List<String>): String {
+        val trimmed = rawTitle.trim()
+        if (trimmed.isBlank()) return "Savings"
+
+        goalTitles.firstOrNull { trimmed.contains(it, ignoreCase = true) }?.let { return it }
+
+        val withoutPrefix = trimmed
+            .replace(Regex("^(Savings(?:\\s+(?:Goal|Deposit))?\\s*[:\\-•]\\s*)", RegexOption.IGNORE_CASE), "")
+            .trim()
+
+        val parenMatch = Regex("^(Savings(?:\\s+(?:Goal|Deposit))?|Deposit)\\s*\\(([^)]*)\\)?$", RegexOption.IGNORE_CASE)
+            .find(withoutPrefix)
+        if (parenMatch != null) {
+            val inner = parenMatch.groupValues[2].trim()
+            if (inner.isNotBlank()) return inner
+        }
+
+        val cleaned = withoutPrefix
+            .replace(Regex("\\s*\\([^)]*\\)?\\s*$"), "")
+            .trim()
+        return cleaned.ifBlank { "Savings" }
     }
 
     class Factory(private val repository: ShiftlyRepository) : ViewModelProvider.Factory {

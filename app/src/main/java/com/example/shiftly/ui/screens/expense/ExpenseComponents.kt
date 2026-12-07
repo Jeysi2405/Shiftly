@@ -28,8 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -58,13 +56,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -77,8 +73,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,9 +84,11 @@ import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.ui.components.ShiftlyDialogShell
 import com.example.shiftly.ui.components.ShiftlyEmptyState
+import com.example.shiftly.ui.components.ShiftlyFormSelectorField
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
+import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
@@ -852,274 +848,56 @@ fun AddExpenseSheetContent(
     ) {
         ShiftlySheetHeader(title = if (isEditing) "Edit Expense" else "Add Expense")
 
-        // Card 1: Amount & Title
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = colors.cardElevated,
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Row 1: Amount
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Amount",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "$currencySymbol ",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.coralInk
-                            )
-                        )
-                        BasicTextField(
-                            value = amountText,
-                            onValueChange = { input ->
-                                val filtered = input.filter { it.isDigit() || it == '.' }
-                                if (filtered.count { it == '.' } <= 1) amountText = filtered
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            cursorBrush = SolidColor(colors.coralInk),
-                            textStyle = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary,
-                                textAlign = TextAlign.End
-                            ).tabular(),
-                            decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.CenterEnd) {
-                                    if (amountText.isEmpty()) {
-                                        Text(
-                                            text = "0.00",
-                                            style = MaterialTheme.typography.titleLarge.copy(
-                                                fontFamily = InterFontFamily,
-                                                color = colors.textSecondary
-                                            ),
-                                            textAlign = TextAlign.End
-                                        )
-                                    }
-                                    inner()
-                                }
-                            },
-                            modifier = Modifier
-                                .width(120.dp)
-                                .focusRequester(amountFocusRequester)
-                        )
-                    }
-                }
+            ShiftlyFormTextField(
+                label = "Amount",
+                value = amountText,
+                onValueChange = { input ->
+                    val filtered = input.filter { it.isDigit() || it == '.' }
+                    if (filtered.count { it == '.' } <= 1) amountText = filtered
+                },
+                placeholder = "0.00",
+                leadingPrefix = currencySymbol,
+                prefixColor = colors.coralInk,
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                isTabular = true,
+                cursorColor = colors.coralInk,
+                focusRequester = amountFocusRequester
+            )
 
-                ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
+            ShiftlyFormTextField(
+                label = "Title",
+                value = title,
+                onValueChange = { title = it },
+                placeholder = "e.g., Tapsilog & Coffee"
+            )
 
-                // Row 2: Title / Description
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Title",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    BasicTextField(
-                        value = title,
-                        onValueChange = { title = it },
-                        singleLine = true,
-                        cursorBrush = SolidColor(colors.azureAccent),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.textPrimary,
-                            textAlign = TextAlign.End
-                        ),
-                        decorationBox = { inner ->
-                            Box(contentAlignment = Alignment.CenterEnd) {
-                                if (title.isEmpty()) {
-                                    Text(
-                                        text = "e.g., Tapsilog & Coffee",
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = InterFontFamily,
-                                            color = colors.textSecondary
-                                        ),
-                                        textAlign = TextAlign.End
-                                    )
-                                }
-                                inner()
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 16.dp)
-                    )
-                }
-            }
-        }
+            ShiftlyFormSelectorField(
+                label = "Category",
+                value = selectedCategory,
+                onClick = { showCategoryPrompt = true },
+                leadingIconRes = categoryIcon(selectedCategory),
+                leadingIconTint = colors.coralBright
+            )
 
-        // Card 2: Category, Date & Time
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = colors.cardElevated,
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Category Row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .shiftlyPressClickable { showCategoryPrompt = true }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Category",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ShiftlyIosIconTile(
-                            iconRes = categoryIcon(selectedCategory),
-                            backgroundColor = colors.coralBright,
-                            size = 24.dp,
-                            cornerRadius = 6.dp,
-                            iconSize = 20.dp
-                        )
-                        Text(
-                            text = selectedCategory,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = colors.textPrimary
-                        )
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_chevron_right,
-                            contentDescription = "Select Category",
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
+            ShiftlyFormSelectorField(
+                label = "Date",
+                value = selectedDate.format(dateFormatter),
+                onClick = { showDatePicker = true },
+                leadingIconRes = R.drawable.ic_lucide_calendar,
+                isTabular = true
+            )
 
-                ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                // Date Row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .shiftlyPressClickable { showDatePicker = true }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Date",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_calendar,
-                            contentDescription = null,
-                            tint = colors.azureInk,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Text(
-                            text = selectedDate.format(dateFormatter),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ).tabular(),
-                            color = colors.textPrimary
-                        )
-                    }
-                }
-
-                ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-
-                // Time Row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .shiftlyPressClickable { showTimePicker = true }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Time",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_clock,
-                            contentDescription = null,
-                            tint = colors.azureInk,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Text(
-                            text = selectedTime.format(timeFormatter),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ).tabular(),
-                            color = colors.textPrimary
-                        )
-                    }
-                }
-            }
+            ShiftlyFormSelectorField(
+                label = "Time",
+                value = selectedTime.format(timeFormatter),
+                onClick = { showTimePicker = true },
+                leadingIconRes = R.drawable.ic_lucide_clock,
+                isTabular = true
+            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1359,7 +1137,6 @@ fun AddExpenseSheetContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryPromptSheet(
     categoryOptions: List<String>,
@@ -1367,96 +1144,16 @@ fun CategoryPromptSheet(
     onSelectCategory: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = ShiftlyColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.surface,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = ExpenseCategorySheetTopShape,
-        dragHandle = { ShiftlySheetDragHandle() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ShiftlySheetHeader(title = "Select Category")
-
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    categoryOptions.forEachIndexed { idx, category ->
-                        val isSelected = category.equals(selectedCategory, ignoreCase = true)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 52.dp)
-                                .background(if (isSelected) colors.coralContainer else Color.Transparent)
-                                .shiftlyPressClickable(role = Role.RadioButton) {
-                                    onSelectCategory(category)
-                                    onDismiss()
-                                }
-                                .semantics(mergeDescendants = true) {
-                                    this.selected = isSelected
-                                }
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                ShiftlyIosIconTile(
-                                    iconRes = categoryIcon(category),
-                                    backgroundColor = if (isSelected) colors.coralBright else colors.textSecondary,
-                                    size = 28.dp,
-                                    cornerRadius = 8.dp,
-                                    iconSize = 22.dp
-                                )
-                                Text(
-                                    text = category,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = colors.textPrimary
-                                )
-                            }
-                            if (isSelected) {
-                                ShiftlyAnimatedIcon(
-                                    iconRes = R.drawable.ic_lucide_check,
-                                    contentDescription = "Selected",
-                                    tint = colors.coralBright,
-                                    animateOnMount = true,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                        if (idx < categoryOptions.lastIndex) {
-                            ShiftlyHairlineDivider(startInset = 56.dp)
-                        }
-                    }
-                }
-            }
-
-            ShiftlySheetCloseButton(
-                label = "Close",
-                onClick = onDismiss
-            )
-        }
-    }
+    ShiftlyOptionPickerBottomSheet(
+        title = "Select Category",
+        options = categoryOptions,
+        selectedOption = selectedCategory,
+        optionLabel = { it },
+        optionIconRes = { categoryIcon(it) },
+        equalsPredicate = { a, b -> a.equals(b, ignoreCase = true) },
+        onSelect = onSelectCategory,
+        onDismiss = onDismiss
+    )
 }
 
 @Composable
