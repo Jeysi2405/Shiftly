@@ -140,8 +140,8 @@ private val SheetTopShape = ShiftlyShapes.Sheet
 private val DialogCardShape = ShiftlyShapes.Dialog
 
 /**
- * Tactile spring press micro-interaction: subtle scale (0.965f) and opacity feedback on press
- * with a responsive spring restore.
+ * Tactile spring press micro-interaction: crisp 0.96x scale bounce and subtle opacity feedback
+ * with snappy spring restore.
  */
 @Composable
 fun Modifier.shiftlyPressEffect(
@@ -150,16 +150,16 @@ fun Modifier.shiftlyPressEffect(
 ): Modifier {
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (enabled && isPressed) 0.965f else 1f,
+        targetValue = if (enabled && isPressed) 0.96f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
+            dampingRatio = 0.65f,
+            stiffness = 550f
         ),
         label = "shiftlyPressScale"
     )
     val alpha by animateFloatAsState(
-        targetValue = if (enabled && isPressed) 0.88f else 1f,
-        animationSpec = tween(durationMillis = 90, easing = FastOutSlowInEasing),
+        targetValue = if (enabled && isPressed) 0.90f else 1f,
+        animationSpec = tween(durationMillis = 80, easing = FastOutSlowInEasing),
         label = "shiftlyPressAlpha"
     )
     return this.graphicsLayer {
@@ -841,7 +841,7 @@ fun ShiftlyProgressBar(
 }
 
 /**
- * Tabular currency text with smooth animated privacy masking and numeric transitions.
+ * Tabular currency text with snappy rolling vertical numeric transitions.
  */
 @Composable
 fun ShiftlyAnimatedCurrencyText(
@@ -864,19 +864,60 @@ fun ShiftlyAnimatedCurrencyText(
         showMinus = showMinus
     )
 
+    ShiftlyRollingNumericText(
+        text = formattedAmount,
+        numericOrderKey = safeTarget,
+        style = style,
+        color = color,
+        modifier = modifier,
+        maxLines = maxLines,
+        softWrap = softWrap,
+        overflow = overflow
+    )
+}
+
+/**
+ * Tabular numeric readout with direction-aware rolling vertical spring transition.
+ */
+@Composable
+fun ShiftlyRollingNumericText(
+    text: String,
+    numericOrderKey: Double,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 1,
+    softWrap: Boolean = true,
+    overflow: TextOverflow = TextOverflow.Ellipsis
+) {
     AnimatedContent(
-        targetState = formattedAmount,
+        targetState = Pair(text, numericOrderKey),
+        contentKey = { it.first },
         transitionSpec = {
-            (fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
-                slideInVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)) { it / 5 })
+            val rollingUp = targetState.second >= initialState.second
+            val enterOffset: (Int) -> Int = { fullHeight ->
+                if (rollingUp) (fullHeight * 0.55f).roundToInt() else -(fullHeight * 0.55f).roundToInt()
+            }
+            val exitOffset: (Int) -> Int = { fullHeight ->
+                if (rollingUp) -(fullHeight * 0.55f).roundToInt() else (fullHeight * 0.55f).roundToInt()
+            }
+            (fadeIn(animationSpec = tween(160, easing = FastOutSlowInEasing)) +
+                slideInVertically(
+                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 520f),
+                    initialOffsetY = enterOffset
+                ))
                 .togetherWith(
-                    fadeOut(animationSpec = tween(140, easing = FastOutSlowInEasing)) +
-                        slideOutVertically(animationSpec = tween(140, easing = FastOutSlowInEasing)) { -it / 5 }
+                    fadeOut(animationSpec = tween(120, easing = FastOutSlowInEasing)) +
+                        slideOutVertically(
+                            animationSpec = spring(dampingRatio = 0.85f, stiffness = 560f),
+                            targetOffsetY = exitOffset
+                        )
                 )
+                .using(SizeTransform(clip = true))
         },
         modifier = modifier,
-        label = "shiftlyCurrencyText"
-    ) { displayText ->
+        label = "shiftlyRollingNumericText"
+    ) { (displayText, _) ->
         Text(
             text = displayText,
             style = style.tabular(),

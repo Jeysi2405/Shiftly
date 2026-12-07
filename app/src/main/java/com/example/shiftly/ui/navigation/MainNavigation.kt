@@ -10,6 +10,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -26,6 +27,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,6 +42,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -159,18 +162,24 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.AnalyticsScreen
-import com.example.shiftly.ui.screens.ElectricBlue
 import com.example.shiftly.ui.screens.HomeActiveLoanItem
 import com.example.shiftly.ui.screens.HomeLoanPaymentFormContent
 import com.example.shiftly.ui.screens.HomeScreen
-import com.example.shiftly.ui.screens.RoseAlert
+import com.example.shiftly.ui.screens.OledCanvasBlack
+import com.example.shiftly.ui.screens.OledFlatSurface
+import com.example.shiftly.ui.screens.OledFlatSurfaceElevated
+import com.example.shiftly.ui.screens.OledHairlineBorder
+import com.example.shiftly.ui.screens.OledPureWhite
+import com.example.shiftly.ui.screens.OledSecondaryFlat
+import com.example.shiftly.ui.screens.OledSecondaryGlass
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
-import com.example.shiftly.ui.screens.ShiftlyBoldOutlineGray
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
-import com.example.shiftly.ui.screens.ShiftlySaveBlue
-import com.example.shiftly.ui.screens.SoftBlue
+import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.oledFlatSurface
+import com.example.shiftly.ui.screens.smokedDarkGlass
+import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.screens.ToolsScreen
 import com.example.shiftly.ui.screens.WelcomeScreen
 import com.example.shiftly.ui.screens.allowance.AllowanceScreen
@@ -218,23 +227,19 @@ import kotlinx.coroutines.withContext
 
 private enum class QuickActionTab(
     val label: String,
-    val icon: ImageVector,
-    val unselectedIconTint: Color
+    val icon: ImageVector
 ) {
     EXPENSE(
         label = "Expense",
-        icon = QuickExpenseIcon,
-        unselectedIconTint = RoseAlert
+        icon = QuickExpenseIcon
     ),
     SHIFT(
         label = "Shift",
-        icon = QuickShiftIcon,
-        unselectedIconTint = IosOrange
+        icon = QuickShiftIcon
     ),
     LOAN(
         label = "Loan",
-        icon = QuickLoanIcon,
-        unselectedIconTint = Color(0xFF34D399)
+        icon = QuickLoanIcon
     )
 }
 
@@ -937,7 +942,7 @@ private fun TourBottomBarSlot(
         Box(
             modifier = modifier
                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .height(FloatingGlassNavBarHeight - 12.dp)
+                .height(FloatingGlassNavBarHeight - 10.dp)
                 .clip(FloatingGlassNavIndicatorShape)
                 .background(TrensitPureWhite, FloatingGlassNavIndicatorShape),
             contentAlignment = Alignment.Center
@@ -952,7 +957,7 @@ private fun TourBottomBarSlot(
                     tint = TrensitPitchBlack,
                     animateOnMount = false,
                     repeatIntervalMillis = 0L,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(21.dp)
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -960,8 +965,9 @@ private fun TourBottomBarSlot(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp
+                        fontSize = 10.sp,
+                        lineHeight = 13.sp,
+                        letterSpacing = 0.5.sp
                     ),
                     color = TrensitPitchBlack,
                     maxLines = 1,
@@ -979,11 +985,17 @@ private fun TourBottomBarSlot(
     }
 }
 
-private val QuickSwitcherTrack = Color(0xFF000000)
-private val QuickSwitcherRim = ShiftlyBoldOutlineGray
 private val QuickReceiptThumbShape = RoundedCornerShape(14.dp)
 private val QuickLoanCardShape = RoundedCornerShape(16.dp)
-private val QuickActionSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+private val QuickActionSheetShape = SmokedSheetTopShape
+
+// Deep tinted smoked glass accents for the Quick Action (+) bottom sheet (94–96% frosted opacity)
+private val CrimsonRubyGlassTop = Color(0xFF2B1018).copy(alpha = 0.94f)
+private val CrimsonRubyGlassBottom = Color(0xFF12080B).copy(alpha = 0.96f)
+private val BurntAmberGlassTop = Color(0xFF281A0E).copy(alpha = 0.94f)
+private val BurntAmberGlassBottom = Color(0xFF110B07).copy(alpha = 0.96f)
+private val DeepCobaltGlassTop = Color(0xFF111C33).copy(alpha = 0.94f)
+private val DeepCobaltGlassBottom = Color(0xFF090D16).copy(alpha = 0.96f)
 
 private val QUICK_BUILTIN_SHIFT_PRESETS = listOf(
     ShiftTimePreset(
@@ -1041,36 +1053,27 @@ private fun UnifiedQuickActionBottomSheet(
 
     val sheetTopColor by animateColorAsState(
         targetValue = when (selectedTab) {
-            QuickActionTab.EXPENSE -> Color(0xFF2E1018)
-            QuickActionTab.SHIFT -> Color(0xFF0D2B22)
-            QuickActionTab.LOAN -> Color(0xFF102542)
+            QuickActionTab.EXPENSE -> CrimsonRubyGlassTop
+            QuickActionTab.SHIFT -> BurntAmberGlassTop
+            QuickActionTab.LOAN -> DeepCobaltGlassTop
         },
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
         label = "quickSheetTopColor"
     )
     val sheetBottomColor by animateColorAsState(
         targetValue = when (selectedTab) {
-            QuickActionTab.EXPENSE -> Color(0xFF14080B)
-            QuickActionTab.SHIFT -> Color(0xFF071410)
-            QuickActionTab.LOAN -> Color(0xFF091220)
+            QuickActionTab.EXPENSE -> CrimsonRubyGlassBottom
+            QuickActionTab.SHIFT -> BurntAmberGlassBottom
+            QuickActionTab.LOAN -> DeepCobaltGlassBottom
         },
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
         label = "quickSheetBottomColor"
-    )
-    val sheetBorderColor by animateColorAsState(
-        targetValue = when (selectedTab) {
-            QuickActionTab.EXPENSE -> Color(0xFFF43F5E).copy(alpha = 0.55f)
-            QuickActionTab.SHIFT -> Color(0xFF10B981).copy(alpha = 0.55f)
-            QuickActionTab.LOAN -> Color(0xFF3B82F6).copy(alpha = 0.55f)
-        },
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "quickSheetBorderColor"
     )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = sheetBottomColor,
+        containerColor = Color.Transparent,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         shape = QuickActionSheetShape,
@@ -1079,15 +1082,10 @@ private fun UnifiedQuickActionBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(QuickActionSheetShape)
-                .background(
-                    brush = Brush.verticalGradient(listOf(sheetTopColor, sheetBottomColor)),
-                    shape = QuickActionSheetShape
-                )
-                .border(
-                    width = 1.5.dp,
-                    color = sheetBorderColor,
-                    shape = QuickActionSheetShape
+                .smokedGlassSheet(
+                    shape = QuickActionSheetShape,
+                    topColor = sheetTopColor,
+                    bottomColor = sheetBottomColor
                 )
         ) {
             Column(
@@ -1198,86 +1196,99 @@ private fun QuickActionSegmentedSwitcher(
     modifier: Modifier = Modifier
 ) {
     val haptics = LocalHapticFeedback.current
+    val tabs = QuickActionTab.entries
+    val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
 
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .clip(CircleShape)
-            .background(QuickSwitcherTrack)
-            .border(
-                width = 1.5.dp,
-                color = QuickSwitcherRim,
-                shape = CircleShape
+            .height(54.dp)
+            .oledFlatSurface(
+                shape = CircleShape,
+                backgroundColor = OledFlatSurface,
+                borderColor = OledHairlineBorder
             )
             .padding(4.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .selectableGroup()
     ) {
-        QuickActionTab.entries.forEach { tab ->
-            val isSelected = tab == selectedTab
-            val interactionSource = remember { MutableInteractionSource() }
-            val containerColor by animateColorAsState(
-                targetValue = if (isSelected) PureWhite else Color.Transparent,
-                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-                label = "quickSwitcherBg"
-            )
-            val iconTint by animateColorAsState(
-                targetValue = if (isSelected) Color(0xFF000000) else tab.unselectedIconTint,
-                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-                label = "quickSwitcherIcon"
-            )
-            val labelColor by animateColorAsState(
-                targetValue = if (isSelected) Color(0xFF000000) else PureWhite,
-                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-                label = "quickSwitcherLabel"
-            )
+        val slotWidth = maxWidth / tabs.size
+        val thumbOffsetX by animateDpAsState(
+            targetValue = slotWidth * selectedIndex,
+            animationSpec = spring(
+                dampingRatio = 0.78f,
+                stiffness = 540f
+            ),
+            label = "quickSegmentedThumbOffset"
+        )
 
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(CircleShape)
-                    .background(containerColor)
-                    .shiftlyPressEffect(interactionSource)
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        role = Role.Tab
-                    ) {
-                        if (!isSelected) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelect(tab)
+        // Sliding solid #FFFFFF pill thumb (4dp inset from track edge)
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffsetX)
+                .width(slotWidth)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(OledPureWhite, CircleShape)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEach { tab ->
+                val isSelected = tab == selectedTab
+                val interactionSource = remember { MutableInteractionSource() }
+                val contentColor by animateColorAsState(
+                    targetValue = if (isSelected) OledCanvasBlack else OledSecondaryFlat,
+                    animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                    label = "quickSwitcherContent"
+                )
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .shiftlyPressEffect(interactionSource)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Tab
+                        ) {
+                            if (!isSelected) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(tab)
+                            }
                         }
-                    }
-                    .padding(horizontal = 8.dp, vertical = 12.dp)
-                    .semantics(mergeDescendants = true) {
-                        selected = isSelected
-                        contentDescription = tab.label
-                    },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = tab.icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = tab.label,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp
-                    ),
-                    color = labelColor,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
+                        .padding(horizontal = 8.dp)
+                        .semantics(mergeDescendants = true) {
+                            selected = isSelected
+                            contentDescription = tab.label
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = tab.icon,
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = tab.label,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp
+                        ),
+                        color = contentColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -1393,7 +1404,7 @@ private fun QuickExpenseFormContent(
             },
             placeholder = "0.00",
             leadingPrefix = currencySymbol,
-            prefixColor = RoseAlert,
+            prefixColor = OledPureWhite,
             keyboardType = KeyboardType.Decimal,
             isTabular = true
         )
@@ -1415,7 +1426,7 @@ private fun QuickExpenseFormContent(
                 value = selectedCategory,
                 onClick = { showCategoryPrompt = true },
                 leadingIconRes = categoryIcon(selectedCategory),
-                leadingIconTint = RoseAlert,
+                leadingIconTint = OledPureWhite,
                 modifier = Modifier.weight(1f)
             )
             ShiftlyBoldSelectorField(
@@ -1423,7 +1434,7 @@ private fun QuickExpenseFormContent(
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
                 leadingIconRes = R.drawable.ic_lucide_calendar,
-                leadingIconTint = PureWhite,
+                leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
                 modifier = Modifier.weight(1f)
@@ -1432,21 +1443,22 @@ private fun QuickExpenseFormContent(
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "Receipt",
-                style = MaterialTheme.typography.labelMedium.copy(
+                text = "RECEIPT",
+                style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                    letterSpacing = 0.5.sp
                 ),
-                color = Color(0xFF8E8E93)
+                color = OledSecondaryGlass
             )
 
             if (receiptThumbRequest != null) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(QuickLoanCardShape)
-                        .background(Color(0xFF000000), QuickLoanCardShape)
-                        .border(1.5.dp, ShiftlyBoldOutlineGray, QuickLoanCardShape)
+                        .oledFlatSurface(QuickLoanCardShape, backgroundColor = OledFlatSurface)
                         .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1463,13 +1475,15 @@ private fun QuickExpenseFormContent(
                         text = "Receipt attached",
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
                         ),
-                        color = PureWhite,
+                        color = OledPureWhite,
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(
                         onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             val oldPath = savedReceiptPath
                             savedReceiptPath = null
                             if (!oldPath.isNullOrBlank()) {
@@ -1483,7 +1497,7 @@ private fun QuickExpenseFormContent(
                         ShiftlyAnimatedIcon(
                             iconRes = R.drawable.ic_lucide_x,
                             contentDescription = "Remove receipt",
-                            tint = RoseAlert,
+                            tint = OledPureWhite,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1496,6 +1510,7 @@ private fun QuickExpenseFormContent(
                     val galleryInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             suppressNextRelock()
                             galleryLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -1504,10 +1519,10 @@ private fun QuickExpenseFormContent(
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = galleryInteraction,
                         shape = CircleShape,
-                        border = BorderStroke(1.5.dp, ShiftlyBoldOutlineGray),
+                        border = BorderStroke(1.dp, OledHairlineBorder),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF000000),
-                            contentColor = PureWhite
+                            containerColor = OledFlatSurfaceElevated,
+                            contentColor = OledPureWhite
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                         modifier = Modifier
@@ -1518,16 +1533,17 @@ private fun QuickExpenseFormContent(
                         ShiftlyAnimatedIcon(
                             iconRes = R.drawable.ic_lucide_image,
                             contentDescription = null,
-                            tint = PureWhite,
+                            tint = OledPureWhite,
                             animateOnMount = false,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Gallery",
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
                             )
                         )
                     }
@@ -1535,6 +1551,7 @@ private fun QuickExpenseFormContent(
                     val cameraInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             suppressNextRelock()
                             scope.launch {
                                 val created = withContext(Dispatchers.IO) {
@@ -1555,10 +1572,10 @@ private fun QuickExpenseFormContent(
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = cameraInteraction,
                         shape = CircleShape,
-                        border = BorderStroke(1.5.dp, ShiftlyBoldOutlineGray),
+                        border = BorderStroke(1.dp, OledHairlineBorder),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF000000),
-                            contentColor = PureWhite
+                            containerColor = OledFlatSurfaceElevated,
+                            contentColor = OledPureWhite
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                         modifier = Modifier
@@ -1569,16 +1586,17 @@ private fun QuickExpenseFormContent(
                         ShiftlyAnimatedIcon(
                             iconRes = R.drawable.ic_lucide_camera,
                             contentDescription = null,
-                            tint = PureWhite,
+                            tint = OledPureWhite,
                             animateOnMount = false,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
                             )
                         )
                     }
@@ -1712,9 +1730,9 @@ private fun QuickShiftFormContent(
                 label = if (endsNextDay) "End Time (+1 day)" else "End Time",
                 value = endLocal.format(timeFormatter),
                 onClick = { showEndTimePicker = true },
-                labelColor = if (endsNextDay) PureWhite else Color(0xFF8E8E93),
+                labelColor = if (endsNextDay) OledPureWhite else OledSecondaryGlass,
                 leadingIconRes = R.drawable.ic_lucide_clock,
-                leadingIconTint = PureWhite,
+                leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
                 modifier = Modifier.weight(1f)
@@ -1735,7 +1753,7 @@ private fun QuickShiftFormContent(
             ShiftlyBoldSelectorField(
                 label = "Preset Time",
                 value = matchedPreset?.label ?: "Select preset",
-                valueColor = if (matchedPreset != null) PureWhite else Color(0xFF8E8E93),
+                valueColor = if (matchedPreset != null) OledPureWhite else OledSecondaryFlat,
                 onClick = { showPresetTimePicker = true },
                 isTabular = true,
                 modifier = Modifier.weight(1f)
@@ -1898,9 +1916,7 @@ private fun QuickLoanFormContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(QuickLoanCardShape)
-                    .background(Color(0xFF000000), QuickLoanCardShape)
-                    .border(1.5.dp, ShiftlyBoldOutlineGray, QuickLoanCardShape)
+                    .oledFlatSurface(QuickLoanCardShape, backgroundColor = OledFlatSurface)
                     .padding(horizontal = 16.dp, vertical = 20.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -1908,9 +1924,10 @@ private fun QuickLoanFormContent(
                     text = "No active loans",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
                     ),
-                    color = Color(0xFF8E8E93)
+                    color = OledSecondaryFlat
                 )
             }
 
@@ -1943,21 +1960,20 @@ private fun QuickLoanFormContent(
                     } else {
                         "Choose a loan to pay"
                     },
-                    valueColor = if (selectedLoan != null) PureWhite else Color(0xFF8E8E93),
+                    valueColor = if (selectedLoan != null) OledPureWhite else OledSecondaryFlat,
                     onClick = { showLoanPicker = true },
                     leadingIconRes = R.drawable.ic_lucide_file_text,
-                    leadingIconTint = PureWhite,
+                    leadingIconTint = OledPureWhite,
                     isTabular = true,
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
                 val singleLoan = activeLoans.first()
+                val isOverdue = singleLoan.dueStatus == LoanDueStatus.OVERDUE
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(QuickLoanCardShape)
-                        .background(Color(0xFF000000), QuickLoanCardShape)
-                        .border(1.5.dp, ShiftlyBoldOutlineGray, QuickLoanCardShape)
+                        .oledFlatSurface(QuickLoanCardShape, backgroundColor = OledFlatSurface)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -1970,9 +1986,10 @@ private fun QuickLoanFormContent(
                             text = singleLoan.name,
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
                             ),
-                            color = PureWhite,
+                            color = OledPureWhite,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1981,22 +1998,44 @@ private fun QuickLoanFormContent(
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp,
                                 fontFeatureSettings = "tnum"
                             ),
-                            color = Color(0xFF8E8E93),
+                            color = OledSecondaryFlat,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text(
-                        text = singleLoan.nextDueDateLabel,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = if (singleLoan.dueStatus == LoanDueStatus.OVERDUE) RoseAlert else PureWhite
-                    )
+                    Box(
+                        modifier = Modifier
+                            .then(
+                                if (isOverdue) {
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .background(OledPureWhite, CircleShape)
+                                } else {
+                                    Modifier.oledFlatSurface(
+                                        shape = CircleShape,
+                                        backgroundColor = OledFlatSurfaceElevated,
+                                        borderColor = OledHairlineBorder
+                                    )
+                                }
+                            )
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = singleLoan.nextDueDateLabel.uppercase(Locale.ENGLISH),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                letterSpacing = 0.5.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = if (isOverdue) OledCanvasBlack else OledSecondaryGlass
+                        )
+                    }
                 }
             }
 
@@ -2004,7 +2043,7 @@ private fun QuickLoanFormContent(
                 loan = selectedLoan,
                 currencySymbol = currencySymbol,
                 showLoanHeader = false,
-                fieldContainerColor = Color(0xFF000000),
+                fieldContainerColor = OledFlatSurface,
                 onSave = { amountPaid, datePaidMillis ->
                     val targetLoan = selectedLoan ?: return@HomeLoanPaymentFormContent
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -2046,7 +2085,6 @@ private fun QuickDatePickerDialog(
     onDismiss: () -> Unit,
     onConfirm: (LocalDate) -> Unit
 ) {
-    val colors = ShiftlyColors.current
     val initialMillis = remember(initialDate) {
         initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     }
@@ -2068,9 +2106,10 @@ private fun QuickDatePickerDialog(
                     text = "Done",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
                     ),
-                    color = ElectricBlue
+                    color = OledPureWhite
                 )
             }
         },
@@ -2083,15 +2122,16 @@ private fun QuickDatePickerDialog(
                     text = "Cancel",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp
                     ),
-                    color = colors.textSecondary
+                    color = OledSecondaryFlat
                 )
             }
         },
         shape = ShiftlyShapes.Dialog,
         tonalElevation = 0.dp,
-        colors = DatePickerDefaults.colors(containerColor = colors.surface)
+        colors = DatePickerDefaults.colors(containerColor = OledFlatSurface)
     ) {
         DatePicker(
             state = datePickerState,
@@ -2099,21 +2139,21 @@ private fun QuickDatePickerDialog(
             headline = null,
             showModeToggle = false,
             colors = DatePickerDefaults.colors(
-                containerColor = colors.surface,
-                titleContentColor = colors.textPrimary,
-                headlineContentColor = colors.textPrimary,
-                weekdayContentColor = colors.textSecondary,
-                subheadContentColor = colors.textSecondary,
-                yearContentColor = colors.textPrimary,
-                currentYearContentColor = ElectricBlue,
-                selectedYearContentColor = PureWhite,
-                selectedYearContainerColor = ElectricBlue,
-                dayContentColor = colors.textPrimary,
-                disabledDayContentColor = colors.textSecondary.copy(alpha = 0.45f),
-                selectedDayContentColor = PureWhite,
-                selectedDayContainerColor = ElectricBlue,
-                todayContentColor = ElectricBlue,
-                todayDateBorderColor = Color.Transparent
+                containerColor = OledFlatSurface,
+                titleContentColor = OledPureWhite,
+                headlineContentColor = OledPureWhite,
+                weekdayContentColor = OledSecondaryFlat,
+                subheadContentColor = OledSecondaryFlat,
+                yearContentColor = OledPureWhite,
+                currentYearContentColor = OledPureWhite,
+                selectedYearContentColor = OledCanvasBlack,
+                selectedYearContainerColor = OledPureWhite,
+                dayContentColor = OledPureWhite,
+                disabledDayContentColor = OledSecondaryFlat.copy(alpha = 0.45f),
+                selectedDayContentColor = OledCanvasBlack,
+                selectedDayContainerColor = OledPureWhite,
+                todayContentColor = OledPureWhite,
+                todayDateBorderColor = OledHairlineBorder
             )
         )
     }
@@ -2128,7 +2168,6 @@ private fun QuickTimePickerDialog(
     onDismiss: () -> Unit,
     onConfirm: (Int, Int) -> Unit
 ) {
-    val colors = ShiftlyColors.current
     val timePickerState = rememberTimePickerState(
         initialHour = initialHour,
         initialMinute = initialMinute,
@@ -2149,70 +2188,59 @@ private fun QuickTimePickerDialog(
             TimePicker(
                 state = timePickerState,
                 colors = TimePickerDefaults.colors(
-                    clockDialColor = colors.cardElevated,
-                    clockDialSelectedContentColor = PureWhite,
-                    clockDialUnselectedContentColor = colors.textSecondary,
-                    selectorColor = ElectricBlue,
-                    containerColor = colors.surface,
-                    periodSelectorBorderColor = Color.Transparent,
-                    periodSelectorSelectedContainerColor = ElectricBlue,
-                    periodSelectorUnselectedContainerColor = colors.cardElevated,
-                    periodSelectorSelectedContentColor = PureWhite,
-                    periodSelectorUnselectedContentColor = colors.textPrimary,
-                    timeSelectorSelectedContainerColor = ElectricBlue,
-                    timeSelectorUnselectedContainerColor = colors.cardElevated,
-                    timeSelectorSelectedContentColor = PureWhite,
-                    timeSelectorUnselectedContentColor = colors.textPrimary
+                    clockDialColor = OledFlatSurfaceElevated,
+                    clockDialSelectedContentColor = OledCanvasBlack,
+                    clockDialUnselectedContentColor = OledSecondaryFlat,
+                    selectorColor = OledPureWhite,
+                    containerColor = OledFlatSurface,
+                    periodSelectorBorderColor = OledHairlineBorder,
+                    periodSelectorSelectedContainerColor = OledPureWhite,
+                    periodSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
+                    periodSelectorSelectedContentColor = OledCanvasBlack,
+                    periodSelectorUnselectedContentColor = OledPureWhite,
+                    timeSelectorSelectedContainerColor = OledPureWhite,
+                    timeSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
+                    timeSelectorSelectedContentColor = OledCanvasBlack,
+                    timeSelectorUnselectedContentColor = OledPureWhite
                 )
             )
         }
     }
 }
 
-val FloatingGlassNavBarHeight = 68.dp
+val FloatingGlassNavBarHeight = 66.dp
 val DockedBottomBarHeight = 76.dp
-private val FloatingGlassNavBarShape = RoundedCornerShape(34.dp)
+private val FloatingGlassNavBarShape = CircleShape
 private val FloatingGlassNavIndicatorShape = CircleShape
-private val TrensitPitchBlack = Color(0xFF000000)
-private val TrensitPureWhite = Color(0xFFFFFFFF)
-private val TrensitNavGlassFill = Color(0xFF141417).copy(alpha = 0.90f)
-private val TrensitNavGlassBorder = Color.White.copy(alpha = 0.18f)
-private val NavInactiveGray = Color(0xFF8E8E93)
+private val TrensitPitchBlack = OledCanvasBlack
+private val TrensitPureWhite = OledPureWhite
 
 private fun Modifier.trensitFrostedNavBarGlass(): Modifier = this
     .shadow(
-        elevation = 12.dp,
+        elevation = 14.dp,
         shape = FloatingGlassNavBarShape,
-        ambientColor = Color.Black.copy(alpha = 0.65f),
-        spotColor = Color.Black.copy(alpha = 0.75f)
+        ambientColor = Color.Black.copy(alpha = 0.70f),
+        spotColor = Color.Black.copy(alpha = 0.80f)
     )
-    .clip(FloatingGlassNavBarShape)
-    .background(
-        color = TrensitNavGlassFill,
-        shape = FloatingGlassNavBarShape
-    )
-    .border(
-        width = 1.dp,
-        color = TrensitNavGlassBorder,
-        shape = FloatingGlassNavBarShape
-    )
+    .smokedDarkGlass(shape = FloatingGlassNavBarShape)
 
 private fun Modifier.trensitPureWhiteFab(): Modifier = this
     .shadow(
-        elevation = 12.dp,
+        elevation = 14.dp,
         shape = CircleShape,
-        ambientColor = Color.Black.copy(alpha = 0.55f),
-        spotColor = Color.Black.copy(alpha = 0.70f)
+        ambientColor = Color.Black.copy(alpha = 0.60f),
+        spotColor = Color.Black.copy(alpha = 0.75f)
     )
     .clip(CircleShape)
     .background(
-        color = TrensitPureWhite,
+        color = OledPureWhite,
         shape = CircleShape
     )
 
 /**
- * Split floating Trensit Monochrome OLED frosted glass navigation bar with 3 destinations
- * (Home, Tools, Profile) on the left and a high-contrast pure white circular Quick Add (+) FAB on the right.
+ * Split floating 66dp OLED Monochrome + 3-layer Smoked Dark Glass navigation bar with a
+ * spring-sliding solid #FFFFFF active pill indicator on the left and a high-contrast pure white
+ * circular Quick Add (+) FAB on the right.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -2227,6 +2255,7 @@ fun FloatingPillBottomBar(
     onFabClick: () -> Unit = {}
 ) {
     val haptics = LocalHapticFeedback.current
+    val selectedIndex = items.indexOfFirst { isSelected(it) }.coerceAtLeast(0)
 
     Row(
         modifier = modifier
@@ -2236,46 +2265,69 @@ fun FloatingPillBottomBar(
             .padding(bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left Floating Dark Frosted Capsule Nav Bar
-        Row(
+        // Left Floating 66dp Smoked Dark Glass Capsule Nav Bar with sliding solid #FFFFFF active indicator
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .height(FloatingGlassNavBarHeight)
                 .trensitFrostedNavBarGlass()
+                .padding(5.dp)
                 .selectableGroup()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
         ) {
-            items.forEach { screen ->
-                val onClick = remember(screen, onSelect) { { onSelect(screen) } }
-                BottomNavItemSlot(
-                    screen = screen,
-                    selected = isSelected(screen),
-                    onClick = onClick,
-                    modifier = Modifier.weight(1f)
-                )
+            val itemCount = items.size.coerceAtLeast(1)
+            val slotWidth = maxWidth / itemCount
+            val indicatorOffsetX by animateDpAsState(
+                targetValue = slotWidth * selectedIndex,
+                animationSpec = spring(
+                    dampingRatio = 0.78f,
+                    stiffness = 540f
+                ),
+                label = "floatingNavIndicatorSlide"
+            )
+
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffsetX)
+                    .width(slotWidth)
+                    .fillMaxHeight()
+                    .clip(FloatingGlassNavIndicatorShape)
+                    .background(OledPureWhite, FloatingGlassNavIndicatorShape)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEach { screen ->
+                    val onClick = remember(screen, onSelect) { { onSelect(screen) } }
+                    BottomNavItemSlot(
+                        screen = screen,
+                        selected = isSelected(screen),
+                        onClick = onClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // Right Floating Pure White + FAB
+        // Right Floating Pure White 66dp + FAB with snappy 0.96x spring press bounce
         val fabInteraction = remember { MutableInteractionSource() }
         val fabPressed by fabInteraction.collectIsPressedAsState()
         val fabScale by animateFloatAsState(
-            targetValue = if (fabPressed) 0.85f else 1f,
+            targetValue = if (fabPressed) 0.96f else 1f,
             animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMediumLow
+                dampingRatio = 0.65f,
+                stiffness = 550f
             ),
             label = "trensitWhiteFabScale"
         )
         val fabRotation by animateFloatAsState(
             targetValue = if (isFabActive) 45f else 0f,
             animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMedium
+                dampingRatio = 0.72f,
+                stiffness = 520f
             ),
             label = "trensitWhiteFabRotate"
         )
@@ -2306,11 +2358,11 @@ fun FloatingPillBottomBar(
             ShiftlyAnimatedIcon(
                 iconRes = R.drawable.ic_lucide_plus,
                 contentDescription = null,
-                tint = TrensitPitchBlack,
+                tint = OledCanvasBlack,
                 animateOnMount = false,
                 repeatIntervalMillis = 0L,
                 modifier = Modifier
-                    .size(26.dp)
+                    .size(25.dp)
                     .graphicsLayer { rotationZ = fabRotation }
             )
         }
@@ -2327,22 +2379,17 @@ private fun BottomNavItemSlot(
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val iconScale by animateFloatAsState(
-        targetValue = if (pressed) 0.85f else 1f,
+    val slotScale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
+            dampingRatio = 0.65f,
+            stiffness = 550f
         ),
-        label = "navItemIconScale"
-    )
-    val pillColor by animateColorAsState(
-        targetValue = if (selected) TrensitPureWhite else Color.Transparent,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-        label = "navItemPillColor"
+        label = "navItemSlotScale"
     )
     val itemTint by animateColorAsState(
-        targetValue = if (selected) TrensitPitchBlack else NavInactiveGray,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        targetValue = if (selected) OledCanvasBlack else OledSecondaryGlass,
+        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
         label = "navItemContentTint"
     )
 
@@ -2350,8 +2397,11 @@ private fun BottomNavItemSlot(
         modifier = modifier
             .fillMaxHeight()
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .graphicsLayer {
+                scaleX = slotScale
+                scaleY = slotScale
+            }
             .clip(FloatingGlassNavIndicatorShape)
-            .background(pillColor, FloatingGlassNavIndicatorShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -2377,12 +2427,7 @@ private fun BottomNavItemSlot(
                 triggerKey = selected,
                 animateOnMount = false,
                 repeatIntervalMillis = 0L,
-                modifier = Modifier
-                    .size(22.dp)
-                    .graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    }
+                modifier = Modifier.size(21.dp)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -2390,8 +2435,9 @@ private fun BottomNavItemSlot(
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    letterSpacing = 0.5.sp
                 ),
                 color = itemTint,
                 maxLines = 1,

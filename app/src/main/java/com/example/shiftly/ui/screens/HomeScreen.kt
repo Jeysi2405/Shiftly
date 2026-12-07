@@ -166,7 +166,6 @@ fun HomeScreenContent(
     notificationReferenceTimeMillis: Long? = null,
     listState: LazyListState = rememberLazyListState()
 ) {
-    val colors = ShiftlyColors.current
     val currency = state.currencySymbol
 
     val attentionItems = remember(
@@ -174,10 +173,7 @@ fun HomeScreenContent(
         state.pendingSplitsOwed,
         state.pendingSplitBillCount,
         state.paydayCutoffBanner,
-        currency,
-        colors.iosOrange,
-        colors.azureAccent,
-        colors.mintBright
+        currency
     ) {
         buildList {
             state.upcomingBillBanner?.let { bill ->
@@ -187,7 +183,7 @@ fun HomeScreenContent(
                         title = "Upcoming: ${bill.title}",
                         subtitle = "${ShiftlyFormatters.formatCurrency(currency, bill.amount)} · Due ${bill.dueDateLabel}",
                         iconRes = R.drawable.ic_lucide_repeat,
-                        accentColor = colors.iosOrange,
+                        accentColor = OledPureWhite,
                         onClick = onNavigateToRecurringBills
                     )
                 )
@@ -203,7 +199,7 @@ fun HomeScreenContent(
                             "${state.pendingSplitBillCount} split bills awaiting payment"
                         },
                         iconRes = R.drawable.ic_lucide_split,
-                        accentColor = colors.azureAccent,
+                        accentColor = OledPureWhite,
                         onClick = onOpenPendingSplits
                     )
                 )
@@ -215,7 +211,7 @@ fun HomeScreenContent(
                         title = "Payday cutoff on day ${payday.cutoffDayOfMonth}",
                         subtitle = "Estimated +${ShiftlyFormatters.formatCurrency(currency, payday.estimatedEarnings)} this cutoff",
                         iconRes = R.drawable.ic_lucide_wallet,
-                        accentColor = colors.mintBright,
+                        accentColor = OledPureWhite,
                         onClick = onNavigateToAllowance
                     )
                 )
