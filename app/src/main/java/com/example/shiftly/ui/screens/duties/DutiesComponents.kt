@@ -1,6 +1,8 @@
 package com.example.shiftly.ui.screens.duties
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -50,6 +53,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -69,9 +73,14 @@ import com.example.shiftly.ui.components.ShiftlyPrimaryPillButton
 import com.example.shiftly.ui.components.ShiftlySheetCloseButton
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySheetHeader
+import com.example.shiftly.ui.components.ShiftlySwipeAction
+import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyVerticalHairlineDivider
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
+import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -106,6 +115,18 @@ internal fun formatDurationCompact(totalMinutes: Long): String {
         h > 0L -> "${h}h"
         else -> "${m}m"
     }
+}
+
+internal fun formatDurationHoursTitle(totalMinutes: Long): String {
+    val safe = totalMinutes.coerceAtLeast(0L)
+    if (safe < 60L) {
+        return if (safe == 1L) "1 Min" else "$safe Mins"
+    }
+    val hours = safe / 60.0
+    val formatted = ShiftlyFormatters.formatHours(hours, compact = false)
+    return formatted
+        .replace(" hours", " Hours")
+        .replace(" hour", " Hour")
 }
 
 private fun filterWageDecimalInput(raw: String, current: String): String {
@@ -390,7 +411,7 @@ fun TimeBreakdownCard(
     currencySymbol: String,
     displayedMonth: YearMonth = YearMonth.now(),
     defaultHourlyRate: Double = 0.0,
-    onOpenSettings: (() -> Unit)? = null
+    onEditHourlyRate: (() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
@@ -399,115 +420,167 @@ fun TimeBreakdownCard(
     }
     val headerTitle = "$monthLabel Summary"
 
-    ShiftlyGlassCard(contentPadding = PaddingValues(12.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = headerTitle,
-                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
-                        color = colors.textSecondary
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = headerTitle,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
+            ),
+            color = colors.textSecondary,
+            modifier = Modifier
+                .padding(horizontal = 4.dp)
+                .semantics { heading() }
+        )
+
+        ShiftlyGlassCard(contentPadding = PaddingValues(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotalEarnings),
                         style = MaterialTheme.typography.displaySmall.copy(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 32.sp
+                            fontSize = 38.sp
                         ).tabular(),
-                        color = colors.textPrimary
+                        color = colors.textPrimary,
+                        modifier = Modifier.weight(1f)
                     )
-                }
 
-                if (defaultHourlyRate > 0.0 || onOpenSettings != null) {
-                    val hasRate = defaultHourlyRate > 0.0
-                    Box(
-                        modifier = if (onOpenSettings != null) {
-                            Modifier
-                                .heightIn(min = 48.dp)
-                                .widthIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable(onClick = onOpenSettings)
-                        } else {
-                            Modifier
-                        },
-                        contentAlignment = Alignment.CenterEnd
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (hasRate) colors.cardElevated else colors.azureContainer,
-                            shadowElevation = 0.dp
+                    if (defaultHourlyRate > 0.0 || onEditHourlyRate != null) {
+                        val hasRate = defaultHourlyRate > 0.0
+                        Box(
+                            modifier = if (onEditHourlyRate != null) {
+                                Modifier
+                                    .heightIn(min = 44.dp)
+                                    .widthIn(min = 48.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(role = Role.Button, onClick = onEditHourlyRate)
+                                    .padding(horizontal = 6.dp, vertical = 6.dp)
+                            } else {
+                                Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
+                            },
+                            contentAlignment = Alignment.CenterEnd
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                ShiftlyAnimatedIcon(
-                                    iconRes = R.drawable.ic_lucide_banknote,
-                                    contentDescription = null,
-                                    tint = if (hasRate) colors.mintTextOnSurface else colors.azureInk,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Text(
-                                    text = if (hasRate) {
-                                        "${ShiftlyFormatters.formatCurrency(currencySymbol, defaultHourlyRate)}/hr"
-                                    } else {
-                                        "Set rate"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = UrbanistFontFamily,
-                                        fontWeight = FontWeight.SemiBold
-                                    ).tabular(),
-                                    color = if (hasRate) colors.textPrimary else colors.azureInk
-                                )
-                            }
+                            Text(
+                                text = if (hasRate) {
+                                    "${ShiftlyFormatters.formatCurrency(currencySymbol, defaultHourlyRate)}/hr"
+                                } else {
+                                    "Set rate"
+                                },
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = UrbanistFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                ).tabular(),
+                                color = if (hasRate) colors.textPrimary else colors.azureInk
+                            )
                         }
                     }
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TimeBreakdownTile(
+                        label = "Regular",
+                        hours = timeBreakdown.regularHours,
+                        valueColor = colors.textPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TimeBreakdownTile(
+                        label = "Night Diff",
+                        hours = timeBreakdown.nightDiffHours,
+                        valueColor = colors.nightDiffPurple,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TimeBreakdownTile(
+                        label = "Overtime",
+                        hours = timeBreakdown.overtimeHours,
+                        valueColor = colors.coralBright,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
+        }
+    }
+}
 
-            ShiftlyHairlineDivider()
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditHourlyRateBottomSheet(
+    currentHourlyRate: Double,
+    currencySymbol: String,
+    onSaveHourlyRate: (Double) -> Unit,
+    onShowMessage: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val haptics = LocalHapticFeedback.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var rateInput by remember(currentHourlyRate) {
+        mutableStateOf(if (currentHourlyRate > 0.0) formatWageEditableNumber(currentHourlyRate) else "")
+    }
+    val parsedRate = remember(rateInput) { rateInput.toDoubleOrNull() }
+    val isValid = parsedRate != null && parsedRate.isFinite() && parsedRate > 0.0
 
-            // Flattened Regular / Night Diff / Overtime metrics with hairline dividers
-            Row(
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = SmokedSheetTopShape,
+        dragHandle = null
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                TimeBreakdownTile(
-                    label = "Regular",
-                    hours = timeBreakdown.regularHours,
-                    valueColor = colors.textPrimary,
-                    modifier = Modifier.weight(1f)
+                ShiftlySheetHeader(title = "Edit Hourly Rate")
+
+                ShiftlyFormTextField(
+                    label = "Hourly Rate",
+                    value = rateInput,
+                    onValueChange = { rateInput = filterWageDecimalInput(it, rateInput) },
+                    placeholder = "0.00",
+                    leadingPrefix = currencySymbol,
+                    trailingSuffix = "/hr",
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true
                 )
-                ShiftlyVerticalHairlineDivider(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(vertical = 2.dp)
-                )
-                TimeBreakdownTile(
-                    label = "Night Diff",
-                    hours = timeBreakdown.nightDiffHours,
-                    valueColor = colors.nightDiffPurple,
-                    modifier = Modifier.weight(1f)
-                )
-                ShiftlyVerticalHairlineDivider(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(vertical = 2.dp)
-                )
-                TimeBreakdownTile(
-                    label = "Overtime",
-                    hours = timeBreakdown.overtimeHours,
-                    valueColor = colors.coralBright,
-                    modifier = Modifier.weight(1f)
+
+                ShiftlyBlueSaveButton(
+                    text = "Set Hourly Rate",
+                    enabled = isValid,
+                    onClick = {
+                        val validRate = parsedRate?.takeIf { it.isFinite() && it > 0.0 }
+                        if (validRate == null) {
+                            onShowMessage("Enter an hourly rate above 0")
+                            return@ShiftlyBlueSaveButton
+                        }
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onSaveHourlyRate(validRate)
+                        onDismiss()
+                    }
                 )
             }
         }
@@ -522,18 +595,24 @@ private fun TimeBreakdownTile(
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
+    val tileShape = RoundedCornerShape(14.dp)
     Column(
-        modifier = modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier = modifier
+            .clip(tileShape)
+            .border(1.dp, Color(0xFF2C2C35), tileShape)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
             text = ShiftlyFormatters.formatHours(hours, compact = true),
-            style = MaterialTheme.typography.titleMedium.copy(
+            style = MaterialTheme.typography.titleLarge.copy(
                 fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp
             ).tabular(),
-            color = valueColor
+            color = valueColor,
+            maxLines = 1
         )
         Text(
             text = label,
@@ -691,18 +770,12 @@ fun ShiftCalendarCard(
                                 val cellDescription = cellDescriptions[dayIdx]
 
                                 val isFirstCutoff = dayNumber in 1..15
-                                val cutoffBg = if (isFirstCutoff) colors.coralContainer else colors.azureContainer
                                 val cutoffText = if (isFirstCutoff) colors.coralInk else colors.azureInk
                                 val cutoffDot = if (isFirstCutoff) colors.coralBright else colors.azureAccent
 
-                                val cellBg = when {
-                                    hasLoggedShift -> cutoffBg
-                                    isToday -> colors.azurePrimary
-                                    else -> colors.cardElevated
-                                }
                                 val dayTextColor = when {
                                     hasLoggedShift -> cutoffText
-                                    isToday -> PureWhite
+                                    isToday -> colors.azureAccent
                                     else -> colors.textPrimary
                                 }
 
@@ -711,14 +784,29 @@ fun ShiftCalendarCard(
                                         .weight(1f)
                                         .heightIn(min = 48.dp)
                                         .clip(CalendarCellShape)
-                                        .background(cellBg)
                                         .clickable { onSelectDate(cellDate) }
                                         .semantics(mergeDescendants = true) {
                                             contentDescription = cellDescription
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.size(5.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (hasLoggedShift) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(5.dp)
+                                                        .clip(CircleShape)
+                                                        .background(if (isToday) colors.azureAccent else cutoffDot)
+                                                )
+                                            }
+                                        }
                                         Text(
                                             text = dayNumber.toString(),
                                             style = MaterialTheme.typography.labelLarge.copy(
@@ -731,15 +819,6 @@ fun ShiftCalendarCard(
                                             ).tabular(),
                                             color = dayTextColor
                                         )
-                                        if (hasLoggedShift) {
-                                            Spacer(modifier = Modifier.height(2.dp))
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(5.dp)
-                                                    .clip(CircleShape)
-                                                    .background(if (isToday) colors.azureAccent else cutoffDot)
-                                            )
-                                        }
                                     }
                                 }
                             } else {
@@ -757,19 +836,36 @@ fun ShiftCalendarCard(
     }
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun ShiftHistoryEmptyCard(
-    onLogFirstShift: () -> Unit
+    onLogFirstShift: () -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
-    ShiftlyEmptyState(
-        iconRes = R.drawable.ic_lucide_briefcase,
-        title = "No shifts logged this month",
-        subtitle = null,
-        actionText = "Log Shift",
-        onAction = onLogFirstShift,
-        iconBackgroundColor = colors.mintBright
-    )
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.card,
+        border = BorderStroke(1.dp, Color(0xFF2C2C35)),
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 28.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "No shifts logged this month",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
 }
 
 @Composable
@@ -779,16 +875,23 @@ fun ShiftHistoryItemCard(
     onEditNote: () -> Unit,
     onDelete: () -> Unit,
     containerColor: Color = ShiftlyColors.current.card,
-    shape: Shape = ShiftlyShapes.Card
+    shape: Shape = RoundedCornerShape(16.dp)
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val zone = remember { ZoneId.systemDefault() }
-    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, MMM d", locale) }
+    val fullDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM d, yyyy", locale) }
+    val weekdayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE", locale) }
     val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("h:mm a", locale) }
 
-    val shiftDateText = remember(shift.dateEpochDay, dateFormatter) {
-        LocalDate.ofEpochDay(shift.dateEpochDay).format(dateFormatter)
+    val shiftLocalDate = remember(shift.dateEpochDay) {
+        LocalDate.ofEpochDay(shift.dateEpochDay)
+    }
+    val fullDateText = remember(shiftLocalDate, fullDateFormatter) {
+        shiftLocalDate.format(fullDateFormatter)
+    }
+    val weekdayText = remember(shiftLocalDate, weekdayFormatter) {
+        shiftLocalDate.format(weekdayFormatter)
     }
     val timeRangeText = remember(shift.timeInMillis, shift.timeOutMillis, timeFormatter) {
         val start = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime().format(timeFormatter)
@@ -798,166 +901,129 @@ fun ShiftHistoryItemCard(
     val dayTypeLabel = remember(shift.dayType) {
         runCatching { DayType.valueOf(shift.dayType).shortLabel }.getOrNull() ?: shift.dayType
     }
-
-    val wageDetails = remember(
-        shift.timeInMillis,
-        shift.timeOutMillis,
-        shift.lockedHourlyRate,
-        shift.dayType
-    ) {
-        WageCalculator.calculateTotalEarned(
-            startMillis = shift.timeInMillis,
-            endMillis = shift.timeOutMillis,
-            hourlyRate = shift.lockedHourlyRate,
-            dayTypeStr = shift.dayType
-        )
-    }
     val totalShiftMinutes = remember(shift.timeInMillis, shift.timeOutMillis) {
         ((shift.timeOutMillis - shift.timeInMillis) / 60_000L).coerceAtLeast(0L)
     }
-    val extraTags = remember(wageDetails.nightDiffMinutes, wageDetails.overtimeMinutes) {
-        buildList {
-            if (wageDetails.nightDiffMinutes > 0L) add("ND ${formatDurationCompact(wageDetails.nightDiffMinutes)}")
-            if (wageDetails.overtimeMinutes > 0L) add("OT ${formatDurationCompact(wageDetails.overtimeMinutes)}")
-        }.joinToString(" · ")
+    val durationTitleText = remember(totalShiftMinutes) {
+        formatDurationHoursTitle(totalShiftMinutes)
     }
 
-    Surface(
+    ShiftlySwipeActionRow(
         shape = shape,
-        color = containerColor,
-        shadowElevation = 0.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .clickable(onClick = onEditNote)
+        startToEndAction = ShiftlySwipeAction(
+            iconRes = R.drawable.ic_lucide_pencil,
+            label = "Edit",
+            backgroundColor = colors.azurePrimary,
+            onTrigger = onEditNote
+        ),
+        endToStartAction = ShiftlySwipeAction(
+            iconRes = R.drawable.ic_lucide_trash_2,
+            label = "Delete",
+            backgroundColor = Color(0xFFE53935),
+            onTrigger = onDelete
+        )
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Surface(
+            shape = shape,
+            color = containerColor,
+            border = BorderStroke(1.dp, Color(0xFF2C2C35)),
+            shadowElevation = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .clickable(onClick = onEditNote)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
                 ) {
-                    ShiftlyIosIconTile(
-                        iconRes = R.drawable.ic_lucide_clock,
-                        backgroundColor = colors.mintBright,
-                        size = 28.dp,
-                        cornerRadius = 9.dp,
-                        iconSize = 22.dp
-                    )
-
-                    Text(
-                        text = shiftDateText,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = colors.textPrimary
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = dayTypeLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = colors.textSecondary
-                    )
-                    Text(
-                        text = "+${ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned)}",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = colors.mintInk
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = timeRangeText,
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
-                        color = colors.textSecondary
-                    )
-                    Text(
-                        text = formatDurationCompact(totalShiftMinutes),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp
-                        ).tabular(),
-                        color = colors.textPrimary
-                    )
-                    if (extraTags.isNotEmpty() || shift.overtimeNote.isNotBlank()) {
-                        val detailLine = listOfNotNull(
-                            extraTags.takeIf { it.isNotEmpty() },
-                            shift.overtimeNote.trim().takeIf { it.isNotEmpty() }
-                        ).joinToString(" · ")
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
-                            text = detailLine,
-                            style = MaterialTheme.typography.labelSmall.copy(
+                            text = fullDateText,
+                            style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ).tabular(),
-                            color = colors.textSecondary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp
+                            ),
+                            color = colors.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    var editTapCount by remember { mutableIntStateOf(0) }
-                    var deleteTapCount by remember { mutableIntStateOf(0) }
-                    IconButton(
-                        onClick = {
-                            editTapCount++
-                            onEditNote()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_square_pen,
-                            contentDescription = "Edit Shift",
-                            tint = colors.azureInk,
-                            triggerKey = editTapCount,
-                            modifier = Modifier.size(19.dp)
+                        Text(
+                            text = weekdayText,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary,
+                            maxLines = 1
                         )
                     }
-                    IconButton(
-                        onClick = {
-                            deleteTapCount++
-                            onDelete()
-                        },
-                        modifier = Modifier.size(48.dp)
+
+                    Text(
+                        text = timeRangeText,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = durationTitleText,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 19.sp
+                        ).tabular(),
+                        color = colors.textPrimary,
+                        maxLines = 1
+                    )
+
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_trash_2,
-                            contentDescription = "Delete Shift",
-                            tint = colors.coralInk,
-                            triggerKey = deleteTapCount,
-                            modifier = Modifier.size(19.dp)
+                        Text(
+                            text = "+${ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned)}",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp
+                            ).tabular(),
+                            color = colors.mintInk,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = dayTypeLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ),
+                            color = colors.textSecondary,
+                            maxLines = 1
                         )
                     }
                 }

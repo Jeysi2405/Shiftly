@@ -39,6 +39,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingFlat
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Check
@@ -139,6 +142,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -925,12 +929,13 @@ private fun notificationVisualStyle(type: InAppNotificationType): NotificationVi
  * Top app bar featuring the crisp pure white Shiftly mark and 20sp bold title on the upper-left,
  * and two circular 48dp 3-layer smoked dark glass icon buttons (History and Notifications) on the upper-right.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun HomeAppBarHeader(
     unreadCount: Int = 0,
     isHistoryOpen: Boolean = false,
     isInboxOpen: Boolean = false,
-    onHistoryClick: () -> Unit,
+    onHistoryClick: () -> Unit = {},
     onNotificationClick: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
@@ -975,77 +980,38 @@ fun HomeAppBarHeader(
             )
         }
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val historyInteraction = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .iconTapScale(historyInteraction)
-                    .oledFlatSurface(
-                        shape = CircleShape,
-                        backgroundColor = OledCanvasBlack,
-                        borderColor = if (isHistoryOpen) OledPureWhite else OledHairlineBorder
-                    )
-                    .clickable(
-                        interactionSource = historyInteraction,
-                        indication = null,
-                        role = Role.Button
-                    ) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onHistoryClick()
-                    }
-                    .semantics { contentDescription = "Recent activity history" },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.History,
-                    contentDescription = null,
-                    tint = OledPureWhite,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
-
-            val bellInteraction = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .iconTapScale(bellInteraction)
-                    .oledFlatSurface(
-                        shape = CircleShape,
-                        backgroundColor = OledCanvasBlack,
-                        borderColor = if (isInboxOpen) OledPureWhite else OledHairlineBorder
-                    )
-                    .clickable(
-                        interactionSource = bellInteraction,
-                        indication = null,
-                        role = Role.Button
-                    ) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onNotificationClick()
-                    }
-                    .semantics { contentDescription = notificationDescription },
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = R.drawable.ic_lucide_bell,
-                    contentDescription = null,
-                    tint = OledPureWhite,
-                    triggerKey = isInboxOpen,
-                    modifier = Modifier.size(20.dp)
-                )
-                if (unreadCount > 0 && !isInboxOpen) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 11.dp, end = 11.dp)
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(OledPureWhite)
-                    )
+        val bellInteraction = remember { MutableInteractionSource() }
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .iconTapScale(bellInteraction)
+                .clickable(
+                    interactionSource = bellInteraction,
+                    indication = null,
+                    role = Role.Button
+                ) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onNotificationClick()
                 }
+                .semantics { contentDescription = notificationDescription },
+            contentAlignment = Alignment.Center
+        ) {
+            ShiftlyAnimatedIcon(
+                iconRes = R.drawable.ic_lucide_bell,
+                contentDescription = null,
+                tint = OledPureWhite,
+                triggerKey = isInboxOpen,
+                modifier = Modifier.size(22.dp)
+            )
+            if (unreadCount > 0 && !isInboxOpen) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 11.dp, end = 11.dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(OledPureWhite)
+                )
             }
         }
     }
@@ -1062,11 +1028,6 @@ private fun HomeCardViewPill(
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 28.dp)
-            .oledFlatSurface(
-                shape = CircleShape,
-                backgroundColor = OledFlatSurfaceElevated,
-                borderColor = OledHairlineBorder
-            )
             .shiftlyPressEffect(interaction)
             .clickable(
                 interactionSource = interaction,
@@ -1076,18 +1037,18 @@ private fun HomeCardViewPill(
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
-            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
             .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.CenterEnd
     ) {
         Text(
             text = "View",
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                letterSpacing = 0.4.sp
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                letterSpacing = 0.3.sp
             ),
             color = OledPureWhite,
             maxLines = 1,
@@ -1138,21 +1099,38 @@ fun HomeCashFlowHeroCard(
                 modifier = Modifier.semantics { heading() }
             )
 
-            ShiftlyAnimatedCurrencyText(
-                currencySymbol = currency,
-                amount = state.netCashFlow,
-                style = MaterialTheme.typography.displayMedium.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                    letterSpacing = (-0.5).sp,
-                    fontFeatureSettings = "tnum"
-                ),
-                color = OledPureWhite,
-                maxLines = 1,
-                softWrap = false
-            )
+            val (trendIcon, trendTint) = when {
+                state.netCashFlow > 0.004 -> Icons.AutoMirrored.Rounded.TrendingUp to EmeraldSuccess
+                state.netCashFlow < -0.004 -> Icons.AutoMirrored.Rounded.TrendingDown to RoseAlert
+                else -> Icons.AutoMirrored.Rounded.TrendingFlat to OledSecondaryFlat
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ShiftlyAnimatedCurrencyText(
+                    currencySymbol = currency,
+                    amount = state.netCashFlow,
+                    style = MaterialTheme.typography.displayMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 36.sp,
+                        lineHeight = 42.sp,
+                        letterSpacing = (-0.5).sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = OledPureWhite,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                Icon(
+                    imageVector = trendIcon,
+                    contentDescription = null,
+                    tint = trendTint,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(4.dp))
 
@@ -1251,8 +1229,18 @@ fun HomeShiftPayCard(
     onViewClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val locale = LocalConfiguration.current.locales[0]
     val hoursLabel = remember(cutoffSummary.totalHours) {
         ShiftlyFormatters.formatHours(cutoffSummary.totalHours, compact = true)
+    }
+    val cutoffRangeLabel = remember(cutoffSummary.window.startDate, locale) {
+        val ref = cutoffSummary.window.startDate
+        val monthName = ref.month.getDisplayName(TextStyle.FULL, locale)
+        if (ref.dayOfMonth <= 15) {
+            "$monthName 1 - 15"
+        } else {
+            "$monthName 16 - ${ref.lengthOfMonth()}"
+        }
     }
     val daysCountLabel = if (cutoffSummary.shiftDaysCount == 1) {
         "1 day"
@@ -1285,20 +1273,39 @@ fun HomeShiftPayCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "ESTIMATED PAY",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
-                            letterSpacing = 0.5.sp
-                        ),
-                        color = EmeraldSuccess,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() }
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f, fill = false)
+                    ) {
+                        Text(
+                            text = "ESTIMATED PAY",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp,
+                                lineHeight = 14.sp,
+                                letterSpacing = 0.5.sp
+                            ),
+                            color = EmeraldSuccess,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = cutoffRangeLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 11.sp,
+                                lineHeight = 14.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = OledSecondaryFlat,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
                     HomeCardViewPill(
                         onClick = onViewClick,
@@ -1336,7 +1343,7 @@ fun HomeShiftPayCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "LOGGED SHIFTS",
+                        text = "WORK DAYS",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
@@ -1676,6 +1683,175 @@ private fun HomeActiveLoanPreviewBlock(
                 color = OledSecondaryFlat,
                 maxLines = 1
             )
+        }
+    }
+}
+
+@Composable
+fun HomeRecentActivityCard(
+    timelineItems: List<TimelineActivityItem>,
+    currencySymbol: String,
+    onViewClick: () -> Unit,
+    onItemClick: (TimelineActivityItem) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val zone = remember { ZoneId.systemDefault() }
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
+    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("h:mm a", locale) }
+    val recentThree = remember(timelineItems) { timelineItems.take(3) }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .oledFlatSurface(
+                shape = GlassCardShape,
+                backgroundColor = OledFlatSurface,
+                borderColor = OledHairlineBorder
+            )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "RECENT ACTIVITY",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        letterSpacing = 0.5.sp
+                    ),
+                    color = SoftBlue,
+                    maxLines = 1,
+                    modifier = Modifier.semantics { heading() }
+                )
+
+                HomeCardViewPill(
+                    onClick = onViewClick,
+                    contentDescription = "View Expenses"
+                )
+            }
+
+            if (recentThree.isEmpty()) {
+                Text(
+                    text = "No recent activity yet",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ),
+                    color = OledSecondaryFlat,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    recentThree.forEach { item ->
+                        val title = when (item) {
+                            is TimelineActivityItem.ShiftActivity -> item.title
+                            is TimelineActivityItem.ExpenseActivity -> item.title
+                            is TimelineActivityItem.ExtraIncomeActivity -> item.title
+                            is TimelineActivityItem.LoanPaymentActivity -> item.title
+                        }
+                        val isPositive = when (item) {
+                            is TimelineActivityItem.ShiftActivity,
+                            is TimelineActivityItem.ExtraIncomeActivity -> true
+                            is TimelineActivityItem.ExpenseActivity,
+                            is TimelineActivityItem.LoanPaymentActivity -> false
+                        }
+                        val amount = when (item) {
+                            is TimelineActivityItem.ShiftActivity -> item.amount
+                            is TimelineActivityItem.ExpenseActivity -> item.amount
+                            is TimelineActivityItem.ExtraIncomeActivity -> item.amount
+                            is TimelineActivityItem.LoanPaymentActivity -> item.amount
+                        }
+                        val formattedDate = LocalDate.ofEpochDay(item.sortEpochDay).format(dateFormatter)
+                        val formattedTime = Instant.ofEpochMilli(item.sortTimestamp)
+                            .atZone(zone)
+                            .toLocalTime()
+                            .format(timeFormatter)
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .oledCardInnerBox(GlassSubMetricShape)
+                                .shiftlyPressClickable(role = Role.Button) { onItemClick(item) }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = UrbanistFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = OledPureWhite,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = formattedDate,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = UrbanistFontFamily,
+                                        fontSize = 12.sp,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = OledSecondaryFlat,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = formattedTime,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = UrbanistFontFamily,
+                                        fontSize = 11.sp,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = OledSecondaryFlat,
+                                    maxLines = 1
+                                )
+                            }
+
+                            Text(
+                                text = ShiftlyFormatters.formatCurrency(
+                                    symbol = currencySymbol,
+                                    amount = amount,
+                                    showPlus = isPositive,
+                                    showMinus = !isPositive
+                                ),
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = UrbanistFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = if (isPositive) EmeraldSuccess else RoseAlert,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -2477,6 +2653,7 @@ fun HomeLoanPaymentFormContent(
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
+                centerContent = true,
                 modifier = Modifier.weight(1f)
             )
             ShiftlyBoldSelectorField(
@@ -2487,6 +2664,7 @@ fun HomeLoanPaymentFormContent(
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
+                centerContent = true,
                 modifier = Modifier.weight(1f)
             )
         }

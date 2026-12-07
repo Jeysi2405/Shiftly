@@ -110,6 +110,7 @@ fun HomeScreen(
         },
         onOpenPendingSplits = onNavigateToSplitBill,
         onNavigateToDuties = onNavigateToDuties,
+        onNavigateToExpense = onNavigateToExpense,
         onOpenLoans = { isLoansSheetOpen = true },
         onTimelineItemClick = { item ->
             isHistoryOpen = false
@@ -213,6 +214,7 @@ fun HomeScreenContent(
     onDismissHeadsUpToast: (String) -> Unit = {},
     onTimelineItemClick: (TimelineActivityItem) -> Unit = {},
     onNavigateToDuties: () -> Unit = {},
+    onNavigateToExpense: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
     notificationReferenceTimeMillis: Long? = null,
     listState: LazyListState = rememberLazyListState()
@@ -289,6 +291,15 @@ fun HomeScreenContent(
                     activeLoans = state.activeLoans,
                     currencySymbol = currency,
                     onViewClick = onOpenLoans
+                )
+            }
+
+            item(key = "recent_activity_card", contentType = "recent_activity_card") {
+                HomeRecentActivityCard(
+                    timelineItems = state.timelineItems,
+                    currencySymbol = currency,
+                    onViewClick = onNavigateToExpense,
+                    onItemClick = onTimelineItemClick
                 )
             }
 

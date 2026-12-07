@@ -23,23 +23,24 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,21 +51,16 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
-import com.example.shiftly.ui.components.ShiftlyHelpIconButton
-import com.example.shiftly.ui.components.ShiftlyScreenTutorialSheet
-import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
-import com.example.shiftly.ui.components.ShiftlySectionHeader
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
-import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
-import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import java.time.Instant
 import java.time.LocalDate
@@ -85,8 +81,7 @@ fun DutiesScreen(
     val locale = LocalConfiguration.current.locales[0]
 
     var showLogShiftSheet by remember { mutableStateOf(false) }
-    var showDutiesSettingsSheet by remember { mutableStateOf(false) }
-    var showTutorialSheet by remember { mutableStateOf(false) }
+    var showEditHourlyRateSheet by remember { mutableStateOf(false) }
     var editingShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var pendingConfirmEditShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var pendingDeleteShift by remember { mutableStateOf<ShiftEntity?>(null) }
@@ -94,19 +89,7 @@ fun DutiesScreen(
     DutiesScreenContent(
         state = state,
         onBack = onBack,
-        onOpenLogShift = {
-            val today = LocalDate.now()
-            val todayShift = state.shiftsByEpochDay[today.toEpochDay()]
-            if (todayShift != null) {
-                editingShift = todayShift
-                onShowMessage("Editing existing shift for today")
-            } else {
-                viewModel.setDutyDate(today)
-                showLogShiftSheet = true
-            }
-        },
-        onOpenSettings = { showDutiesSettingsSheet = true },
-        onOpenHelp = { showTutorialSheet = true },
+        onEditHourlyRate = { showEditHourlyRateSheet = true },
         onPreviousMonth = { viewModel.changeCalendarMonth(-1) },
         onNextMonth = { viewModel.changeCalendarMonth(1) },
         onSelectCalendarDate = { clickedDate ->
@@ -122,38 +105,16 @@ fun DutiesScreen(
         onDeleteShift = { pendingDeleteShift = it }
     )
 
-    if (showTutorialSheet) {
-        ShiftlyScreenTutorialSheet(
-            title = "Work Shift Guide",
-            subtitle = null,
-            steps = listOf(
-                "Log shift or pick a day" to "Tap Log or any calendar date to set times using Presets or custom hours.",
-                "Day types & auto math" to "Choose Regular Day, Rest Day, or holiday acronyms (SNW Day, RH + Rest) for automatic OT & ND pay.",
-                "Rates, presets & swipe" to "Tap the gear icon to edit Shift Rate and Presets, or swipe shift cards right to edit and left to delete."
-            ),
-            onDismiss = { showTutorialSheet = false }
-        )
-    }
-
-    if (showDutiesSettingsSheet) {
-        DutiesSettingsSheet(
-            defaultHourlyRate = state.defaultHourlyRate,
-            minimumWagePerDay = state.minimumWagePerDay,
+    if (showEditHourlyRateSheet) {
+        EditHourlyRateBottomSheet(
+            currentHourlyRate = state.defaultHourlyRate,
             currencySymbol = state.currencySymbol,
-            presets = state.shiftTimePresets,
-            onSaveWageRates = { hourlyRate, minWagePerDay ->
-                viewModel.updateWageRates(hourlyRate, minWagePerDay)
+            onSaveHourlyRate = { hourlyRate ->
+                viewModel.updateWageRates(hourlyRate, state.minimumWagePerDay)
+                onShowMessage("Hourly rate saved")
             },
             onShowMessage = onShowMessage,
-            onSavePreset = { sH, sM, eH, eM ->
-                viewModel.saveShiftTimePreset(sH, sM, eH, eM)
-                onShowMessage("Preset saved")
-            },
-            onDeletePreset = { presetId ->
-                viewModel.deleteShiftTimePreset(presetId)
-                onShowMessage("Preset removed")
-            },
-            onDismiss = { showDutiesSettingsSheet = false }
+            onDismiss = { showEditHourlyRateSheet = false }
         )
     }
 
@@ -279,6 +240,8 @@ fun DutiesScreen(
         ShiftlyDeleteConfirmDialog(
             title = "Delete Shift?",
             message = "Delete shift on $formattedDate?",
+            confirmLabel = "Delete",
+            confirmButtonColor = Color(0xFFE53935),
             onDismiss = { pendingDeleteShift = null },
             onConfirm = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -290,13 +253,13 @@ fun DutiesScreen(
     }
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun DutiesScreenContent(
     state: DutiesUiState,
     onBack: () -> Unit = {},
     onOpenLogShift: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
-    onOpenHelp: () -> Unit = {},
+    onEditHourlyRate: () -> Unit = {},
     onPreviousMonth: () -> Unit = {},
     onNextMonth: () -> Unit = {},
     onSelectCalendarDate: (LocalDate) -> Unit = {},
@@ -320,42 +283,7 @@ fun DutiesScreenContent(
         ShiftlySubScreenTopBar(
             title = "Work Shift",
             onBack = onBack,
-            showDivider = isScrolled,
-            trailing = {
-                ShiftlyHelpIconButton(onClick = onOpenHelp)
-                val settingsInteraction = remember { MutableInteractionSource() }
-                var settingsTapCount by remember { mutableIntStateOf(0) }
-                IconButton(
-                    onClick = {
-                        settingsTapCount++
-                        onOpenSettings()
-                    },
-                    interactionSource = settingsInteraction,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .shiftlyPressEffect(settingsInteraction)
-                ) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_settings,
-                        contentDescription = "Work Shift Settings",
-                        tint = colors.textPrimary,
-                        triggerKey = settingsTapCount,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-                ShiftlySecondaryTextButton(
-                    text = "Log",
-                    onClick = onOpenLogShift,
-                    leadingIcon = {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_plus,
-                            contentDescription = null,
-                            tint = colors.azureAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                )
-            }
+            showDivider = isScrolled
         )
 
         LazyColumn(
@@ -376,7 +304,7 @@ fun DutiesScreenContent(
                         currencySymbol = state.currencySymbol,
                         displayedMonth = state.displayedMonth,
                         defaultHourlyRate = state.defaultHourlyRate,
-                        onOpenSettings = onOpenSettings
+                        onEditHourlyRate = onEditHourlyRate
                     )
                 }
             }
@@ -397,12 +325,31 @@ fun DutiesScreenContent(
 
             // 3. Monthly Shift History Header
             item(key = "sheet_header", contentType = "sheet_header") {
-                ShiftlySectionHeader(
-                    title = "Shift History",
-                    count = state.displayedShifts.size,
-                    onLightSurface = false,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 16.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Shift History",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.textPrimary,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Text(
+                        text = state.displayedShifts.size.toString(),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ).tabular(),
+                        color = colors.textSecondary
+                    )
+                }
             }
 
             if (state.displayedShifts.isEmpty()) {
@@ -412,9 +359,7 @@ fun DutiesScreenContent(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                     ) {
-                        ShiftHistoryEmptyCard(
-                            onLogFirstShift = onOpenLogShift
-                        )
+                        ShiftHistoryEmptyCard()
                     }
                 }
             } else {
@@ -423,30 +368,23 @@ fun DutiesScreenContent(
                     key = { _, shift -> "shift_${shift.id}" },
                     contentType = { _, _ -> "shift_item" }
                 ) { idx, shift ->
-                    val rowShape = when {
-                        state.displayedShifts.size == 1 -> ShiftlyShapes.Card
-                        idx == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-                        idx == state.displayedShifts.lastIndex -> RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
-                        else -> RectangleShape
-                    }
-                    Column(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .clip(rowShape)
-                            .background(colors.card)
+                            .padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                bottom = if (idx < state.displayedShifts.lastIndex) 10.dp else 0.dp
+                            )
                     ) {
                         ShiftHistoryItemCard(
                             shift = shift,
                             currencySymbol = state.currencySymbol,
                             onEditNote = { onEditShift(shift) },
                             onDelete = { onDeleteShift(shift) },
-                            containerColor = Color.Transparent,
-                            shape = RectangleShape
+                            containerColor = colors.card,
+                            shape = RoundedCornerShape(16.dp)
                         )
-                        if (idx < state.displayedShifts.lastIndex) {
-                            ShiftlyHairlineDivider(startInset = 16.dp)
-                        }
                     }
                 }
             }

@@ -189,7 +189,8 @@ class ExpenseViewModel(
         amount: Double,
         category: String,
         date: LocalDate,
-        receiptImagePath: String?
+        receiptImagePath: String?,
+        createdAtMillis: Long = System.currentTimeMillis()
     ) {
         if (title.isBlank() || !amount.isFinite() || amount <= 0.0) return
         viewModelScope.launch {
@@ -200,7 +201,7 @@ class ExpenseViewModel(
                     category = category,
                     dateEpochDay = date.toEpochDay(),
                     receiptImagePath = receiptImagePath,
-                    createdAtMillis = System.currentTimeMillis()
+                    createdAtMillis = createdAtMillis
                 )
             )
         }

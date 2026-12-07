@@ -51,6 +51,7 @@ import com.example.shiftly.R
 import com.example.shiftly.data.backup.RestoreMode
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
@@ -441,7 +442,7 @@ private fun SettingsScreenContent(
                 top = 6.dp,
                 bottom = navBarBottomPadding + 124.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "settings_notifications", contentType = "switch_row") {
                 ProfilePitchBlackSwitchRow(
@@ -450,101 +451,97 @@ private fun SettingsScreenContent(
                     title = "Notifications",
                     checked = state.settings.notificationsEnabled,
                     onCheckedChange = onToggleAllNotifications,
+                    outlined = true,
                     onRowClick = { onToggleAllNotifications(!state.settings.notificationsEnabled) }
                 )
             }
 
-            item(key = "settings_export_backup", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_cloud_upload,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "Export Backup",
-                    outlined = true,
-                    onClick = onExportBackup
-                )
+            item(key = "settings_backup_group", contentType = "grouped_rows") {
+                SettingsOutlinedGroupBox {
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_cloud_upload,
+                        iconTint = Color(0xFFFFFFFF),
+                        title = "Export Backup",
+                        inGroup = true,
+                        onClick = onExportBackup
+                    )
+                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_file_text,
+                        iconTint = Color(0xFFFFFFFF),
+                        title = "CSV",
+                        inGroup = true,
+                        onClick = onExportCsv
+                    )
+                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_rotate_ccw,
+                        iconTint = Color(0xFFFFFFFF),
+                        title = "Restore Backup",
+                        inGroup = true,
+                        onClick = onRestoreBackup
+                    )
+                }
             }
 
-            item(key = "settings_export_csv", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_file_text,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "CSV",
-                    outlined = true,
-                    onClick = onExportCsv
-                )
+            item(key = "settings_updates_group", contentType = "grouped_rows") {
+                SettingsOutlinedGroupBox {
+                    SettingsInlineUpdateSection(
+                        installedVersion = installedVersion,
+                        state = updateState,
+                        onCheckUpdates = onCheckUpdates,
+                        onOpenUpdateSheet = onOpenUpdateSheet,
+                        onDownload = onDownloadUpdate,
+                        onCancelDownload = onCancelDownload,
+                        onInstall = onInstallUpdate,
+                        outlined = false,
+                        inGroup = true
+                    )
+                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_file_text,
+                        iconTint = Color(0xFFFFFFFF),
+                        title = "View Changelog",
+                        inGroup = true,
+                        onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
+                    )
+                }
             }
 
-            item(key = "settings_restore_backup", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_rotate_ccw,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "Restore Backup",
-                    outlined = true,
-                    onClick = onRestoreBackup
-                )
-            }
-
-            item(key = "settings_disclaimer", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_info,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "Disclaimer",
-                    outlined = true,
-                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
-                )
-            }
-
-            item(key = "settings_privacy", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_lock,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "Privacy",
-                    outlined = true,
-                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
-                )
-            }
-
-            item(key = "settings_terms", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_file_text,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "Terms and Conditions",
-                    outlined = true,
-                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
-                )
-            }
-
-            item(key = "settings_feedback", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_message_square,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "Feedback",
-                    outlined = true,
-                    onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
-                )
-            }
-
-            item(key = "settings_view_changelog", contentType = "action_row") {
-                ProfilePitchBlackRow(
-                    iconRes = R.drawable.ic_lucide_file_text,
-                    iconTint = Color(0xFFFFFFFF),
-                    title = "View Changelog",
-                    outlined = true,
-                    onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
-                )
-            }
-
-            item(key = "settings_updates", contentType = "inline_updates") {
-                SettingsInlineUpdateSection(
-                    installedVersion = installedVersion,
-                    state = updateState,
-                    onCheckUpdates = onCheckUpdates,
-                    onOpenUpdateSheet = onOpenUpdateSheet,
-                    onDownload = onDownloadUpdate,
-                    onCancelDownload = onCancelDownload,
-                    onInstall = onInstallUpdate,
-                    outlined = true
-                )
+            item(key = "settings_legal_group", contentType = "grouped_rows") {
+                SettingsOutlinedGroupBox {
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_info,
+                        iconTint = Color(0xFFFFFFFF),
+                        title = "Disclaimer",
+                        inGroup = true,
+                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
+                    )
+                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_lock,
+                        iconTint = Color(0xFFFFFFFF),
+                        title = "Privacy",
+                        inGroup = true,
+                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
+                    )
+                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_message_square,
+                        iconTint = Color(0xFFFFFFFF),
+                        title = "Feedback",
+                        inGroup = true,
+                        onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
+                    )
+                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
+                    ProfilePitchBlackRow(
+                        iconRes = R.drawable.ic_lucide_file_text,
+                        iconTint = Color(0xFFFFFFFF),
+                        title = "Terms and Conditions",
+                        inGroup = true,
+                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
+                    )
+                }
             }
         }
     }

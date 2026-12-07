@@ -917,6 +917,22 @@ fun ProfileGlassSettingsCard(
     }
 }
 
+@Composable
+fun SettingsOutlinedGroupBox(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val boxShape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(boxShape)
+            .background(Color(0xFF0A0A0D), boxShape)
+            .border(1.dp, Color(0xFF2C2C35), boxShape),
+        content = content
+    )
+}
+
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun ProfilePitchBlackRow(
@@ -925,6 +941,7 @@ fun ProfilePitchBlackRow(
     title: String,
     trailingText: String? = null,
     outlined: Boolean = false,
+    inGroup: Boolean = false,
     onClick: () -> Unit
 ) {
     val boxShape = RoundedCornerShape(16.dp)
@@ -943,7 +960,7 @@ fun ProfilePitchBlackRow(
                 }
             )
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (outlined) 14.dp else 4.dp, vertical = 12.dp),
+            .padding(horizontal = if (outlined || inGroup) 14.dp else 4.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -997,14 +1014,26 @@ fun ProfilePitchBlackSwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    outlined: Boolean = false,
     onRowClick: () -> Unit = { onCheckedChange(!checked) }
 ) {
+    val boxShape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
+            .then(
+                if (outlined) {
+                    Modifier
+                        .clip(boxShape)
+                        .background(Color(0xFF0A0A0D), boxShape)
+                        .border(1.dp, Color(0xFF2C2C35), boxShape)
+                } else {
+                    Modifier
+                }
+            )
             .shiftlyPressClickable(role = Role.Button, onClick = onRowClick)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+            .padding(horizontal = if (outlined) 14.dp else 4.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1044,6 +1073,7 @@ fun SettingsInlineUpdateSection(
     onCancelDownload: () -> Unit,
     onInstall: (File) -> Unit,
     outlined: Boolean = true,
+    inGroup: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
@@ -1069,7 +1099,7 @@ fun SettingsInlineUpdateSection(
                     else -> onCheckUpdates()
                 }
             }
-            .padding(horizontal = if (outlined) 14.dp else 4.dp, vertical = 10.dp),
+            .padding(horizontal = if (outlined || inGroup) 14.dp else 4.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
@@ -2976,9 +3006,9 @@ private fun ExportOptionInsetRow(
 }
 
 enum class LegalTopic(val sheetTitle: String) {
-    TERMS("Terms & Conditions"),
+    TERMS("Terms and Conditions"),
     PRIVACY("Privacy Policy"),
-    DISCLAIMER("Payroll & Tax Disclaimer"),
+    DISCLAIMER("Disclaimer"),
     TERMS_AND_PRIVACY("Terms & Privacy Policy")
 }
 
@@ -2994,34 +3024,54 @@ private data class LegalSection(
 
 private fun termsClauses(): List<LegalClause> = listOf(
     LegalClause(
-        heading = "Personal Tracker (\"As Is\")",
-        body = "Shiftly is a personal shift, allowance, and expense tracker provided \"as is\" without warranties of any kind. You remain responsible for reviewing and verifying your own logged hours, entries, and totals."
+        heading = "Personal Use (\"As Is\")",
+        body = "Shiftly is provided as a personal finance and work shift tracker on an \"as is\" basis without warranties of any kind. You may use it to log shifts, expenses, split bills, utang records, and installment loans for personal organization."
     ),
     LegalClause(
-        heading = "Local Data & Backup Responsibility",
-        body = "Because Shiftly keeps all records locally on your device, you are responsible for exporting or backing up your data (JSON backup or CSV spreadsheets) before uninstalling the app, clearing app data, or switching devices."
+        heading = "Accuracy and Verification",
+        body = "You are responsible for reviewing and verifying your logged work hours, hourly rates, expense amounts, shared balances, and loan schedules before using them for payroll checks, reimbursements, or financial decisions."
+    ),
+    LegalClause(
+        heading = "Local Data and Backups",
+        body = "Because Shiftly stores all records strictly on your device with no cloud sync, you are responsible for exporting JSON backups or CSV files before uninstalling the app, clearing app storage, or switching devices."
+    ),
+    LegalClause(
+        heading = "App Updates",
+        body = "Optional updates downloaded inside Settings come from official signed Shiftly releases on GitHub and may improve, adjust, or retire features over time."
     )
 )
 
 private fun privacyClauses(): List<LegalClause> = listOf(
     LegalClause(
-        heading = "100% Offline & Local-First",
-        body = "Shiftly runs completely offline with no accounts, tracking, or cloud sync. Every shift, split bill, utang, loan, and expense entry stays strictly on your device and is never uploaded to external servers."
+        heading = "Offline and Local-First Storage",
+        body = "Shiftly works completely offline with no accounts, sign-in, or cloud tracking. All shifts, expenses, split bills, utang entries, and installment loans are stored privately on your device and are never sent to external servers."
     ),
     LegalClause(
-        heading = "Local Receipts",
-        body = "Attached receipt photos stay privately on your device and are never shared with third parties."
+        heading = "Receipts and Media",
+        body = "Receipt photos captured with your camera or chosen from your gallery are copied into Shiftly's private app storage on your device. They stay on your phone unless you choose to export or share them."
+    ),
+    LegalClause(
+        heading = "Notifications",
+        body = "When you turn on Notifications in Settings, shift and bill reminders are scheduled and displayed locally on your device without using remote push notification servers."
+    ),
+    LegalClause(
+        heading = "Network Access",
+        body = "Shiftly only uses the internet when checking for or downloading official app updates from GitHub Releases, or when you tap Send in Feedback to open your own email app. No analytics or advertising trackers are included."
     )
 )
 
 private fun disclaimerClauses(): List<LegalClause> = listOf(
     LegalClause(
-        heading = "Reference Estimates Only",
-        body = "Shift pay calculations, night differential, overtime and holiday multipliers, and loan installment estimates are provided strictly for personal reference."
+        heading = "Personal Reference Only",
+        body = "All shift pay totals, regular hours, night differential, overtime, holiday multipliers, cash flow summaries, and installment loan computations in Shiftly are estimates provided strictly for personal tracking and budgeting."
     ),
     LegalClause(
-        heading = "Not Official Payroll or Tax Advice",
-        body = "Calculations in Shiftly do not constitute official employer payroll statements, accounting, or tax advice. Always rely on official employer payslips and current government contribution tables for formal filings."
+        heading = "Not Official Payroll or Financial Advice",
+        body = "Shiftly does not issue official employer payslips, bank or lender loan statements, accounting reports, or tax advice. Always rely on your employer's official payroll documents, lender contracts, and government contribution tables for formal records."
+    ),
+    LegalClause(
+        heading = "User-Entered Figures",
+        body = "Displayed totals depend directly on the hourly rates, shift schedules, day types, expenses, interest rates, and payment dates you enter. Double-check entries whenever exact figures are required."
     )
 )
 
@@ -3176,6 +3226,15 @@ fun FeedbackBottomSheet(
         ) {
             ShiftlySheetHeader(title = "Send Feedback")
 
+            Text(
+                text = "Share a feature idea or report a bug directly to the developer. Submitting opens your email app with your message pre-filled so you can review it before sending.",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    lineHeight = 19.sp
+                ),
+                color = colors.textSecondary
+            )
+
             ShiftlyIosSegmentedControl(
                 label = "Feedback Type",
                 pickerTitle = "Select Feedback Type",
@@ -3229,18 +3288,30 @@ fun FeedbackBottomSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Include app & device info",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary,
+                    Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 12.dp)
-                    )
+                            .padding(end = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Include app & device info",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp
+                            ),
+                            color = colors.textPrimary
+                        )
+                        Text(
+                            text = "Adds Shiftly version, Android OS, and device model to help troubleshoot issues.",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                lineHeight = 17.sp
+                            ),
+                            color = colors.textSecondary
+                        )
+                    }
                     ShiftlyIosSwitch(
                         checked = includeDeviceInfo,
                         onCheckedChange = { includeDeviceInfo = it }

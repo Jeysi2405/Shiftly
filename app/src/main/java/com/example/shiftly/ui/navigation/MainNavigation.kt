@@ -188,6 +188,7 @@ import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
+import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedDarkGlass
@@ -223,7 +224,9 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -717,13 +720,14 @@ private fun UnifiedQuickActionBottomSheet(
                             QuickExpenseFormContent(
                                 currencySymbol = expenseState.currencySymbol,
                                 availableCategories = expenseState.availableCategories,
-                                onSave = { title, amount, category, date, receiptPath ->
+                                onSave = { title, amount, category, date, timestampMillis, receiptPath ->
                                     expenseViewModel.addExpense(
                                         title = title,
                                         amount = amount,
                                         category = category,
                                         date = date,
-                                        receiptImagePath = receiptPath
+                                        receiptImagePath = receiptPath,
+                                        createdAtMillis = timestampMillis
                                     )
                                     onDismiss()
                                     onShowMessage("Expense saved")
@@ -892,13 +896,15 @@ private fun QuickActionSegmentedSwitcher(
 private fun QuickExpenseFormContent(
     currencySymbol: String,
     availableCategories: List<String>,
-    onSave: (title: String, amount: Double, category: String, date: LocalDate, receiptPath: String?) -> Unit
+    onSave: (title: String, amount: Double, category: String, date: LocalDate, timestampMillis: Long, receiptPath: String?) -> Unit
 ) {
     val context = LocalContext.current
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
+    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
+    val zone = remember { ZoneId.systemDefault() }
     val categoryOptions = remember(availableCategories) {
         availableCategories.ifEmpty { ExpenseViewModel.EXPENSE_CATEGORIES }
     }
@@ -910,12 +916,14 @@ private fun QuickExpenseFormContent(
         mutableStateOf(categoryOptions.firstOrNull() ?: "Food")
     }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    var selectedTime by remember { mutableStateOf(LocalTime.now()) }
     var savedReceiptPath by remember { mutableStateOf<String?>(null) }
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var isProcessingCameraPhoto by remember { mutableStateOf(false) }
 
     var showCategoryPrompt by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -981,7 +989,10 @@ private fun QuickExpenseFormContent(
     }
 
     val parsedAmount = remember(amountText) { amountText.toDoubleOrNull() ?: 0.0 }
-    val canSubmit = description.isNotBlank() && parsedAmount.isFinite() && parsedAmount > 0.0 && !isProcessingCameraPhoto
+    val canSubmit = description.trim().length >= 3 &&
+        parsedAmount.isFinite() &&
+        parsedAmount > 0.0 &&
+        !isProcessingCameraPhoto
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1007,20 +1018,6 @@ private fun QuickExpenseFormContent(
                 modifier = Modifier.weight(1f)
             )
 
-            ShiftlyBoldTextField(
-                label = "Description",
-                value = description,
-                onValueChange = { description = it },
-                placeholder = "What your expenses for?",
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
             ShiftlyBoldSelectorField(
                 label = "Category",
                 value = selectedCategory,
@@ -1031,11 +1028,30 @@ private fun QuickExpenseFormContent(
                 centerContent = true,
                 modifier = Modifier.weight(1f)
             )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
             ShiftlyBoldSelectorField(
                 label = "Date",
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
                 leadingIconVector = Icons.Rounded.CalendarToday,
+                leadingIconTint = OledPureWhite,
+                isTabular = true,
+                showChevron = false,
+                centerContent = true,
+                modifier = Modifier.weight(1f)
+            )
+
+            ShiftlyBoldSelectorField(
+                label = "Time",
+                value = selectedTime.format(timeFormatter),
+                onClick = { showTimePicker = true },
+                leadingIconVector = Icons.Rounded.AccessTime,
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
@@ -1207,6 +1223,14 @@ private fun QuickExpenseFormContent(
             }
         }
 
+        ShiftlyBoldTextField(
+            label = "Description",
+            value = description,
+            onValueChange = { description = it },
+            placeholder = "What your expenses for?",
+            modifier = Modifier.fillMaxWidth()
+        )
+
         Spacer(modifier = Modifier.height(4.dp))
 
         ShiftlyBlueSaveButton(
@@ -1215,7 +1239,10 @@ private fun QuickExpenseFormContent(
             onClick = {
                 if (canSubmit) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onSave(description.trim(), parsedAmount, selectedCategory, selectedDate, savedReceiptPath)
+                    val timestampMillis = ZonedDateTime.of(selectedDate, selectedTime, zone)
+                        .toInstant()
+                        .toEpochMilli()
+                    onSave(description.trim(), parsedAmount, selectedCategory, selectedDate, timestampMillis, savedReceiptPath)
                 }
             }
         )
@@ -1237,6 +1264,19 @@ private fun QuickExpenseFormContent(
             onConfirm = { picked ->
                 selectedDate = picked
                 showDatePicker = false
+            }
+        )
+    }
+
+    if (showTimePicker) {
+        QuickTimePickerDialog(
+            title = "Time",
+            initialHour = selectedTime.hour,
+            initialMinute = selectedTime.minute,
+            onDismiss = { showTimePicker = false },
+            onConfirm = { h, m ->
+                selectedTime = LocalTime.of(h, m)
+                showTimePicker = false
             }
         )
     }
@@ -1277,6 +1317,11 @@ private fun QuickShiftFormContent(
     var showDayTypePicker by remember { mutableStateOf(false) }
     var showPresetTimePicker by remember { mutableStateOf(false) }
     var showAddPresetSheet by remember { mutableStateOf(false) }
+
+    var hasSelectedPreset by remember { mutableStateOf(false) }
+    var hasPickedTime by remember { mutableStateOf(false) }
+    var hasPickedDate by remember { mutableStateOf(false) }
+    val canSaveShift = hasSelectedPreset || (hasPickedTime && hasPickedDate)
 
     val availablePresets = remember(savedPresets) {
         savedPresets.map { it.copy(label = sanitizePresetLabel(it.label)) }
@@ -1451,17 +1496,20 @@ private fun QuickShiftFormContent(
 
         ShiftlyBlueSaveButton(
             text = "Save",
+            enabled = canSaveShift,
             onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onSave(
-                    selectedDate,
-                    startHour,
-                    startMinute,
-                    endHour,
-                    endMinute,
-                    shiftNote.trim(),
-                    selectedDayType
-                )
+                if (canSaveShift) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSave(
+                        selectedDate,
+                        startHour,
+                        startMinute,
+                        endHour,
+                        endMinute,
+                        shiftNote.trim(),
+                        selectedDayType
+                    )
+                }
             }
         )
     }
@@ -1472,6 +1520,7 @@ private fun QuickShiftFormContent(
             onDismiss = { showDatePicker = false },
             onConfirm = { picked ->
                 selectedDate = picked
+                hasPickedDate = true
                 showDatePicker = false
             }
         )
@@ -1486,6 +1535,7 @@ private fun QuickShiftFormContent(
             onConfirm = { h, m ->
                 startHour = h
                 startMinute = m
+                hasPickedTime = true
                 showStartTimePicker = false
             }
         )
@@ -1500,6 +1550,7 @@ private fun QuickShiftFormContent(
             onConfirm = { h, m ->
                 endHour = h
                 endMinute = m
+                hasPickedTime = true
                 showEndTimePicker = false
             }
         )
@@ -1534,6 +1585,7 @@ private fun QuickShiftFormContent(
                 startMinute = preset.startMinute
                 endHour = preset.endHour24
                 endMinute = preset.endMinute
+                hasSelectedPreset = true
             },
             onDismiss = { showPresetTimePicker = false }
         )
@@ -1552,6 +1604,7 @@ private fun QuickShiftFormContent(
                 startMinute = sM
                 endHour = eH
                 endMinute = eM
+                hasSelectedPreset = true
                 showAddPresetSheet = false
             }
         )
@@ -1939,7 +1992,7 @@ private fun SelectLoanGridBottomSheet(
                                         .oledFlatSurface(
                                             shape = RoundedCornerShape(14.dp),
                                             backgroundColor = if (isSelected) OledFlatSurfaceElevated else OledInputGray,
-                                            borderColor = if (isSelected) OledPureWhite else Color(0xFF2C2C35)
+                                            borderColor = Color(0xFF2C2C35)
                                         )
                                         .shiftlyPressEffect(cardInteraction)
                                         .clickable(
@@ -1973,6 +2026,11 @@ private fun SelectLoanGridBottomSheet(
                         }
                     }
                 }
+
+                ShiftlyRedCloseButton(
+                    text = "Close",
+                    onClick = onDismiss
+                )
             }
         }
     }

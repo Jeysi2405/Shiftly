@@ -519,6 +519,7 @@ private fun InstallmentLoanSummaryCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = colors.cardElevated,
+        border = BorderStroke(1.dp, Color(0xFF2C2C35)),
         shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
