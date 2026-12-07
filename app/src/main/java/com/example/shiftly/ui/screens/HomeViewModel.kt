@@ -19,6 +19,7 @@ import com.example.shiftly.data.local.actualIsCompleted
 import com.example.shiftly.data.local.actualProgressFraction
 import com.example.shiftly.data.local.actualRemainingBalance
 import com.example.shiftly.data.local.dueStatus
+import com.example.shiftly.data.local.monthlyPay
 import com.example.shiftly.data.local.nextDueDate
 import com.example.shiftly.data.local.paidMonthsClamped
 import com.example.shiftly.data.repository.ShiftlyRepository
@@ -372,7 +373,7 @@ class HomeViewModel(
             )
             .map { entry ->
                 val remaining = entry.actualRemainingBalance
-                val suggested = minOf(entry.loan.installmentPerMonth, remaining)
+                val suggested = minOf(entry.loan.monthlyPay, remaining)
                     .takeIf { it > 0.0 } ?: remaining
                 val nextDue = entry.loan.nextDueDate()
                 val daysUntil = ChronoUnit.DAYS.between(today, nextDue)
@@ -387,7 +388,7 @@ class HomeViewModel(
                     name = entry.loan.gadgetName,
                     remainingBalance = remaining,
                     suggestedPayment = suggested,
-                    monthlyInstallment = entry.loan.installmentPerMonth,
+                    monthlyInstallment = entry.loan.monthlyPay,
                     paidMonths = entry.loan.paidMonthsClamped,
                     totalMonths = entry.loan.termsInMonths,
                     progressFraction = entry.actualProgressFraction,

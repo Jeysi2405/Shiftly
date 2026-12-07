@@ -92,24 +92,31 @@ fun utcMillisToLocalDate(millis: Long): LocalDate =
 // Automatic calculations
 // ---------------------------------------------------------------------------------------------
 
-/** Total Amount Payable = downpayment + (installment per month * terms). */
-val InstallmentLoanEntity.finalPrice: Double
-    get() = downpayment.nonNegativeOrZero() +
-        installmentPerMonth.nonNegativeOrZero() * termsInMonths.coerceAtLeast(0)
+/** Financed principal = max(totalPrice - downPayment, 0.0). */
+val InstallmentLoanEntity.principal: Double
+    get() = (cashPrice.nonNegativeOrZero() - downpayment.nonNegativeOrZero()).coerceAtLeast(0.0)
 
+/** Total interest using per-month percentage rate: principal * (interestRatePercent / 100.0) * totalTermsMonths. */
 val InstallmentLoanEntity.totalInterest: Double
-    get() = (finalPrice - cashPrice.nonNegativeOrZero()).coerceAtLeast(0.0)
+    get() = principal * (interestRatePercent.nonNegativeOrZero() / 100.0) * termsInMonths.coerceAtLeast(0)
 
-/** Effective interest as a percentage of cash price, or null when cash price is unknown. */
+/** Final Price = principal + totalInterest (computed from exact values before display formatting). */
+val InstallmentLoanEntity.finalPrice: Double
+    get() = principal + totalInterest
+
+/** Monthly Pay = finalPrice / totalTermsMonths (0.0 when totalTermsMonths <= 0). */
+val InstallmentLoanEntity.monthlyPay: Double
+    get() = if (termsInMonths > 0) finalPrice / termsInMonths else 0.0
+
+/** Effective total interest as a percentage of principal, or null when principal is zero. */
 val InstallmentLoanEntity.interestPercent: Double?
-    get() = cashPrice.nonNegativeOrZero().takeIf { it > 0.0 }?.let { totalInterest / it * 100.0 }
+    get() = principal.takeIf { it > 0.0 }?.let { totalInterest / it * 100.0 }
 
 val InstallmentLoanEntity.paidMonthsClamped: Int
     get() = paidMonths.coerceIn(0, termsInMonths.coerceAtLeast(0))
 
 val InstallmentLoanEntity.totalPaid: Double
-    get() = downpayment.nonNegativeOrZero() +
-        installmentPerMonth.nonNegativeOrZero() * paidMonthsClamped
+    get() = monthlyPay * paidMonthsClamped
 
 val InstallmentLoanEntity.remainingBalance: Double
     get() = (finalPrice - totalPaid).coerceAtLeast(0.0)
@@ -125,7 +132,7 @@ val InstallmentLoanEntity.isCompleted: Boolean
 
 val InstallmentLoanWithPayments.actualTotalPaid: Double
     get() = if (payments.isNotEmpty()) {
-        loan.downpayment.nonNegativeOrZero() + payments.sumOf { it.amountPaid.nonNegativeOrZero() }
+        payments.sumOf { it.amountPaid.nonNegativeOrZero() }
     } else {
         loan.totalPaid
     }
@@ -211,7 +218,8 @@ fun InstallmentLoanEntity.normalizedOrNull(): InstallmentLoanEntity? {
         termsInMonths = safeTerms,
         paidMonths = paidMonths.coerceIn(0, safeTerms),
         monthlyDueDay = monthlyDueDay.coerceIn(1, 31),
-        interestRatePercent = roundMoney(interestRatePercent.nonNegativeOrZero())
+        interestRatePercent = interestRatePercent.nonNegativeOrZero(),
+        isMonthlyInterestRate = true
     )
 }
 

@@ -41,6 +41,7 @@ import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.data.local.UserPreferencesManager
 import com.example.shiftly.data.local.finalPrice
+import com.example.shiftly.data.local.monthlyPay
 import com.example.shiftly.data.local.normalizedOrNull
 import com.example.shiftly.data.local.paidMonthsClamped
 import com.example.shiftly.data.local.toInstallmentLoanEntity
@@ -315,7 +316,7 @@ class ShiftlyRepository(context: Context) {
                 val loan = installmentLoanDao.getLoanByIdOnce(loanId) ?: return@withTransaction false
                 val paid = loan.paidMonthsClamped
                 if (paid >= loan.termsInMonths) return@withTransaction false
-                val resolvedAmount = amountPaid?.takeIf { it.isFinite() && it > 0.0 } ?: loan.installmentPerMonth
+                val resolvedAmount = amountPaid?.takeIf { it.isFinite() && it > 0.0 } ?: loan.monthlyPay
                 installmentLoanDao.insertLoanPayment(
                     LoanPaymentEntity(
                         loanId = loan.id,
@@ -352,18 +353,18 @@ class ShiftlyRepository(context: Context) {
                             LoanPaymentEntity(
                                 loanId = loan.id,
                                 monthNumber = month,
-                                amountPaid = loan.installmentPerMonth,
+                                amountPaid = loan.monthlyPay,
                                 datePaidMillis = loan.startDateMillis
                             )
                         )
-                        sum += loan.installmentPerMonth
+                        sum += loan.monthlyPay
                     }
                     sum
                 } else {
                     existingPayments.sumOf { it.amountPaid.coerceAtLeast(0.0) }
                 }
 
-                val totalPaidBefore = loan.downpayment.coerceAtLeast(0.0) + seededPaymentsSum
+                val totalPaidBefore = seededPaymentsSum
                 val remainingBefore = (loan.finalPrice - totalPaidBefore).coerceAtLeast(0.0)
                 if (remainingBefore <= 0.009) return@withTransaction false
 
@@ -384,9 +385,9 @@ class ShiftlyRepository(context: Context) {
                 val newRemaining = (remainingBefore - safeAmount).coerceAtLeast(0.0)
                 val newPaidMonths = if (newRemaining <= 0.009) {
                     loan.termsInMonths
-                } else if (loan.installmentPerMonth > 0.0) {
+                } else if (loan.monthlyPay > 0.0) {
                     val paidInstallmentsByAmount =
-                        ((seededPaymentsSum + safeAmount + 0.009) / loan.installmentPerMonth).toInt()
+                        ((seededPaymentsSum + safeAmount + 0.009) / loan.monthlyPay).toInt()
                     maxOf(loan.paidMonthsClamped, paidInstallmentsByAmount)
                         .coerceIn(0, (loan.termsInMonths - 1).coerceAtLeast(0))
                 } else {

@@ -2766,6 +2766,7 @@ fun ShiftlyFormSelectorField(
     leadingIconTint: Color = ShiftlyColors.current.azureInk,
     @DrawableRes trailingIconRes: Int = R.drawable.ic_lucide_chevron_right,
     trailingIconTint: Color = ShiftlyColors.current.textSecondary,
+    showTrailingIcon: Boolean = true,
     isTabular: Boolean = false,
     containerColor: Color = OledInputGray
 ) {
@@ -2832,14 +2833,16 @@ fun ShiftlyFormSelectorField(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                ShiftlyAnimatedIcon(
-                    iconRes = trailingIconRes,
-                    contentDescription = "Select $label",
-                    tint = trailingIconTint,
-                    animateOnMount = false,
-                    repeatIntervalMillis = 0L,
-                    modifier = Modifier.size(18.dp)
-                )
+                if (showTrailingIcon) {
+                    ShiftlyAnimatedIcon(
+                        iconRes = trailingIconRes,
+                        contentDescription = "Select $label",
+                        tint = trailingIconTint,
+                        animateOnMount = false,
+                        repeatIntervalMillis = 0L,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }
