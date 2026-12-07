@@ -29,6 +29,14 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CallSplit
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,6 +70,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -142,6 +151,18 @@ fun categoryIcon(category: String): Int {
         "savings" -> R.drawable.ic_lucide_piggy_bank
         "split bill" -> R.drawable.ic_lucide_split
         else -> R.drawable.ic_lucide_shopping_bag
+    }
+}
+
+fun categoryMaterialIcon(category: String): ImageVector {
+    return when (category.lowercase()) {
+        "food" -> Icons.Rounded.Restaurant
+        "transport" -> Icons.Rounded.DirectionsCar
+        "bills" -> Icons.Rounded.Receipt
+        "supplies" -> Icons.Rounded.Inventory2
+        "savings" -> Icons.Rounded.Savings
+        "split bill" -> Icons.Rounded.CallSplit
+        else -> Icons.Rounded.ShoppingBag
     }
 }
 
@@ -1171,7 +1192,7 @@ fun CategoryPromptSheet(
         options = categoryOptions,
         selectedOption = selectedCategory,
         optionLabel = { it },
-        optionIconRes = { categoryIcon(it) },
+        optionIconVector = { categoryMaterialIcon(it) },
         equalsPredicate = { a, b -> a.equals(b, ignoreCase = true) },
         onSelect = onSelectCategory,
         onDismiss = onDismiss

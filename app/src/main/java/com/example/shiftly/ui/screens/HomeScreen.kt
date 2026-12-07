@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
+import com.example.shiftly.ui.screens.loans.InstallmentLoansBottomSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.utils.CutoffShiftSummary
@@ -39,6 +41,7 @@ import com.example.shiftly.utils.CutoffWindow
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.launch
 
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -56,10 +59,14 @@ fun HomeScreen(
 ) {
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val allInstallmentLoans by repository.allInstallmentLoans
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val scope = rememberCoroutineScope()
 
     var payingLoan by remember { mutableStateOf<HomeActiveLoanItem?>(null) }
     var isHistoryOpen by remember { mutableStateOf(false) }
     var isInboxOpen by remember { mutableStateOf(false) }
+    var isLoansSheetOpen by remember { mutableStateOf(false) }
 
     val handleNotificationItemClick: (InAppNotificationItem) -> Unit = { item ->
         viewModel.markNotificationRead(item.id)
@@ -107,6 +114,8 @@ fun HomeScreen(
             viewModel.markNotificationToastShown(id)
         },
         onOpenPendingSplits = onNavigateToSplitBill,
+        onNavigateToDuties = onNavigateToDuties,
+        onOpenLoans = { isLoansSheetOpen = true },
         onNavigateToRecurringBills = onNavigateToRecurringBills,
         onNavigateToAllowance = onNavigateToAllowance,
         onTimelineItemClick = { item ->
@@ -123,6 +132,54 @@ fun HomeScreen(
             }
         }
     )
+
+    if (isLoansSheetOpen) {
+        InstallmentLoansBottomSheet(
+            currencySymbol = state.currencySymbol,
+            loans = allInstallmentLoans,
+            onAddOrUpdateLoan = { loan ->
+                scope.launch {
+                    repository.addOrUpdateInstallmentLoan(loan)
+                }
+                onShowMessage("Loan contract saved")
+            },
+            onMarkMonthPaid = { loan, amountPaid, datePaidMillis ->
+                scope.launch {
+                    repository.markLoanMonthAsPaid(
+                        loanId = loan.id,
+                        amountPaid = amountPaid,
+                        datePaidMillis = datePaidMillis
+                    )
+                }
+                onShowMessage("Payment recorded")
+            },
+            onUpdateLoanPayment = { payment, newAmount, newTime ->
+                scope.launch {
+                    repository.updateLoanPayment(
+                        payment.copy(
+                            amountPaid = newAmount,
+                            datePaidMillis = newTime
+                        )
+                    )
+                }
+                onShowMessage("Payment updated")
+            },
+            onDeleteLoanPayment = { loan, payment ->
+                scope.launch {
+                    repository.deleteLoanPayment(loan, payment)
+                }
+                onShowMessage("Payment record deleted")
+            },
+            onDeleteLoan = { loan ->
+                scope.launch {
+                    repository.deleteInstallmentLoan(loan)
+                }
+                onShowMessage("Loan contract deleted")
+            },
+            onHelpClick = {},
+            onDismiss = { isLoansSheetOpen = false }
+        )
+    }
 
     payingLoan?.let { activeLoan ->
         HomeLoanPaymentBottomSheet(
@@ -161,6 +218,8 @@ fun HomeScreenContent(
     onNotificationItemClick: (InAppNotificationItem) -> Unit = {},
     onDismissHeadsUpToast: (String) -> Unit = {},
     onTimelineItemClick: (TimelineActivityItem) -> Unit = {},
+    onNavigateToDuties: () -> Unit = {},
+    onOpenLoans: () -> Unit = {},
     onNavigateToRecurringBills: () -> Unit = {},
     onNavigateToAllowance: () -> Unit = {},
     notificationReferenceTimeMillis: Long? = null,
@@ -254,14 +313,16 @@ fun HomeScreenContent(
             item(key = "shift_pay_card", contentType = "shift_pay_card") {
                 HomeShiftPayCard(
                     cutoffSummary = state.cutoffSummary,
-                    currencySymbol = currency
+                    currencySymbol = currency,
+                    onViewClick = onNavigateToDuties
                 )
             }
 
             item(key = "active_loans_card", contentType = "active_loans_card") {
                 HomeActiveLoansCard(
                     activeLoans = state.activeLoans,
-                    currencySymbol = currency
+                    currencySymbol = currency,
+                    onViewClick = onOpenLoans
                 )
             }
 

@@ -327,15 +327,16 @@ fun WelcomeScreen(
         ModalBottomSheet(
             onDismissRequest = { showSetupSheet = false },
             sheetState = sheetState,
-            containerColor = colors.surface,
+            containerColor = Color.Transparent,
             scrimColor = shiftlySheetScrimColor(),
             tonalElevation = 0.dp,
-            shape = ShiftlyShapes.Sheet,
+            shape = SmokedSheetTopShape,
             dragHandle = null
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .smokedGlassSheet(shape = SmokedSheetTopShape)
                     .navigationBarsPadding()
                     .imePadding()
                     .verticalScroll(rememberScrollState())

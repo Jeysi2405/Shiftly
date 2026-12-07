@@ -117,6 +117,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.R
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.screens.OledInputGray
+import com.example.shiftly.ui.screens.OledInputGrayBorder
+import com.example.shiftly.ui.screens.ShiftlyCloseRed
+import com.example.shiftly.ui.screens.ShiftlySaveBlue
+import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.GlassHairlineRim
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -134,7 +140,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.launch
 
-private val ControlBoxShape = RoundedCornerShape(14.dp)
+private val ControlBoxShape = CircleShape
 private val PrimaryButtonShape = CircleShape
 private val SheetTopShape = ShiftlyShapes.Sheet
 private val DialogCardShape = ShiftlyShapes.Dialog
@@ -351,31 +357,36 @@ fun ShiftlyToolSheetContainer(
     onHelpClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = ShiftlyColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = Color.Transparent,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         dragHandle = null,
-        shape = SheetTopShape
+        shape = SmokedSheetTopShape
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
-            ShiftlySheetHeader(
-                title = title,
-                onHelpClick = onHelpClick
-            )
-            content()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                ShiftlySheetHeader(
+                    title = title,
+                    onHelpClick = onHelpClick
+                )
+                content()
+            }
         }
     }
 }
@@ -401,7 +412,7 @@ fun ShiftlySheetBottomButtons(
     ) {
         Surface(
             shape = PrimaryButtonShape,
-            color = colors.cardElevated,
+            color = ShiftlyCloseRed,
             shadowElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
@@ -415,16 +426,16 @@ fun ShiftlySheetBottomButtons(
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
+                        fontSize = 14.sp
                     ),
-                    color = colors.textPrimary
+                    color = PureWhite
                 )
             }
         }
 
         Surface(
             shape = PrimaryButtonShape,
-            color = if (actionEnabled) colors.azurePrimary else colors.disabledContainer,
+            color = if (actionEnabled) ShiftlySaveBlue else ShiftlySaveBlue.copy(alpha = 0.35f),
             shadowElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
@@ -438,9 +449,9 @@ fun ShiftlySheetBottomButtons(
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
+                        fontSize = 14.sp
                     ),
-                    color = if (actionEnabled) PureWhite else colors.disabledContent
+                    color = if (actionEnabled) PureWhite else PureWhite.copy(alpha = 0.65f)
                 )
             }
         }
@@ -448,7 +459,7 @@ fun ShiftlySheetBottomButtons(
 }
 
 /**
- * Standardized full-width secondary close/done button for read-only or utility sheets.
+ * Standardized full-width red close button for read-only or utility sheets.
  */
 @Composable
 fun ShiftlySheetCloseButton(
@@ -456,10 +467,9 @@ fun ShiftlySheetCloseButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
     Surface(
         shape = PrimaryButtonShape,
-        color = colors.cardElevated,
+        color = ShiftlyCloseRed,
         shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
@@ -473,9 +483,9 @@ fun ShiftlySheetCloseButton(
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
+                    fontSize = 14.sp
                 ),
-                color = colors.textPrimary
+                color = PureWhite
             )
         }
     }
@@ -953,10 +963,10 @@ fun ShiftlyPrimaryPillButton(
         interactionSource = interactionSource,
         shape = PrimaryButtonShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.azurePrimary,
-            contentColor = colors.onAzurePrimary,
-            disabledContainerColor = colors.disabledContainer,
-            disabledContentColor = colors.disabledContent
+            containerColor = ShiftlySaveBlue,
+            contentColor = PureWhite,
+            disabledContainerColor = ShiftlySaveBlue.copy(alpha = 0.35f),
+            disabledContentColor = PureWhite.copy(alpha = 0.65f)
         ),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
@@ -1885,15 +1895,16 @@ fun ShiftlyFeatureGuideSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = Color.Transparent,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         dragHandle = null,
-        shape = SheetTopShape
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(horizontal = 24.dp, vertical = 20.dp)
@@ -1970,81 +1981,71 @@ private fun FeatureGuideCategoryCard(
     val colors = ShiftlyColors.current
     val chevronRotation = if (isExpanded) 90f else 0f
 
-    Surface(
-        shape = ShiftlyShapes.Card,
-        color = colors.cardElevated,
-        shadowElevation = 0.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(ShiftlyShapes.Card)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(onClick = onToggle)
+                .padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ShiftlyAnimatedIcon(
+                iconRes = category.iconRes,
+                contentDescription = null,
+                tint = if (isExpanded) colors.azureAccent else colors.iconNeutral,
+                triggerKey = isExpanded,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = category.title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                ),
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            ShiftlyAnimatedIcon(
+                iconRes = R.drawable.ic_lucide_chevron_right,
+                contentDescription = if (isExpanded) "Collapse ${category.title}" else "Expand ${category.title}",
+                tint = colors.textSecondary,
+                triggerKey = isExpanded,
+                modifier = Modifier
+                    .size(18.dp)
+                    .graphicsLayer { rotationZ = chevronRotation }
+            )
+        }
+
+        if (isExpanded) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(onClick = onToggle)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(start = 32.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = category.iconRes,
-                    contentDescription = null,
-                    tint = if (isExpanded) colors.azureAccent else colors.iconNeutral,
-                    triggerKey = isExpanded,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = category.title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-                ShiftlyAnimatedIcon(
-                    iconRes = R.drawable.ic_lucide_chevron_right,
-                    contentDescription = if (isExpanded) "Collapse ${category.title}" else "Expand ${category.title}",
-                    tint = colors.textSecondary,
-                    triggerKey = isExpanded,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .graphicsLayer { rotationZ = chevronRotation }
-                )
-            }
-
-            if (isExpanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    category.features.forEach { feature ->
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = feature.title,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textPrimary
-                            )
-                            Text(
-                                text = feature.description,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontSize = 12.sp,
-                                    lineHeight = 17.sp
-                                ),
-                                color = colors.textSecondary
-                            )
-                        }
+                category.features.forEach { feature ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = feature.title,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textPrimary
+                        )
+                        Text(
+                            text = feature.description,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp
+                            ),
+                            color = colors.textSecondary
+                        )
                     }
                 }
             }
@@ -2069,15 +2070,16 @@ fun ShiftlyScreenTutorialSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = Color.Transparent,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         dragHandle = null,
-        shape = SheetTopShape
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(horizontal = 24.dp, vertical = 20.dp)
@@ -2113,65 +2115,51 @@ fun ShiftlyScreenTutorialSheet(
                     }
                 }
 
-                Surface(
-                    shape = ShiftlyShapes.Card,
-                    color = colors.cardElevated,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                    ) {
-                        steps.forEachIndexed { index, (stepTitle, stepDescription) ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.Top
+                    steps.forEachIndexed { index, (stepTitle, stepDescription) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Text(
+                                text = "${index + 1}.",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = UrbanistFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                ).tabular(),
+                                color = ShiftlySaveBlue
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.azureContainer),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "${index + 1}",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp
-                                        ).tabular(),
-                                        color = colors.azureAccent
-                                    )
-                                }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        text = stepTitle,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 14.sp
-                                        ),
-                                        color = colors.textPrimary
-                                    )
-                                    Text(
-                                        text = stepDescription,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = UrbanistFontFamily,
-                                            fontSize = 13.sp,
-                                            lineHeight = 18.sp
-                                        ),
-                                        color = colors.textSecondary
-                                    )
-                                }
+                                Text(
+                                    text = stepTitle,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = UrbanistFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = stepDescription,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = UrbanistFontFamily,
+                                        fontSize = 13.sp,
+                                        lineHeight = 18.sp
+                                    ),
+                                    color = colors.textSecondary
+                                )
                             }
                         }
                     }
@@ -2571,7 +2559,7 @@ fun ShiftlyFormTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     isTabular: Boolean = keyboardType != KeyboardType.Text,
     cursorColor: Color = ShiftlyColors.current.azureAccent,
-    containerColor: Color = ShiftlyColors.current.cardElevated,
+    containerColor: Color = OledInputGray,
     focusRequester: FocusRequester? = null
 ) {
     val colors = ShiftlyColors.current
@@ -2601,6 +2589,7 @@ fun ShiftlyFormTextField(
         Surface(
             shape = ControlBoxShape,
             color = containerColor,
+            border = BorderStroke(1.dp, OledInputGrayBorder),
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
             modifier = Modifier
@@ -2676,7 +2665,7 @@ fun ShiftlyFormSelectorField(
     @DrawableRes trailingIconRes: Int = R.drawable.ic_lucide_chevron_right,
     trailingIconTint: Color = ShiftlyColors.current.textSecondary,
     isTabular: Boolean = false,
-    containerColor: Color = ShiftlyColors.current.cardElevated
+    containerColor: Color = OledInputGray
 ) {
     val colors = ShiftlyColors.current
     val valueStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -2700,6 +2689,7 @@ fun ShiftlyFormSelectorField(
         Surface(
             shape = ControlBoxShape,
             color = containerColor,
+            border = BorderStroke(1.dp, OledInputGrayBorder),
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
             modifier = Modifier
@@ -2772,15 +2762,16 @@ fun <T> ShiftlyOptionPickerBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = Color.Transparent,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         dragHandle = null,
-        shape = SheetTopShape
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
@@ -2792,10 +2783,9 @@ fun <T> ShiftlyOptionPickerBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .selectableGroup()
             ) {
-                options.forEach { option ->
+                options.forEachIndexed { index, option ->
                     val isSelected = equalsPredicate(option, selectedOption)
                     val iconRes = optionIconRes?.invoke(option)
                     val subtitle = optionSubtitle?.invoke(option)
@@ -2803,8 +2793,6 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
-                            .clip(ControlBoxShape)
-                            .background(if (isSelected) colors.azureContainer else colors.cardElevated)
                             .shiftlyPressClickable(role = Role.RadioButton) {
                                 onSelect(option)
                                 onDismiss()
@@ -2812,7 +2800,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                             .semantics(mergeDescendants = true) {
                                 selected = isSelected
                             }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 4.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -2821,16 +2809,16 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                                 .weight(1f)
                                 .padding(end = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             if (iconRes != null) {
                                 ShiftlyAnimatedIcon(
                                     iconRes = iconRes,
                                     contentDescription = null,
-                                    tint = if (isSelected) colors.azurePrimary else colors.textSecondary,
+                                    tint = if (isSelected) ShiftlySaveBlue else colors.textPrimary,
                                     animateOnMount = false,
                                     repeatIntervalMillis = 0L,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -2838,9 +2826,10 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                                     text = optionLabel(option),
                                     style = MaterialTheme.typography.titleSmall.copy(
                                         fontFamily = UrbanistFontFamily,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 15.sp
                                     ),
-                                    color = if (isSelected) colors.azurePrimary else colors.textPrimary
+                                    color = if (isSelected) ShiftlySaveBlue else colors.textPrimary
                                 )
                                 if (!subtitle.isNullOrBlank()) {
                                     Text(
@@ -2858,10 +2847,10 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                             ShiftlyAnimatedIcon(
                                 iconRes = R.drawable.ic_lucide_check,
                                 contentDescription = "Selected",
-                                tint = colors.azurePrimary,
+                                tint = ShiftlySaveBlue,
                                 animateOnMount = false,
                                 repeatIntervalMillis = 0L,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }

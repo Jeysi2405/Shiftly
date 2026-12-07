@@ -39,6 +39,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Search
@@ -84,6 +88,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -154,15 +159,44 @@ internal val OledSecondaryGlass = Color(0xFFCBD5E1)
 internal val SmokedGlassTopBase = Color(0xFF181A20)
 internal val SmokedGlassBottomBase = Color(0xFF0B0C0F)
 
+// Flat OLED bottom sheet & gray input field tokens
+internal val OledFlatSheetSurface = Color(0xFF0C0C0E)
+internal val OledFlatSheetBorder = Color(0xFF26262B)
+internal val OledInputGray = Color(0xFF23252C)
+internal val OledInputGrayBorder = Color(0xFF3A3D47)
+
+// Semi-transparent smoked inner boxes so card color shows cleanly through
+private val OledCardInnerTransparent = Color.Black.copy(alpha = 0.28f)
+private val OledCardInnerTransparentBorder = Color.White.copy(alpha = 0.16f)
+
+// Trensit-inspired 3-layer tinted smoked glass palettes (Blue = Cash Flow, Green = Estimated Pay, Red = Loans)
+private val BlueCardGlassTop = Color(0xFF102857).copy(alpha = 0.92f)
+private val BlueCardGlassBottom = Color(0xFF071225).copy(alpha = 0.95f)
+private val BlueCardSheen = Color(0xFF60A5FA).copy(alpha = 0.18f)
+private val BlueCardBorderStart = Color(0xFF6FA3FF).copy(alpha = 0.56f)
+private val BlueCardBorderEnd = Color(0xFF3B82F6).copy(alpha = 0.18f)
+
+private val GreenCardGlassTop = Color(0xFF0B3A2B).copy(alpha = 0.92f)
+private val GreenCardGlassBottom = Color(0xFF061912).copy(alpha = 0.95f)
+private val GreenCardSheen = Color(0xFF34D399).copy(alpha = 0.18f)
+private val GreenCardBorderStart = Color(0xFF6EE7B7).copy(alpha = 0.54f)
+private val GreenCardBorderEnd = Color(0xFF10B981).copy(alpha = 0.18f)
+
+private val RedCardGlassTop = Color(0xFF47121E).copy(alpha = 0.92f)
+private val RedCardGlassBottom = Color(0xFF19070C).copy(alpha = 0.95f)
+private val RedCardSheen = Color(0xFFFB7185).copy(alpha = 0.18f)
+private val RedCardBorderStart = Color(0xFFFDA4AF).copy(alpha = 0.54f)
+private val RedCardBorderEnd = Color(0xFFF43F5E).copy(alpha = 0.18f)
+
 private val TrensitPitchBlack = OledCanvasBlack
 private val TrensitCardSurface = OledFlatSurface
 private val TrensitBadgeSurface = OledFlatSurfaceElevated
 private val TrensitMutedGray = OledSecondaryFlat
 private val TrensitPureWhite = OledPureWhite
-private val LoanTrackDark = OledFlatSurfaceElevated
+private val LoanTrackDark = Color.White.copy(alpha = 0.14f)
 
-val ShiftlySaveBlue = OledPureWhite
-val ShiftlyCloseRed = OledFlatSurfaceElevated
+val ShiftlySaveBlue = Color(0xFF2563EB)
+val ShiftlyCloseRed = Color(0xFFDC2626)
 val ShiftlyBoldOutlineGray = OledHairlineBorder
 
 private val CashFlowHeroShape = RoundedCornerShape(24.dp)
@@ -170,7 +204,7 @@ private val GlassCardShape = RoundedCornerShape(24.dp)
 private val CompactGlassCardShape = RoundedCornerShape(20.dp)
 private val GlassSubMetricShape = RoundedCornerShape(16.dp)
 private val RoundedPillButtonShape = CircleShape
-private val HomeInputBoxShape = RoundedCornerShape(16.dp)
+private val HomeInputBoxShape = CircleShape
 private val NotificationItemShape = RoundedCornerShape(16.dp)
 private val HeadsUpBannerShape = RoundedCornerShape(20.dp)
 internal val SmokedSheetTopShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
@@ -248,24 +282,24 @@ fun Modifier.smokedDarkGlass(
     }
 
 /**
- * 3-layer smoked dark glass surface for modal bottom sheets (94–96% frosted opacity, 24dp top radii).
+ * Flat OLED modal bottom sheet surface (#0C0C0E) with 24dp top radii and a crisp 1dp hairline outline.
  */
+@Suppress("UNUSED_PARAMETER")
 fun Modifier.smokedGlassSheet(
     shape: Shape = SmokedSheetTopShape,
-    topColor: Color = SmokedGlassTopBase.copy(alpha = 0.94f),
-    bottomColor: Color = SmokedGlassBottomBase.copy(alpha = 0.96f),
-    sheenColor: Color = Color.White.copy(alpha = 0.09f),
-    borderStartColor: Color = Color.White.copy(alpha = 0.35f),
-    borderEndColor: Color = Color.White.copy(alpha = 0.10f)
-): Modifier = smokedDarkGlass(
-    shape = shape,
-    topColor = topColor,
-    bottomColor = bottomColor,
-    sheenColor = sheenColor,
-    borderStartColor = borderStartColor,
-    borderEndColor = borderEndColor,
-    borderWidth = 1.25.dp
-)
+    topColor: Color = OledFlatSheetSurface,
+    bottomColor: Color = OledFlatSheetSurface,
+    sheenColor: Color = Color.Transparent,
+    borderStartColor: Color = OledFlatSheetBorder,
+    borderEndColor: Color = OledFlatSheetBorder
+): Modifier = this
+    .clip(shape)
+    .background(OledFlatSheetSurface, shape)
+    .border(
+        width = 1.dp,
+        color = OledFlatSheetBorder,
+        shape = shape
+    )
 
 /**
  * Flat dark OLED surface (#111111 or #1A1A1A) with a crisp 1dp #2E2E2E hairline border.
@@ -292,7 +326,47 @@ fun Modifier.adaptiveDarkGlass(
 
 internal fun Modifier.adaptiveBlueGlass(
     shape: Shape
-): Modifier = smokedDarkGlass(shape = shape)
+): Modifier = smokedDarkGlass(
+    shape = shape,
+    topColor = BlueCardGlassTop,
+    bottomColor = BlueCardGlassBottom,
+    sheenColor = BlueCardSheen,
+    borderStartColor = BlueCardBorderStart,
+    borderEndColor = BlueCardBorderEnd
+)
+
+private fun Modifier.smokedGreenGlass(
+    shape: Shape
+): Modifier = smokedDarkGlass(
+    shape = shape,
+    topColor = GreenCardGlassTop,
+    bottomColor = GreenCardGlassBottom,
+    sheenColor = GreenCardSheen,
+    borderStartColor = GreenCardBorderStart,
+    borderEndColor = GreenCardBorderEnd
+)
+
+private fun Modifier.smokedRedGlass(
+    shape: Shape
+): Modifier = smokedDarkGlass(
+    shape = shape,
+    topColor = RedCardGlassTop,
+    bottomColor = RedCardGlassBottom,
+    sheenColor = RedCardSheen,
+    borderStartColor = RedCardBorderStart,
+    borderEndColor = RedCardBorderEnd
+)
+
+/**
+ * Transparent dark smoked inner container so colored glass cards shine softly through.
+ */
+private fun Modifier.oledCardInnerBox(
+    shape: Shape = GlassSubMetricShape
+): Modifier = oledFlatSurface(
+    shape = shape,
+    backgroundColor = OledCardInnerTransparent,
+    borderColor = OledCardInnerTransparentBorder
+)
 
 private fun Modifier.trensitInnerContainer(
     shape: Shape = GlassSubMetricShape
@@ -319,12 +393,11 @@ fun ShiftlyBlueSaveButton(
         enabled = enabled,
         interactionSource = interaction,
         shape = CircleShape,
-        border = if (enabled) null else BorderStroke(1.dp, OledHairlineBorder),
         colors = ButtonDefaults.buttonColors(
-            containerColor = OledPureWhite,
-            contentColor = OledCanvasBlack,
-            disabledContainerColor = OledFlatSurfaceElevated,
-            disabledContentColor = OledSecondaryFlat
+            containerColor = ShiftlySaveBlue,
+            contentColor = OledPureWhite,
+            disabledContainerColor = ShiftlySaveBlue.copy(alpha = 0.35f),
+            disabledContentColor = OledPureWhite.copy(alpha = 0.65f)
         ),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
@@ -367,9 +440,8 @@ fun ShiftlyRedCloseButton(
         },
         interactionSource = interaction,
         shape = CircleShape,
-        border = BorderStroke(1.dp, OledHairlineBorder),
         colors = ButtonDefaults.buttonColors(
-            containerColor = OledFlatSurfaceElevated,
+            containerColor = ShiftlyCloseRed,
             contentColor = OledPureWhite
         ),
         elevation = ButtonDefaults.buttonElevation(
@@ -404,6 +476,7 @@ fun ShiftlyBoldSelectorField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     @DrawableRes leadingIconRes: Int? = null,
+    leadingIconVector: ImageVector? = null,
     leadingIconTint: Color = OledPureWhite,
     labelColor: Color = OledSecondaryGlass,
     valueColor: Color = OledPureWhite,
@@ -432,13 +505,17 @@ fun ShiftlyBoldSelectorField(
                 .fillMaxWidth()
                 .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
                 .heightIn(min = 52.dp)
-                .oledFlatSurface(HomeInputBoxShape, backgroundColor = OledFlatSurface)
+                .oledFlatSurface(
+                    shape = HomeInputBoxShape,
+                    backgroundColor = OledInputGray,
+                    borderColor = OledInputGrayBorder
+                )
                 .shiftlyPressClickable(role = Role.Button, onClick = onClick)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -447,7 +524,14 @@ fun ShiftlyBoldSelectorField(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (leadingIconRes != null) {
+                    if (leadingIconVector != null) {
+                        Icon(
+                            imageVector = leadingIconVector,
+                            contentDescription = null,
+                            tint = leadingIconTint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    } else if (leadingIconRes != null) {
                         ShiftlyAnimatedIcon(
                             iconRes = leadingIconRes,
                             contentDescription = null,
@@ -471,12 +555,11 @@ fun ShiftlyBoldSelectorField(
                 }
                 if (showChevron) {
                     Spacer(modifier = Modifier.width(4.dp))
-                    ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_chevron_right,
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
                         contentDescription = "Select $label",
                         tint = OledSecondaryFlat,
-                        animateOnMount = false,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -527,12 +610,16 @@ fun ShiftlyBoldTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
-                .oledFlatSurface(HomeInputBoxShape, backgroundColor = OledFlatSurface)
+                .oledFlatSurface(
+                    shape = HomeInputBoxShape,
+                    backgroundColor = OledInputGray,
+                    borderColor = OledInputGrayBorder
+                )
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -584,6 +671,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
     onDismiss: () -> Unit,
     optionSubtitle: ((T) -> String?)? = null,
     optionIconRes: ((T) -> Int)? = null,
+    optionIconVector: ((T) -> ImageVector)? = null,
     equalsPredicate: (T, T) -> Boolean = { a, b -> a == b }
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -619,7 +707,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                         modifier = Modifier
                             .size(width = 36.dp, height = 4.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.28f))
+                            .background(Color.White.copy(alpha = 0.24f))
                     )
                 }
 
@@ -639,13 +727,13 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 380.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .verticalScroll(rememberScrollState())
                 ) {
                     options.forEach { option ->
                         val isSelected = selectedOption != null && equalsPredicate(option, selectedOption)
                         val label = optionLabel(option)
                         val subtitle = optionSubtitle?.invoke(option)
+                        val iconVector = optionIconVector?.invoke(option)
                         val iconRes = optionIconRes?.invoke(option)
 
                         Row(
@@ -653,25 +741,12 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                 .fillMaxWidth()
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
                                 .heightIn(min = 52.dp)
-                                .then(
-                                    if (isSelected) {
-                                        Modifier
-                                            .clip(CircleShape)
-                                            .background(OledPureWhite, CircleShape)
-                                    } else {
-                                        Modifier.oledFlatSurface(
-                                            shape = CircleShape,
-                                            backgroundColor = OledFlatSurface,
-                                            borderColor = OledHairlineBorder
-                                        )
-                                    }
-                                )
                                 .shiftlyPressClickable(role = Role.RadioButton) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onSelect(option)
                                     onDismiss()
                                 }
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .padding(horizontal = 4.dp, vertical = 13.dp)
                                 .semantics(mergeDescendants = true) {
                                     selected = isSelected
                                     contentDescription = label
@@ -682,15 +757,22 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                             Row(
                                 modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                if (iconRes != null) {
+                                if (iconVector != null) {
+                                    Icon(
+                                        imageVector = iconVector,
+                                        contentDescription = null,
+                                        tint = if (isSelected) ShiftlySaveBlue else OledPureWhite,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                } else if (iconRes != null) {
                                     ShiftlyAnimatedIcon(
                                         iconRes = iconRes,
                                         contentDescription = null,
-                                        tint = if (isSelected) OledCanvasBlack else OledPureWhite,
+                                        tint = if (isSelected) ShiftlySaveBlue else OledPureWhite,
                                         animateOnMount = false,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(19.dp)
                                     )
                                 }
                                 Column(
@@ -699,13 +781,13 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                 ) {
                                     Text(
                                         text = label,
-                                        style = MaterialTheme.typography.labelLarge.copy(
+                                        style = MaterialTheme.typography.titleSmall.copy(
                                             fontFamily = UrbanistFontFamily,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                            fontSize = 14.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 15.sp,
                                             fontFeatureSettings = "tnum"
                                         ),
-                                        color = if (isSelected) OledCanvasBlack else OledPureWhite,
+                                        color = if (isSelected) ShiftlySaveBlue else OledPureWhite,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -719,7 +801,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                                 letterSpacing = 0.3.sp,
                                                 fontFeatureSettings = "tnum"
                                             ),
-                                            color = if (isSelected) OledCanvasBlack.copy(alpha = 0.72f) else OledSecondaryFlat,
+                                            color = OledSecondaryFlat,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -728,12 +810,11 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                             }
                             if (isSelected) {
                                 Spacer(modifier = Modifier.width(8.dp))
-                                ShiftlyAnimatedIcon(
-                                    iconRes = R.drawable.ic_lucide_check,
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
                                     contentDescription = "Selected",
-                                    tint = OledCanvasBlack,
-                                    animateOnMount = false,
-                                    modifier = Modifier.size(18.dp)
+                                    tint = ShiftlySaveBlue,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -895,14 +976,10 @@ fun HomeAppBarHeader(
                 modifier = Modifier
                     .size(48.dp)
                     .iconTapScale(historyInteraction)
-                    .then(
-                        if (isHistoryOpen) {
-                            Modifier
-                                .clip(CircleShape)
-                                .background(OledPureWhite, CircleShape)
-                        } else {
-                            Modifier.smokedDarkGlass(shape = CircleShape)
-                        }
+                    .oledFlatSurface(
+                        shape = CircleShape,
+                        backgroundColor = OledCanvasBlack,
+                        borderColor = if (isHistoryOpen) OledPureWhite else OledHairlineBorder
                     )
                     .clickable(
                         interactionSource = historyInteraction,
@@ -918,7 +995,7 @@ fun HomeAppBarHeader(
                 Icon(
                     imageVector = Icons.Rounded.History,
                     contentDescription = null,
-                    tint = if (isHistoryOpen) OledCanvasBlack else OledPureWhite,
+                    tint = OledPureWhite,
                     modifier = Modifier.size(21.dp)
                 )
             }
@@ -928,14 +1005,10 @@ fun HomeAppBarHeader(
                 modifier = Modifier
                     .size(48.dp)
                     .iconTapScale(bellInteraction)
-                    .then(
-                        if (isInboxOpen) {
-                            Modifier
-                                .clip(CircleShape)
-                                .background(OledPureWhite, CircleShape)
-                        } else {
-                            Modifier.smokedDarkGlass(shape = CircleShape)
-                        }
+                    .oledFlatSurface(
+                        shape = CircleShape,
+                        backgroundColor = OledCanvasBlack,
+                        borderColor = if (isInboxOpen) OledPureWhite else OledHairlineBorder
                     )
                     .clickable(
                         interactionSource = bellInteraction,
@@ -951,7 +1024,7 @@ fun HomeAppBarHeader(
                 ShiftlyAnimatedIcon(
                     iconRes = R.drawable.ic_lucide_bell,
                     contentDescription = null,
-                    tint = if (isInboxOpen) OledCanvasBlack else OledPureWhite,
+                    tint = OledPureWhite,
                     triggerKey = isInboxOpen,
                     modifier = Modifier.size(20.dp)
                 )
@@ -970,9 +1043,54 @@ fun HomeAppBarHeader(
     }
 }
 
+@Composable
+private fun HomeCardViewPill(
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier
+) {
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 28.dp)
+            .oledFlatSurface(
+                shape = CircleShape,
+                backgroundColor = Color.White.copy(alpha = 0.08f),
+                borderColor = Color.White.copy(alpha = 0.18f)
+            )
+            .shiftlyPressEffect(interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button
+            ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "View",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                letterSpacing = 0.4.sp
+            ),
+            color = OledPureWhite,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
 /**
- * 3-layer Smoked Dark Glass Cash Flow hero card with 36sp (-0.5sp tracking) rolling balance
- * and flat dark (#111111 + 1dp #2E2E2E) Gain and Loss containers.
+ * Neutral 3-layer Smoked Dark Glass Cash Flow hero card with Blue label, 36sp (-0.5sp tracking)
+ * rolling balance, and transparent dark Gain (Green) and Loss (Red) inner boxes.
  */
 @Composable
 fun HomeCashFlowHeroCard(
@@ -1002,7 +1120,7 @@ fun HomeCashFlowHeroCard(
                     lineHeight = 14.sp,
                     letterSpacing = 0.5.sp
                 ),
-                color = OledSecondaryGlass,
+                color = SoftBlue,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
@@ -1034,7 +1152,7 @@ fun HomeCashFlowHeroCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .oledFlatSurface(GlassSubMetricShape, backgroundColor = OledFlatSurface)
+                        .oledCardInnerBox(GlassSubMetricShape)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -1047,7 +1165,7 @@ fun HomeCashFlowHeroCard(
                             lineHeight = 13.sp,
                             letterSpacing = 0.5.sp
                         ),
-                        color = OledSecondaryFlat,
+                        color = EmeraldSuccess,
                         maxLines = 1
                     )
                     ShiftlyAnimatedCurrencyText(
@@ -1061,7 +1179,7 @@ fun HomeCashFlowHeroCard(
                             lineHeight = 20.sp,
                             fontFeatureSettings = "tnum"
                         ),
-                        color = OledPureWhite,
+                        color = EmeraldSuccess,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1070,7 +1188,7 @@ fun HomeCashFlowHeroCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .oledFlatSurface(GlassSubMetricShape, backgroundColor = OledFlatSurface)
+                        .oledCardInnerBox(GlassSubMetricShape)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -1083,7 +1201,7 @@ fun HomeCashFlowHeroCard(
                             lineHeight = 13.sp,
                             letterSpacing = 0.5.sp
                         ),
-                        color = OledSecondaryFlat,
+                        color = RoseAlert,
                         maxLines = 1
                     )
                     ShiftlyAnimatedCurrencyText(
@@ -1097,7 +1215,7 @@ fun HomeCashFlowHeroCard(
                             lineHeight = 20.sp,
                             fontFeatureSettings = "tnum"
                         ),
-                        color = OledSecondaryGlass,
+                        color = RoseAlert,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1108,8 +1226,8 @@ fun HomeCashFlowHeroCard(
 }
 
 /**
- * 3-layer Smoked Dark Glass Shift Pay card displaying rolling cutoff earnings with flat dark
- * (#111111 + 1dp #2E2E2E) containers for Logged Shifts and Hours Work.
+ * Neutral 3-layer Smoked Dark Glass Estimated Pay card with Green label, upper-right View pill
+ * to open Duties, rolling cutoff earnings, and transparent dark inner boxes.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -1118,6 +1236,7 @@ fun HomeShiftPayCard(
     lockedHourlyRate: Double = 0.0,
     latestShiftSummary: HomeLatestShiftSummary? = null,
     currencySymbol: String,
+    onViewClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val hoursLabel = remember(cutoffSummary.totalHours) {
@@ -1145,20 +1264,31 @@ fun HomeShiftPayCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = "SHIFT PAY",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        letterSpacing = 0.5.sp
-                    ),
-                    color = OledSecondaryGlass,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "ESTIMATED PAY",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
+                            letterSpacing = 0.5.sp
+                        ),
+                        color = EmeraldSuccess,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
+                    )
+
+                    HomeCardViewPill(
+                        onClick = onViewClick,
+                        contentDescription = "View Duties"
+                    )
+                }
 
                 ShiftlyAnimatedCurrencyText(
                     currencySymbol = currencySymbol,
@@ -1185,7 +1315,7 @@ fun HomeShiftPayCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .oledFlatSurface(GlassSubMetricShape, backgroundColor = OledFlatSurface)
+                        .oledCardInnerBox(GlassSubMetricShape)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -1219,7 +1349,7 @@ fun HomeShiftPayCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .oledFlatSurface(GlassSubMetricShape, backgroundColor = OledFlatSurface)
+                        .oledCardInnerBox(GlassSubMetricShape)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -1255,13 +1385,14 @@ fun HomeShiftPayCard(
 }
 
 /**
- * 3-layer Smoked Dark Glass Active Loans card showing remaining balance, monochrome pill due badge,
- * monthly installment, and spring-animated pure white progress bar.
+ * Neutral 3-layer Smoked Dark Glass Active Loans card with Red label, upper-right View pill
+ * to open Loans, transparent dark inner boxes, and spring-animated white progress bar.
  */
 @Composable
 fun HomeActiveLoansCard(
     activeLoans: List<HomeActiveLoanItem>,
     currencySymbol: String,
+    onViewClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -1275,21 +1406,32 @@ fun HomeActiveLoansCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "LOANS",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        letterSpacing = 0.5.sp
-                    ),
-                    color = OledSecondaryGlass,
-                    maxLines = 1,
-                    modifier = Modifier.semantics { heading() }
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "LOANS",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
+                            letterSpacing = 0.5.sp
+                        ),
+                        color = RoseAlert,
+                        maxLines = 1,
+                        modifier = Modifier.semantics { heading() }
+                    )
+
+                    HomeCardViewPill(
+                        onClick = onViewClick,
+                        contentDescription = "View Loans"
+                    )
+                }
                 Text(
                     text = "No active loans",
                     style = MaterialTheme.typography.titleMedium.copy(
@@ -1314,43 +1456,44 @@ fun HomeActiveLoansCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "LOANS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
-                            letterSpacing = 0.5.sp
-                        ),
-                        color = OledSecondaryGlass,
-                        maxLines = 1,
-                        modifier = Modifier.semantics { heading() }
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(OledPureWhite, CircleShape)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        Text(
+                            text = "LOANS",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp,
+                                lineHeight = 14.sp,
+                                letterSpacing = 0.5.sp
+                            ),
+                            color = RoseAlert,
+                            maxLines = 1,
+                            modifier = Modifier.semantics { heading() }
+                        )
                         ShiftlyRollingNumericText(
                             text = "${activeLoans.size} ACTIVE",
                             numericOrderKey = activeLoans.size.toDouble(),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.Medium,
                                 fontSize = 10.sp,
                                 lineHeight = 13.sp,
                                 letterSpacing = 0.5.sp,
                                 fontFeatureSettings = "tnum"
                             ),
-                            color = OledCanvasBlack,
+                            color = OledSecondaryFlat,
                             maxLines = 1,
                             softWrap = false
                         )
                     }
+
+                    HomeCardViewPill(
+                        onClick = onViewClick,
+                        contentDescription = "View Loans"
+                    )
                 }
 
                 activeLoans.forEach { loan ->
@@ -1392,7 +1535,7 @@ private fun HomeActiveLoanPreviewBlock(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .oledFlatSurface(GlassSubMetricShape, backgroundColor = OledFlatSurface)
+            .oledCardInnerBox(GlassSubMetricShape)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -1415,39 +1558,20 @@ private fun HomeActiveLoanPreviewBlock(
             )
             if (loan.nextDueDateLabel.isNotBlank()) {
                 Spacer(modifier = Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .then(
-                            if (isOverdue) {
-                                Modifier
-                                    .clip(CircleShape)
-                                    .background(OledPureWhite, CircleShape)
-                            } else {
-                                Modifier.oledFlatSurface(
-                                    shape = CircleShape,
-                                    backgroundColor = OledFlatSurfaceElevated,
-                                    borderColor = OledHairlineBorder
-                                )
-                            }
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = loan.nextDueDateLabel.uppercase(Locale.ENGLISH),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            lineHeight = 13.sp,
-                            letterSpacing = 0.5.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = if (isOverdue) OledCanvasBlack else OledSecondaryGlass,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                Text(
+                    text = loan.nextDueDateLabel.uppercase(Locale.ENGLISH),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.sp,
+                        lineHeight = 13.sp,
+                        letterSpacing = 0.5.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = if (isOverdue) RoseAlert else OledSecondaryGlass,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
 
@@ -1696,96 +1820,85 @@ private fun NotificationSheetItem(
         )
     }
 
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .oledFlatSurface(NotificationItemShape, backgroundColor = OledFlatSurface)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Row(
+        ShiftlyAnimatedIcon(
+            iconRes = visual.iconRes,
+            contentDescription = null,
+            tint = OledPureWhite,
+            animateOnMount = false,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .oledFlatSurface(RoundedCornerShape(12.dp), backgroundColor = OledFlatSurfaceElevated),
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    iconRes = visual.iconRes,
-                    contentDescription = null,
-                    tint = OledPureWhite,
-                    animateOnMount = false,
-                    modifier = Modifier.size(19.dp)
-                )
-            }
+                .padding(top = 2.dp)
+                .size(20.dp)
+        )
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
-                        ),
-                        color = OledPureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (timeLabel.isNotEmpty() || !item.isRead) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (timeLabel.isNotEmpty()) {
-                                Text(
-                                    text = timeLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = UrbanistFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 11.sp,
-                                        letterSpacing = 0.4.sp
-                                    ).tabular(),
-                                    color = OledSecondaryFlat
-                                )
-                            }
-                            if (!item.isRead) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(OledPureWhite)
-                                )
-                            }
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    ),
+                    color = OledPureWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (timeLabel.isNotEmpty() || !item.isRead) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (timeLabel.isNotEmpty()) {
+                            Text(
+                                text = timeLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = UrbanistFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.sp,
+                                    letterSpacing = 0.4.sp
+                                ).tabular(),
+                                color = OledSecondaryFlat
+                            )
+                        }
+                        if (!item.isRead) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(ShiftlySaveBlue)
+                            )
                         }
                     }
                 }
-                Text(
-                    text = item.message,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontSize = 13.sp
-                    ),
-                    color = OledSecondaryFlat,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
+            Text(
+                text = item.message,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontSize = 13.sp
+                ),
+                color = OledSecondaryFlat,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -1870,29 +1983,17 @@ fun HomeRecentActivityBottomSheet(
                             color = OledPureWhite,
                             modifier = Modifier.semantics { heading() }
                         )
-                        Box(
-                            modifier = Modifier
-                                .oledFlatSurface(
-                                    shape = CircleShape,
-                                    backgroundColor = OledFlatSurfaceElevated,
-                                    borderColor = OledHairlineBorder
-                                )
-                                .padding(horizontal = 10.dp, vertical = 3.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ShiftlyRollingNumericText(
-                                text = filteredTimeline.size.toString(),
-                                numericOrderKey = filteredTimeline.size.toDouble(),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp,
-                                    letterSpacing = 0.5.sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = OledSecondaryGlass
-                            )
-                        }
+                        ShiftlyRollingNumericText(
+                            text = filteredTimeline.size.toString(),
+                            numericOrderKey = filteredTimeline.size.toDouble(),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = OledSecondaryFlat
+                        )
                     }
                 }
 
@@ -1907,7 +2008,11 @@ fun HomeRecentActivityBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .oledFlatSurface(shape = CircleShape, backgroundColor = OledFlatSurface)
+                        .oledFlatSurface(
+                            shape = CircleShape,
+                            backgroundColor = OledInputGray,
+                            borderColor = OledInputGrayBorder
+                        )
                         .padding(start = 16.dp, end = if (searchQuery.isNotEmpty()) 4.dp else 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -2133,20 +2238,13 @@ private fun NotificationHeadsUpCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .oledFlatSurface(RoundedCornerShape(10.dp), backgroundColor = OledFlatSurfaceElevated),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = visual.iconRes,
-                        contentDescription = null,
-                        tint = OledPureWhite,
-                        animateOnMount = false,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                ShiftlyAnimatedIcon(
+                    iconRes = visual.iconRes,
+                    contentDescription = null,
+                    tint = OledPureWhite,
+                    animateOnMount = false,
+                    modifier = Modifier.size(20.dp)
+                )
 
                 Column(
                     modifier = Modifier.weight(1f),
@@ -2349,7 +2447,7 @@ fun HomeLoanPaymentFormContent(
                 label = "Payment Date",
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
-                leadingIconRes = R.drawable.ic_lucide_calendar,
+                leadingIconVector = Icons.Rounded.CalendarToday,
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
@@ -2359,7 +2457,7 @@ fun HomeLoanPaymentFormContent(
                 label = "Payment Time",
                 value = selectedTime.format(timeFormatter),
                 onClick = { showTimePicker = true },
-                leadingIconRes = R.drawable.ic_lucide_clock,
+                leadingIconVector = Icons.Rounded.AccessTime,
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
@@ -2681,19 +2779,12 @@ fun HomeAttentionStrip(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .oledFlatSurface(RoundedCornerShape(10.dp), backgroundColor = OledFlatSurfaceElevated),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = primary.iconRes,
-                        contentDescription = null,
-                        tint = OledPureWhite,
-                        modifier = Modifier.size(17.dp)
-                    )
-                }
+                ShiftlyAnimatedIcon(
+                    iconRes = primary.iconRes,
+                    contentDescription = null,
+                    tint = OledPureWhite,
+                    modifier = Modifier.size(19.dp)
+                )
 
                 Column(
                     modifier = Modifier.weight(1f),
@@ -2770,19 +2861,12 @@ fun HomeAttentionStrip(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .oledFlatSurface(RoundedCornerShape(10.dp), backgroundColor = OledFlatSurfaceElevated),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                ShiftlyAnimatedIcon(
-                                    iconRes = item.iconRes,
-                                    contentDescription = null,
-                                    tint = OledPureWhite,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
+                            ShiftlyAnimatedIcon(
+                                iconRes = item.iconRes,
+                                contentDescription = null,
+                                tint = OledPureWhite,
+                                modifier = Modifier.size(19.dp)
+                            )
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -2839,28 +2923,20 @@ fun HomeTimelineRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .oledFlatSurface(NotificationItemShape, backgroundColor = OledFlatSurface)
+            .heightIn(min = 52.dp)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(vertical = 10.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .oledFlatSurface(RoundedCornerShape(12.dp), backgroundColor = OledFlatSurfaceElevated),
-            contentAlignment = Alignment.Center
-        ) {
-            ShiftlyAnimatedIcon(
-                iconRes = iconRes,
-                contentDescription = null,
-                tint = OledPureWhite,
-                animateOnMount = false,
-                modifier = Modifier.size(19.dp)
-            )
-        }
+        ShiftlyAnimatedIcon(
+            iconRes = iconRes,
+            contentDescription = null,
+            tint = OledPureWhite,
+            animateOnMount = false,
+            modifier = Modifier.size(20.dp)
+        )
 
         Column(
             modifier = Modifier.weight(1f),
@@ -2983,7 +3059,7 @@ fun HomeTimelineRow(
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     ).tabular(),
-                    color = OledPureWhite,
+                    color = EmeraldSuccess,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -2997,7 +3073,7 @@ fun HomeTimelineRow(
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     ).tabular(),
-                    color = OledPureWhite,
+                    color = EmeraldSuccess,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -3012,10 +3088,10 @@ fun HomeTimelineRow(
                     ),
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     ).tabular(),
-                    color = OledSecondaryFlat,
+                    color = RoseAlert,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -3030,10 +3106,10 @@ fun HomeTimelineRow(
                     ),
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     ).tabular(),
-                    color = OledSecondaryFlat,
+                    color = RoseAlert,
                     maxLines = 1,
                     softWrap = false
                 )

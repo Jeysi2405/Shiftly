@@ -52,6 +52,15 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -169,6 +178,8 @@ import com.example.shiftly.ui.screens.OledCanvasBlack
 import com.example.shiftly.ui.screens.OledFlatSurface
 import com.example.shiftly.ui.screens.OledFlatSurfaceElevated
 import com.example.shiftly.ui.screens.OledHairlineBorder
+import com.example.shiftly.ui.screens.OledInputGray
+import com.example.shiftly.ui.screens.OledInputGrayBorder
 import com.example.shiftly.ui.screens.OledPureWhite
 import com.example.shiftly.ui.screens.OledSecondaryFlat
 import com.example.shiftly.ui.screens.OledSecondaryGlass
@@ -188,7 +199,7 @@ import com.example.shiftly.ui.screens.duties.DutiesViewModel
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
 import com.example.shiftly.ui.screens.expense.ExpenseScreen
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
-import com.example.shiftly.ui.screens.expense.categoryIcon
+import com.example.shiftly.ui.screens.expense.categoryMaterialIcon
 import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
 import com.example.shiftly.ui.screens.lock.AppLockGateScreen
 import com.example.shiftly.ui.screens.lock.LocalSuppressNextRelock
@@ -231,15 +242,15 @@ private enum class QuickActionTab(
 ) {
     EXPENSE(
         label = "Expense",
-        icon = QuickExpenseIcon
+        icon = Icons.Rounded.ReceiptLong
     ),
     SHIFT(
         label = "Shift",
-        icon = QuickShiftIcon
+        icon = Icons.Rounded.Schedule
     ),
     LOAN(
         label = "Loan",
-        icon = QuickLoanIcon
+        icon = Icons.Rounded.AccountBalanceWallet
     )
 }
 
@@ -914,13 +925,13 @@ private fun TourHighlightedBottomBar(
             Box(
                 modifier = Modifier
                     .size(FloatingGlassNavBarHeight)
-                    .trensitPureWhiteFab(),
+                    .saturatedBlueFab(),
                 contentAlignment = Alignment.Center
             ) {
                 ShiftlyAnimatedIcon(
                     iconRes = R.drawable.ic_lucide_plus,
                     contentDescription = "Quick add action",
-                    tint = TrensitPitchBlack,
+                    tint = OledPureWhite,
                     animateOnMount = false,
                     repeatIntervalMillis = 0L,
                     modifier = Modifier.size(26.dp)
@@ -989,13 +1000,10 @@ private val QuickReceiptThumbShape = RoundedCornerShape(14.dp)
 private val QuickLoanCardShape = RoundedCornerShape(16.dp)
 private val QuickActionSheetShape = SmokedSheetTopShape
 
-// Deep tinted smoked glass accents for the Quick Action (+) bottom sheet (94–96% frosted opacity)
-private val CrimsonRubyGlassTop = Color(0xFF2B1018).copy(alpha = 0.94f)
-private val CrimsonRubyGlassBottom = Color(0xFF12080B).copy(alpha = 0.96f)
-private val BurntAmberGlassTop = Color(0xFF281A0E).copy(alpha = 0.94f)
-private val BurntAmberGlassBottom = Color(0xFF110B07).copy(alpha = 0.96f)
-private val DeepCobaltGlassTop = Color(0xFF111C33).copy(alpha = 0.94f)
-private val DeepCobaltGlassBottom = Color(0xFF090D16).copy(alpha = 0.96f)
+// Saturated electric-royal blue palette for the floating Quick Add (+) FAB
+private val SaturatedBlueFabTop = Color(0xFF3B82F6)
+private val SaturatedBlueFabBottom = Color(0xFF1D4ED8)
+private val SaturatedBlueFabGlow = Color(0xFF2563EB)
 
 private val QUICK_BUILTIN_SHIFT_PRESETS = listOf(
     ShiftTimePreset(
@@ -1051,25 +1059,6 @@ private fun UnifiedQuickActionBottomSheet(
     val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
     val settingsSnapshot by repository.settingsSnapshot.collectAsStateWithLifecycle(initialValue = ShiftlySettingsSnapshot())
 
-    val sheetTopColor by animateColorAsState(
-        targetValue = when (selectedTab) {
-            QuickActionTab.EXPENSE -> CrimsonRubyGlassTop
-            QuickActionTab.SHIFT -> BurntAmberGlassTop
-            QuickActionTab.LOAN -> DeepCobaltGlassTop
-        },
-        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
-        label = "quickSheetTopColor"
-    )
-    val sheetBottomColor by animateColorAsState(
-        targetValue = when (selectedTab) {
-            QuickActionTab.EXPENSE -> CrimsonRubyGlassBottom
-            QuickActionTab.SHIFT -> BurntAmberGlassBottom
-            QuickActionTab.LOAN -> DeepCobaltGlassBottom
-        },
-        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
-        label = "quickSheetBottomColor"
-    )
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -1082,11 +1071,7 @@ private fun UnifiedQuickActionBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .smokedGlassSheet(
-                    shape = QuickActionSheetShape,
-                    topColor = sheetTopColor,
-                    bottomColor = sheetBottomColor
-                )
+                .smokedGlassSheet(shape = QuickActionSheetShape)
         ) {
             Column(
                 modifier = Modifier
@@ -1425,7 +1410,7 @@ private fun QuickExpenseFormContent(
                 label = "Category",
                 value = selectedCategory,
                 onClick = { showCategoryPrompt = true },
-                leadingIconRes = categoryIcon(selectedCategory),
+                leadingIconVector = categoryMaterialIcon(selectedCategory),
                 leadingIconTint = OledPureWhite,
                 modifier = Modifier.weight(1f)
             )
@@ -1433,7 +1418,7 @@ private fun QuickExpenseFormContent(
                 label = "Date",
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
-                leadingIconRes = R.drawable.ic_lucide_calendar,
+                leadingIconVector = Icons.Rounded.CalendarToday,
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
@@ -1458,7 +1443,11 @@ private fun QuickExpenseFormContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .oledFlatSurface(QuickLoanCardShape, backgroundColor = OledFlatSurface)
+                        .oledFlatSurface(
+                            shape = QuickLoanCardShape,
+                            backgroundColor = OledInputGray,
+                            borderColor = OledInputGrayBorder
+                        )
                         .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1494,8 +1483,8 @@ private fun QuickExpenseFormContent(
                         },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_x,
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
                             contentDescription = "Remove receipt",
                             tint = OledPureWhite,
                             modifier = Modifier.size(20.dp)
@@ -1519,9 +1508,9 @@ private fun QuickExpenseFormContent(
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = galleryInteraction,
                         shape = CircleShape,
-                        border = BorderStroke(1.dp, OledHairlineBorder),
+                        border = BorderStroke(1.dp, OledInputGrayBorder),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = OledFlatSurfaceElevated,
+                            containerColor = OledInputGray,
                             contentColor = OledPureWhite
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
@@ -1530,12 +1519,11 @@ private fun QuickExpenseFormContent(
                             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .shiftlyPressEffect(galleryInteraction)
                     ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_image,
+                        Icon(
+                            imageVector = Icons.Rounded.PhotoLibrary,
                             contentDescription = null,
                             tint = OledPureWhite,
-                            animateOnMount = false,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -1572,9 +1560,9 @@ private fun QuickExpenseFormContent(
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = cameraInteraction,
                         shape = CircleShape,
-                        border = BorderStroke(1.dp, OledHairlineBorder),
+                        border = BorderStroke(1.dp, OledInputGrayBorder),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = OledFlatSurfaceElevated,
+                            containerColor = OledInputGray,
                             contentColor = OledPureWhite
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
@@ -1583,12 +1571,11 @@ private fun QuickExpenseFormContent(
                             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .shiftlyPressEffect(cameraInteraction)
                     ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_camera,
+                        Icon(
+                            imageVector = Icons.Rounded.PhotoCamera,
                             contentDescription = null,
                             tint = OledPureWhite,
-                            animateOnMount = false,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -1705,8 +1692,8 @@ private fun QuickShiftFormContent(
             label = "Date",
             value = selectedDate.format(dateFormatter),
             onClick = { showDatePicker = true },
-            leadingIconRes = R.drawable.ic_lucide_calendar,
-            leadingIconTint = PureWhite,
+            leadingIconVector = Icons.Rounded.CalendarToday,
+            leadingIconTint = OledPureWhite,
             isTabular = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -1720,8 +1707,8 @@ private fun QuickShiftFormContent(
                 label = "Start Time",
                 value = startLocal.format(timeFormatter),
                 onClick = { showStartTimePicker = true },
-                leadingIconRes = R.drawable.ic_lucide_clock,
-                leadingIconTint = PureWhite,
+                leadingIconVector = Icons.Rounded.AccessTime,
+                leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
                 modifier = Modifier.weight(1f)
@@ -1731,7 +1718,7 @@ private fun QuickShiftFormContent(
                 value = endLocal.format(timeFormatter),
                 onClick = { showEndTimePicker = true },
                 labelColor = if (endsNextDay) OledPureWhite else OledSecondaryGlass,
-                leadingIconRes = R.drawable.ic_lucide_clock,
+                leadingIconVector = Icons.Rounded.AccessTime,
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
@@ -1916,8 +1903,7 @@ private fun QuickLoanFormContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .oledFlatSurface(QuickLoanCardShape, backgroundColor = OledFlatSurface)
-                    .padding(horizontal = 16.dp, vertical = 20.dp),
+                    .padding(horizontal = 16.dp, vertical = 18.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -1962,7 +1948,7 @@ private fun QuickLoanFormContent(
                     },
                     valueColor = if (selectedLoan != null) OledPureWhite else OledSecondaryFlat,
                     onClick = { showLoanPicker = true },
-                    leadingIconRes = R.drawable.ic_lucide_file_text,
+                    leadingIconVector = Icons.Rounded.AccountBalanceWallet,
                     leadingIconTint = OledPureWhite,
                     isTabular = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1973,8 +1959,7 @@ private fun QuickLoanFormContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .oledFlatSurface(QuickLoanCardShape, backgroundColor = OledFlatSurface)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -2006,36 +1991,17 @@ private fun QuickLoanFormContent(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .then(
-                                if (isOverdue) {
-                                    Modifier
-                                        .clip(CircleShape)
-                                        .background(OledPureWhite, CircleShape)
-                                } else {
-                                    Modifier.oledFlatSurface(
-                                        shape = CircleShape,
-                                        backgroundColor = OledFlatSurfaceElevated,
-                                        borderColor = OledHairlineBorder
-                                    )
-                                }
-                            )
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = singleLoan.nextDueDateLabel.uppercase(Locale.ENGLISH),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 10.sp,
-                                letterSpacing = 0.5.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = if (isOverdue) OledCanvasBlack else OledSecondaryGlass
-                        )
-                    }
+                    Text(
+                        text = singleLoan.nextDueDateLabel.uppercase(Locale.ENGLISH),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 10.sp,
+                            letterSpacing = 0.5.sp,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = if (isOverdue) com.example.shiftly.ui.screens.RoseAlert else OledSecondaryGlass
+                    )
                 }
             }
 
@@ -2216,24 +2182,34 @@ private val TrensitPitchBlack = OledCanvasBlack
 private val TrensitPureWhite = OledPureWhite
 
 private fun Modifier.trensitFrostedNavBarGlass(): Modifier = this
-    .shadow(
-        elevation = 14.dp,
+    .oledFlatSurface(
         shape = FloatingGlassNavBarShape,
-        ambientColor = Color.Black.copy(alpha = 0.70f),
-        spotColor = Color.Black.copy(alpha = 0.80f)
+        backgroundColor = OledFlatSurface,
+        borderColor = OledHairlineBorder
     )
-    .smokedDarkGlass(shape = FloatingGlassNavBarShape)
 
-private fun Modifier.trensitPureWhiteFab(): Modifier = this
+private fun Modifier.saturatedBlueFab(): Modifier = this
     .shadow(
-        elevation = 14.dp,
+        elevation = 16.dp,
         shape = CircleShape,
-        ambientColor = Color.Black.copy(alpha = 0.60f),
-        spotColor = Color.Black.copy(alpha = 0.75f)
+        ambientColor = SaturatedBlueFabGlow.copy(alpha = 0.55f),
+        spotColor = SaturatedBlueFabGlow.copy(alpha = 0.85f)
     )
     .clip(CircleShape)
     .background(
-        color = OledPureWhite,
+        brush = Brush.verticalGradient(
+            colors = listOf(SaturatedBlueFabTop, SaturatedBlueFabBottom)
+        ),
+        shape = CircleShape
+    )
+    .border(
+        width = 1.25.dp,
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.36f),
+                Color.White.copy(alpha = 0.08f)
+            )
+        ),
         shape = CircleShape
     )
 
@@ -2312,7 +2288,7 @@ fun FloatingPillBottomBar(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // Right Floating Pure White 66dp + FAB with snappy 0.96x spring press bounce
+        // Right Floating Saturated Blue 66dp + FAB with snappy 0.96x spring press bounce
         val fabInteraction = remember { MutableInteractionSource() }
         val fabPressed by fabInteraction.collectIsPressedAsState()
         val fabScale by animateFloatAsState(
@@ -2321,7 +2297,7 @@ fun FloatingPillBottomBar(
                 dampingRatio = 0.65f,
                 stiffness = 550f
             ),
-            label = "trensitWhiteFabScale"
+            label = "saturatedBlueFabScale"
         )
         val fabRotation by animateFloatAsState(
             targetValue = if (isFabActive) 45f else 0f,
@@ -2329,7 +2305,7 @@ fun FloatingPillBottomBar(
                 dampingRatio = 0.72f,
                 stiffness = 520f
             ),
-            label = "trensitWhiteFabRotate"
+            label = "saturatedBlueFabRotate"
         )
 
         Box(
@@ -2341,7 +2317,7 @@ fun FloatingPillBottomBar(
                     scaleY = fabScale
                     alpha = if (isFabHidden) 0f else 1f
                 }
-                .trensitPureWhiteFab()
+                .saturatedBlueFab()
                 .clickable(
                     interactionSource = fabInteraction,
                     indication = null,
@@ -2358,7 +2334,7 @@ fun FloatingPillBottomBar(
             ShiftlyAnimatedIcon(
                 iconRes = R.drawable.ic_lucide_plus,
                 contentDescription = null,
-                tint = OledCanvasBlack,
+                tint = OledPureWhite,
                 animateOnMount = false,
                 repeatIntervalMillis = 0L,
                 modifier = Modifier

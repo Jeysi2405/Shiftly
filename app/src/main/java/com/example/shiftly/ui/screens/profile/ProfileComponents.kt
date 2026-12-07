@@ -3598,7 +3598,7 @@ private fun FeedbackInsetTextField(
             color = colors.textSecondary
         )
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = if (singleLine) CircleShape else RoundedCornerShape(24.dp),
             color = colors.cardElevated,
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,

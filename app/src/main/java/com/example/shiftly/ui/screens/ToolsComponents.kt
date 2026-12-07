@@ -975,20 +975,20 @@ fun AddIouBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = Color.Transparent,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         dragHandle = null,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 20.dp),
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             ShiftlySheetHeader(title = "Add IOU")
@@ -1018,10 +1018,10 @@ fun AddIouBottomSheet(
                 enabled = isValid,
                 shape = ShiftlyShapes.Button,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.azurePrimary,
+                    containerColor = ShiftlySaveBlue,
                     contentColor = PureWhite,
-                    disabledContainerColor = colors.azurePrimary.copy(alpha = 0.4f),
-                    disabledContentColor = PureWhite.copy(alpha = 0.7f)
+                    disabledContainerColor = ShiftlySaveBlue.copy(alpha = 0.35f),
+                    disabledContentColor = PureWhite.copy(alpha = 0.65f)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
