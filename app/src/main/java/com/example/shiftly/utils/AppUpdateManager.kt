@@ -65,7 +65,7 @@ object AppUpdateManager {
     private const val GITHUB_API_RELEASES_LIST_URL =
         "https://api.github.com/repos/$REPO_PATH/releases?per_page=10"
 
-    private const val USER_AGENT = "Shiftly-Android/4.0.0"
+    private const val USER_AGENT = "Shiftly-Android/4.0.1"
     private const val ACCEPT_HTML =
         "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
     private const val ACCEPT_GITHUB_API = "application/vnd.github+json"
@@ -103,8 +103,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.0.0",
+            versionName = "4.0.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Switched app typography to the Urbanist font across all screens.",
+                "Modernized input boxes, selection pickers, switches, and cards to Material 3.",
+                "Replaced grouped settings and tools tables with standalone cards.",
+                "Fixed in-app update checking to work reliably without GitHub API rate limits."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.0.0",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Updated the app logo with a minimal open ring clock design.",
                 "Redesigned the bottom navigation bar with static icons and labels.",
@@ -120,7 +130,7 @@ object AppUpdateManager {
         return runCatching {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "4.0.0"
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "4.0.1"
     }
 
     fun getDownloadedApkFile(context: Context): File {

@@ -2,11 +2,6 @@
 
 Shiftly is an offline Android app for tracking work shifts, pay, daily expenses, budgets, shared bills, loans, and savings goals privately on your device.
 
-## Download
-
-- **Latest Release (v4.0.0):** [GitHub Releases](https://github.com/Jeysi2405/Shiftly/releases/latest)
-- **Direct APK:** [Shiftly-v4.0.0.apk](https://github.com/Jeysi2405/Shiftly/releases/download/v4.0.0/Shiftly-v4.0.0.apk)
-
 ## Features
 
 - **Home Dashboard:** Balance, Shifts, and Savings overview with Monthly Budget tracking, Work Hours cutoff summary, and Recent Activity feed.
