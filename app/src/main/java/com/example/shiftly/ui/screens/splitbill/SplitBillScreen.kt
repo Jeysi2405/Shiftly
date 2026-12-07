@@ -210,7 +210,7 @@ fun SplitBillScreen(
                     Button(
                         onClick = deleteBothAction,
                         interactionSource = deleteBothInteraction,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.coralBright,
                             contentColor = PureWhite

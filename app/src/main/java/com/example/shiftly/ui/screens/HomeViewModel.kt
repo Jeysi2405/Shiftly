@@ -151,7 +151,6 @@ data class HomeUiState(
     val notifications: List<InAppNotificationItem> = emptyList(),
     val unreadNotificationCount: Int = 0,
     val pendingHeadsUpNotification: InAppNotificationItem? = null,
-    val isBalanceHidden: Boolean = false,
     val upcomingBillBanner: UpcomingBillBannerInfo? = null,
     val paydayCutoffBanner: PaydayCutoffBannerInfo? = null,
     val cutoffSummary: CutoffShiftSummary = CutoffShiftSummary(
@@ -228,8 +227,7 @@ class HomeViewModel(
         repository.allInstallmentLoans,
         repository.allAllowanceEntries,
         settingsAndInboxFlow,
-        repository.allRecurringBills,
-        repository.balancePrivacyHidden
+        repository.allRecurringBills
     ) { values ->
         val prefs = values[0] as CorePrefs
         @Suppress("UNCHECKED_CAST")
@@ -248,7 +246,6 @@ class HomeViewModel(
         val settingsAndInbox = values[7] as Pair<ShiftlySettingsSnapshot, List<InAppNotificationItem>>
         @Suppress("UNCHECKED_CAST")
         val recurringBills = values[8] as List<RecurringBillEntity>
-        val isBalanceHidden = values[9] as Boolean
         val settings = settingsAndInbox.first
         val inboxItems = settingsAndInbox.second.map(::sanitizeNotificationItem)
 
@@ -446,7 +443,6 @@ class HomeViewModel(
             notifications = inboxItems,
             unreadNotificationCount = unreadCount,
             pendingHeadsUpNotification = pendingToast,
-            isBalanceHidden = isBalanceHidden,
             upcomingBillBanner = upcomingBillBanner,
             paydayCutoffBanner = paydayCutoffBanner,
             cutoffSummary = cutoffSummary,
@@ -460,12 +456,6 @@ class HomeViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = HomeUiState()
         )
-
-    fun toggleBalancePrivacy() {
-        viewModelScope.launch {
-            repository.setBalancePrivacyHidden(!uiState.value.isBalanceHidden)
-        }
-    }
 
     fun recordLoanPayment(
         loanId: Long,

@@ -32,6 +32,7 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
+import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.utils.CutoffShiftSummary
@@ -45,6 +46,7 @@ import java.time.ZoneId
 fun HomeScreen(
     repository: ShiftlyRepository,
     onNavigateToDuties: () -> Unit = {},
+    onLogShift: () -> Unit = {},
     onNavigateToExpense: () -> Unit = {},
     onNavigateToSplitBill: () -> Unit = {},
     onNavigateToRecurringBills: () -> Unit = {},
@@ -107,8 +109,8 @@ fun HomeScreen(
             viewModel.markNotificationToastShown(id)
         },
         onOpenPendingSplits = onNavigateToSplitBill,
-        onToggleBalancePrivacy = { viewModel.toggleBalancePrivacy() },
         onNavigateToDuties = onNavigateToDuties,
+        onLogShift = onLogShift,
         onNavigateToRecurringBills = onNavigateToRecurringBills,
         onNavigateToAllowance = onNavigateToAllowance,
         onPayLoan = { loan -> payingLoan = loan },
@@ -178,8 +180,8 @@ fun HomeScreenContent(
     onNotificationItemClick: (InAppNotificationItem) -> Unit = {},
     onDismissHeadsUpToast: (String) -> Unit = {},
     onTimelineItemClick: (TimelineActivityItem) -> Unit = {},
-    onToggleBalancePrivacy: () -> Unit = {},
     onNavigateToDuties: () -> Unit = {},
+    onLogShift: () -> Unit = {},
     onNavigateToRecurringBills: () -> Unit = {},
     onNavigateToAllowance: () -> Unit = {},
     onPayLoan: (HomeActiveLoanItem) -> Unit = {},
@@ -189,7 +191,6 @@ fun HomeScreenContent(
 ) {
     val colors = ShiftlyColors.current
     val currency = state.currencySymbol
-    val canvasBackground = if (colors.isDark) ObsidianBackground else colors.background
 
     val attentionItems = remember(
         state.upcomingBillBanner,
@@ -250,7 +251,7 @@ fun HomeScreenContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(canvasBackground)
+            .background(ObsidianBackground)
     ) {
         LazyColumn(
             state = listState,
@@ -274,18 +275,15 @@ fun HomeScreenContent(
             }
 
             item(key = "cash_flow_hero_card", contentType = "cash_flow_hero_card") {
-                HomeCashFlowHeroCard(
-                    state = state,
-                    onToggleBalancePrivacy = onToggleBalancePrivacy
-                )
+                HomeCashFlowHeroCard(state = state)
             }
 
             item(key = "shift_pay_card", contentType = "shift_pay_card") {
                 HomeShiftPayCard(
                     cutoffSummary = state.cutoffSummary,
                     currencySymbol = currency,
-                    isBalanceHidden = state.isBalanceHidden,
-                    onNavigateToDuties = onNavigateToDuties
+                    onNavigateToDuties = onNavigateToDuties,
+                    onLogShift = onLogShift
                 )
             }
 
@@ -293,7 +291,6 @@ fun HomeScreenContent(
                 HomeActiveLoansCard(
                     activeLoans = state.activeLoans,
                     currencySymbol = currency,
-                    isBalanceHidden = state.isBalanceHidden,
                     onPayLoan = onPayLoan,
                     onAddLoan = onAddLoan
                 )
@@ -390,7 +387,7 @@ private fun sampleHomePreviewState(
     )
 }
 
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Home Adaptive Glass")
+@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Home Pitch Black OLED")
 @Composable
 private fun HomeScreenPreview() {
     val today = LocalDate.of(2026, 12, 8)

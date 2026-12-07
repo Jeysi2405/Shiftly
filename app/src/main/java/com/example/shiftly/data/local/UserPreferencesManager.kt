@@ -339,7 +339,6 @@ data class ShiftlySettingsSnapshot(
     val hasAppLockPin: Boolean = false,
     val appLockPinHash: String = "",
     val appLockTimeoutSeconds: Int = 0,
-    val themeMode: String = "SYSTEM",
     val cutoffMode: String = CutoffScheduleConfig.MODE_SEMI_MONTHLY,
     val cutoffDay1: Int = 15,
     val cutoffDay2: Int = CutoffScheduleConfig.END_OF_MONTH_DAY,
@@ -868,14 +867,12 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_APP_LOCK_PIN = stringPreferencesKey("app_lock_pin")
         private val KEY_APP_LOCK_PIN_HASH = stringPreferencesKey("app_lock_pin_hash")
         private val KEY_APP_LOCK_TIMEOUT_SECONDS = intPreferencesKey("app_lock_timeout_seconds")
-        private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_LAST_BILL_NOTIFIED_DAY = longPreferencesKey("last_bill_notified_day")
         private val KEY_LAST_PAYDAY_NOTIFIED_DAY = longPreferencesKey("last_payday_notified_day")
         private val KEY_LAST_SHIFT_NOTIFIED_DAY = longPreferencesKey("last_shift_notified_day")
         private val KEY_LAST_SAVINGS_NOTIFIED_DAY = longPreferencesKey("last_savings_notified_day")
         private val KEY_NOTIFICATION_INBOX = stringPreferencesKey("notification_inbox_serialized")
         private val KEY_RECORDED_NOTIFICATION_KEYS = stringPreferencesKey("recorded_notification_keys_serialized")
-        private val KEY_BALANCE_PRIVACY_HIDDEN = booleanPreferencesKey("balance_privacy_hidden")
 
         private val KEY_DEDUCTION_SSS_ENABLED = booleanPreferencesKey("deduction_sss_enabled")
         private val KEY_DEDUCTION_SSS_AMOUNT = doublePreferencesKey("deduction_sss_amount")
@@ -936,10 +933,6 @@ class UserPreferencesManager(private val context: Context) {
 
     val notificationInbox: Flow<List<InAppNotificationItem>> = safeData.map { prefs ->
         PreferenceJsonCodec.decodeInAppNotifications(prefs[KEY_NOTIFICATION_INBOX])
-    }.distinctUntilChanged()
-
-    val balancePrivacyHidden: Flow<Boolean> = safeData.map { prefs ->
-        prefs[KEY_BALANCE_PRIVACY_HIDDEN] ?: false
     }.distinctUntilChanged()
 
     val paycheckDeductions: Flow<PaycheckDeductionsSetting> = safeData.map { prefs ->
@@ -1033,7 +1026,6 @@ class UserPreferencesManager(private val context: Context) {
             hasAppLockPin = pinHash.isNotBlank(),
             appLockPinHash = pinHash,
             appLockTimeoutSeconds = (prefs[KEY_APP_LOCK_TIMEOUT_SECONDS] ?: 0).coerceAtLeast(0),
-            themeMode = prefs[KEY_THEME_MODE] ?: "SYSTEM",
             cutoffMode = normalizedCutoff.mode,
             cutoffDay1 = normalizedCutoff.day1,
             cutoffDay2 = normalizedCutoff.day2,
@@ -1135,12 +1127,6 @@ class UserPreferencesManager(private val context: Context) {
     suspend fun clearNotificationInbox() {
         context.dataStore.edit { prefs ->
             prefs[KEY_NOTIFICATION_INBOX] = "[]"
-        }
-    }
-
-    suspend fun updateThemeMode(mode: String) {
-        context.dataStore.edit { prefs ->
-            prefs[KEY_THEME_MODE] = mode
         }
     }
 
@@ -1458,12 +1444,6 @@ class UserPreferencesManager(private val context: Context) {
             if (installmentLoans != null) {
                 prefs[KEY_INSTALLMENT_LOANS] = PreferenceJsonCodec.encodeInstallmentLoans(installmentLoans)
             }
-        }
-    }
-
-    suspend fun setBalancePrivacyHidden(hidden: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[KEY_BALANCE_PRIVACY_HIDDEN] = hidden
         }
     }
 }

@@ -223,8 +223,8 @@ private fun materialIconFor(@DrawableRes iconRes: Int): ImageVector? = when (ico
     R.drawable.ic_lucide_x, R.drawable.ic_tabler_x -> Icons.Rounded.Close
     R.drawable.ic_lucide_bell, R.drawable.ic_tabler_bell -> Icons.Rounded.Notifications
     R.drawable.ic_lucide_settings, R.drawable.ic_tabler_settings -> Icons.Rounded.Settings
-    R.drawable.ic_lucide_eye, R.drawable.ic_tabler_eye -> Icons.Rounded.Visibility
-    R.drawable.ic_lucide_eye_off, R.drawable.ic_tabler_eye_off -> Icons.Rounded.VisibilityOff
+    R.drawable.ic_tabler_eye -> Icons.Rounded.Visibility
+    R.drawable.ic_tabler_eye_off -> Icons.Rounded.VisibilityOff
     R.drawable.ic_lucide_lock, R.drawable.ic_tabler_lock -> Icons.Rounded.Lock
     R.drawable.ic_lucide_fingerprint, R.drawable.ic_tabler_fingerprint -> Icons.Rounded.Fingerprint
     R.drawable.ic_lucide_info, R.drawable.ic_tabler_info_circle -> Icons.Rounded.Info

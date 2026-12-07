@@ -67,7 +67,6 @@ private enum class ActiveSettingsSheet {
     ACCOUNT,
     CURRENCY,
     NOTIFICATIONS,
-    THEME,
     BUDGETS,
     APP_LOCK,
     BACKUP_EXPORT,
@@ -373,31 +372,6 @@ fun ProfileScreen(
             }
         }
 
-        ActiveSettingsSheet.THEME -> {
-            SettingsSheetContainer(
-                title = "App Theme",
-                onDismiss = { activeSheet = null }
-            ) {
-                ThemeSelectorSheetContent(
-                    currentThemeMode = state.settings.themeMode,
-                    onSave = { mode ->
-                        viewModel.updateThemeMode(mode)
-                        activeSheet = null
-                        onShowMessage(
-                            "Theme set to ${
-                                when (mode.uppercase()) {
-                                    "LIGHT" -> "Light Mode"
-                                    "DARK" -> "Dark Mode"
-                                    else -> "System"
-                                }
-                            }"
-                        )
-                    },
-                    onDismiss = { activeSheet = null }
-                )
-            }
-        }
-
         ActiveSettingsSheet.BUDGETS -> {
             SettingsSheetContainer(
                 title = "Budgets",
@@ -670,17 +644,6 @@ private fun ProfileScreenContent(
                         onCheckedChange = onToggleNotifications,
                         onRowClick = { onOpenSheet(ActiveSettingsSheet.NOTIFICATIONS) },
                         iconTint = colors.iosOrange
-                    )
-                    SettingsChevronRow(
-                        iconRes = R.drawable.ic_lucide_palette,
-                        title = "Theme",
-                        trailingText = when (state.settings.themeMode.uppercase()) {
-                            "LIGHT" -> "Light"
-                            "DARK" -> "Dark"
-                            else -> "System"
-                        },
-                        iconTint = colors.coralBright,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.THEME) }
                     )
                 }
             }

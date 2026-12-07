@@ -3,12 +3,10 @@ package com.example.shiftly.ui.theme
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -26,13 +24,13 @@ private val ShiftlyDarkColorScheme = darkColorScheme(
     onSecondaryContainer = MintBright,
     tertiary = IosOrange,
     onTertiary = PureWhite,
-    background = DarkBackground,
+    background = ObsidianBackground,
     onBackground = TextLightPrimary,
     surface = DarkSurface,
     onSurface = TextLightPrimary,
     surfaceVariant = DarkCardElevated,
     onSurfaceVariant = TextLightSecondary,
-    surfaceContainerLowest = DarkBackground,
+    surfaceContainerLowest = ObsidianBackground,
     surfaceContainerLow = DarkSurface,
     surfaceContainer = DarkSurface,
     surfaceContainerHigh = DarkCard,
@@ -45,36 +43,6 @@ private val ShiftlyDarkColorScheme = darkColorScheme(
     onErrorContainer = CoralBright
 )
 
-private val ShiftlyLightColorScheme = lightColorScheme(
-    primary = AzureAccentLight,
-    onPrimary = PureWhite,
-    primaryContainer = AzureSoftContainerLight,
-    onPrimaryContainer = AzureAccentLight,
-    secondary = MintBrightLight,
-    onSecondary = PureWhite,
-    secondaryContainer = MintSoftContainerLight,
-    onSecondaryContainer = MintInkLight,
-    tertiary = IosOrangeLight,
-    onTertiary = PureWhite,
-    background = LightBackground,
-    onBackground = TextDarkPrimary,
-    surface = LightSurface,
-    onSurface = TextDarkPrimary,
-    surfaceVariant = LightCardElevated,
-    onSurfaceVariant = TextDarkSecondary,
-    surfaceContainerLowest = LightBackground,
-    surfaceContainerLow = LightSurface,
-    surfaceContainer = LightSurface,
-    surfaceContainerHigh = LightCard,
-    surfaceContainerHighest = LightCardElevated,
-    outline = LightBorder,
-    outlineVariant = LightBorder,
-    error = CoralBrightLight,
-    onError = PureWhite,
-    errorContainer = CoralSoftContainerLight,
-    onErrorContainer = CoralInkLight
-)
-
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
@@ -84,36 +52,26 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShiftlyTheme(
-    themeMode: String = "SYSTEM",
     content: @Composable () -> Unit
 ) {
-    val isDark = when (themeMode.uppercase()) {
-        "LIGHT" -> false
-        "DARK" -> true
-        else -> isSystemInDarkTheme()
-    }
-
-    val colorScheme = if (isDark) ShiftlyDarkColorScheme else ShiftlyLightColorScheme
-    val shiftlyColors = if (isDark) DarkShiftlyColors else LightShiftlyColors
-
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = view.context.findActivity()?.window
             if (window != null) {
                 val controller = WindowCompat.getInsetsController(window, view)
-                controller.isAppearanceLightStatusBars = !isDark
-                controller.isAppearanceLightNavigationBars = !isDark
+                controller.isAppearanceLightStatusBars = false
+                controller.isAppearanceLightNavigationBars = false
             }
         }
     }
 
     CompositionLocalProvider(
-        LocalShiftlyColors provides shiftlyColors,
+        LocalShiftlyColors provides DarkShiftlyColors,
         LocalRippleConfiguration provides null
     ) {
         MaterialTheme(
-            colorScheme = colorScheme,
+            colorScheme = ShiftlyDarkColorScheme,
             typography = ShiftlyTypography,
             content = content
         )

@@ -790,7 +790,7 @@ fun ManualShiftSheetContent(
         Button(
             onClick = saveAction,
             enabled = !isDateAlreadyLogged,
-            shape = ShiftlyShapes.Control,
+            shape = ShiftlyShapes.Button,
             colors = ButtonDefaults.buttonColors(
                 containerColor = colors.azurePrimary,
                 contentColor = PureWhite,

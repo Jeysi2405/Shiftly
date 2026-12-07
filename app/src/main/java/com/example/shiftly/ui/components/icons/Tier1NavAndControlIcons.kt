@@ -224,45 +224,6 @@ internal fun DrawScope.drawSettings(ctx: LucideDrawContext) {
     }
 }
 
-private val eyeOuterPath by lazy {
-    parseLucidePath("M2,12s3,-7 10,-7 10,7 10,7 -3,7 -10,7 -10,-7 -10,-7Z")
-}
-private val eyePupilPath by lazy {
-    parseLucidePath("M12,12m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0")
-}
-
-internal fun DrawScope.drawEye(ctx: LucideDrawContext) {
-    val env = archEnvelope(ctx)
-    val lidScaleY = (1f - 0.78f * env).coerceAtLeast(0.12f)
-    withTransform({ scale(1f, lidScaleY, pivot = Offset(12f, 12f)) }) {
-        drawPath(eyeOuterPath, color = ctx.tint, style = LUCIDE_STROKE)
-    }
-    val pupilScale = (1f - 0.45f * env).coerceAtLeast(0.25f)
-    withTransform({ scale(pupilScale, pupilScale, pivot = Offset(12f, 12f)) }) {
-        drawPath(eyePupilPath, color = ctx.tint, style = LUCIDE_STROKE)
-    }
-}
-
-private val eyeOffTopPath by lazy {
-    parseLucidePath("M10.73,5.08A10.43,10.43 0,0,1 12,5c7,0 10,7 10,7a13.16,13.16 0,0,1-1.67,2.68")
-}
-private val eyeOffBottomPath by lazy {
-    parseLucidePath("M6.61,6.61A13.52,13.52 0,0,0 2,12s3,7 10,7a9.74,9.74 0,0,0 5.39,-1.61")
-}
-private val eyeOffPupilArcPath by lazy {
-    parseLucidePath("M9.88,9.88a3,3 0 1,0 4.24,4.24")
-}
-private val eyeOffSlashPath by lazy {
-    parseLucidePath("M2,2l20,20")
-}
-
-internal fun DrawScope.drawEyeOff(ctx: LucideDrawContext) {
-    drawPath(eyeOffTopPath, color = ctx.tint, style = LUCIDE_STROKE)
-    drawPath(eyeOffBottomPath, color = ctx.tint, style = LUCIDE_STROKE)
-    drawPath(eyeOffPupilArcPath, color = ctx.tint, style = LUCIDE_STROKE)
-    drawTrimmed(eyeOffSlashPath, ctx, stopFraction = stagger(ctx, 0.04f, 0.90f))
-}
-
 private val lockBodyPath by lazy {
     parseLucidePath("M5,11 H19 A2,2 0 0,1 21,13 V20 A2,2 0 0,1 19,22 H5 A2,2 0 0,1 3,20 V13 A2,2 0 0,1 5,11 Z")
 }

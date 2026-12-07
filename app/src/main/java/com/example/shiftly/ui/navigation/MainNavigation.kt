@@ -129,14 +129,11 @@ import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.AddIouBottomSheet
 import com.example.shiftly.ui.screens.AnalyticsScreen
-import com.example.shiftly.ui.screens.ElectricBlue
 import com.example.shiftly.ui.screens.HomeScreen
-import com.example.shiftly.ui.screens.ObsidianBackground
 import com.example.shiftly.ui.screens.SoftBlue
 import com.example.shiftly.ui.screens.ToolsScreen
 import com.example.shiftly.ui.screens.ToolsViewModel
 import com.example.shiftly.ui.screens.WelcomeScreen
-import com.example.shiftly.ui.screens.adaptiveDarkGlass
 import com.example.shiftly.ui.screens.allowance.AddAllowanceBottomSheet
 import com.example.shiftly.ui.screens.allowance.AllowanceScreen
 import com.example.shiftly.ui.screens.allowance.AllowanceViewModel
@@ -158,6 +155,7 @@ import com.example.shiftly.ui.screens.splitbill.NewSplitBillBottomSheet
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
 import com.example.shiftly.ui.screens.splitbill.SplitBillViewModel
 import com.example.shiftly.ui.theme.InterFontFamily
+import com.example.shiftly.ui.theme.ObsidianBackground
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -298,7 +296,7 @@ fun MainAppScreen() {
     CompositionLocalProvider(
         LocalSuppressNextRelock provides { suppressRelockOnce = true },
     ) {
-        ShiftlyTheme(themeMode = loadedSettings?.themeMode ?: "SYSTEM") {
+        ShiftlyTheme {
             val colors = ShiftlyColors.current
             if (!isReady) {
                 Box(
@@ -654,6 +652,7 @@ private fun MainDashboardShell(
                             HomeScreen(
                                 repository = repository,
                                 onNavigateToDuties = onNavigateToDuties,
+                                onLogShift = { activeQuickAddSheet = ActiveQuickAddSheet.LOG_SHIFT },
                                 onNavigateToExpense = onNavigateToExpense,
                                 onNavigateToSplitBill = onNavigateToSplitBill,
                                 onNavigateToRecurringBills = onOpenRecurringBills,
@@ -957,7 +956,7 @@ private fun TourBottomBarSlot(
             ShiftlyAnimatedIcon(
                 iconRes = screen.selectedIconRes,
                 contentDescription = screen.label,
-                tint = ElectricBlue,
+                tint = PureWhite,
                 animateOnMount = false,
                 repeatIntervalMillis = 0L,
                 modifier = Modifier.size(22.dp)
@@ -967,11 +966,11 @@ private fun TourBottomBarSlot(
                 text = screen.label,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
                     lineHeight = 14.sp
                 ),
-                color = colors.textPrimary,
+                color = PureWhite,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis
@@ -1550,27 +1549,65 @@ val FloatingGlassNavBarHeight = 64.dp
 val DockedBottomBarHeight = 76.dp
 private val FloatingGlassNavBarShape = RoundedCornerShape(32.dp)
 private val FloatingGlassNavIndicatorShape = RoundedCornerShape(24.dp)
+private val NavInactiveGray = Color(0xFF8E8E93)
+private val SaturatedBlueTop = Color(0xFF2563EB)
+private val SaturatedBlueBottom = Color(0xFF1D4ED8)
+
+private fun Modifier.blackWhiteNavBarGlass(): Modifier = this
+    .shadow(
+        elevation = 12.dp,
+        shape = FloatingGlassNavBarShape,
+        ambientColor = Color.Black.copy(alpha = 0.55f),
+        spotColor = Color.Black.copy(alpha = 0.65f)
+    )
+    .clip(FloatingGlassNavBarShape)
+    .background(
+        color = Color(0xFF0D0D0F).copy(alpha = 0.92f),
+        shape = FloatingGlassNavBarShape
+    )
+    .drawWithContent {
+        drawContent()
+        val strokePx = 1.5.dp.toPx()
+        val inset = strokePx / 2f
+        val outline = FloatingGlassNavBarShape.createOutline(
+            size = Size(
+                width = (size.width - strokePx).coerceAtLeast(0f),
+                height = (size.height - strokePx).coerceAtLeast(0f)
+            ),
+            layoutDirection = layoutDirection,
+            density = this
+        )
+        translate(left = inset, top = inset) {
+            drawOutline(
+                outline = outline,
+                brush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.26f),
+                        Color.White.copy(alpha = 0.08f)
+                    )
+                ),
+                style = Stroke(width = strokePx)
+            )
+        }
+    }
 
 private fun Modifier.adaptiveBlueFabGlass(): Modifier = this
     .shadow(
-        elevation = 12.dp,
+        elevation = 14.dp,
         shape = CircleShape,
-        ambientColor = ElectricBlue.copy(alpha = 0.35f),
-        spotColor = ElectricBlue.copy(alpha = 0.45f)
+        ambientColor = SaturatedBlueTop.copy(alpha = 0.45f),
+        spotColor = SaturatedBlueBottom.copy(alpha = 0.55f)
     )
     .clip(CircleShape)
     .background(
         brush = Brush.verticalGradient(
-            listOf(
-                ElectricBlue.copy(alpha = 0.88f),
-                Color(0xFF1D4ED8).copy(alpha = 0.82f)
-            )
+            listOf(SaturatedBlueTop, SaturatedBlueBottom)
         ),
         shape = CircleShape
     )
     .drawWithContent {
         drawContent()
-        val strokePx = 1.dp.toPx()
+        val strokePx = 1.5.dp.toPx()
         val inset = strokePx / 2f
         val outline = CircleShape.createOutline(
             size = Size(
@@ -1585,8 +1622,8 @@ private fun Modifier.adaptiveBlueFabGlass(): Modifier = this
                 outline = outline,
                 brush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.45f),
-                        SoftBlue.copy(alpha = 0.15f)
+                        Color.White.copy(alpha = 0.55f),
+                        SoftBlue.copy(alpha = 0.24f)
                     )
                 ),
                 style = Stroke(width = strokePx)
@@ -1595,8 +1632,8 @@ private fun Modifier.adaptiveBlueFabGlass(): Modifier = this
     }
 
 /**
- * Split floating Adaptive Frosted Glass bottom navigation bar with 3 destinations
- * (Home, Tools, Profile) on the left and a separate floating Blue Glass Quick Add (+) FAB on the right.
+ * Split floating Black & White glass navigation bar with 3 destinations
+ * (Home, Tools, Profile) on the left and a separate saturated Blue circular Quick Add (+) FAB on the right.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -1610,7 +1647,6 @@ fun FloatingPillBottomBar(
     onFabBoundsChanged: (Rect) -> Unit = {},
     onFabClick: () -> Unit = {}
 ) {
-    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
 
     Row(
@@ -1621,18 +1657,12 @@ fun FloatingPillBottomBar(
             .padding(bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left Floating Dark Frosted Glass Nav Bar
+        // Left Floating Pure Black & White Glass Nav Bar
         Row(
             modifier = Modifier
                 .weight(1f)
                 .height(FloatingGlassNavBarHeight)
-                .shadow(
-                    elevation = 10.dp,
-                    shape = FloatingGlassNavBarShape,
-                    ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.40f else 0.16f),
-                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.48f else 0.20f)
-                )
-                .adaptiveDarkGlass(shape = FloatingGlassNavBarShape, isDark = colors.isDark)
+                .blackWhiteNavBarGlass()
                 .selectableGroup()
                 .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1651,7 +1681,7 @@ fun FloatingPillBottomBar(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // Right Floating Blue Adaptive Glass + FAB
+        // Right Floating Saturated Blue + FAB
         val fabInteraction = remember { MutableInteractionSource() }
         val fabPressed by fabInteraction.collectIsPressedAsState()
         val fabScale by animateFloatAsState(
@@ -1715,7 +1745,6 @@ private fun BottomNavItemSlot(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -1736,16 +1765,14 @@ private fun BottomNavItemSlot(
         label = "navItemIndicatorAlpha"
     )
 
-    val iconTint = if (selected) ElectricBlue else colors.textSecondary
-    val labelTint = if (selected) colors.textPrimary else colors.textSecondary
-    val indicatorBase = if (colors.isDark) Color.White.copy(alpha = 0.12f) else ElectricBlue.copy(alpha = 0.12f)
+    val itemTint = if (selected) PureWhite else NavInactiveGray
 
     Box(
         modifier = modifier
             .fillMaxHeight()
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(FloatingGlassNavIndicatorShape)
-            .background(indicatorBase.copy(alpha = indicatorBase.alpha * indicatorAlpha))
+            .background(Color.White.copy(alpha = 0.14f * indicatorAlpha))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -1767,7 +1794,7 @@ private fun BottomNavItemSlot(
             ShiftlyAnimatedIcon(
                 iconRes = if (selected) screen.selectedIconRes else screen.unselectedIconRes,
                 contentDescription = null,
-                tint = iconTint,
+                tint = itemTint,
                 triggerKey = selected,
                 animateOnMount = false,
                 repeatIntervalMillis = 0L,
@@ -1783,11 +1810,11 @@ private fun BottomNavItemSlot(
                 text = screen.label,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = UrbanistFontFamily,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 11.sp,
                     lineHeight = 14.sp
                 ),
-                color = labelTint,
+                color = itemTint,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

@@ -82,7 +82,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 private val SplitPillShape = RoundedCornerShape(12.dp)
-private val SplitPrimaryButtonShape = RoundedCornerShape(14.dp)
+private val SplitPrimaryButtonShape = RoundedCornerShape(50)
 private val SplitItemShape = RoundedCornerShape(18.dp)
 private val SplitRowShape = RoundedCornerShape(12.dp)
 private val SplitSheetTopShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
@@ -560,7 +560,7 @@ fun NewSplitBillSheetContent(
                 }
             },
             enabled = isValid,
-            shape = ShiftlyShapes.Control,
+            shape = ShiftlyShapes.Button,
             colors = ButtonDefaults.buttonColors(
                 containerColor = colors.azurePrimary,
                 contentColor = PureWhite,

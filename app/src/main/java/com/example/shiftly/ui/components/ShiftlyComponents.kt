@@ -132,7 +132,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.launch
 
 private val ControlBoxShape = RoundedCornerShape(14.dp)
-private val PrimaryButtonShape = RoundedCornerShape(14.dp)
+private val PrimaryButtonShape = RoundedCornerShape(50)
 private val SheetTopShape = ShiftlyShapes.Sheet
 private val DialogCardShape = ShiftlyShapes.Dialog
 
@@ -840,8 +840,6 @@ fun ShiftlyAnimatedCurrencyText(
     modifier: Modifier = Modifier,
     showPlus: Boolean = false,
     showMinus: Boolean = false,
-    isHidden: Boolean = false,
-    hiddenText: String = "${currencySymbol}•••••",
     maxLines: Int = 1,
     softWrap: Boolean = true,
     overflow: TextOverflow = TextOverflow.Ellipsis
@@ -855,7 +853,7 @@ fun ShiftlyAnimatedCurrencyText(
     )
 
     AnimatedContent(
-        targetState = if (isHidden) hiddenText else formattedAmount,
+        targetState = formattedAmount,
         transitionSpec = {
             (fadeIn(animationSpec = tween(180, easing = FastOutSlowInEasing)) +
                 slideInVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)) { it / 5 })

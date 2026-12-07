@@ -37,10 +37,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -113,12 +117,6 @@ import com.example.shiftly.utils.PinSecurity
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.io.File
 import java.util.Locale
-
-private val THEME_MODE_OPTIONS = listOf(
-    "SYSTEM" to "System Default",
-    "DARK" to "Dark Mode",
-    "LIGHT" to "Light Mode",
-)
 
 private val CURRENCY_OPTIONS = listOf(
     "₱" to "Philippine Peso (PHP)",
@@ -690,75 +688,6 @@ fun SettingsSheetContainer(
             )
             content()
         }
-    }
-}
-
-@Composable
-fun ThemeSelectorSheetContent(
-    currentThemeMode: String,
-    onSave: (String) -> Unit,
-    onDismiss: () -> Unit = {}
-) {
-    val colors = ShiftlyColors.current
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.cardElevated,
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.selectableGroup()
-            ) {
-                THEME_MODE_OPTIONS.forEachIndexed { index, (modeKey, modeLabel) ->
-                    val isSelected = currentThemeMode.equals(modeKey, ignoreCase = true)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 54.dp)
-                            .shiftlyPressClickable(role = Role.RadioButton) {
-                                onSave(modeKey)
-                            }
-                            .semantics(mergeDescendants = true) {
-                                this.selected = isSelected
-                            }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = modeLabel,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                            ),
-                            color = if (isSelected) colors.azureAccent else colors.textPrimary
-                        )
-                        if (isSelected) {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_check,
-                                contentDescription = "Selected",
-                                tint = colors.azurePrimary,
-                                animateOnMount = true,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                    if (index < THEME_MODE_OPTIONS.lastIndex) {
-                        ShiftlyHairlineDivider(startInset = 16.dp, endInset = 16.dp)
-                    }
-                }
-            }
-        }
-
-        ShiftlySheetCloseButton(
-            label = "Close",
-            onClick = onDismiss
-        )
     }
 }
 
@@ -1944,7 +1873,7 @@ fun ManageCategoriesSheetContent(
                     newCategoryName = ""
                 }
             },
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(containerColor = colors.azurePrimary, contentColor = PureWhite),
             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
             modifier = Modifier.height(56.dp)
@@ -2438,14 +2367,13 @@ fun AppLockSheetContent(
                         )
                         IconButton(
                             onClick = { showPinDigits = !showPinDigits },
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            ShiftlyAnimatedIcon(
-                                iconRes = if (showPinDigits) R.drawable.ic_lucide_eye_off else R.drawable.ic_lucide_eye,
+                            Icon(
+                                imageVector = if (showPinDigits) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                 contentDescription = if (showPinDigits) "Hide PIN" else "Show PIN",
                                 tint = colors.textSecondary,
-                                triggerKey = showPinDigits,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -3189,7 +3117,7 @@ fun AppUpdateBottomSheet(
                     }
                     Button(
                         onClick = onDismiss,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.cardElevated,
                             contentColor = colors.textPrimary
@@ -3268,7 +3196,7 @@ fun AppUpdateBottomSheet(
 
                     Button(
                         onClick = onDownload,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.azurePrimary,
                             contentColor = PureWhite
@@ -3368,7 +3296,7 @@ fun AppUpdateBottomSheet(
 
                     Button(
                         onClick = onCancelDownload,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.cardElevated,
                             contentColor = colors.textPrimary
@@ -3420,7 +3348,7 @@ fun AppUpdateBottomSheet(
 
                     Button(
                         onClick = { onInstall(state.apkFile) },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.azurePrimary,
                             contentColor = PureWhite
@@ -3477,7 +3405,7 @@ fun AppUpdateBottomSheet(
 
                     Button(
                         onClick = onRetry,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.azurePrimary,
                             contentColor = PureWhite
@@ -3664,7 +3592,7 @@ fun ViewLogBottomSheet(
 
                     Button(
                         onClick = onRetry,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.azurePrimary,
                             contentColor = PureWhite

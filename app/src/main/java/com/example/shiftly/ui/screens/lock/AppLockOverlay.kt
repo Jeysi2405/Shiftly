@@ -523,7 +523,7 @@ fun AppLockGateScreen(
                 Button(
                     onClick = { triggerBiometric() },
                     interactionSource = bioInteraction,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.azurePrimary,
                         contentColor = colors.onAzurePrimary

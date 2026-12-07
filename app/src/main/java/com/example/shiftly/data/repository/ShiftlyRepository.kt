@@ -95,13 +95,8 @@ class ShiftlyRepository(context: Context) {
     val savingsBuffer: Flow<Double> = prefs.savingsBuffer
     val settingsSnapshot: Flow<ShiftlySettingsSnapshot> = prefs.settingsSnapshot
     val notificationInbox: Flow<List<InAppNotificationItem>> = prefs.notificationInbox
-    val balancePrivacyHidden: Flow<Boolean> = prefs.balancePrivacyHidden
     val paycheckDeductions: Flow<PaycheckDeductionsSetting> = prefs.paycheckDeductions
     val iouEntries: Flow<List<IouEntrySetting>> = prefs.iouEntries
-
-    suspend fun setBalancePrivacyHidden(hidden: Boolean) = withContext(Dispatchers.IO) {
-        prefs.setBalancePrivacyHidden(hidden)
-    }
 
     suspend fun recordInAppNotification(
         eventKey: String,
@@ -582,10 +577,6 @@ class ShiftlyRepository(context: Context) {
             pinHash = resolvedHash,
             timeoutSeconds = timeoutSeconds
         )
-    }
-
-    suspend fun updateThemeMode(mode: String) = withContext(Dispatchers.IO) {
-        prefs.updateThemeMode(mode)
     }
 
     // Shifts (one shift per dateEpochDay enforced at repository + DB levels)

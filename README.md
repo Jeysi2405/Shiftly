@@ -4,12 +4,12 @@ Shiftly is an offline Android app for tracking work shifts, pay, daily expenses,
 
 ## Download
 
-- Latest release: **v4.0.4** ([Shiftly-v4.0.4.apk](https://github.com/Jeysi2405/Shiftly/releases/download/v4.0.4/Shiftly-v4.0.4.apk))
-- All releases: https://github.com/Jeysi2405/Shiftly/releases/tag/v4.0.4
+- Latest release: **v4.0.5** ([Shiftly-v4.0.5.apk](https://github.com/Jeysi2405/Shiftly/releases/download/v4.0.5/Shiftly-v4.0.5.apk))
+- All releases: https://github.com/Jeysi2405/Shiftly/releases/tag/v4.0.5
 
 ## Features
 
-- **Adaptive Frosted Glass Home:** Blue-tinted Cash Flow glass card with Gain and Loss sub-metrics, frosted Shift Pay and Active Loans cards, top header History and Notifications glass buttons, and a split floating glass navigation bar with a separate blue glass plus button.
+- **Pitch-Black OLED Adaptive Glass Home:** Pure black `#000000` canvas, blue-tinted Cash Flow glass card with flat dark gray Gain and Loss cards, frosted Shift Pay card with quick Log Shift button, Active Loans card with rounded Pay actions, top header History and Notifications glass buttons, and a black and white floating nav bar with a saturated blue plus button.
 - **Material Icons & Micro-Interactions:** Crisp Material Rounded and Outlined icons paired with tactile spring press, icon pop, and animated currency transitions across the app.
 - **Shifts & Work Pay:** Shift logging with saved time presets, automatic pay calculation (Regular Day, Rest Day, Holidays, Overtime, and Night Differential), reminders, and calendar view.
 - **Expenses & Budgets:** Daily expense tracking with receipt photos, month and category filters, monthly spending limits, and CSV/JSON export.

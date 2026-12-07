@@ -122,50 +122,42 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
-internal val ObsidianBackground = Color(0xFF0B0F17)
 internal val ElectricBlue = Color(0xFF3B82F6)
 internal val SoftBlue = Color(0xFF93C5FD)
 private val EmeraldSuccess = Color(0xFF10B981)
 private val RoseAlert = Color(0xFFF43F5E)
+private val FlatDarkMetricGray = Color(0xFF1A1C22)
 
 private val CashFlowHeroShape = RoundedCornerShape(24.dp)
 private val GlassCardShape = RoundedCornerShape(22.dp)
 private val GlassSubMetricShape = RoundedCornerShape(14.dp)
-private val LoanActionButtonShape = RoundedCornerShape(14.dp)
-private val HomeActionButtonShape = RoundedCornerShape(12.dp)
+private val RoundedPillButtonShape = RoundedCornerShape(50)
 private val HomeInputBoxShape = RoundedCornerShape(12.dp)
 private val NotificationItemShape = RoundedCornerShape(14.dp)
 private val HeadsUpBannerShape = RoundedCornerShape(16.dp)
 private const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
 
 /**
- * Adaptive Dark Frosted Glass surface over ObsidianBackground with layered slate tint,
- * top-to-bottom luminance sheen, and 1.dp luminous top-lit glass rim.
+ * Adaptive Dark Frosted Glass surface over pitch-black OLED canvas with layered slate tint,
+ * subtle top-to-bottom luminance sheen, and a crisp 1.5.dp luminous top-lit glass rim.
  */
 internal fun Modifier.adaptiveDarkGlass(
-    shape: Shape,
-    isDark: Boolean = true
+    shape: Shape
 ): Modifier = this
     .clip(shape)
     .background(
-        color = if (isDark) Color(0xFF151D2B).copy(alpha = 0.78f) else Color.White.copy(alpha = 0.86f),
+        color = Color(0xFF151D2B).copy(alpha = 0.78f),
         shape = shape
     )
     .background(
-        brush = if (isDark) {
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)
-            )
-        } else {
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.48f), Color(0xFFE2E8F0).copy(alpha = 0.16f))
-            )
-        },
+        brush = Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)
+        ),
         shape = shape
     )
     .drawWithContent {
         drawContent()
-        val strokePx = 1.dp.toPx()
+        val strokePx = 1.5.dp.toPx()
         val inset = strokePx / 2f
         val outline = shape.createOutline(
             size = Size(
@@ -178,15 +170,9 @@ internal fun Modifier.adaptiveDarkGlass(
         translate(left = inset, top = inset) {
             drawOutline(
                 outline = outline,
-                brush = if (isDark) {
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.04f))
-                    )
-                } else {
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.90f), Color(0xFF94A3B8).copy(alpha = 0.24f))
-                    )
-                },
+                brush = Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.06f))
+                ),
                 style = Stroke(width = strokePx)
             )
         }
@@ -194,34 +180,24 @@ internal fun Modifier.adaptiveDarkGlass(
 
 /**
  * Adaptive Blue-Tinted Frosted Glass surface with deep navy-to-electric-blue gradient
- * and a 1.dp soft blue-white top-lit glass rim.
+ * and a crisp 1.5.dp luminous soft blue-white top-lit glass rim.
  */
 internal fun Modifier.adaptiveBlueGlass(
-    shape: Shape,
-    isDark: Boolean = true
+    shape: Shape
 ): Modifier = this
     .clip(shape)
     .background(
-        brush = if (isDark) {
-            Brush.verticalGradient(
-                listOf(
-                    Color(0xFF172B56).copy(alpha = 0.85f),
-                    Color(0xFF0E1933).copy(alpha = 0.82f)
-                )
+        brush = Brush.verticalGradient(
+            listOf(
+                Color(0xFF172B56).copy(alpha = 0.85f),
+                Color(0xFF0E1933).copy(alpha = 0.82f)
             )
-        } else {
-            Brush.verticalGradient(
-                listOf(
-                    Color(0xFF1D4ED8).copy(alpha = 0.92f),
-                    Color(0xFF172554).copy(alpha = 0.90f)
-                )
-            )
-        },
+        ),
         shape = shape
     )
     .drawWithContent {
         drawContent()
-        val strokePx = 1.dp.toPx()
+        val strokePx = 1.5.dp.toPx()
         val inset = strokePx / 2f
         val outline = shape.createOutline(
             size = Size(
@@ -236,8 +212,8 @@ internal fun Modifier.adaptiveBlueGlass(
                 outline = outline,
                 brush = Brush.verticalGradient(
                     listOf(
-                        SoftBlue.copy(alpha = 0.35f),
-                        ElectricBlue.copy(alpha = 0.10f)
+                        SoftBlue.copy(alpha = 0.45f),
+                        ElectricBlue.copy(alpha = 0.14f)
                     )
                 ),
                 style = Stroke(width = strokePx)
@@ -388,7 +364,7 @@ fun HomeAppBarHeader(
                 modifier = Modifier
                     .size(48.dp)
                     .iconTapScale(historyInteraction)
-                    .adaptiveDarkGlass(shape = CircleShape, isDark = colors.isDark)
+                    .adaptiveDarkGlass(shape = CircleShape)
                     .clickable(
                         interactionSource = historyInteraction,
                         indication = null,
@@ -413,7 +389,7 @@ fun HomeAppBarHeader(
                 modifier = Modifier
                     .size(48.dp)
                     .iconTapScale(bellInteraction)
-                    .adaptiveDarkGlass(shape = CircleShape, isDark = colors.isDark)
+                    .adaptiveDarkGlass(shape = CircleShape)
                     .clickable(
                         interactionSource = bellInteraction,
                         indication = null,
@@ -448,91 +424,43 @@ fun HomeAppBarHeader(
 }
 
 /**
- * Blue-Tinted Adaptive Glass Cash Flow Hero Card with paired Gain and Loss translucent glass
- * sub-containers and a 48.dp x 48.dp visibility toggle.
+ * Blue-Tinted Adaptive Glass Cash Flow Hero Card with flat dark gray Gain and Loss inner cards.
  */
 @Composable
 fun HomeCashFlowHeroCard(
     state: HomeUiState,
-    onToggleBalancePrivacy: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
     val currency = state.currencySymbol
-
-    val gainText = if (state.isBalanceHidden) {
-        "+${currency}••••"
-    } else {
-        "+${ShiftlyFormatters.formatCurrency(currency, state.totalGain.coerceAtLeast(0.0))}"
-    }
-    val lossText = if (state.isBalanceHidden) {
-        "-${currency}••••"
-    } else {
-        "-${ShiftlyFormatters.formatCurrency(currency, state.totalLoss.coerceAtLeast(0.0))}"
-    }
+    val gainText = "+${ShiftlyFormatters.formatCurrency(currency, state.totalGain.coerceAtLeast(0.0))}"
+    val lossText = "-${ShiftlyFormatters.formatCurrency(currency, state.totalLoss.coerceAtLeast(0.0))}"
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .adaptiveBlueGlass(shape = CashFlowHeroShape, isDark = colors.isDark)
+            .adaptiveBlueGlass(shape = CashFlowHeroShape)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Cash Flow",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = SoftBlue,
-                    maxLines = 1,
-                    modifier = Modifier.semantics { heading() }
-                )
-
-                val eyeInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .iconTapScale(eyeInteraction)
-                        .clickable(
-                            interactionSource = eyeInteraction,
-                            indication = null,
-                            role = Role.Button
-                        ) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onToggleBalancePrivacy()
-                        }
-                        .semantics {
-                            contentDescription = if (state.isBalanceHidden) "Show cash flow" else "Hide cash flow"
-                        },
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = if (state.isBalanceHidden) R.drawable.ic_lucide_eye_off else R.drawable.ic_lucide_eye,
-                        contentDescription = null,
-                        tint = SoftBlue,
-                        triggerKey = state.isBalanceHidden,
-                        animateOnMount = false,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            Text(
+                text = "Cash Flow",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = SoftBlue,
+                maxLines = 1,
+                modifier = Modifier.semantics { heading() }
+            )
 
             ShiftlyAnimatedCurrencyText(
                 currencySymbol = currency,
                 amount = state.netCashFlow,
-                isHidden = state.isBalanceHidden,
                 style = MaterialTheme.typography.displayMedium.copy(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Bold,
@@ -555,7 +483,7 @@ fun HomeCashFlowHeroCard(
                     modifier = Modifier
                         .weight(1f)
                         .clip(GlassSubMetricShape)
-                        .background(Color.White.copy(alpha = 0.05f))
+                        .background(FlatDarkMetricGray)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
@@ -584,7 +512,7 @@ fun HomeCashFlowHeroCard(
                     modifier = Modifier
                         .weight(1f)
                         .clip(GlassSubMetricShape)
-                        .background(Color.White.copy(alpha = 0.05f))
+                        .background(FlatDarkMetricGray)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
@@ -625,88 +553,126 @@ private fun formatCutoffRangeLabel(startDate: LocalDate, endDate: LocalDate): St
 }
 
 /**
- * Adaptive Dark Frosted Glass card for Shift Pay cutoff earnings.
- * Full-card tap navigates directly to Duties / Shifts.
+ * Adaptive Dark Frosted Glass card for Shift Pay cutoff earnings with a rounded Log Shift CTA
+ * on the right and card tap navigation to Duties / Shifts.
  */
 @Composable
 fun HomeShiftPayCard(
     cutoffSummary: CutoffShiftSummary,
     currencySymbol: String,
-    isBalanceHidden: Boolean,
     onNavigateToDuties: () -> Unit,
+    onLogShift: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
+    val haptics = LocalHapticFeedback.current
     val cutoffRangeLabel = remember(cutoffSummary.window.startDate, cutoffSummary.window.endDate) {
         formatCutoffRangeLabel(cutoffSummary.window.startDate, cutoffSummary.window.endDate)
     }
     val hoursLabel = remember(cutoffSummary.totalHours) {
         ShiftlyFormatters.formatHours(cutoffSummary.totalHours, compact = true)
     }
-    val earningsText = if (isBalanceHidden) {
-        "${currencySymbol}••••"
-    } else {
-        ShiftlyFormatters.formatCurrency(currencySymbol, cutoffSummary.totalEarnings)
-    }
+    val earningsText = ShiftlyFormatters.formatCurrency(currencySymbol, cutoffSummary.totalEarnings)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .defaultMinSize(minHeight = 48.dp)
-            .adaptiveDarkGlass(shape = GlassCardShape, isDark = colors.isDark)
+            .adaptiveDarkGlass(shape = GlassCardShape)
             .shiftlyPressClickable(role = Role.Button, onClick = onNavigateToDuties)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "Shift Pay",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Medium
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = "Shift Pay",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = earningsText,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp,
+                        lineHeight = 28.sp
+                    ).tabular(),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "$hoursLabel • $cutoffRangeLabel",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ).tabular(),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            val logShiftInteraction = remember { MutableInteractionSource() }
+            Button(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onLogShift()
+                },
+                interactionSource = logShiftInteraction,
+                shape = RoundedPillButtonShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ElectricBlue,
+                    contentColor = PureWhite
                 ),
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = earningsText,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                    lineHeight = 28.sp
-                ).tabular(),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = "$hoursLabel • $cutoffRangeLabel",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Medium
-                ).tabular(),
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    focusedElevation = 0.dp,
+                    hoveredElevation = 0.dp,
+                    disabledElevation = 0.dp
+                ),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .shiftlyPressEffect(logShiftInteraction)
+            ) {
+                Text(
+                    text = "Log Shift",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    maxLines = 1
+                )
+            }
         }
     }
 }
 
 /**
- * Adaptive Dark Frosted Glass card for Active Loans with ElectricBlue Pay or Add Loan actions.
+ * Adaptive Dark Frosted Glass card for Active Loans with rounded ElectricBlue Pay or Add Loan actions.
  */
 @Composable
 fun HomeActiveLoansCard(
     activeLoans: List<HomeActiveLoanItem>,
     currencySymbol: String,
-    isBalanceHidden: Boolean,
     onPayLoan: (HomeActiveLoanItem) -> Unit,
     onAddLoan: () -> Unit,
     modifier: Modifier = Modifier
@@ -718,7 +684,7 @@ fun HomeActiveLoansCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .adaptiveDarkGlass(shape = GlassCardShape, isDark = colors.isDark)
+            .adaptiveDarkGlass(shape = GlassCardShape)
     ) {
         if (activeLoans.isEmpty()) {
             Row(
@@ -763,7 +729,7 @@ fun HomeActiveLoansCard(
                         onAddLoan()
                     },
                     interactionSource = addLoanInteraction,
-                    shape = LoanActionButtonShape,
+                    shape = RoundedPillButtonShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ElectricBlue,
                         contentColor = PureWhite
@@ -775,7 +741,7 @@ fun HomeActiveLoansCard(
                         hoveredElevation = 0.dp,
                         disabledElevation = 0.dp
                     ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                     modifier = Modifier
                         .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .shiftlyPressEffect(addLoanInteraction)
@@ -784,7 +750,7 @@ fun HomeActiveLoansCard(
                         text = "Add Loan",
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         ),
                         maxLines = 1
                     )
@@ -812,7 +778,6 @@ fun HomeActiveLoansCard(
                     HomeActiveLoanRow(
                         loan = loan,
                         currencySymbol = currencySymbol,
-                        isBalanceHidden = isBalanceHidden,
                         onPayClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onPayLoan(loan)
@@ -828,22 +793,17 @@ fun HomeActiveLoansCard(
 private fun HomeActiveLoanRow(
     loan: HomeActiveLoanItem,
     currencySymbol: String,
-    isBalanceHidden: Boolean,
     onPayClick: () -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val remainingLabel = if (isBalanceHidden) {
-        "${currencySymbol}••••"
-    } else {
-        ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)
-    }
+    val remainingLabel = ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)
     val metaLabel = if (loan.nextDueDateLabel.isNotBlank()) {
         "$remainingLabel • ${loan.nextDueDateLabel}"
     } else {
         remainingLabel
     }
     val metaColor = if (loan.dueStatus == LoanDueStatus.OVERDUE) {
-        if (colors.isDark) RoseAlert else colors.coralInk
+        RoseAlert
     } else {
         colors.textSecondary
     }
@@ -885,7 +845,7 @@ private fun HomeActiveLoanRow(
         Button(
             onClick = onPayClick,
             interactionSource = payInteraction,
-            shape = LoanActionButtonShape,
+            shape = RoundedPillButtonShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = ElectricBlue,
                 contentColor = PureWhite
@@ -897,7 +857,7 @@ private fun HomeActiveLoanRow(
                 hoveredElevation = 0.dp,
                 disabledElevation = 0.dp
             ),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
             modifier = Modifier
                 .defaultMinSize(minWidth = 72.dp, minHeight = 48.dp)
                 .shiftlyPressEffect(payInteraction)
@@ -906,7 +866,7 @@ private fun HomeActiveLoanRow(
                 text = "Pay",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 ),
                 maxLines = 1
             )
@@ -915,7 +875,7 @@ private fun HomeActiveLoanRow(
 }
 
 /**
- * Standard Material 3 ModalBottomSheet for Notifications (Jakob's Law & Fitts's Law).
+ * Standard Material 3 ModalBottomSheet for Notifications.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1079,9 +1039,7 @@ private fun NotificationSheetItem(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(11.dp))
-                    .background(
-                        visual.tileColor.copy(alpha = if (colors.isDark) 0.18f else 0.14f)
-                    ),
+                    .background(visual.tileColor.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
             ) {
                 ShiftlyAnimatedIcon(
@@ -1792,7 +1750,7 @@ fun HomeLoanPaymentBottomSheet(
                 },
                 enabled = isValid,
                 interactionSource = saveInteraction,
-                shape = HomeActionButtonShape,
+                shape = RoundedPillButtonShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = ElectricBlue,
                     contentColor = PureWhite,
@@ -2045,7 +2003,7 @@ fun HomeAttentionStrip(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .adaptiveDarkGlass(shape = GlassCardShape, isDark = colors.isDark)
+            .adaptiveDarkGlass(shape = GlassCardShape)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -2061,9 +2019,7 @@ fun HomeAttentionStrip(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(RoundedCornerShape(9.dp))
-                        .background(
-                            primary.accentColor.copy(alpha = if (colors.isDark) 0.18f else 0.12f)
-                        ),
+                        .background(primary.accentColor.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center
                 ) {
                     ShiftlyAnimatedIcon(
@@ -2138,9 +2094,7 @@ fun HomeAttentionStrip(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(RoundedCornerShape(9.dp))
-                                    .background(
-                                        item.accentColor.copy(alpha = if (colors.isDark) 0.18f else 0.12f)
-                                    ),
+                                    .background(item.accentColor.copy(alpha = 0.18f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 ShiftlyAnimatedIcon(
@@ -2193,8 +2147,6 @@ fun HomeTimelineRow(
     onClick: () -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
-    val gainColor = if (colors.isDark) EmeraldSuccess else colors.mintInk
-    val lossColor = if (colors.isDark) RoseAlert else colors.coralInk
     val iconRes = when (item) {
         is TimelineActivityItem.ShiftActivity -> R.drawable.ic_lucide_clock
         is TimelineActivityItem.ExtraIncomeActivity -> R.drawable.ic_lucide_trending_up
@@ -2337,7 +2289,7 @@ fun HomeTimelineRow(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
-                        color = gainColor,
+                        color = EmeraldSuccess,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -2350,7 +2302,7 @@ fun HomeTimelineRow(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
-                        color = gainColor,
+                        color = EmeraldSuccess,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -2367,7 +2319,7 @@ fun HomeTimelineRow(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
-                        color = lossColor,
+                        color = RoseAlert,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -2384,7 +2336,7 @@ fun HomeTimelineRow(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
-                        color = lossColor,
+                        color = RoseAlert,
                         maxLines = 1,
                         softWrap = false
                     )

@@ -587,7 +587,7 @@ fun AddAllowanceBottomSheet(
                     }
                 },
                 enabled = isValid,
-                shape = ShiftlyShapes.Control,
+                shape = ShiftlyShapes.Button,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.azurePrimary,
                     contentColor = PureWhite,
