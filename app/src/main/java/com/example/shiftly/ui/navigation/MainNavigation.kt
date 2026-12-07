@@ -41,7 +41,9 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -50,6 +52,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -79,6 +82,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -111,6 +115,7 @@ import com.example.shiftly.ui.components.ShiftlyMainTabTourOverlay
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
+import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.AddIouBottomSheet
 import com.example.shiftly.ui.screens.AnalyticsScreen
 import com.example.shiftly.ui.screens.HomeScreen
@@ -142,6 +147,7 @@ import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.RecurringEngine
 import com.example.shiftly.workers.ShiftlyDailyWorker
@@ -516,16 +522,8 @@ private fun MainDashboardShell(
         { navController.navigate(Screen.Allowance.route) { launchSingleTop = true } }
     }
 
-    var fabBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
-    var rootOriginInRoot by remember { mutableStateOf(Offset.Zero) }
-    val quickAddProgress = if (showQuickActionSheet) 1f else 0f
-
     ShiftlyBlueGradientBackground {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .onGloballyPositioned { rootOriginInRoot = it.positionInRoot() }
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Color.Transparent,
@@ -605,8 +603,6 @@ private fun MainDashboardShell(
                             isSelected = isNavItemSelected,
                             onSelect = onBottomBarSelect,
                             isFabActive = showQuickActionSheet,
-                            isFabHidden = showQuickActionSheet || quickAddProgress > 0.005f,
-                            onFabBoundsChanged = { fabBoundsInRoot = it },
                             onFabClick = onFabClick
                         )
                     }
@@ -772,12 +768,8 @@ private fun MainDashboardShell(
                     }
                 )
             }
-            if (showQuickActionSheet || quickAddProgress > 0.005f) {
-                QuickAddPromptModalOverlay(
-                    isOpen = showQuickActionSheet,
-                    progress = quickAddProgress,
-                    fabBoundsInRoot = fabBoundsInRoot,
-                    containerOriginInRoot = rootOriginInRoot,
+            if (showQuickActionSheet) {
+                QuickAddBottomSheet(
                     onDismiss = { showQuickActionSheet = false },
                     onSelectAction = { action ->
                         showQuickActionSheet = false
@@ -1284,270 +1276,134 @@ private fun QuickIouSheetHost(
     )
 }
 
+private val QuickAddTileShape = RoundedCornerShape(14.dp)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuickAddPromptModalOverlay(
-    isOpen: Boolean,
-    progress: Float,
-    fabBoundsInRoot: Rect,
-    containerOriginInRoot: Offset,
+private fun QuickAddBottomSheet(
     onDismiss: () -> Unit,
     onSelectAction: (ActiveQuickAddSheet) -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
-    val density = LocalDensity.current
-    val groupCardColor = colors.cardElevated
-    val p = progress.coerceIn(0f, 1f)
-    var cardRestingBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    BackHandler(enabled = isOpen) {
-        onDismiss()
-    }
-
-    val scrimInteraction = remember { MutableInteractionSource() }
-    val cardInteraction = remember { MutableInteractionSource() }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Dimmed backdrop that dismisses the prompt on outside tap
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.56f * p))
-                .clickable(
-                    interactionSource = scrimInteraction,
-                    indication = null,
-                    enabled = isOpen,
-                    onClick = onDismiss
-                )
-        )
-
-        // Centered floating modal card (compact prompt, not full-screen)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = ShiftlyShapes.Sheet,
+        dragHandle = {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 420.dp)
-                    .onGloballyPositioned { cardRestingBoundsInRoot = it.boundsInRoot() }
+                    .padding(top = 12.dp, bottom = 4.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = colors.surface,
-                    shadowElevation = (18f * p).dp,
-                    tonalElevation = 0.dp,
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            val s = lerp(0.90f, 1f, p)
-                            scaleX = s
-                            scaleY = s
-                            alpha = p
-                            translationY = (1f - p) * with(density) { 28.dp.toPx() }
-                        }
-                        .clickable(
-                            interactionSource = cardInteraction,
-                            indication = null,
-                            onClick = {}
-                        )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Quick Add",
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = colors.textPrimary
-                            )
-                            // Target landing spacer for the animated + -> × button at the upper-right
-                            Box(modifier = Modifier.size(48.dp))
-                        }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 440.dp)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            QuickAddPrimaryTile(
-                                title = "Log Shift",
-                                iconRes = R.drawable.ic_lucide_clock,
-                                iconTint = colors.azureAccent,
-                                iconContainerColor = colors.azureContainer,
-                                surfaceColor = groupCardColor,
-                                onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.LOG_SHIFT) },
-                                modifier = Modifier.weight(1f)
-                            )
-                            QuickAddPrimaryTile(
-                                title = "Add Expense",
-                                iconRes = R.drawable.ic_lucide_receipt_text,
-                                iconTint = colors.azureAccent,
-                                iconContainerColor = colors.azureContainer,
-                                surfaceColor = groupCardColor,
-                                onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.ADD_EXPENSE) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            QuickAddPrimaryTile(
-                                title = "Allowance",
-                                iconRes = R.drawable.ic_lucide_wallet,
-                                iconTint = colors.azureAccent,
-                                iconContainerColor = colors.azureContainer,
-                                surfaceColor = groupCardColor,
-                                onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.ADD_ALLOWANCE) },
-                                modifier = Modifier.weight(1f)
-                            )
-                            QuickAddPrimaryTile(
-                                title = "Split Bill",
-                                iconRes = R.drawable.ic_lucide_split,
-                                iconTint = colors.azureAccent,
-                                iconContainerColor = colors.azureContainer,
-                                surfaceColor = groupCardColor,
-                                onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.SPLIT_BILL) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            QuickAddPrimaryTile(
-                                title = "Recurring",
-                                iconRes = R.drawable.ic_lucide_repeat,
-                                iconTint = colors.azureAccent,
-                                iconContainerColor = colors.azureContainer,
-                                surfaceColor = groupCardColor,
-                                onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.NEW_RECURRING_BILL) },
-                                modifier = Modifier.weight(1f)
-                            )
-                            QuickAddPrimaryTile(
-                                title = "Loan",
-                                iconRes = R.drawable.ic_lucide_file_text,
-                                iconTint = colors.azureAccent,
-                                iconContainerColor = colors.azureContainer,
-                                surfaceColor = groupCardColor,
-                                onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.NEW_INSTALLMENT_LOAN) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            QuickAddPrimaryTile(
-                                title = "Goal",
-                                iconRes = R.drawable.ic_lucide_piggy_bank,
-                                iconTint = colors.azureAccent,
-                                iconContainerColor = colors.azureContainer,
-                                surfaceColor = groupCardColor,
-                                onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.NEW_SAVINGS_GOAL) },
-                                modifier = Modifier.weight(1f)
-                            )
-                            QuickAddPrimaryTile(
-                                title = "IOU",
-                                iconRes = R.drawable.ic_lucide_banknote,
-                                iconTint = colors.azureAccent,
-                                iconContainerColor = colors.azureContainer,
-                                surfaceColor = groupCardColor,
-                                onClick = { if (isOpen) onSelectAction(ActiveQuickAddSheet.ADD_IOU) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(colors.separator)
+                )
             }
         }
-
-        // Animated + -> × button traveling between the FAB position and upper-right card corner
-        if (!cardRestingBoundsInRoot.isEmpty || !fabBoundsInRoot.isEmpty) {
-            val slotInsetPx = with(density) { 42.dp.toPx() }
-            val restingTarget = if (!cardRestingBoundsInRoot.isEmpty) {
-                Offset(
-                    x = cardRestingBoundsInRoot.right - containerOriginInRoot.x - slotInsetPx,
-                    y = cardRestingBoundsInRoot.top - containerOriginInRoot.y + slotInsetPx
-                )
-            } else {
-                Offset.Zero
-            }
-            val startCenter = if (!fabBoundsInRoot.isEmpty) {
-                fabBoundsInRoot.center - containerOriginInRoot
-            } else {
-                restingTarget
-            }
-            val targetCenter = if (!cardRestingBoundsInRoot.isEmpty) {
-                restingTarget
-            } else {
-                startCenter
-            }
-            val currentCenter = Offset(
-                x = lerp(startCenter.x, targetCenter.x, p),
-                y = lerp(startCenter.y, targetCenter.y, p)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 6.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = "Quick Add",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = colors.textPrimary,
+                modifier = Modifier.semantics { heading() }
             )
-            val buttonSizeDp = 48.dp
-            val buttonSizePx = with(density) { buttonSizeDp.toPx() }
-            val iconSizeDp = lerp(22.dp, 20.dp, p)
 
-            Surface(
-                shape = CircleShape,
-                color = colors.azurePrimary,
-                shadowElevation = 6.dp,
-                tonalElevation = 0.dp,
-                modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            x = (currentCenter.x - buttonSizePx / 2f).roundToInt(),
-                            y = (currentCenter.y - buttonSizePx / 2f).roundToInt()
-                        )
-                    }
-                    .size(buttonSizeDp)
-                    .clip(CircleShape)
-                    .shiftlyPressClickable(role = Role.Button) {
-                        if (isOpen) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onDismiss()
-                        }
-                    }
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "Close quick add"
-                    }
+            // Primary Actions Row: 2 prominent equal-width tiles (64.dp min height)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_plus,
-                        contentDescription = "Close quick add",
-                        tint = PureWhite,
-                        animateOnMount = false,
-                        repeatIntervalMillis = 0L,
-                        modifier = Modifier
-                            .size(iconSizeDp)
-                            .graphicsLayer { rotationZ = 45f * p }
+                QuickAddHeroActionTile(
+                    title = "Log Shift",
+                    iconRes = R.drawable.ic_lucide_clock,
+                    onClick = { onSelectAction(ActiveQuickAddSheet.LOG_SHIFT) },
+                    modifier = Modifier.weight(1f)
+                )
+                QuickAddHeroActionTile(
+                    title = "Add Expense",
+                    iconRes = R.drawable.ic_lucide_receipt_text,
+                    onClick = { onSelectAction(ActiveQuickAddSheet.ADD_EXPENSE) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Secondary Actions Grid: 2-column grid of uniform 56.dp min height tiles (10.dp spacing)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickAddSecondaryActionTile(
+                        title = "Allowance",
+                        iconRes = R.drawable.ic_lucide_wallet,
+                        onClick = { onSelectAction(ActiveQuickAddSheet.ADD_ALLOWANCE) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    QuickAddSecondaryActionTile(
+                        title = "Split Bill",
+                        iconRes = R.drawable.ic_lucide_split,
+                        onClick = { onSelectAction(ActiveQuickAddSheet.SPLIT_BILL) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickAddSecondaryActionTile(
+                        title = "Recurring",
+                        iconRes = R.drawable.ic_lucide_repeat,
+                        onClick = { onSelectAction(ActiveQuickAddSheet.NEW_RECURRING_BILL) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    QuickAddSecondaryActionTile(
+                        title = "Loan",
+                        iconRes = R.drawable.ic_lucide_file_text,
+                        onClick = { onSelectAction(ActiveQuickAddSheet.NEW_INSTALLMENT_LOAN) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickAddSecondaryActionTile(
+                        title = "Goal",
+                        iconRes = R.drawable.ic_lucide_piggy_bank,
+                        onClick = { onSelectAction(ActiveQuickAddSheet.NEW_SAVINGS_GOAL) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    QuickAddSecondaryActionTile(
+                        title = "IOU",
+                        iconRes = R.drawable.ic_lucide_banknote,
+                        onClick = { onSelectAction(ActiveQuickAddSheet.ADD_IOU) },
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -1556,57 +1412,114 @@ private fun QuickAddPromptModalOverlay(
 }
 
 @Composable
-private fun QuickAddPrimaryTile(
+private fun QuickAddHeroActionTile(
     title: String,
     @DrawableRes iconRes: Int,
-    iconTint: Color,
-    iconContainerColor: Color,
-    surfaceColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
-    var tapCount by remember { mutableIntStateOf(0) }
     Surface(
-        shape = ShiftlyShapes.Card,
-        color = surfaceColor,
+        shape = QuickAddTileShape,
+        color = colors.cardElevated,
         shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
         modifier = modifier
-            .clip(ShiftlyShapes.Card)
+            .heightIn(min = 64.dp)
+            .clip(QuickAddTileShape)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                tapCount++
                 onClick()
             }
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(iconContainerColor),
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(colors.azurePrimary),
                 contentAlignment = Alignment.Center
             ) {
                 ShiftlyAnimatedIcon(
                     iconRes = iconRes,
                     contentDescription = null,
-                    tint = iconTint,
-                    triggerKey = tapCount,
+                    tint = PureWhite,
+                    animateOnMount = false,
                     modifier = Modifier.size(20.dp)
                 )
             }
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickAddSecondaryActionTile(
+    title: String,
+    @DrawableRes iconRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    val haptics = LocalHapticFeedback.current
+    Surface(
+        shape = QuickAddTileShape,
+        color = colors.cardElevated,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .clip(QuickAddTileShape)
+            .shiftlyPressClickable(role = Role.Button) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.azureContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                ShiftlyAnimatedIcon(
+                    iconRes = iconRes,
+                    contentDescription = null,
+                    tint = colors.azureAccent,
+                    animateOnMount = false,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
                 ),
                 color = colors.textPrimary,
                 maxLines = 1,

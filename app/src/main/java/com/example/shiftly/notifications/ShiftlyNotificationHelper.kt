@@ -60,7 +60,7 @@ object ShiftlyNotificationHelper {
     fun formatShiftReminderCopy(): NotificationCopy =
         NotificationCopy(
             title = "Log Shift Reminder",
-            message = "Did you work today? Tap to log your shift hours in Shiftly."
+            message = "Did you work today? Tap to log your shift hours."
         )
 
     fun formatSavingsDepositReminderCopy(
@@ -71,12 +71,12 @@ object ShiftlyNotificationHelper {
         val title = if (isPayday) {
             "Payday! Add a Savings Deposit"
         } else {
-            "Log Saving Reminder"
+            "Savings Reminder"
         }
         val body = if (isPayday) {
-            "Your payout cutoff is here — tap to add a deposit$goalLabel."
+            "Your payout cutoff is here. Tap to add a deposit$goalLabel."
         } else {
-            "Don't forget to add a deposit$goalLabel today in Shiftly."
+            "Don't forget to add a deposit$goalLabel today."
         }
         return NotificationCopy(title = title, message = body)
     }

@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -54,11 +54,9 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,6 +71,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -84,9 +83,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.shiftly.R
 import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InAppNotificationType
@@ -99,10 +95,10 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.expense.categoryIcon
-import com.example.shiftly.ui.theme.InterFontFamily
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -121,8 +117,10 @@ private val HomeCardShape = RoundedCornerShape(16.dp)
 private val HomeBannerShape = RoundedCornerShape(16.dp)
 private val HomeActionButtonShape = RoundedCornerShape(12.dp)
 private val HomeInputBoxShape = RoundedCornerShape(12.dp)
-private val InboxDropdownShape = ShiftlyShapes.Dialog
+private val NotificationItemShape = RoundedCornerShape(14.dp)
 private val HeadsUpBannerShape = RoundedCornerShape(16.dp)
+private val EmeraldSuccess = Color(0xFF10B981)
+private val RoseAlert = Color(0xFFF43F5E)
 private const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
 
 @Composable
@@ -208,42 +206,22 @@ private fun notificationVisualStyle(type: InAppNotificationType): NotificationVi
 }
 
 /**
- * Top header displaying the Home greeting heading on a single compact line
- * plus notifications button aligned cleanly at top right.
+ * Top app bar featuring the Shiftly brand mark and app name on the upper-left
+ * and a 48.dp x 48.dp notification bell button on the upper-right.
  */
-@Suppress("UNUSED_PARAMETER")
 @Composable
-fun HomeGreetingHeader(
+fun HomeAppBarHeader(
     unreadCount: Int = 0,
     isInboxOpen: Boolean = false,
-    todayOverride: LocalDate? = null,
-    onNotificationClick: () -> Unit,
-    userName: String = "",
-    greetingHourOverride: Int? = null
+    onNotificationClick: () -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var liveHour by remember { mutableIntStateOf(LocalTime.now().hour) }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START || event == Lifecycle.Event.ON_RESUME) {
-                liveHour = LocalTime.now().hour
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    val resolvedHour = greetingHourOverride ?: LocalTime.now().hour.also { currentHour ->
-        if (liveHour != currentHour) liveHour = currentHour
-    }
-    val greeting = remember(resolvedHour) { greetingForHour(resolvedHour) }
-    val display = remember(userName) { userName.trim().ifEmpty { "Shiftly" } }
 
     val notificationDescription = remember(unreadCount, isInboxOpen) {
         when {
-            isInboxOpen -> "Close notifications inbox"
+            isInboxOpen -> "Close notifications"
             unreadCount > 0 -> "Notifications, $unreadCount unread"
-            else -> "Notifications, all caught up"
+            else -> "Notifications"
         }
     }
 
@@ -254,20 +232,27 @@ fun HomeGreetingHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = if (userName.isNotBlank()) "$greeting $display" else greeting.trimEnd(','),
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Medium
-            ),
-            color = colors.textSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 12.dp)
-                .semantics { heading() }
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.semantics { heading() }
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_shiftly_logo_mark),
+                contentDescription = null,
+                modifier = Modifier.size(28.dp)
+            )
+            Text(
+                text = "Shiftly",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
 
         val bellInteraction = remember { MutableInteractionSource() }
         Box(
@@ -305,161 +290,124 @@ fun HomeGreetingHeader(
 }
 
 /**
- * Top-anchored notification inbox dropdown panel triggered by the Home bell icon.
+ * Standard Material 3 ModalBottomSheet for Notifications (Jakob's Law & Fitts's Law).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotificationInboxDropdown(
-    visible: Boolean,
+fun NotificationInboxBottomSheet(
     notifications: List<InAppNotificationItem>,
-    unreadCount: Int,
     onDismiss: () -> Unit,
     onClearAll: () -> Unit,
     onItemClick: (InAppNotificationItem) -> Unit,
-    modifier: Modifier = Modifier,
     referenceTimeMillis: Long? = null
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    if (!visible) return
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = if (colors.isDark) 0.56f else 0.32f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss
-                )
-        )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(top = 64.dp, start = 16.dp, end = 16.dp)
-        ) {
-            Surface(
-                shape = InboxDropdownShape,
-                color = colors.surface,
-                shadowElevation = 12.dp,
-                tonalElevation = 0.dp,
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = ShiftlyShapes.Sheet,
+        dragHandle = {
+            Box(
                 modifier = Modifier
-                    .widthIn(max = 420.dp)
                     .fillMaxWidth()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}
-                    )
+                    .padding(top = 12.dp, bottom = 4.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "Notifications",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = colors.textPrimary
-                            )
-                            if (unreadCount > 0) {
-                                Text(
-                                    text = "$unreadCount new",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold
-                                    ).tabular(),
-                                    color = colors.coralInk
-                                )
-                            }
-                        }
+                Box(
+                    modifier = Modifier
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(colors.separator)
+                )
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(top = 4.dp, bottom = 20.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Notifications",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() }
+                )
 
-                        val clearInteraction = remember { MutableInteractionSource() }
-                        TextButton(
-                            onClick = onClearAll,
-                            enabled = notifications.isNotEmpty(),
-                            interactionSource = clearInteraction,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .shiftlyPressEffect(clearInteraction, enabled = notifications.isNotEmpty())
-                        ) {
-                            Text(
-                                text = "Clear all",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = if (notifications.isNotEmpty()) colors.azureAccent else colors.disabledContent
-                            )
-                        }
-                    }
+                val clearInteraction = remember { MutableInteractionSource() }
+                TextButton(
+                    onClick = onClearAll,
+                    enabled = notifications.isNotEmpty(),
+                    interactionSource = clearInteraction,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .shiftlyPressEffect(clearInteraction, enabled = notifications.isNotEmpty())
+                ) {
+                    Text(
+                        text = "Clear All",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = if (notifications.isNotEmpty()) colors.azureAccent else colors.disabledContent
+                    )
+                }
+            }
 
-                    if (notifications.isEmpty()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp, vertical = 28.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            ShiftlyIosIconTile(
-                                iconRes = R.drawable.ic_lucide_bell,
-                                backgroundColor = colors.textSecondary,
-                                size = 36.dp,
-                                cornerRadius = 11.dp,
-                                iconSize = 28.dp
-                            )
-                            Text(
-                                text = "All caught up",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = colors.textPrimary
-                            )
-                            Text(
-                                text = "Bill alerts, shift reminders, and payday updates will appear here.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 360.dp),
-                            contentPadding = PaddingValues(vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            itemsIndexed(
-                                items = notifications,
-                                key = { _, item -> item.id },
-                                contentType = { _, _ -> "inbox_notification" }
-                            ) { _, item ->
-                                Box {
-                                    NotificationInboxRow(
-                                        item = item,
-                                        locale = locale,
-                                        referenceTimeMillis = referenceTimeMillis,
-                                        onClick = { onItemClick(item) }
-                                    )
-                                }
-                            }
-                        }
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (notifications.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 36.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No notifications",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = colors.textSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    itemsIndexed(
+                        items = notifications,
+                        key = { _, item -> item.id },
+                        contentType = { _, _ -> "inbox_notification" }
+                    ) { _, item ->
+                        NotificationSheetItem(
+                            item = item,
+                            locale = locale,
+                            referenceTimeMillis = referenceTimeMillis,
+                            onClick = { onItemClick(item) }
+                        )
                     }
                 }
             }
@@ -468,7 +416,7 @@ fun NotificationInboxDropdown(
 }
 
 @Composable
-private fun NotificationInboxRow(
+private fun NotificationSheetItem(
     item: InAppNotificationItem,
     locale: Locale,
     referenceTimeMillis: Long?,
@@ -484,78 +432,99 @@ private fun NotificationInboxRow(
         )
     }
 
-    Row(
+    Surface(
+        shape = NotificationItemShape,
+        color = colors.cardElevated,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                if (!item.isRead) colors.azureContainer.copy(alpha = if (colors.isDark) 0.25f else 0.14f)
-                else Color.Transparent
-            )
-            .shiftlyPressClickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top
+            .heightIn(min = 48.dp)
+            .clip(NotificationItemShape)
+            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
     ) {
-        ShiftlyIosIconTile(
-            iconRes = visual.iconRes,
-            backgroundColor = visual.tileColor,
-            size = 28.dp,
-            cornerRadius = 9.dp,
-            iconSize = 22.dp
-        )
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = if (!item.isRead) FontWeight.Bold else FontWeight.SemiBold
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(
+                        visual.tileColor.copy(alpha = if (colors.isDark) 0.18f else 0.14f)
                     ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                contentAlignment = Alignment.Center
+            ) {
+                ShiftlyAnimatedIcon(
+                    iconRes = visual.iconRes,
+                    contentDescription = null,
+                    tint = visual.tileColor,
+                    animateOnMount = false,
+                    modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (timeLabel.isNotEmpty()) {
-                        Text(
-                            text = timeLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ).tabular(),
-                            color = colors.textSecondary
-                        )
-                    }
-                    if (!item.isRead) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(colors.azureAccent)
-                        )
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (timeLabel.isNotEmpty() || !item.isRead) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (timeLabel.isNotEmpty()) {
+                                Text(
+                                    text = timeLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = UrbanistFontFamily,
+                                        fontWeight = FontWeight.Medium
+                                    ).tabular(),
+                                    color = colors.textSecondary
+                                )
+                            }
+                            if (!item.isRead) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.azureAccent)
+                                )
+                            }
+                        }
                     }
                 }
+                Text(
+                    text = item.message,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = UrbanistFontFamily
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Text(
-                text = item.message,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
@@ -698,7 +667,7 @@ private fun NotificationHeadsUpCard(
                         Text(
                             text = item.title,
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.textPrimary,
@@ -711,7 +680,7 @@ private fun NotificationHeadsUpCard(
                             Text(
                                 text = timeLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = InterFontFamily,
+                                    fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ).tabular(),
                                 color = colors.textSecondary
@@ -746,11 +715,11 @@ private fun NotificationHeadsUpCard(
 }
 
 /**
- * Open-canvas Balance hero rendered directly on ObsidianBackground with In/Out totals
- * and a 48.dp x 48.dp balance visibility toggle (Hick's Law & Law of Proximity).
+ * Open-canvas Cash Flow hero rendered directly on ObsidianBackground with paired Gain and Loss
+ * metric blocks and a 48.dp x 48.dp visibility eye toggle (Law of Proximity & Hick's Law).
  */
 @Composable
-fun HomeBalanceHero(
+fun HomeCashFlowHero(
     state: HomeUiState,
     onToggleBalancePrivacy: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -759,22 +728,25 @@ fun HomeBalanceHero(
     val haptics = LocalHapticFeedback.current
     val currency = state.currencySymbol
 
-    val inText = if (state.isBalanceHidden) {
-        "+${currency}•••• In"
+    val gainColor = if (colors.isDark) EmeraldSuccess else colors.mintInk
+    val lossColor = if (colors.isDark) RoseAlert else colors.coralInk
+
+    val gainText = if (state.isBalanceHidden) {
+        "+${currency}••••"
     } else {
-        "${ShiftlyFormatters.formatCurrency(currency, state.totalIncome, showPlus = true)} In"
+        "+${ShiftlyFormatters.formatCurrency(currency, state.totalGain.coerceAtLeast(0.0))}"
     }
-    val outText = if (state.isBalanceHidden) {
-        "-${currency}•••• Out"
+    val lossText = if (state.isBalanceHidden) {
+        "-${currency}••••"
     } else {
-        "${ShiftlyFormatters.formatCurrency(currency, state.totalExpenses, showMinus = true)} Out"
+        "-${ShiftlyFormatters.formatCurrency(currency, state.totalLoss.coerceAtLeast(0.0))}"
     }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -782,9 +754,9 @@ fun HomeBalanceHero(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Balance",
+                text = "Cash Flow",
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = colors.textSecondary,
@@ -806,7 +778,7 @@ fun HomeBalanceHero(
                         onToggleBalancePrivacy()
                     }
                     .semantics {
-                        contentDescription = if (state.isBalanceHidden) "Show balance" else "Hide balance"
+                        contentDescription = if (state.isBalanceHidden) "Show cash flow" else "Hide cash flow"
                     },
                 contentAlignment = Alignment.CenterEnd
             ) {
@@ -823,10 +795,10 @@ fun HomeBalanceHero(
 
         ShiftlyAnimatedCurrencyText(
             currencySymbol = currency,
-            amount = state.totalBalance,
+            amount = state.netCashFlow,
             isHidden = state.isBalanceHidden,
             style = MaterialTheme.typography.displayMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 36.sp,
                 lineHeight = 42.sp
@@ -836,31 +808,62 @@ fun HomeBalanceHero(
             softWrap = false
         )
 
+        Spacer(modifier = Modifier.height(10.dp))
+
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = inText,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ).tabular(),
-                color = colors.mintBright,
-                maxLines = 1
-            )
-            Text(
-                text = outText,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ).tabular(),
-                color = colors.coralBright,
-                maxLines = 1
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "Gain",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1
+                )
+                Text(
+                    text = gainText,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ).tabular(),
+                    color = gainColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "Loss",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1
+                )
+                Text(
+                    text = lossText,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ).tabular(),
+                    color = lossColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -877,8 +880,8 @@ private fun formatCutoffRangeLabel(startDate: LocalDate, endDate: LocalDate): St
 }
 
 /**
- * Clean SlateSurface preview card for current cutoff Shift Pay.
- * Tapping navigates directly to the Duties / Shifts screen.
+ * Compact SlateSurface preview card for current cutoff Shift Pay with zero trailing chevron.
+ * Full-card tap navigates directly to Duties / Shifts.
  */
 @Composable
 fun HomeShiftPayCard(
@@ -913,67 +916,51 @@ fun HomeShiftPayCard(
             .clip(HomeCardShape)
             .shiftlyPressClickable(role = Role.Button, onClick = onNavigateToDuties)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "Shift Pay",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = earningsText,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
-                        lineHeight = 28.sp
-                    ).tabular(),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "$hoursLabel • $cutoffRangeLabel",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ).tabular(),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            ShiftlyAnimatedIcon(
-                iconRes = R.drawable.ic_lucide_chevron_right,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                animateOnMount = false,
-                modifier = Modifier.size(18.dp)
+            Text(
+                text = "Shift Pay",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = earningsText,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 21.sp,
+                    lineHeight = 26.sp
+                ).tabular(),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "$hoursLabel • $cutoffRangeLabel",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Medium
+                ).tabular(),
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
 
 /**
- * Active loans preview section on SlateSurface with right-aligned ElectricBlue Pay actions
- * for comfortable thumb reach (Fitts's Law) and clean empty state with Add Loan action.
+ * Compact SlateSurface Loans card with tight padding and right-aligned ElectricBlue action button
+ * (Add Loan when empty, Pay per active loan) for comfortable thumb reach (Fitts's Law).
  */
 @Composable
 fun HomeActiveLoansCard(
@@ -996,76 +983,100 @@ fun HomeActiveLoansCard(
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "Loans",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Medium
-                ),
-                color = colors.textSecondary,
-                maxLines = 1,
-                modifier = Modifier.semantics { heading() }
-            )
-
-            if (activeLoans.isEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+        if (activeLoans.isEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "No active loans",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = InterFontFamily,
+                        text = "Loans",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.textSecondary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.semantics { heading() }
                     )
-
-                    TextButton(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onAddLoan()
-                        },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Text(
-                            text = "Add Loan",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colors.azureAccent,
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = "No active loans",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Button(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onAddLoan()
+                    },
+                    shape = HomeActionButtonShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.azurePrimary,
+                        contentColor = PureWhite
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp,
+                        focusedElevation = 0.dp,
+                        hoveredElevation = 0.dp,
+                        disabledElevation = 0.dp
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
-                    activeLoans.forEach { loan ->
-                        HomeActiveLoanRow(
-                            loan = loan,
-                            currencySymbol = currencySymbol,
-                            isBalanceHidden = isBalanceHidden,
-                            onPayClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onPayLoan(loan)
-                            }
-                        )
-                    }
+                    Text(
+                        text = "Add Loan",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        maxLines = 1
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Loans",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    modifier = Modifier.semantics { heading() }
+                )
+
+                activeLoans.forEach { loan ->
+                    HomeActiveLoanRow(
+                        loan = loan,
+                        currencySymbol = currencySymbol,
+                        isBalanceHidden = isBalanceHidden,
+                        onPayClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onPayLoan(loan)
+                        }
+                    )
                 }
             }
         }
@@ -1091,7 +1102,7 @@ private fun HomeActiveLoanRow(
         remainingLabel
     }
     val metaColor = if (loan.dueStatus == LoanDueStatus.OVERDUE) {
-        colors.coralBright
+        if (colors.isDark) RoseAlert else colors.coralInk
     } else {
         colors.textSecondary
     }
@@ -1099,7 +1110,7 @@ private fun HomeActiveLoanRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp),
+            .heightIn(min = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1110,7 +1121,7 @@ private fun HomeActiveLoanRow(
             Text(
                 text = loan.name,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = colors.textPrimary,
@@ -1120,7 +1131,7 @@ private fun HomeActiveLoanRow(
             Text(
                 text = metaLabel,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Medium
                 ).tabular(),
                 color = metaColor,
@@ -1149,7 +1160,7 @@ private fun HomeActiveLoanRow(
             Text(
                 text = "Pay",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = InterFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),
                 maxLines = 1
@@ -1203,7 +1214,7 @@ private fun parseDecimalAmountInput(text: String): Double? {
 
 /**
  * Modal bottom sheet for recording a loan payment with dedicated full-width stacked input boxes
- * for Amount, Payment Date, and Payment Time (Postel's Law, Fitts's Law, Law of Proximity).
+ * for Amount, Payment Date, and Payment Time.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1234,7 +1245,7 @@ fun HomeLoanPaymentBottomSheet(
     val isValid = parsedAmount != null && parsedAmount > 0.0 && !isOverRemaining
 
     val inputTextStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = InterFontFamily,
+        fontFamily = UrbanistFontFamily,
         fontWeight = FontWeight.Medium,
         color = colors.textPrimary,
         textAlign = TextAlign.Start
@@ -1279,7 +1290,7 @@ fun HomeLoanPaymentBottomSheet(
                 Text(
                     text = loan.name,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -1290,7 +1301,7 @@ fun HomeLoanPaymentBottomSheet(
                 Text(
                     text = "Remaining balance: ${ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)}",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
                     ).tabular(),
                     color = colors.textSecondary,
@@ -1305,7 +1316,6 @@ fun HomeLoanPaymentBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // 1. Amount input box
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1313,7 +1323,7 @@ fun HomeLoanPaymentBottomSheet(
                     Text(
                         text = "Amount",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = if (isOverRemaining) colors.coralBright else colors.textSecondary
@@ -1369,7 +1379,6 @@ fun HomeLoanPaymentBottomSheet(
                     }
                 }
 
-                // 2. Payment Date selector box
                 LoanPaymentSelectorBox(
                     label = "Payment Date",
                     value = selectedDate.format(dateFormatter),
@@ -1377,7 +1386,6 @@ fun HomeLoanPaymentBottomSheet(
                     onClick = { showDatePicker = true }
                 )
 
-                // 3. Payment Time selector box
                 LoanPaymentSelectorBox(
                     label = "Payment Time",
                     value = selectedTime.format(timeFormatter),
@@ -1419,7 +1427,7 @@ fun HomeLoanPaymentBottomSheet(
                 Text(
                     text = "Save",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     )
                 )
@@ -1450,7 +1458,7 @@ fun HomeLoanPaymentBottomSheet(
                     Text(
                         text = "Done",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.azureAccent
@@ -1465,7 +1473,7 @@ fun HomeLoanPaymentBottomSheet(
                     Text(
                         text = "Cancel",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.textSecondary
@@ -1564,7 +1572,7 @@ private fun LoanPaymentSelectorBox(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = InterFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Medium
             ),
             color = colors.textSecondary
@@ -1602,7 +1610,7 @@ private fun LoanPaymentSelectorBox(
                     Text(
                         text = value,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium
                         ).tabular(),
                         color = colors.textPrimary,
@@ -1689,7 +1697,7 @@ fun HomeAttentionStrip(
                     Text(
                         text = primary.title,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ).tabular(),
                         color = colors.textPrimary,
@@ -1721,19 +1729,12 @@ fun HomeAttentionStrip(
                         Text(
                             text = if (expanded) "Hide" else "+${secondaryItems.size}",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = InterFontFamily,
+                                fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ).tabular(),
                             color = colors.azureInk
                         )
                     }
-                } else {
-                    ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_chevron_right,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
                 }
             }
 
@@ -1772,7 +1773,7 @@ fun HomeAttentionStrip(
                                 Text(
                                     text = item.title,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = InterFontFamily,
+                                        fontFamily = UrbanistFontFamily,
                                         fontWeight = FontWeight.SemiBold
                                     ).tabular(),
                                     color = colors.textPrimary,
@@ -1787,12 +1788,6 @@ fun HomeAttentionStrip(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_chevron_right,
-                                contentDescription = null,
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(16.dp)
-                            )
                         }
                     }
                 }
@@ -1835,7 +1830,7 @@ fun HomeRecentActivityHeader(
                 Text(
                     text = "Recent Activity",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
                     color = colors.textPrimary,
@@ -1844,7 +1839,7 @@ fun HomeRecentActivityHeader(
                 Text(
                     text = totalCount.toString(),
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
                     ).tabular(),
                     color = colors.textSecondary
@@ -1863,7 +1858,7 @@ fun HomeRecentActivityHeader(
                 Text(
                     text = if (isExpanded) "Show Less" else "View All",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
                     color = colors.azureAccent
@@ -1905,7 +1900,7 @@ fun HomeRecentActivityHeader(
                     Text(
                         text = filter.label,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = InterFontFamily,
+                            fontFamily = UrbanistFontFamily,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                         ),
                         color = tabTextColor
@@ -1923,6 +1918,8 @@ fun HomeTimelineRow(
     onClick: () -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
+    val gainColor = if (colors.isDark) EmeraldSuccess else colors.mintInk
+    val lossColor = if (colors.isDark) RoseAlert else colors.coralInk
     val iconRes = when (item) {
         is TimelineActivityItem.ShiftActivity -> R.drawable.ic_lucide_clock
         is TimelineActivityItem.ExtraIncomeActivity -> R.drawable.ic_lucide_trending_up
@@ -2039,10 +2036,10 @@ fun HomeTimelineRow(
                 Text(
                     text = ShiftlyFormatters.formatCurrency(currencySymbol, item.amount, showPlus = true),
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
-                    color = colors.mintBright,
+                    color = gainColor,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -2052,10 +2049,10 @@ fun HomeTimelineRow(
                 Text(
                     text = ShiftlyFormatters.formatCurrency(currencySymbol, item.amount, showPlus = true),
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
-                    color = colors.mintBright,
+                    color = gainColor,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -2069,10 +2066,10 @@ fun HomeTimelineRow(
                         showMinus = true
                     ),
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
-                    color = colors.coralBright,
+                    color = lossColor,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -2086,10 +2083,10 @@ fun HomeTimelineRow(
                         showMinus = true
                     ),
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = InterFontFamily,
+                        fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
-                    color = colors.coralBright,
+                    color = lossColor,
                     maxLines = 1,
                     softWrap = false
                 )

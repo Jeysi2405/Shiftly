@@ -1,6 +1,5 @@
 package com.example.shiftly.ui.screens
 
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +44,6 @@ import com.example.shiftly.utils.CutoffWindow
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.coroutines.cancellation.CancellationException
 
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -66,16 +64,6 @@ fun HomeScreen(
     var payingLoan by remember { mutableStateOf<HomeActiveLoanItem?>(null) }
     var showAddLoanSheet by remember { mutableStateOf(false) }
     var isInboxOpen by remember { mutableStateOf(false) }
-
-    PredictiveBackHandler(enabled = isInboxOpen) { progress ->
-        try {
-            progress.collect { }
-            isInboxOpen = false
-            viewModel.markAllNotificationsRead()
-        } catch (_: CancellationException) {
-            // Back gesture cancelled: keep inbox open.
-        }
-    }
 
     val handleNotificationItemClick: (InAppNotificationItem) -> Unit = { item ->
         viewModel.markNotificationRead(item.id)
@@ -187,8 +175,6 @@ fun HomeScreenContent(
     onNavigateToAllowance: () -> Unit = {},
     onPayLoan: (HomeActiveLoanItem) -> Unit = {},
     onAddLoan: () -> Unit = {},
-    todayOverride: LocalDate? = null,
-    greetingHourOverride: Int? = null,
     notificationReferenceTimeMillis: Long? = null,
     listState: LazyListState = rememberLazyListState()
 ) {
@@ -281,22 +267,19 @@ fun HomeScreenContent(
             ),
             verticalArrangement = Arrangement.Top
         ) {
-            item(key = "greeting_header", contentType = "greeting_header") {
+            item(key = "app_bar_header", contentType = "app_bar_header") {
                 Box(modifier = Modifier.padding(bottom = 8.dp)) {
-                    HomeGreetingHeader(
-                        userName = state.userName,
+                    HomeAppBarHeader(
                         unreadCount = state.unreadNotificationCount,
                         isInboxOpen = isInboxOpen,
-                        todayOverride = todayOverride,
-                        greetingHourOverride = greetingHourOverride,
                         onNotificationClick = onNotificationClick
                     )
                 }
             }
 
-            item(key = "balance_hero", contentType = "balance_hero") {
+            item(key = "cash_flow_hero", contentType = "cash_flow_hero") {
                 Box(modifier = Modifier.padding(bottom = 16.dp)) {
-                    HomeBalanceHero(
+                    HomeCashFlowHero(
                         state = state,
                         onToggleBalancePrivacy = onToggleBalancePrivacy
                     )
@@ -304,7 +287,7 @@ fun HomeScreenContent(
             }
 
             item(key = "shift_pay_card", contentType = "shift_pay_card") {
-                Box(modifier = Modifier.padding(bottom = 12.dp)) {
+                Box(modifier = Modifier.padding(bottom = 10.dp)) {
                     HomeShiftPayCard(
                         cutoffSummary = state.cutoffSummary,
                         currencySymbol = currency,
@@ -397,15 +380,15 @@ fun HomeScreenContent(
             }
         }
 
-        NotificationInboxDropdown(
-            visible = isInboxOpen,
-            notifications = state.notifications,
-            unreadCount = state.unreadNotificationCount,
-            onDismiss = onDismissInbox,
-            onClearAll = onClearAllNotifications,
-            onItemClick = onNotificationItemClick,
-            referenceTimeMillis = notificationReferenceTimeMillis
-        )
+        if (isInboxOpen) {
+            NotificationInboxBottomSheet(
+                notifications = state.notifications,
+                onDismiss = onDismissInbox,
+                onClearAll = onClearAllNotifications,
+                onItemClick = onNotificationItemClick,
+                referenceTimeMillis = notificationReferenceTimeMillis
+            )
+        }
 
         NotificationHeadsUpBanner(
             notification = if (isInboxOpen) null else state.pendingHeadsUpNotification,
@@ -425,9 +408,9 @@ private fun sampleHomePreviewState(
         userName = "James",
         currencySymbol = "₱",
         hourlyRate = 96.38,
-        totalBalance = 2781.92,
-        totalIncome = 3373.30,
-        totalExpenses = 591.38,
+        netCashFlow = 2781.92,
+        totalGain = 3373.30,
+        totalLoss = 591.38,
         pendingSplitsOwed = 720.0,
         pendingSplitBillCount = 1,
         notifications = notifications,
@@ -453,15 +436,6 @@ private fun sampleHomePreviewState(
                 nextDueDateLabel = "Due Dec 15",
                 nextDueEpochDay = today.plusDays(8).toEpochDay(),
                 dueStatus = LoanDueStatus.UPCOMING
-            ),
-            HomeActiveLoanItem(
-                id = 2L,
-                name = "Phone Plan",
-                remainingBalance = 3500.0,
-                suggestedPayment = 1166.67,
-                nextDueDateLabel = "Due Tomorrow",
-                nextDueEpochDay = today.plusDays(1).toEpochDay(),
-                dueStatus = LoanDueStatus.DUE_SOON
             )
         ),
         timelineItems = listOf(
@@ -525,61 +499,6 @@ private fun HomeScreenPreview() {
                 state = sampleHomePreviewState(today, notifications = sampleNotifications),
                 onNotificationClick = {},
                 onOpenPendingSplits = {},
-                todayOverride = today,
-                greetingHourOverride = 10,
-                notificationReferenceTimeMillis = nowMillis
-            )
-            FloatingPillBottomBar(
-                items = Screen.bottomNavItems,
-                isSelected = { it == Screen.Home },
-                onSelect = {},
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
-    }
-}
-
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Home Notification Inbox Open")
-@Composable
-private fun HomeScreenInboxOpenPreview() {
-    val today = LocalDate.of(2026, 12, 7)
-    val nowMillis = today.atTime(10, 30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    val sampleNotifications = listOf(
-        InAppNotificationItem(
-            id = "n1",
-            eventKey = "bill_due_1",
-            type = InAppNotificationType.BILL_DUE,
-            title = "Bill Due Soon: Dorm Wi-Fi",
-            message = "₱599.00 is due soon (6:00 PM).",
-            timestampMillis = nowMillis - 4 * 60_000L,
-            isRead = false,
-            hasShownToast = true
-        ),
-        InAppNotificationItem(
-            id = "n2",
-            eventKey = "split_1",
-            type = InAppNotificationType.SPLIT_BILL,
-            title = "1 Split Bill Pending",
-            message = "₱720.00 awaiting payment from friends.",
-            timestampMillis = nowMillis - 42 * 60_000L,
-            isRead = false,
-            hasShownToast = true
-        )
-    )
-
-    ShiftlyTheme {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(ShiftlyColors.current.background)
-        ) {
-            HomeScreenContent(
-                state = sampleHomePreviewState(today, notifications = sampleNotifications),
-                isInboxOpen = true,
-                onNotificationClick = {},
-                onOpenPendingSplits = {},
-                todayOverride = today,
-                greetingHourOverride = 10,
                 notificationReferenceTimeMillis = nowMillis
             )
             FloatingPillBottomBar(

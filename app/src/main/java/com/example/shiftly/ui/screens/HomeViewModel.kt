@@ -143,9 +143,9 @@ data class HomeUiState(
     val userName: String = "",
     val currencySymbol: String = "₱",
     val hourlyRate: Double = 0.0,
-    val totalBalance: Double = 0.0,
-    val totalIncome: Double = 0.0,
-    val totalExpenses: Double = 0.0,
+    val netCashFlow: Double = 0.0,
+    val totalGain: Double = 0.0,
+    val totalLoss: Double = 0.0,
     val pendingSplitsOwed: Double = 0.0,
     val pendingSplitBillCount: Int = 0,
     val notifications: List<InAppNotificationItem> = emptyList(),
@@ -250,7 +250,7 @@ class HomeViewModel(
         val recurringBills = values[8] as List<RecurringBillEntity>
         val isBalanceHidden = values[9] as Boolean
         val settings = settingsAndInbox.first
-        val inboxItems = settingsAndInbox.second
+        val inboxItems = settingsAndInbox.second.map(::sanitizeNotificationItem)
 
         val today = LocalDate.now()
         val zone = ZoneId.systemDefault()
@@ -258,15 +258,16 @@ class HomeViewModel(
         // Exclude auto-credited Duties cutoff entries (cutoffKey != null) so shifts are never double-counted
         val manualAllowances = allowanceEntries.filter { it.cutoffKey.isNullOrBlank() }
 
-        val totalIncome = shifts.sumOf { it.totalEarned } +
+        val totalGain = shifts.sumOf { it.totalEarned } +
             extraIncomes.sumOf { it.amount } +
             manualAllowances.sumOf { it.amount }
+        // Exclude Savings transfers so savings deposits are never counted as a loss
         val nonSavingsExpenses = expenses.filterNot { it.isSavingsTransfer() }
         val totalLoanPayments = installmentLoans.sumOf { entry ->
             entry.payments.sumOf { it.amountPaid.coerceAtLeast(0.0) }
         }
-        val totalExpenses = nonSavingsExpenses.sumOf { it.amount } + totalLoanPayments
-        val totalBalance = totalIncome - totalExpenses
+        val totalLoss = nonSavingsExpenses.sumOf { it.amount } + totalLoanPayments
+        val netCashFlow = totalGain - totalLoss
 
         val splitSummary = SplitBillMath.summarizeFriendsOwed(splitBills)
         val pendingSplitsOwed = splitSummary.pendingFriendsAmount
@@ -312,7 +313,6 @@ class HomeViewModel(
                 )
             }
 
-        // Upcoming Recurring Bill smart banner
         val dueSoonBill = recurringBills
             .filter { it.isEnabled && it.dueEpochDay >= today.toEpochDay() && it.dueEpochDay <= today.toEpochDay() + 7 }
             .minByOrNull { it.dueEpochDay }
@@ -332,7 +332,6 @@ class HomeViewModel(
             )
         }
 
-        // Payday / Cutoff Countdown smart banner
         val cutoffEndDate = cutoffSummary.window.endDate
         val daysUntilCutoff = (cutoffEndDate.toEpochDay() - today.toEpochDay()).toInt()
         val paydayCutoffBanner = if (daysUntilCutoff in 0..5) {
@@ -439,9 +438,9 @@ class HomeViewModel(
             userName = prefs.userName,
             currencySymbol = prefs.currency,
             hourlyRate = prefs.rate,
-            totalBalance = totalBalance,
-            totalIncome = totalIncome,
-            totalExpenses = totalExpenses,
+            netCashFlow = netCashFlow,
+            totalGain = totalGain,
+            totalLoss = totalLoss,
             pendingSplitsOwed = pendingSplitsOwed,
             pendingSplitBillCount = pendingSplitBillCount,
             notifications = inboxItems,
@@ -515,9 +514,29 @@ class HomeViewModel(
     }
 
     private fun ExpenseEntity.isSavingsTransfer(): Boolean {
+        if (linkedSavingsDepositId != null) return true
         val normalized = category.trim()
         return normalized.equals("Savings", ignoreCase = true) ||
             normalized.equals("Savings Goal", ignoreCase = true)
+    }
+
+    private fun sanitizeNotificationItem(item: InAppNotificationItem): InAppNotificationItem {
+        val cleanTitle = if (item.title.equals("Log Saving Reminder", ignoreCase = true)) {
+            "Savings Reminder"
+        } else {
+            item.title
+                .replace(" \u2014 ", " ")
+                .replace("\u2014", " ")
+                .replace("\u2013", " ")
+        }
+        val cleanMessage = item.message
+            .replace(Regex("\\s+in Shiftly\\b", RegexOption.IGNORE_CASE), "")
+            .replace(" \u2014 ", ". ")
+            .replace("\u2014", " ")
+            .replace("\u2013", " ")
+            .replace("..", ".")
+            .trim()
+        return item.copy(title = cleanTitle, message = cleanMessage)
     }
 
     class Factory(private val repository: ShiftlyRepository) : ViewModelProvider.Factory {
