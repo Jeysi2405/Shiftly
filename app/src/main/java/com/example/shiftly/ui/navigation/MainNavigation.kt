@@ -7,6 +7,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -14,8 +15,10 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -198,6 +201,7 @@ import com.example.shiftly.ui.screens.ToolsScreen
 import com.example.shiftly.ui.screens.duties.DutiesScreen
 import com.example.shiftly.ui.screens.duties.DutiesViewModel
 import com.example.shiftly.ui.screens.duties.EstimatedPayBreakdownCard
+import com.example.shiftly.ui.screens.duties.ManualTimeEntryBottomSheet
 import com.example.shiftly.ui.screens.duties.ScheduledTimePickerBottomSheet
 import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
@@ -240,19 +244,23 @@ import kotlinx.coroutines.withContext
 
 private enum class QuickActionTab(
     val label: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val activeColor: Color
 ) {
     EXPENSE(
         label = "Expense",
-        icon = Icons.Rounded.ReceiptLong
+        icon = Icons.Rounded.ReceiptLong,
+        activeColor = Color(0xFFE05263)
     ),
     SHIFT(
         label = "Shift",
-        icon = Icons.Rounded.Schedule
+        icon = Icons.Rounded.Schedule,
+        activeColor = Color(0xFF2EA876)
     ),
     LOAN(
         label = "Loan",
-        icon = Icons.Rounded.AccountBalanceWallet
+        icon = Icons.Rounded.AccountBalanceWallet,
+        activeColor = Color(0xFF2563EB)
     )
 }
 
@@ -881,14 +889,20 @@ private fun QuickActionSegmentedSwitcher(
             label = "quickSegmentedThumbOffset"
         )
 
-        // Sliding solid #FFFFFF pill thumb (4dp inset from track edge)
+        val thumbColor by animateColorAsState(
+            targetValue = selectedTab.activeColor,
+            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+            label = "quickSegmentedThumbColor"
+        )
+
+        // Sliding colored pill thumb (4dp inset from track edge) that switches color per tool
         Box(
             modifier = Modifier
                 .offset(x = thumbOffsetX)
                 .width(slotWidth)
                 .fillMaxHeight()
                 .clip(CircleShape)
-                .background(OledPureWhite, CircleShape)
+                .background(thumbColor, CircleShape)
         )
 
         Row(
@@ -899,7 +913,7 @@ private fun QuickActionSegmentedSwitcher(
                 val isSelected = tab == selectedTab
                 val interactionSource = remember { MutableInteractionSource() }
                 val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) OledCanvasBlack else OledSecondaryFlat,
+                    targetValue = if (isSelected) OledPureWhite else OledSecondaryFlat,
                     animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
                     label = "quickSwitcherContent"
                 )
@@ -1379,16 +1393,15 @@ private fun QuickShiftFormContent(
     var shiftNote by remember { mutableStateOf("") }
 
     var showDatePicker by remember { mutableStateOf(false) }
-    var showStartTimePicker by remember { mutableStateOf(false) }
-    var showEndTimePicker by remember { mutableStateOf(false) }
+    var showManualTimeSheet by remember { mutableStateOf(false) }
     var showDayTypePicker by remember { mutableStateOf(false) }
     var showPresetTimePicker by remember { mutableStateOf(false) }
     var showAddPresetSheet by remember { mutableStateOf(false) }
 
     var hasSelectedPreset by remember { mutableStateOf(false) }
     var hasPickedTime by remember { mutableStateOf(false) }
-    var hasPickedDate by remember { mutableStateOf(false) }
-    val canSaveShift = hasSelectedPreset || (hasPickedTime && hasPickedDate)
+    val hasChosenTime = hasSelectedPreset || hasPickedTime
+    val canSaveShift = hasChosenTime
 
     val availablePresets = remember(savedPresets) {
         savedPresets.map { it.copy(label = sanitizePresetLabel(it.label)) }
@@ -1401,14 +1414,15 @@ private fun QuickShiftFormContent(
                 it.endMinute == endMinute
         }
     }
+    val displayedMatchedPreset = if (hasChosenTime) matchedPreset else null
 
     val startLocal = remember(startHour, startMinute) { LocalTime.of(startHour, startMinute) }
     val endLocal = remember(endHour, endMinute) { LocalTime.of(endHour, endMinute) }
-    val endsNextDay = !endLocal.isAfter(startLocal)
     val dayTypeLabel = remember(selectedDayType) {
         selectedDayType.holidayBadge?.let { "${selectedDayType.shortLabel} ($it)" }
             ?: selectedDayType.shortLabel
     }
+    val hasManualTime = hasChosenTime && displayedMatchedPreset == null
 
     val computedShiftPreview = remember(
         selectedDate,
@@ -1441,122 +1455,82 @@ private fun QuickShiftFormContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ShiftlyBoldTextField(
-            label = "Shift Note",
-            value = shiftNote,
-            onValueChange = { shiftNote = it },
-            placeholder = "Optional note"
-        )
-
-        if (availablePresets.isNotEmpty()) {
-            ShiftlyBoldSelectorField(
-                label = "Scheduled Time",
-                value = matchedPreset?.label ?: "Select scheduled time",
-                valueColor = if (matchedPreset != null) OledPureWhite else OledSecondaryFlat,
-                onClick = { showPresetTimePicker = true },
-                leadingIconVector = Icons.Rounded.Schedule,
-                leadingIconTint = OledPureWhite,
-                isTabular = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "SCHEDULED TIME",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 10.sp,
-                        lineHeight = 14.sp,
-                        letterSpacing = 0.5.sp
-                    ),
-                    color = OledSecondaryGlass,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
-                        .heightIn(min = 52.dp)
-                        .oledFlatSurface(
-                            shape = QuickLoanCardShape,
-                            backgroundColor = OledInputGray,
-                            borderColor = OledInputGrayBorder
-                        )
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val addPresetInteraction = remember { MutableInteractionSource() }
-                    Button(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            showAddPresetSheet = true
-                        },
-                        interactionSource = addPresetInteraction,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = OledFlatSurfaceElevated,
-                            contentColor = OledPureWhite
-                        ),
-                        border = BorderStroke(1.dp, OledHairlineBorder),
-                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
-                            .shiftlyPressEffect(addPresetInteraction)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            tint = OledPureWhite,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Add Scheduled Time",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
+            ShiftlyBoldTextField(
+                label = "Shift Note",
+                value = shiftNote,
+                onValueChange = { shiftNote = it },
+                placeholder = "Optional note",
+                modifier = Modifier.weight(1f)
+            )
+
             ShiftlyBoldSelectorField(
-                label = "Start Time",
-                value = startLocal.format(timeFormatter),
-                onClick = { showStartTimePicker = true },
-                leadingIconVector = Icons.Rounded.AccessTime,
+                label = "Scheduled Time",
+                value = if (availablePresets.isNotEmpty()) {
+                    displayedMatchedPreset?.label ?: "Select time"
+                } else {
+                    "Add time"
+                },
+                valueColor = if (displayedMatchedPreset != null) OledPureWhite else OledSecondaryFlat,
+                onClick = {
+                    if (availablePresets.isNotEmpty()) {
+                        showPresetTimePicker = true
+                    } else {
+                        showAddPresetSheet = true
+                    }
+                },
+                leadingIconVector = if (availablePresets.isNotEmpty()) Icons.Rounded.Schedule else Icons.Rounded.Add,
                 leadingIconTint = OledPureWhite,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
                 modifier = Modifier.weight(1f)
             )
-            ShiftlyBoldSelectorField(
-                label = if (endsNextDay) "End Time (+1 day)" else "End Time",
-                value = endLocal.format(timeFormatter),
-                onClick = { showEndTimePicker = true },
-                labelColor = if (endsNextDay) OledPureWhite else OledSecondaryGlass,
-                leadingIconVector = Icons.Rounded.AccessTime,
-                leadingIconTint = OledPureWhite,
-                isTabular = true,
-                showChevron = false,
-                centerContent = true,
-                modifier = Modifier.weight(1f)
+        }
+
+        val manualTimeInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                showManualTimeSheet = true
+            },
+            interactionSource = manualTimeInteraction,
+            shape = CircleShape,
+            border = BorderStroke(1.dp, OledInputGrayBorder),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = OledInputGray,
+                contentColor = OledPureWhite
+            ),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .shiftlyPressEffect(manualTimeInteraction)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.AccessTime,
+                contentDescription = null,
+                tint = OledPureWhite,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (hasManualTime) {
+                    "Enter Manually · ${startLocal.format(timeFormatter)} – ${endLocal.format(timeFormatter)}"
+                } else {
+                    "Enter Manually"
+                },
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ).tabular(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -1586,11 +1560,17 @@ private fun QuickShiftFormContent(
             )
         }
 
-        EstimatedPayBreakdownCard(
-            totalMinutes = computedShiftPreview.first,
-            currencySymbol = currencySymbol,
-            wageDetails = computedShiftPreview.second
-        )
+        AnimatedVisibility(
+            visible = hasChosenTime,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            EstimatedPayBreakdownCard(
+                totalMinutes = computedShiftPreview.first,
+                currencySymbol = currencySymbol,
+                wageDetails = computedShiftPreview.second
+            )
+        }
 
         ShiftlyBlueSaveButton(
             text = "Save",
@@ -1618,38 +1598,25 @@ private fun QuickShiftFormContent(
             onDismiss = { showDatePicker = false },
             onConfirm = { picked ->
                 selectedDate = picked
-                hasPickedDate = true
                 showDatePicker = false
             }
         )
     }
 
-    if (showStartTimePicker) {
-        QuickTimePickerDialog(
-            title = "Start Time",
-            initialHour = startHour,
-            initialMinute = startMinute,
-            onDismiss = { showStartTimePicker = false },
-            onConfirm = { h, m ->
-                startHour = h
-                startMinute = m
+    if (showManualTimeSheet) {
+        ManualTimeEntryBottomSheet(
+            initialStartHour = startHour,
+            initialStartMinute = startMinute,
+            initialEndHour = endHour,
+            initialEndMinute = endMinute,
+            onDismiss = { showManualTimeSheet = false },
+            onConfirm = { sH, sM, eH, eM ->
+                startHour = sH
+                startMinute = sM
+                endHour = eH
+                endMinute = eM
                 hasPickedTime = true
-                showStartTimePicker = false
-            }
-        )
-    }
-
-    if (showEndTimePicker) {
-        QuickTimePickerDialog(
-            title = "End Time",
-            initialHour = endHour,
-            initialMinute = endMinute,
-            onDismiss = { showEndTimePicker = false },
-            onConfirm = { h, m ->
-                endHour = h
-                endMinute = m
-                hasPickedTime = true
-                showEndTimePicker = false
+                showManualTimeSheet = false
             }
         )
     }
@@ -1669,7 +1636,7 @@ private fun QuickShiftFormContent(
     if (showPresetTimePicker) {
         ScheduledTimePickerBottomSheet(
             presets = availablePresets,
-            selectedPreset = matchedPreset,
+            selectedPreset = displayedMatchedPreset,
             initialStartHour = startHour,
             initialStartMinute = startMinute,
             initialEndHour = endHour,

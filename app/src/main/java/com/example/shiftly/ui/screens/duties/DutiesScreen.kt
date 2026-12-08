@@ -208,6 +208,7 @@ fun DutiesScreen(
             initialEndMinute = endLocalTime.minute,
             initialNote = targetShift.overtimeNote,
             initialDayType = initialDayType,
+            isEditing = true,
             showPresets = false,
             blockedEpochDays = state.loggedEpochDays - targetShift.dateEpochDay,
             onSavePreset = { sH, sM, eH, eM ->

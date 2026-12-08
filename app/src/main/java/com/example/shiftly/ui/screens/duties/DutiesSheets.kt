@@ -1,5 +1,10 @@
 package com.example.shiftly.ui.screens.duties
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -89,6 +94,7 @@ import com.example.shiftly.ui.screens.OledFlatSurface
 import com.example.shiftly.ui.screens.OledFlatSurfaceElevated
 import com.example.shiftly.ui.screens.OledHairlineBorder
 import com.example.shiftly.ui.screens.OledInputGray
+import com.example.shiftly.ui.screens.OledInputGrayBorder
 import com.example.shiftly.ui.screens.OledPureWhite
 import com.example.shiftly.ui.screens.OledSecondaryFlat
 import com.example.shiftly.ui.screens.OledSecondaryGlass
@@ -170,84 +176,253 @@ private fun cleanPresetDisplayLabel(raw: String): String = raw
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+fun ManualTimeEntryBottomSheet(
+    initialStartHour: Int,
+    initialStartMinute: Int,
+    initialEndHour: Int,
+    initialEndMinute: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val haptics = LocalHapticFeedback.current
+    var startHour by remember(initialStartHour) { mutableIntStateOf(initialStartHour.coerceIn(0, 23)) }
+    var startMinute by remember(initialStartMinute) { mutableIntStateOf(initialStartMinute.coerceIn(0, 59)) }
+    var endHour by remember(initialEndHour) { mutableIntStateOf(initialEndHour.coerceIn(0, 23)) }
+    var endMinute by remember(initialEndMinute) { mutableIntStateOf(initialEndMinute.coerceIn(0, 59)) }
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+
+    val startLocal = remember(startHour, startMinute) { LocalTime.of(startHour, startMinute) }
+    val endLocal = remember(endHour, endMinute) { LocalTime.of(endHour, endMinute) }
+    val endsNextDay = !endLocal.isAfter(startLocal)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = SmokedSheetTopShape,
+        dragHandle = null
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.28f))
+                    )
+                }
+
+                Text(
+                    text = "Enter Manually",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = OledPureWhite,
+                    modifier = Modifier.semantics { heading() }
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    ShiftlyBoldSelectorField(
+                        label = "Start Time",
+                        value = format12HourTime(startLocal),
+                        onClick = { showStartPicker = true },
+                        leadingIconVector = Icons.Rounded.AccessTime,
+                        leadingIconTint = OledPureWhite,
+                        isTabular = true,
+                        showChevron = false,
+                        centerContent = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ShiftlyBoldSelectorField(
+                        label = if (endsNextDay) "End Time (+1 day)" else "End Time",
+                        value = format12HourTime(endLocal),
+                        onClick = { showEndPicker = true },
+                        labelColor = if (endsNextDay) OledPureWhite else OledSecondaryGlass,
+                        leadingIconVector = Icons.Rounded.AccessTime,
+                        leadingIconTint = OledPureWhite,
+                        isTabular = true,
+                        showChevron = false,
+                        centerContent = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                ShiftlyBlueSaveButton(
+                    text = "Done",
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onConfirm(startHour, startMinute, endHour, endMinute)
+                    }
+                )
+            }
+        }
+    }
+
+    if (showStartPicker) {
+        val timePickerState = rememberTimePickerState(
+            initialHour = startHour,
+            initialMinute = startMinute,
+            is24Hour = false
+        )
+        ShiftTimePickerDialog(
+            title = "Start Time",
+            timePickerState = timePickerState,
+            onDismiss = { showStartPicker = false },
+            onConfirm = {
+                startHour = timePickerState.hour
+                startMinute = timePickerState.minute
+                showStartPicker = false
+            }
+        )
+    }
+
+    if (showEndPicker) {
+        val timePickerState = rememberTimePickerState(
+            initialHour = endHour,
+            initialMinute = endMinute,
+            is24Hour = false
+        )
+        ShiftTimePickerDialog(
+            title = "End Time",
+            timePickerState = timePickerState,
+            onDismiss = { showEndPicker = false },
+            onConfirm = {
+                endHour = timePickerState.hour
+                endMinute = timePickerState.minute
+                showEndPicker = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun CompactShiftScheduleGrid(
     date: LocalDate,
     startHour24: Int,
     startMinute: Int,
     endHour24: Int,
     endMinute: Int,
+    hasChosenTime: Boolean,
     selectedDayType: DayType,
     matchedPresetLabel: String?,
     hasPresets: Boolean,
     shiftNote: String,
     onDateChanged: (LocalDate) -> Unit,
-    onStartTimeChanged: (Int, Int) -> Unit,
-    onEndTimeChanged: (Int, Int) -> Unit,
+    onManualTimeConfirmed: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit,
     onDayTypeClick: () -> Unit,
     onPresetTimeClick: () -> Unit,
     onShiftNoteChange: (String) -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val haptics = LocalHapticFeedback.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
 
     var showDatePicker by remember { mutableStateOf(false) }
-    var showStartTimePicker by remember { mutableStateOf(false) }
-    var showEndTimePicker by remember { mutableStateOf(false) }
+    var showManualTimeSheet by remember { mutableStateOf(false) }
 
     val startLocal = remember(startHour24, startMinute) { LocalTime.of(startHour24, startMinute) }
     val endLocal = remember(endHour24, endMinute) { LocalTime.of(endHour24, endMinute) }
-    val endsNextDay = !endLocal.isAfter(startLocal)
     val dayTypeLabel = remember(selectedDayType) {
         selectedDayType.holidayBadge?.let { "${selectedDayType.shortLabel} ($it)" }
             ?: selectedDayType.shortLabel
     }
+    val hasManualTime = hasChosenTime && matchedPresetLabel == null
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ShiftlyBoldTextField(
-            label = "Shift Note",
-            value = shiftNote,
-            onValueChange = onShiftNoteChange,
-            placeholder = "Optional note"
-        )
-
-        ShiftlyBoldSelectorField(
-            label = "Scheduled Time",
-            value = matchedPresetLabel ?: if (hasPresets) "Select scheduled time" else "Add scheduled time",
-            valueColor = if (matchedPresetLabel != null) PureWhite else Color(0xFF8E8E93),
-            onClick = onPresetTimeClick,
-            leadingIconRes = R.drawable.ic_lucide_clock,
-            isTabular = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
-            ShiftlyBoldSelectorField(
-                label = "Start Time",
-                value = format12HourTime(startLocal),
-                onClick = { showStartTimePicker = true },
-                leadingIconRes = R.drawable.ic_lucide_clock,
-                isTabular = true,
-                showChevron = false,
+            ShiftlyBoldTextField(
+                label = "Shift Note",
+                value = shiftNote,
+                onValueChange = onShiftNoteChange,
+                placeholder = "Optional note",
                 modifier = Modifier.weight(1f)
             )
 
             ShiftlyBoldSelectorField(
-                label = if (endsNextDay) "End Time (+1 day)" else "End Time",
-                value = format12HourTime(endLocal),
-                onClick = { showEndTimePicker = true },
-                labelColor = if (endsNextDay) PureWhite else Color(0xFF8E8E93),
+                label = "Scheduled Time",
+                value = matchedPresetLabel ?: if (hasPresets) "Select time" else "Add time",
+                valueColor = if (matchedPresetLabel != null) PureWhite else Color(0xFF8E8E93),
+                onClick = onPresetTimeClick,
                 leadingIconRes = R.drawable.ic_lucide_clock,
                 isTabular = true,
                 showChevron = false,
+                centerContent = true,
                 modifier = Modifier.weight(1f)
+            )
+        }
+
+        val manualInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                showManualTimeSheet = true
+            },
+            interactionSource = manualInteraction,
+            shape = CircleShape,
+            border = BorderStroke(1.dp, OledInputGrayBorder),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = OledInputGray,
+                contentColor = OledPureWhite
+            ),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .shiftlyPressEffect(manualInteraction)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.AccessTime,
+                contentDescription = null,
+                tint = OledPureWhite,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (hasManualTime) {
+                    "Enter Manually · ${format12HourTime(startLocal)} – ${format12HourTime(endLocal)}"
+                } else {
+                    "Enter Manually"
+                },
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ).tabular(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -322,36 +497,16 @@ private fun CompactShiftScheduleGrid(
         }
     }
 
-    if (showStartTimePicker) {
-        val timePickerState = rememberTimePickerState(
-            initialHour = startHour24,
-            initialMinute = startMinute,
-            is24Hour = false
-        )
-        ShiftTimePickerDialog(
-            title = "Start Time",
-            timePickerState = timePickerState,
-            onDismiss = { showStartTimePicker = false },
-            onConfirm = {
-                onStartTimeChanged(timePickerState.hour, timePickerState.minute)
-                showStartTimePicker = false
-            }
-        )
-    }
-
-    if (showEndTimePicker) {
-        val timePickerState = rememberTimePickerState(
-            initialHour = endHour24,
-            initialMinute = endMinute,
-            is24Hour = false
-        )
-        ShiftTimePickerDialog(
-            title = "End Time",
-            timePickerState = timePickerState,
-            onDismiss = { showEndTimePicker = false },
-            onConfirm = {
-                onEndTimeChanged(timePickerState.hour, timePickerState.minute)
-                showEndTimePicker = false
+    if (showManualTimeSheet) {
+        ManualTimeEntryBottomSheet(
+            initialStartHour = startHour24,
+            initialStartMinute = startMinute,
+            initialEndHour = endHour24,
+            initialEndMinute = endMinute,
+            onDismiss = { showManualTimeSheet = false },
+            onConfirm = { sH, sM, eH, eM ->
+                onManualTimeConfirmed(sH, sM, eH, eM)
+                showManualTimeSheet = false
             }
         )
     }
@@ -1007,6 +1162,7 @@ fun ManualShiftBottomSheet(
     initialEndMinute: Int = 0,
     initialNote: String = "",
     initialDayType: DayType = DayType.ORDINARY,
+    isEditing: Boolean = false,
     showPresets: Boolean = true,
     blockedEpochDays: Set<Long> = emptySet(),
     onSwitchToEdit: ((LocalDate) -> Unit)? = null,
@@ -1052,6 +1208,7 @@ fun ManualShiftBottomSheet(
                 initialEndMinute = initialEndMinute,
                 initialNote = initialNote,
                 initialDayType = initialDayType,
+                isEditing = isEditing,
                 showPresets = showPresets,
                 blockedEpochDays = blockedEpochDays,
                 onSwitchToEdit = onSwitchToEdit,
@@ -1079,6 +1236,7 @@ fun ManualShiftSheetContent(
     initialEndMinute: Int = 0,
     initialNote: String = "",
     initialDayType: DayType = DayType.ORDINARY,
+    isEditing: Boolean = false,
     showPresets: Boolean = true,
     blockedEpochDays: Set<Long> = emptySet(),
     onSwitchToEdit: ((LocalDate) -> Unit)? = null,
@@ -1103,6 +1261,7 @@ fun ManualShiftSheetContent(
     var endMin by remember(initialEndMinute) { mutableIntStateOf(initialEndMinute.coerceIn(0, 59)) }
     var manualNote by remember(initialNote) { mutableStateOf(initialNote) }
     var selectedDayType by remember(initialDayType) { mutableStateOf(initialDayType) }
+    var hasChosenTime by remember(isEditing) { mutableStateOf(isEditing) }
     var showDayTypeSheet by remember { mutableStateOf(false) }
     var showPresetTimeSheet by remember { mutableStateOf(false) }
 
@@ -1117,6 +1276,7 @@ fun ManualShiftSheetContent(
                 it.endMinute == endMin
         }
     }
+    val displayedMatchedPreset = if (hasChosenTime) matchedPreset else null
 
     val zone = remember { ZoneId.systemDefault() }
     val computedShiftPreview = remember(
@@ -1150,9 +1310,10 @@ fun ManualShiftSheetContent(
     val isDateAlreadyLogged = remember(pickedDate, blockedEpochDays) {
         pickedDate.toEpochDay() in blockedEpochDays
     }
+    val canSave = hasChosenTime && !isDateAlreadyLogged
 
     val saveAction: () -> Unit = {
-        if (!isDateAlreadyLogged) {
+        if (canSave) {
             onSave(
                 pickedDate,
                 startHour24,
@@ -1179,7 +1340,7 @@ fun ManualShiftSheetContent(
             title = title,
             onCancel = onDismiss,
             actionLabel = "Save",
-            actionEnabled = !isDateAlreadyLogged,
+            actionEnabled = canSave,
             onAction = saveAction
         )
 
@@ -1189,18 +1350,18 @@ fun ManualShiftSheetContent(
             startMinute = startMin,
             endHour24 = endHour24,
             endMinute = endMin,
+            hasChosenTime = hasChosenTime,
             selectedDayType = selectedDayType,
-            matchedPresetLabel = matchedPreset?.label,
+            matchedPresetLabel = displayedMatchedPreset?.label,
             hasPresets = availablePresets.isNotEmpty(),
             shiftNote = manualNote,
             onDateChanged = { pickedDate = it },
-            onStartTimeChanged = { h, m ->
-                startHour24 = h
-                startMin = m
-            },
-            onEndTimeChanged = { h, m ->
-                endHour24 = h
-                endMin = m
+            onManualTimeConfirmed = { sH, sM, eH, eM ->
+                startHour24 = sH
+                startMin = sM
+                endHour24 = eH
+                endMin = eM
+                hasChosenTime = true
             },
             onDayTypeClick = { showDayTypeSheet = true },
             onPresetTimeClick = { showPresetTimeSheet = true },
@@ -1260,15 +1421,21 @@ fun ManualShiftSheetContent(
             }
         }
 
-        EstimatedPayBreakdownCard(
-            totalMinutes = totalMinutes,
-            currencySymbol = currencySymbol,
-            wageDetails = wageDetails
-        )
+        AnimatedVisibility(
+            visible = hasChosenTime,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            EstimatedPayBreakdownCard(
+                totalMinutes = totalMinutes,
+                currencySymbol = currencySymbol,
+                wageDetails = wageDetails
+            )
+        }
 
         ShiftlyBlueSaveButton(
             text = "Save",
-            enabled = !isDateAlreadyLogged,
+            enabled = canSave,
             onClick = saveAction
         )
     }
@@ -1288,7 +1455,7 @@ fun ManualShiftSheetContent(
     if (showPresetTimeSheet) {
         ScheduledTimePickerBottomSheet(
             presets = availablePresets,
-            selectedPreset = matchedPreset,
+            selectedPreset = displayedMatchedPreset,
             initialStartHour = startHour24,
             initialStartMinute = startMin,
             initialEndHour = endHour24,
@@ -1298,6 +1465,7 @@ fun ManualShiftSheetContent(
                 startMin = preset.startMinute
                 endHour24 = preset.endHour24
                 endMin = preset.endMinute
+                hasChosenTime = true
             },
             onAddPreset = { sH, sM, eH, eM ->
                 onSavePreset(sH, sM, eH, eM)
@@ -1305,6 +1473,7 @@ fun ManualShiftSheetContent(
                 startMin = sM
                 endHour24 = eH
                 endMin = eM
+                hasChosenTime = true
             },
             onDeletePreset = onDeletePreset,
             onDismiss = { showPresetTimeSheet = false }

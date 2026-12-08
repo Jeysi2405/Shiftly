@@ -4,6 +4,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.ui.text.style.TextAlign
@@ -33,16 +39,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CallSplit
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -111,11 +125,18 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.OledInputGray
+import com.example.shiftly.ui.screens.OledInputGrayBorder
+import com.example.shiftly.ui.screens.OledPureWhite
+import com.example.shiftly.ui.screens.OledSecondaryGlass
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
+import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.oledFlatSurface
+import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.UrbanistFontFamily
@@ -611,31 +632,37 @@ fun AddExpenseBottomSheet(
     ModalBottomSheet(
         onDismissRequest = dismissWithoutSaving,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = Color.Transparent,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
-        shape = ExpenseSheetTopShape,
+        shape = SmokedSheetTopShape,
         dragHandle = null
     ) {
-        AddExpenseSheetContent(
-            currencySymbol = currencySymbol,
-            savedReceiptPath = savedReceiptPath,
-            onReceiptChanged = { savedReceiptPath = it },
-            onDismiss = dismissWithoutSaving,
-            onSaveExpense = { title, amount, category, date, path ->
-                onSaveExpense(title, amount, category, date, path)
-                onDismiss()
-            },
-            availableCategories = effectiveCategories,
-            initialAmount = initialAmount,
-            initialTitle = editingExpense?.title.orEmpty(),
-            initialCategory = editingExpense?.category ?: "Food",
-            initialDate = initialDate,
-            initialTime = initialTime,
-            isEditing = editingExpense != null,
-            editKey = editingExpense?.id,
-            originalReceiptPath = originalReceiptPath
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ) {
+            AddExpenseSheetContent(
+                currencySymbol = currencySymbol,
+                savedReceiptPath = savedReceiptPath,
+                onReceiptChanged = { savedReceiptPath = it },
+                onDismiss = dismissWithoutSaving,
+                onSaveExpense = { title, amount, category, date, path ->
+                    onSaveExpense(title, amount, category, date, path)
+                    onDismiss()
+                },
+                availableCategories = effectiveCategories,
+                initialAmount = initialAmount,
+                initialTitle = editingExpense?.title.orEmpty(),
+                initialCategory = editingExpense?.category ?: "Food",
+                initialDate = initialDate,
+                initialTime = initialTime,
+                isEditing = editingExpense != null,
+                editKey = editingExpense?.id,
+                originalReceiptPath = originalReceiptPath
+            )
+        }
     }
 }
 
@@ -658,22 +685,27 @@ fun AddExpenseSheetContent(
     originalReceiptPath: String? = null
 ) {
     val colors = ShiftlyColors.current
+    val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
-    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, MMM d", locale) }
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
     val categoryOptions = remember(availableCategories) {
         availableCategories.ifEmpty { ExpenseViewModel.EXPENSE_CATEGORIES }
+    }
+    val initialResolvedCategory = remember(editKey, categoryOptions, initialCategory) {
+        categoryOptions.firstOrNull { it.equals(initialCategory, ignoreCase = true) }
+            ?: categoryOptions.firstOrNull()
+            ?: "Other"
+    }
+    val initialParsedAmount = remember(editKey, initialAmount) {
+        initialAmount.toDoubleOrNull() ?: 0.0
     }
 
     var title by remember(editKey) { mutableStateOf(initialTitle) }
     var amountText by remember(editKey) { mutableStateOf(initialAmount) }
     var selectedCategory by remember(editKey, categoryOptions) {
-        mutableStateOf(
-            categoryOptions.firstOrNull { it.equals(initialCategory, ignoreCase = true) }
-                ?: categoryOptions.firstOrNull()
-                ?: "Other"
-        )
+        mutableStateOf(initialResolvedCategory)
     }
     var selectedDate by remember(editKey) { mutableStateOf(initialDate) }
     var selectedTime by remember(editKey) { mutableStateOf(initialTime) }
@@ -744,7 +776,7 @@ fun AddExpenseSheetContent(
         }
     }
 
-    val thumbSizePx = with(LocalDensity.current) { 56.dp.roundToPx() }
+    val thumbSizePx = with(LocalDensity.current) { 52.dp.roundToPx() }
     val receiptThumbRequest = remember(savedReceiptPath, thumbSizePx, context) {
         savedReceiptPath?.let { path ->
             ImageRequest.Builder(context)
@@ -757,8 +789,38 @@ fun AddExpenseSheetContent(
     }
 
     val parsedAmount = amountText.toDoubleOrNull() ?: 0.0
-    val isValid = title.isNotBlank() && parsedAmount.isFinite() && parsedAmount > 0.0
+    val isValid = title.trim().isNotBlank() && parsedAmount.isFinite() && parsedAmount > 0.0
     val canSubmit = isValid && !isProcessingCameraPhoto
+    val hasChanges = remember(
+        isEditing,
+        title,
+        initialTitle,
+        amountText,
+        initialAmount,
+        parsedAmount,
+        initialParsedAmount,
+        selectedCategory,
+        initialResolvedCategory,
+        selectedDate,
+        initialDate,
+        selectedTime,
+        initialTime,
+        savedReceiptPath,
+        originalReceiptPath
+    ) {
+        if (!isEditing) {
+            true
+        } else {
+            title.trim() != initialTitle.trim() ||
+                kotlin.math.abs(parsedAmount - initialParsedAmount) > 0.0001 ||
+                amountText.isBlank() != initialAmount.isBlank() ||
+                !selectedCategory.equals(initialResolvedCategory, ignoreCase = true) ||
+                selectedDate != initialDate ||
+                selectedTime.hour != initialTime.hour ||
+                selectedTime.minute != initialTime.minute ||
+                savedReceiptPath != originalReceiptPath
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -766,15 +828,28 @@ fun AddExpenseSheetContent(
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 16.dp)
+            .padding(top = 12.dp, bottom = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.28f))
+            )
+        }
+
         ShiftlySheetHeader(title = if (isEditing) "Edit Expense" else "Add Expense")
 
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
         ) {
             ShiftlyBoldTextField(
                 label = "Amount",
@@ -785,145 +860,167 @@ fun AddExpenseSheetContent(
                 },
                 placeholder = "0.00",
                 leadingPrefix = currencySymbol,
-                prefixColor = colors.coralInk,
+                prefixColor = OledPureWhite,
                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
-                isTabular = true
+                isTabular = true,
+                modifier = Modifier.weight(1f)
             )
 
-            ShiftlyBoldTextField(
-                label = "Title",
-                value = title,
-                onValueChange = { title = it },
-                placeholder = "e.g., Tapsilog & Coffee"
+            ShiftlyBoldSelectorField(
+                label = "Category",
+                value = selectedCategory,
+                onClick = { showCategoryPrompt = true },
+                leadingIconVector = categoryMaterialIcon(selectedCategory),
+                leadingIconTint = OledPureWhite,
+                showChevron = false,
+                centerContent = true,
+                modifier = Modifier.weight(1f)
             )
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                ShiftlyBoldSelectorField(
-                    label = "Category",
-                    value = selectedCategory,
-                    onClick = { showCategoryPrompt = true },
-                    leadingIconRes = categoryIcon(selectedCategory),
-                    leadingIconTint = colors.coralBright,
-                    modifier = Modifier.weight(1f)
-                )
-
-                ShiftlyBoldSelectorField(
-                    label = "Date",
-                    value = selectedDate.format(dateFormatter),
-                    onClick = { showDatePicker = true },
-                    leadingIconRes = R.drawable.ic_lucide_calendar,
-                    isTabular = true,
-                    showChevron = false,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyBoldSelectorField(
+                label = "Date",
+                value = selectedDate.format(dateFormatter),
+                onClick = { showDatePicker = true },
+                leadingIconVector = Icons.Rounded.CalendarToday,
+                leadingIconTint = OledPureWhite,
+                isTabular = true,
+                showChevron = false,
+                centerContent = true,
+                modifier = Modifier.weight(1f)
+            )
 
             ShiftlyBoldSelectorField(
                 label = "Time",
                 value = selectedTime.format(timeFormatter),
                 onClick = { showTimePicker = true },
-                leadingIconRes = R.drawable.ic_lucide_clock,
-                isTabular = true
+                leadingIconVector = Icons.Rounded.AccessTime,
+                leadingIconTint = OledPureWhite,
+                isTabular = true,
+                showChevron = false,
+                centerContent = true,
+                modifier = Modifier.weight(1f)
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "Receipt (optional)",
-                style = MaterialTheme.typography.labelMedium.copy(fontFamily = UrbanistFontFamily),
-                color = colors.textSecondary
+                text = "RECEIPT",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                    letterSpacing = 0.5.sp
+                ),
+                color = OledSecondaryGlass
             )
 
             if (receiptThumbRequest != null) {
-                Surface(
-                    shape = ExpenseFieldShape,
-                    color = colors.cardElevated,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .oledFlatSurface(
+                            shape = RoundedCornerShape(16.dp),
+                            backgroundColor = OledInputGray,
+                            borderColor = OledInputGrayBorder
+                        )
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
+                    AsyncImage(
+                        model = receiptThumbRequest,
+                        contentDescription = "Receipt preview",
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        AsyncImage(
-                            model = receiptThumbRequest,
-                            contentDescription = "Receipt Preview",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(ExpenseThumbShape)
-                        )
-                        Text(
-                            text = "Receipt attached",
-                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
-                            color = colors.textPrimary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        val removeReceiptInteraction = remember { MutableInteractionSource() }
-                        IconButton(
-                            onClick = {
-                                val oldPath = savedReceiptPath
-                                onReceiptChanged(null)
-                                if (!oldPath.isNullOrBlank() && oldPath != originalReceiptPath) {
-                                    coroutineScope.launch(Dispatchers.IO) {
-                                        ReceiptStorageHelper.deleteReceiptFile(oldPath)
-                                    }
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                    )
+                    Text(
+                        text = "Receipt attached",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        ),
+                        color = OledPureWhite,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            val oldPath = savedReceiptPath
+                            onReceiptChanged(null)
+                            if (!oldPath.isNullOrBlank() && oldPath != originalReceiptPath) {
+                                coroutineScope.launch(Dispatchers.IO) {
+                                    ReceiptStorageHelper.deleteReceiptFile(oldPath)
                                 }
-                            },
-                            interactionSource = removeReceiptInteraction,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .shiftlyPressEffect(removeReceiptInteraction)
-                        ) {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_x,
-                                contentDescription = "Remove Receipt",
-                                tint = colors.coralInk,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                            }
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Remove receipt",
+                            tint = OledPureWhite,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    var galleryTapCount by remember { mutableIntStateOf(0) }
-                    var cameraTapCount by remember { mutableIntStateOf(0) }
-                    ShiftlySecondaryTextButton(
-                        text = "Gallery",
-                        enabled = !isProcessingCameraPhoto,
+                    val galleryInteraction = remember { MutableInteractionSource() }
+                    Button(
                         onClick = {
-                            galleryTapCount++
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             galleryLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         },
-                        leadingIcon = {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_image,
-                                contentDescription = null,
-                                tint = colors.azureAccent,
-                                triggerKey = galleryTapCount,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    ShiftlySecondaryTextButton(
-                        text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
                         enabled = !isProcessingCameraPhoto,
+                        interactionSource = galleryInteraction,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, OledInputGrayBorder),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = OledInputGray,
+                            contentColor = OledPureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .shiftlyPressEffect(galleryInteraction)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PhotoLibrary,
+                            contentDescription = null,
+                            tint = OledPureWhite,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Gallery",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            )
+                        )
+                    }
+
+                    val cameraInteraction = remember { MutableInteractionSource() }
+                    Button(
                         onClick = {
-                            cameraTapCount++
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             coroutineScope.launch {
                                 val created = withContext(Dispatchers.IO) {
                                     runCatching {
@@ -940,38 +1037,73 @@ fun AddExpenseSheetContent(
                                 }
                             }
                         },
-                        leadingIcon = {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_camera,
-                                contentDescription = null,
-                                tint = colors.azureAccent,
-                                triggerKey = cameraTapCount,
-                                modifier = Modifier.size(18.dp)
+                        enabled = !isProcessingCameraPhoto,
+                        interactionSource = cameraInteraction,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, OledInputGrayBorder),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = OledInputGray,
+                            contentColor = OledPureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .shiftlyPressEffect(cameraInteraction)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PhotoCamera,
+                            contentDescription = null,
+                            tint = OledPureWhite,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
                             )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                        )
+                    }
                 }
             }
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+        ShiftlyBoldTextField(
+            label = "Description",
+            value = title,
+            onValueChange = { title = it },
+            placeholder = "What your expenses for?",
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        AnimatedContent(
+            targetState = isEditing && !hasChanges,
+            transitionSpec = {
+                fadeIn(tween(160, easing = FastOutSlowInEasing)) togetherWith
+                    fadeOut(tween(120, easing = FastOutSlowInEasing))
+            },
+            label = "editExpenseActionButton"
+        ) { showCloseButton ->
+            if (showCloseButton) {
                 ShiftlyRedCloseButton(
                     text = "Close",
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f)
+                    onClick = onDismiss
                 )
+            } else {
                 ShiftlyBlueSaveButton(
                     text = "Save",
                     enabled = canSubmit,
                     onClick = {
                         if (canSubmit) {
-                            onSaveExpense(title, parsedAmount, selectedCategory, selectedDate, savedReceiptPath)
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSaveExpense(title.trim(), parsedAmount, selectedCategory, selectedDate, savedReceiptPath)
                         }
-                    },
-                    modifier = Modifier.weight(1f)
+                    }
                 )
             }
         }
