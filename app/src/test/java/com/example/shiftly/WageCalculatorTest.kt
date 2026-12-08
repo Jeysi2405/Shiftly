@@ -43,8 +43,36 @@ class WageCalculatorTest {
     }
 
     @Test
+    fun midnightToNineAmAt96_matchesBaseAllHoursPlusNdAndOtPremiums() {
+        // 12:00 AM to 9:00 AM (9h total, 6h NSD 12 AM-6 AM, 1h OT beyond 8h) at ₱96/hr
+        // Regular: 9 * 96 = 864.00
+        // Night Diff: 6 * 96 * 0.10 = 57.60
+        // Overtime: 1 * 96 * 0.25 = 24.00
+        // Total: 945.60
+        val date = LocalDate.of(2026, 5, 19)
+        val start = millisAt(date, 0)
+        val end = millisAt(date, 9)
+
+        val details = WageCalculator.calculateTotalEarned(
+            startMillis = start,
+            endMillis = end,
+            hourlyRate = 96.0,
+            dayTypeStr = DayType.ORDINARY.name
+        )
+
+        assertEquals(540L, details.regularBaseMinutes)
+        assertEquals(360L, details.nightDiffMinutes)
+        assertEquals(60L, details.overtimeMinutes)
+        assertEquals(864.00, details.regularPay, 0.01)
+        assertEquals(57.60, details.nightDiffPay, 0.01)
+        assertEquals(24.00, details.overtimePay, 0.01)
+        assertEquals(945.60, details.totalEarned, 0.01)
+        assertEquals(details.totalEarned, details.regularPay + details.nightDiffPay + details.overtimePay, 0.01)
+    }
+
+    @Test
     fun doleExample1_ordinaryDayPlusOvertime_matchesOfficialRate() {
-        // Daily rate = 755.00 -> Hourly rate = 94.375; 8h regular + 2h OT = 990.94
+        // Daily rate = 755.00 -> Hourly rate = 94.375; 10h base + 2h OT premium = 990.94
         val date = LocalDate.of(2026, 5, 19)
         val start = millisAt(date, 8)
         val end = millisAt(date, 18) // 10h daytime
@@ -56,11 +84,11 @@ class WageCalculatorTest {
             dayTypeStr = DayType.ORDINARY.name
         )
 
-        assertEquals(480L, details.regularBaseMinutes)
+        assertEquals(600L, details.regularBaseMinutes)
         assertEquals(0L, details.nightDiffMinutes)
         assertEquals(120L, details.overtimeMinutes)
-        assertEquals(755.00, details.regularPay, 0.01)
-        assertEquals(235.94, details.overtimePay, 0.01)
+        assertEquals(943.75, details.regularPay, 0.01)
+        assertEquals(47.19, details.overtimePay, 0.01)
         assertEquals(990.94, details.totalEarned, 0.01)
     }
 
@@ -88,7 +116,7 @@ class WageCalculatorTest {
 
     @Test
     fun doleExample3_specialNonWorkingHolidayPlusOvertime_applies130And169Percent() {
-        // Daily rate = 755.00 -> Hourly rate = 94.375; 8h @ 130% = 981.50; 1h OT @ 169% = 159.49; Total = 1140.99
+        // Daily rate = 755.00 -> Hourly rate = 94.375; 9h @ 130% = 1104.19; 1h OT premium (+30% of 130%) = 36.81; Total = 1140.99
         val date = LocalDate.of(2026, 5, 19)
         val start = millisAt(date, 8)
         val end = millisAt(date, 17) // 9h daytime
@@ -100,18 +128,17 @@ class WageCalculatorTest {
             dayTypeStr = DayType.SPECIAL_NON_WORKING.name
         )
 
-        assertEquals(480L, details.regularBaseMinutes)
+        assertEquals(540L, details.regularBaseMinutes)
         assertEquals(60L, details.overtimeMinutes)
-        assertEquals(981.50, details.regularPay, 0.01)
-        assertEquals(159.49, details.overtimePay, 0.01)
+        assertEquals(1104.19, details.regularPay, 0.01)
+        assertEquals(36.81, details.overtimePay, 0.01)
         assertEquals(1140.99, details.totalEarned, 0.01)
     }
 
     @Test
     fun doleExample4_regularHolidayPlusOvertimeAndNsd_matchesOfficialRate() {
         // Daily rate = 755.00 -> Hourly rate = 94.375
-        // 2:00 AM - 12:00 PM (10h): 8h regular (4h in NSD 2 AM-6 AM) + 2h OT outside NSD
-        // Regular = 1510.00, OT = 490.75, NSD = 75.50 -> Total = 2076.25
+        // 2:00 AM - 12:00 PM (10h): 10h base @ 200% = 1887.50, 2h OT premium = 113.25, 4h NSD = 75.50 -> Total = 2076.25
         val date = LocalDate.of(2026, 5, 19)
         val start = millisAt(date, 2)
         val end = millisAt(date, 12)
@@ -123,11 +150,11 @@ class WageCalculatorTest {
             dayTypeStr = DayType.REGULAR_HOLIDAY.name
         )
 
-        assertEquals(480L, details.regularBaseMinutes)
+        assertEquals(600L, details.regularBaseMinutes)
         assertEquals(240L, details.nightDiffMinutes)
         assertEquals(120L, details.overtimeMinutes)
-        assertEquals(1510.00, details.regularPay, 0.01)
-        assertEquals(490.75, details.overtimePay, 0.01)
+        assertEquals(1887.50, details.regularPay, 0.01)
+        assertEquals(113.25, details.overtimePay, 0.01)
         assertEquals(75.50, details.nightDiffPay, 0.01)
         assertEquals(2076.25, details.totalEarned, 0.01)
     }
@@ -136,21 +163,21 @@ class WageCalculatorTest {
     fun restDayAndCombinedHolidayRestRates_applyFixedDoleMultipliers() {
         val date = LocalDate.of(2026, 5, 18)
         val start = millisAt(date, 8)
-        val end = millisAt(date, 18) // 10h daytime (8h base + 2h OT)
+        val end = millisAt(date, 18) // 10h daytime (10h base + 2h OT premium)
 
         val restDay = WageCalculator.calculateTotalEarned(start, end, 100.0, DayType.REST_DAY.name)
-        assertEquals(1040.0, restDay.regularPay, 0.01) // 8 * 130
-        assertEquals(338.0, restDay.overtimePay, 0.01) // 2 * 169
+        assertEquals(1300.0, restDay.regularPay, 0.01) // 10 * 130
+        assertEquals(78.0, restDay.overtimePay, 0.01)  // 2 * 130 * 0.30
         assertEquals(1378.0, restDay.totalEarned, 0.01)
 
         val specialRest = WageCalculator.calculateTotalEarned(start, end, 100.0, DayType.SPECIAL_NON_WORKING_REST.name)
-        assertEquals(1200.0, specialRest.regularPay, 0.01) // 8 * 150
-        assertEquals(390.0, specialRest.overtimePay, 0.01) // 2 * 195
+        assertEquals(1500.0, specialRest.regularPay, 0.01) // 10 * 150
+        assertEquals(90.0, specialRest.overtimePay, 0.01)  // 2 * 150 * 0.30
         assertEquals(1590.0, specialRest.totalEarned, 0.01)
 
         val regHolidayRest = WageCalculator.calculateTotalEarned(start, end, 100.0, DayType.REGULAR_HOLIDAY_REST.name)
-        assertEquals(2080.0, regHolidayRest.regularPay, 0.01) // 8 * 260
-        assertEquals(676.0, regHolidayRest.overtimePay, 0.01) // 2 * 338
+        assertEquals(2600.0, regHolidayRest.regularPay, 0.01) // 10 * 260
+        assertEquals(156.0, regHolidayRest.overtimePay, 0.01) // 2 * 260 * 0.30
         assertEquals(2756.0, regHolidayRest.totalEarned, 0.01)
     }
 
@@ -181,7 +208,7 @@ class WageCalculatorTest {
     fun tenPmToEightAmShift_calculatesReceiptRegularNightDiffAndOvertime() {
         val date = LocalDate.of(2026, 5, 18)
         val start = millisAt(date, 22) // 10:00 PM
-        val end = millisAt(date.plusDays(1), 8) // 8:00 AM (10h total: 8h reg + 2h OT; 8h ND 10PM-6AM)
+        val end = millisAt(date.plusDays(1), 8) // 8:00 AM (10h total: 10h base + 8h ND + 2h OT)
 
         val details = WageCalculator.calculateTotalEarned(
             startMillis = start,
@@ -190,12 +217,12 @@ class WageCalculatorTest {
             dayTypeStr = DayType.ORDINARY.name
         )
 
-        assertEquals(480L, details.regularBaseMinutes)
+        assertEquals(600L, details.regularBaseMinutes)
         assertEquals(480L, details.nightDiffMinutes)
         assertEquals(120L, details.overtimeMinutes)
-        assertEquals(800.0, details.regularPay, 0.01)
+        assertEquals(1000.0, details.regularPay, 0.01)
         assertEquals(80.0, details.nightDiffPay, 0.01)
-        assertEquals(250.0, details.overtimePay, 0.01)
+        assertEquals(50.0, details.overtimePay, 0.01)
         assertEquals(1130.0, details.totalEarned, 0.01)
         assertEquals(details.totalEarned, details.regularPay + details.nightDiffPay + details.overtimePay, 0.01)
     }

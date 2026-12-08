@@ -38,6 +38,7 @@ data class DutiesUiState(
     val shiftTimePresets: List<ShiftTimePreset> = ShiftlySettingsSnapshot.DEFAULT_SHIFT_TIME_PRESETS,
     val selectedDutyDate: LocalDate = LocalDate.now(),
     val displayedMonth: YearMonth = YearMonth.now(),
+    val availableYears: List<Int> = defaultDutyYears(),
     val monthlyTotalEarnings: Double = 0.0,
     val monthlyTotalHours: Double = 0.0,
     val monthlyTimeBreakdown: TimeBreakdown = TimeBreakdown(),
@@ -46,6 +47,9 @@ data class DutiesUiState(
     val displayedShifts: List<ShiftEntity> = emptyList(),
     val totalAllShiftsCount: Int = 0
 )
+
+private fun defaultDutyYears(referenceYear: Int = LocalDate.now().year): List<Int> =
+    ((referenceYear - 5)..(referenceYear + 2)).toList().reversed()
 
 class DutiesViewModel(
     private val repository: ShiftlyRepository
@@ -92,7 +96,7 @@ class DutiesViewModel(
             )
             monthTotalEarned += shift.totalEarned
             monthTotalHours += shift.durationMinutes / 60.0
-            monthRegMins += details.regularMinutes
+            monthRegMins += details.regularBaseMinutes
             monthNightMins += details.nightDiffMinutes
             monthOtMins += details.overtimeMinutes
         }
@@ -102,6 +106,8 @@ class DutiesViewModel(
             nightDiffHours = monthNightMins / 60.0,
             overtimeHours = monthOtMins / 60.0
         )
+        val dataYears = allShifts.map { LocalDate.ofEpochDay(it.dateEpochDay).year }
+        val availableYears = (defaultDutyYears() + dataYears + month.year).distinct().sortedDescending()
 
         DutiesUiState(
             defaultHourlyRate = defaultRate,
@@ -110,6 +116,7 @@ class DutiesViewModel(
             shiftTimePresets = settings.shiftTimePresets,
             selectedDutyDate = dutyDate,
             displayedMonth = month,
+            availableYears = availableYears,
             monthlyTotalEarnings = monthTotalEarned,
             monthlyTotalHours = monthTotalHours,
             monthlyTimeBreakdown = monthlyTimeBreakdown,
@@ -293,6 +300,16 @@ class DutiesViewModel(
 
     fun changeCalendarMonth(offsetMonths: Long) {
         _displayedMonth.value = _displayedMonth.value.plusMonths(offsetMonths)
+    }
+
+    fun selectCalendarMonth(monthValue: Int) {
+        val current = _displayedMonth.value
+        _displayedMonth.value = YearMonth.of(current.year, monthValue.coerceIn(1, 12))
+    }
+
+    fun selectCalendarYear(year: Int) {
+        val current = _displayedMonth.value
+        _displayedMonth.value = YearMonth.of(year, current.monthValue)
     }
 
     private fun formatCompact12h(hour24: Int, minute: Int): String {

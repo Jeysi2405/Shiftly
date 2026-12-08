@@ -90,8 +90,8 @@ fun DutiesScreen(
         state = state,
         onBack = onBack,
         onEditHourlyRate = { showEditHourlyRateSheet = true },
-        onPreviousMonth = { viewModel.changeCalendarMonth(-1) },
-        onNextMonth = { viewModel.changeCalendarMonth(1) },
+        onSelectMonth = { viewModel.selectCalendarMonth(it) },
+        onSelectYear = { viewModel.selectCalendarYear(it) },
         onSelectCalendarDate = { clickedDate ->
             val existingShift = state.shiftsByEpochDay[clickedDate.toEpochDay()]
             if (existingShift != null) {
@@ -139,6 +139,7 @@ fun DutiesScreen(
             },
             onDeletePreset = { presetId ->
                 viewModel.deleteShiftTimePreset(presetId)
+                onShowMessage("Scheduled time deleted")
             },
             onDismiss = { showLogShiftSheet = false },
             onSave = { date, sH, sM, eH, eM, note, dayType ->
@@ -209,6 +210,14 @@ fun DutiesScreen(
             initialDayType = initialDayType,
             showPresets = false,
             blockedEpochDays = state.loggedEpochDays - targetShift.dateEpochDay,
+            onSavePreset = { sH, sM, eH, eM ->
+                viewModel.saveShiftTimePreset(sH, sM, eH, eM)
+                onShowMessage("Scheduled time saved")
+            },
+            onDeletePreset = { presetId ->
+                viewModel.deleteShiftTimePreset(presetId)
+                onShowMessage("Scheduled time deleted")
+            },
             onDismiss = { editingShift = null },
             onSave = { date, sH, sM, eH, eM, note, dayType ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -260,8 +269,8 @@ fun DutiesScreenContent(
     onBack: () -> Unit = {},
     onOpenLogShift: () -> Unit = {},
     onEditHourlyRate: () -> Unit = {},
-    onPreviousMonth: () -> Unit = {},
-    onNextMonth: () -> Unit = {},
+    onSelectMonth: (Int) -> Unit = {},
+    onSelectYear: (Int) -> Unit = {},
     onSelectCalendarDate: (LocalDate) -> Unit = {},
     onEditShift: (ShiftEntity) -> Unit = {},
     onDeleteShift: (ShiftEntity) -> Unit = {},
@@ -315,8 +324,9 @@ fun DutiesScreenContent(
                     ShiftCalendarCard(
                         displayedMonth = state.displayedMonth,
                         loggedEpochDays = state.loggedEpochDays,
-                        onPreviousMonth = onPreviousMonth,
-                        onNextMonth = onNextMonth,
+                        availableYears = state.availableYears,
+                        onSelectMonth = onSelectMonth,
+                        onSelectYear = onSelectYear,
                         onSelectDate = onSelectCalendarDate,
                         todayOverride = todayOverride
                     )
@@ -415,8 +425,6 @@ private fun DutiesDefaultPreview() {
                 DutiesScreenContent(
                     state = state,
                     onOpenLogShift = {},
-                    onPreviousMonth = {},
-                    onNextMonth = {},
                     onSelectCalendarDate = {},
                     onEditShift = {},
                     onDeleteShift = {},
@@ -451,8 +459,6 @@ private fun DutiesLogShiftSheetPreview() {
                 DutiesScreenContent(
                     state = state,
                     onOpenLogShift = {},
-                    onPreviousMonth = {},
-                    onNextMonth = {},
                     onSelectCalendarDate = {},
                     onEditShift = {},
                     onDeleteShift = {},
@@ -564,8 +570,6 @@ private fun DutiesHistoryFilledPreview() {
                 DutiesScreenContent(
                     state = state,
                     onOpenLogShift = {},
-                    onPreviousMonth = {},
-                    onNextMonth = {},
                     onSelectCalendarDate = {},
                     onEditShift = {},
                     onDeleteShift = {},

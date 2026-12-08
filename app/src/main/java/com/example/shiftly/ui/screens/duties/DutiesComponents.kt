@@ -26,7 +26,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -69,6 +72,7 @@ import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
+import com.example.shiftly.ui.components.ShiftlyMonthYearFilterBar
 import com.example.shiftly.ui.components.ShiftlyPrimaryPillButton
 import com.example.shiftly.ui.components.ShiftlySheetCloseButton
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
@@ -98,6 +102,12 @@ import java.time.format.TextStyle
 
 private val WEEK_HEADERS = listOf("M", "T", "W", "T", "F", "S", "S")
 private val CalendarCellShape = RoundedCornerShape(14.dp)
+
+// Mid-saturated accent palette for the Work Shift screen & Estimated Pay breakdown
+internal val WorkShiftPurple = Color(0xFF9368E8)
+internal val WorkShiftRed = Color(0xFFE05263)
+internal val WorkShiftGreen = Color(0xFF2EA876)
+internal val WorkShiftBlue = Color(0xFF4B84E8)
 
 private data class CalendarMonthLayout(
     val startOffset: Int,
@@ -451,24 +461,25 @@ fun TimeBreakdownCard(
                             fontWeight = FontWeight.Bold,
                             fontSize = 38.sp
                         ).tabular(),
-                        color = colors.textPrimary,
+                        color = WorkShiftGreen,
                         modifier = Modifier.weight(1f)
                     )
 
                     if (defaultHourlyRate > 0.0 || onEditHourlyRate != null) {
                         val hasRate = defaultHourlyRate > 0.0
-                        Box(
+                        Row(
                             modifier = if (onEditHourlyRate != null) {
                                 Modifier
                                     .heightIn(min = 44.dp)
                                     .widthIn(min = 48.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .clickable(role = Role.Button, onClick = onEditHourlyRate)
-                                    .padding(horizontal = 6.dp, vertical = 6.dp)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
                             } else {
-                                Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
+                                Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                             },
-                            contentAlignment = Alignment.CenterEnd
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text(
                                 text = if (hasRate) {
@@ -481,8 +492,16 @@ fun TimeBreakdownCard(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp
                                 ).tabular(),
-                                color = if (hasRate) colors.textPrimary else colors.azureInk
+                                color = if (hasRate) colors.textPrimary else WorkShiftBlue
                             )
+                            if (onEditHourlyRate != null) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Edit,
+                                    contentDescription = "Edit hourly rate",
+                                    tint = colors.textSecondary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -495,19 +514,19 @@ fun TimeBreakdownCard(
                     TimeBreakdownTile(
                         label = "Regular",
                         hours = timeBreakdown.regularHours,
-                        valueColor = colors.textPrimary,
+                        valueColor = PureWhite,
                         modifier = Modifier.weight(1f)
                     )
                     TimeBreakdownTile(
                         label = "Night Diff",
                         hours = timeBreakdown.nightDiffHours,
-                        valueColor = colors.nightDiffPurple,
+                        valueColor = WorkShiftPurple,
                         modifier = Modifier.weight(1f)
                     )
                     TimeBreakdownTile(
                         label = "Overtime",
                         hours = timeBreakdown.overtimeHours,
-                        valueColor = colors.coralBright,
+                        valueColor = WorkShiftRed,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -605,7 +624,7 @@ private fun TimeBreakdownTile(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
-            text = ShiftlyFormatters.formatHours(hours, compact = true),
+            text = ShiftlyFormatters.formatHours(hours, compact = true).removeSuffix("h"),
             style = MaterialTheme.typography.titleLarge.copy(
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Bold,
@@ -631,17 +650,15 @@ private fun TimeBreakdownTile(
 fun ShiftCalendarCard(
     displayedMonth: YearMonth,
     loggedEpochDays: Set<Long>,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
+    availableYears: List<Int> = ((LocalDate.now().year - 5)..(LocalDate.now().year + 2)).toList().reversed(),
+    onSelectMonth: (Int) -> Unit = {},
+    onSelectYear: (Int) -> Unit = {},
     onSelectDate: (LocalDate) -> Unit,
     todayOverride: LocalDate? = null
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val today = remember(todayOverride) { todayOverride ?: LocalDate.now() }
-    val monthTitle = remember(displayedMonth, locale) {
-        "${displayedMonth.month.getDisplayName(TextStyle.FULL, locale)} ${displayedMonth.year}"
-    }
     val fullDateFormatter = remember(locale) {
         DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy", locale)
     }
@@ -676,60 +693,12 @@ fun ShiftCalendarCard(
 
     ShiftlyGlassCard(contentPadding = PaddingValues(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = monthTitle,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold
-                    ).tabular(),
-                    color = colors.textPrimary,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    var prevTapCount by remember { mutableIntStateOf(0) }
-                    var nextTapCount by remember { mutableIntStateOf(0) }
-                    IconButton(
-                        onClick = {
-                            prevTapCount++
-                            onPreviousMonth()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_chevron_left,
-                            contentDescription = "Previous Month",
-                            tint = colors.textPrimary,
-                            triggerKey = prevTapCount,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            nextTapCount++
-                            onNextMonth()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_chevron_right,
-                            contentDescription = "Next Month",
-                            tint = colors.textPrimary,
-                            triggerKey = nextTapCount,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            }
+            ShiftlyMonthYearFilterBar(
+                selectedMonth = displayedMonth,
+                availableYears = availableYears,
+                onSelectMonth = onSelectMonth,
+                onSelectYear = onSelectYear
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -770,12 +739,11 @@ fun ShiftCalendarCard(
                                 val cellDescription = cellDescriptions[dayIdx]
 
                                 val isFirstCutoff = dayNumber in 1..15
-                                val cutoffText = if (isFirstCutoff) colors.coralInk else colors.azureInk
-                                val cutoffDot = if (isFirstCutoff) colors.coralBright else colors.azureAccent
+                                val cutoffAccent = if (isFirstCutoff) WorkShiftRed else WorkShiftBlue
 
                                 val dayTextColor = when {
-                                    hasLoggedShift -> cutoffText
-                                    isToday -> colors.azureAccent
+                                    hasLoggedShift -> cutoffAccent
+                                    isToday -> WorkShiftBlue
                                     else -> colors.textPrimary
                                 }
 
@@ -803,7 +771,7 @@ fun ShiftCalendarCard(
                                                     modifier = Modifier
                                                         .size(5.dp)
                                                         .clip(CircleShape)
-                                                        .background(if (isToday) colors.azureAccent else cutoffDot)
+                                                        .background(if (isToday) WorkShiftBlue else cutoffAccent)
                                                 )
                                             }
                                         }
@@ -913,13 +881,13 @@ fun ShiftHistoryItemCard(
         startToEndAction = ShiftlySwipeAction(
             iconRes = R.drawable.ic_lucide_pencil,
             label = "Edit",
-            backgroundColor = colors.azurePrimary,
+            backgroundColor = WorkShiftBlue,
             onTrigger = onEditNote
         ),
         endToStartAction = ShiftlySwipeAction(
             iconRes = R.drawable.ic_lucide_trash_2,
             label = "Delete",
-            backgroundColor = Color(0xFFE53935),
+            backgroundColor = WorkShiftRed,
             onTrigger = onDelete
         )
     ) {
@@ -1012,7 +980,7 @@ fun ShiftHistoryItemCard(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp
                             ).tabular(),
-                            color = colors.mintInk,
+                            color = WorkShiftGreen,
                             maxLines = 1
                         )
                         Text(

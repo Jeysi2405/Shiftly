@@ -197,6 +197,9 @@ import com.example.shiftly.ui.screens.FirstLaunchFlowScreen
 import com.example.shiftly.ui.screens.ToolsScreen
 import com.example.shiftly.ui.screens.duties.DutiesScreen
 import com.example.shiftly.ui.screens.duties.DutiesViewModel
+import com.example.shiftly.ui.screens.duties.EstimatedPayBreakdownCard
+import com.example.shiftly.ui.screens.duties.ScheduledTimePickerBottomSheet
+import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
 import com.example.shiftly.ui.screens.expense.ExpenseScreen
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
@@ -792,10 +795,16 @@ private fun UnifiedQuickActionBottomSheet(
                         QuickActionTab.SHIFT -> {
                             QuickShiftFormContent(
                                 defaultDate = dutiesState.selectedDutyDate,
+                                hourlyRate = dutiesState.defaultHourlyRate,
+                                currencySymbol = dutiesState.currencySymbol,
                                 savedPresets = dutiesState.shiftTimePresets,
                                 onSavePreset = { startH, startM, endH, endM ->
                                     dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM)
                                     onShowMessage("Scheduled time saved")
+                                },
+                                onDeletePreset = { presetId ->
+                                    dutiesViewModel.deleteShiftTimePreset(presetId)
+                                    onShowMessage("Scheduled time deleted")
                                 },
                                 onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType ->
                                     dutiesViewModel.logManualShift(
@@ -1340,8 +1349,11 @@ private fun QuickExpenseFormContent(
 @Composable
 private fun QuickShiftFormContent(
     defaultDate: LocalDate,
+    hourlyRate: Double,
+    currencySymbol: String,
     savedPresets: List<ShiftTimePreset>,
     onSavePreset: (startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _ -> },
+    onDeletePreset: (String) -> Unit = {},
     onSave: (
         date: LocalDate,
         startHour: Int,
@@ -1356,6 +1368,7 @@ private fun QuickShiftFormContent(
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
+    val zone = remember { ZoneId.systemDefault() }
 
     var selectedDate by remember { mutableStateOf(defaultDate) }
     var startHour by remember { mutableIntStateOf(9) }
@@ -1397,10 +1410,44 @@ private fun QuickShiftFormContent(
             ?: selectedDayType.shortLabel
     }
 
+    val computedShiftPreview = remember(
+        selectedDate,
+        startHour,
+        startMinute,
+        endHour,
+        endMinute,
+        hourlyRate,
+        selectedDayType,
+        zone
+    ) {
+        val startDateTime = selectedDate.atTime(LocalTime.of(startHour, startMinute))
+        var endDateTime = selectedDate.atTime(LocalTime.of(endHour, endMinute))
+        if (!endDateTime.isAfter(startDateTime)) {
+            endDateTime = endDateTime.plusDays(1)
+        }
+        val startMillis = startDateTime.atZone(zone).toInstant().toEpochMilli()
+        val endMillis = endDateTime.atZone(zone).toInstant().toEpochMilli()
+        val totalMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(0L)
+        val wageDetails = WageCalculator.calculateTotalEarned(
+            startMillis = startMillis,
+            endMillis = endMillis,
+            hourlyRate = hourlyRate,
+            dayTypeStr = selectedDayType.name
+        )
+        totalMinutes to wageDetails
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        ShiftlyBoldTextField(
+            label = "Shift Note",
+            value = shiftNote,
+            onValueChange = { shiftNote = it },
+            placeholder = "Optional note"
+        )
+
         if (availablePresets.isNotEmpty()) {
             ShiftlyBoldSelectorField(
                 label = "Scheduled Time",
@@ -1539,14 +1586,11 @@ private fun QuickShiftFormContent(
             )
         }
 
-        ShiftlyBoldTextField(
-            label = "Shift Note",
-            value = shiftNote,
-            onValueChange = { shiftNote = it },
-            placeholder = "Optional note"
+        EstimatedPayBreakdownCard(
+            totalMinutes = computedShiftPreview.first,
+            currencySymbol = currencySymbol,
+            wageDetails = computedShiftPreview.second
         )
-
-        Spacer(modifier = Modifier.height(4.dp))
 
         ShiftlyBlueSaveButton(
             text = "Save",
@@ -1623,17 +1667,13 @@ private fun QuickShiftFormContent(
     }
 
     if (showPresetTimePicker) {
-        ShiftlyBoldOptionPickerSheet(
-            title = "Scheduled Time",
-            options = availablePresets,
-            selectedOption = matchedPreset,
-            optionLabel = { preset -> preset.label },
-            equalsPredicate = { a, b ->
-                a.startHour24 == b.startHour24 &&
-                    a.startMinute == b.startMinute &&
-                    a.endHour24 == b.endHour24 &&
-                    a.endMinute == b.endMinute
-            },
+        ScheduledTimePickerBottomSheet(
+            presets = availablePresets,
+            selectedPreset = matchedPreset,
+            initialStartHour = startHour,
+            initialStartMinute = startMinute,
+            initialEndHour = endHour,
+            initialEndMinute = endMinute,
             onSelect = { preset ->
                 startHour = preset.startHour24
                 startMinute = preset.startMinute
@@ -1641,6 +1681,15 @@ private fun QuickShiftFormContent(
                 endMinute = preset.endMinute
                 hasSelectedPreset = true
             },
+            onAddPreset = { sH, sM, eH, eM ->
+                onSavePreset(sH, sM, eH, eM)
+                startHour = sH
+                startMinute = sM
+                endHour = eH
+                endMinute = eM
+                hasSelectedPreset = true
+            },
+            onDeletePreset = onDeletePreset,
             onDismiss = { showPresetTimePicker = false }
         )
     }
