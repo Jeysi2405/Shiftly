@@ -23,15 +23,20 @@ import kotlinx.coroutines.launch
 @Immutable
 data class SplitBillUiState(
     val currencySymbol: String = "₱",
-    val selectedMonth: YearMonth? = YearMonth.now(),
+    val selectedMonth: YearMonth = YearMonth.now(),
+    val availableYears: List<Int> = defaultSelectableYears(),
     val billsWithParticipants: List<SplitBillWithParticipants> = emptyList(),
     val totalBillsCount: Int = 0,
+    val activeSplitBillCount: Int = 0,
     val hasAnyBillsAtAll: Boolean = false,
     val totalCollectedAmount: Double = 0.0,
     val totalPendingAmount: Double = 0.0,
     val paidParticipantsCount: Int = 0,
     val totalParticipantsCount: Int = 0
 )
+
+private fun defaultSelectableYears(referenceYear: Int = LocalDate.now().year): List<Int> =
+    ((referenceYear - 5)..(referenceYear + 2)).toList().reversed()
 
 class SplitBillViewModel(
     private val repository: ShiftlyRepository
@@ -49,7 +54,7 @@ class SplitBillViewModel(
         }
     }
 
-    private val _selectedMonth = MutableStateFlow<YearMonth?>(YearMonth.now())
+    private val _selectedMonth = MutableStateFlow(YearMonth.now())
 
     val uiState: StateFlow<SplitBillUiState> = combine(
         repository.currencySymbol,
@@ -57,18 +62,22 @@ class SplitBillViewModel(
         _selectedMonth
     ) { currency, allBills, selectedMonth ->
         val filteredBills = filterBillsByMonth(allBills, selectedMonth)
-        val friendSummary = SplitBillMath.summarizeFriendsOwed(filteredBills)
+        val summary = SplitBillMath.summarizeAllParticipants(filteredBills)
+        val dataYears = allBills.map { LocalDate.ofEpochDay(it.bill.dateEpochDay).year }
+        val years = (defaultSelectableYears() + dataYears + selectedMonth.year).distinct().sortedDescending()
 
         SplitBillUiState(
             currencySymbol = currency,
             selectedMonth = selectedMonth,
+            availableYears = years,
             billsWithParticipants = filteredBills,
             totalBillsCount = filteredBills.size,
+            activeSplitBillCount = summary.activeSplitBillCount,
             hasAnyBillsAtAll = allBills.isNotEmpty(),
-            totalCollectedAmount = friendSummary.collectedFriendsAmount,
-            totalPendingAmount = friendSummary.pendingFriendsAmount,
-            paidParticipantsCount = friendSummary.paidFriendsCount,
-            totalParticipantsCount = friendSummary.totalFriendsCount
+            totalCollectedAmount = summary.collectedAmount,
+            totalPendingAmount = summary.pendingAmount,
+            paidParticipantsCount = summary.paidParticipantsCount,
+            totalParticipantsCount = summary.totalParticipantsCount
         )
     }
         .flowOn(Dispatchers.IO)
@@ -78,17 +87,18 @@ class SplitBillViewModel(
             initialValue = SplitBillUiState()
         )
 
+    fun selectMonth(monthValue: Int) {
+        val current = _selectedMonth.value
+        _selectedMonth.value = YearMonth.of(current.year, monthValue.coerceIn(1, 12))
+    }
+
+    fun selectYear(year: Int) {
+        val current = _selectedMonth.value
+        _selectedMonth.value = YearMonth.of(year, current.monthValue)
+    }
+
     fun shiftMonth(delta: Long) {
-        val base = _selectedMonth.value ?: YearMonth.now()
-        _selectedMonth.value = base.plusMonths(delta)
-    }
-
-    fun toggleAllMonths() {
-        _selectedMonth.value = if (_selectedMonth.value == null) YearMonth.now() else null
-    }
-
-    fun showAllMonths() {
-        _selectedMonth.value = null
+        _selectedMonth.value = _selectedMonth.value.plusMonths(delta)
     }
 
     fun createSplitBill(

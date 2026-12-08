@@ -46,10 +46,8 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyHairlineDivider
-import com.example.shiftly.ui.components.ShiftlyHelpIconButton
-import com.example.shiftly.ui.components.ShiftlyMonthFilterBar
-import com.example.shiftly.ui.components.ShiftlyScreenTutorialSheet
-import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
+import com.example.shiftly.ui.components.ShiftlyMonthYearFilterBar
+import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.components.ShiftlySectionHeader
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
@@ -82,27 +80,19 @@ fun ExpenseScreen(
 
     var showAddSheet by remember { mutableStateOf(false) }
     var editingExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
-    var showTutorialSheet by remember { mutableStateOf(false) }
     var viewingReceiptExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
     var pendingDeleteExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
 
     ExpenseScreenContent(
         state = state,
         onBack = onBack,
-        onOpenAddSheet = {
-            editingExpense = null
-            showAddSheet = true
-        },
         onEditExpense = { expense ->
             editingExpense = expense
             showAddSheet = true
         },
-        onOpenHelp = { showTutorialSheet = true },
-        onPreviousMonth = { viewModel.shiftMonth(-1L) },
-        onNextMonth = { viewModel.shiftMonth(1L) },
-        onToggleAllMonths = { viewModel.toggleAllMonths() },
+        onSelectMonth = { viewModel.selectMonth(it) },
+        onSelectYear = { viewModel.selectYear(it) },
         onSelectCategory = { viewModel.selectCategory(it) },
-        onResetFilters = { viewModel.resetFilters() },
         onViewReceipt = { viewingReceiptExpense = it },
         onDeleteExpense = { pendingDeleteExpense = it },
         onSwipeDeleteExpense = { expense ->
@@ -119,19 +109,6 @@ fun ExpenseScreen(
             }
         }
     )
-
-    if (showTutorialSheet) {
-        ShiftlyScreenTutorialSheet(
-            title = "Expenses & Receipts Guide",
-            subtitle = null,
-            steps = listOf(
-                "Add expense & receipt" to "Tap Add Expense to enter amount, category, date, and optional receipt photo.",
-                "Filter by month or All" to "Use the < MMM yyyy > selector, All pill, and category chips to inspect totals.",
-                "Swipe to edit or delete" to "Swipe any expense row right to edit or left to delete with quick Undo."
-            ),
-            onDismiss = { showTutorialSheet = false }
-        )
-    }
 
     if (showAddSheet) {
         AddExpenseBottomSheet(
@@ -190,23 +167,20 @@ fun ExpenseScreen(
 @Composable
 fun ExpenseScreenContent(
     state: ExpenseUiState,
-    onOpenAddSheet: () -> Unit,
     onSelectCategory: (String) -> Unit,
     onViewReceipt: (ExpenseEntity) -> Unit,
     onDeleteExpense: (ExpenseEntity) -> Unit,
     onEditExpense: (ExpenseEntity) -> Unit = {},
     onBack: () -> Unit = {},
-    onOpenHelp: () -> Unit = {},
-    onPreviousMonth: () -> Unit = {},
-    onNextMonth: () -> Unit = {},
-    onToggleAllMonths: () -> Unit = {},
-    onResetFilters: () -> Unit = { onSelectCategory("All") },
+    onSelectMonth: (Int) -> Unit = {},
+    onSelectYear: (Int) -> Unit = {},
     onSwipeDeleteExpense: (ExpenseEntity) -> Unit = onDeleteExpense,
     listState: LazyListState = rememberLazyListState()
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val itemDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
+    var showCategoryPickerSheet by remember { mutableStateOf(false) }
     val listTitle = remember(state.selectedCategory) {
         if (state.selectedCategory == "All") {
             "Expense History"
@@ -228,22 +202,7 @@ fun ExpenseScreenContent(
         ShiftlySubScreenTopBar(
             title = "Expenses",
             onBack = onBack,
-            showDivider = isScrolled,
-            trailing = {
-                ShiftlyHelpIconButton(onClick = onOpenHelp)
-                ShiftlySecondaryTextButton(
-                    text = "Add",
-                    onClick = onOpenAddSheet,
-                    leadingIcon = {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_plus,
-                            contentDescription = null,
-                            tint = colors.azureAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                )
-            }
+            showDivider = isScrolled
         )
 
         LazyColumn(
@@ -256,11 +215,13 @@ fun ExpenseScreenContent(
             verticalArrangement = Arrangement.Top
         ) {
             item(key = "month_filter", contentType = "month_filter") {
-                ShiftlyMonthFilterBar(
+                ShiftlyMonthYearFilterBar(
                     selectedMonth = state.selectedMonth,
-                    onPreviousMonth = onPreviousMonth,
-                    onNextMonth = onNextMonth,
-                    onToggleAllMonths = onToggleAllMonths,
+                    availableYears = state.availableYears,
+                    onSelectMonth = onSelectMonth,
+                    onSelectYear = onSelectYear,
+                    trailingSelectorLabel = state.selectedCategory,
+                    onTrailingSelectorClick = { showCategoryPickerSheet = true },
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
                 )
             }
@@ -269,22 +230,11 @@ fun ExpenseScreenContent(
                 Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     ExpenseSummaryCard(
                         monthlyTotal = state.monthlyTotal,
-                        allTimeTotal = state.allTimeTotal,
                         monthlyBudget = state.monthlyBudget,
                         totalReceiptCount = state.totalReceiptCount,
                         categoryBreakdown = state.categoryBreakdown,
                         currencySymbol = state.currencySymbol,
                         selectedMonth = state.selectedMonth
-                    )
-                }
-            }
-
-            item(key = "category_filter", contentType = "category_filter") {
-                Box(modifier = Modifier.padding(bottom = 14.dp)) {
-                    ExpenseCategoryFilterRow(
-                        categories = state.filterCategories,
-                        selectedCategory = state.selectedCategory,
-                        onSelectCategory = onSelectCategory
                     )
                 }
             }
@@ -307,9 +257,7 @@ fun ExpenseScreenContent(
                     ) {
                         ExpenseEmptyCard(
                             selectedCategory = state.selectedCategory,
-                            selectedMonth = state.selectedMonth,
-                            onAddExpense = onOpenAddSheet,
-                            onShowAll = onResetFilters
+                            selectedMonth = state.selectedMonth
                         )
                     }
                 }
@@ -363,6 +311,17 @@ fun ExpenseScreenContent(
                 }
             }
         }
+    }
+
+    if (showCategoryPickerSheet) {
+        ShiftlyBoldOptionPickerSheet(
+            title = "Category",
+            options = state.filterCategories,
+            selectedOption = state.selectedCategory,
+            optionLabel = { it },
+            onSelect = { onSelectCategory(it) },
+            onDismiss = { showCategoryPickerSheet = false }
+        )
     }
 }
 
@@ -427,7 +386,6 @@ private fun ExpenseListPreview() {
             Box(modifier = Modifier.fillMaxSize()) {
                 ExpenseScreenContent(
                     state = state,
-                    onOpenAddSheet = {},
                     onSelectCategory = {},
                     onViewReceipt = {},
                     onDeleteExpense = {}
@@ -461,7 +419,6 @@ private fun AddExpenseSheetPreview() {
             Box(modifier = Modifier.fillMaxSize()) {
                 ExpenseScreenContent(
                     state = emptyState,
-                    onOpenAddSheet = {},
                     onSelectCategory = {},
                     onViewReceipt = {},
                     onDeleteExpense = {}
@@ -514,7 +471,6 @@ private fun ExpenseEmptyPreview() {
             Box(modifier = Modifier.fillMaxSize()) {
                 ExpenseScreenContent(
                     state = state,
-                    onOpenAddSheet = {},
                     onSelectCategory = {},
                     onViewReceipt = {},
                     onDeleteExpense = {}

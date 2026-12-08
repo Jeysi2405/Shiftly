@@ -26,10 +26,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import com.example.shiftly.ui.screens.OledFlatSurface
+import com.example.shiftly.ui.screens.OledHairlineBorder
+import com.example.shiftly.ui.screens.OledPureWhite
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -99,7 +106,7 @@ private data class SplitParticipantSummary(
 fun SplitBillSummaryCard(
     currencySymbol: String,
     totalPendingAmount: Double,
-    totalCollectedAmount: Double,
+    activeSplitBillCount: Int,
     paidParticipantsCount: Int,
     totalParticipantsCount: Int,
 ) {
@@ -112,26 +119,31 @@ fun SplitBillSummaryCard(
         }
     }
 
-    ShiftlyGlassCard(
-        cornerRadius = 20.dp,
-        contentPadding = PaddingValues(12.dp)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column {
-                    Text(
-                        text = "Pending",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = colors.textSecondary
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Pending",
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            ),
+            color = colors.textSecondary,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+
+        ShiftlyGlassCard(
+            cornerRadius = 20.dp,
+            contentPadding = PaddingValues(14.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, totalPendingAmount),
                         style = MaterialTheme.typography.displaySmall.copy(
@@ -141,46 +153,45 @@ fun SplitBillSummaryCard(
                         ).tabular(),
                         color = colors.textPrimary
                     )
-                }
 
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
                     Surface(
                         shape = SplitPillShape,
-                        color = colors.mintContainer,
+                        color = colors.cardElevated,
+                        border = BorderStroke(1.dp, GlassHairlineRim),
                         shadowElevation = 0.dp
                     ) {
-                        Text(
-                            text = "Paid: ${ShiftlyFormatters.formatCurrency(currencySymbol, totalCollectedAmount)}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Bold
-                            ).tabular(),
-                            color = colors.mintTextOnSurface,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                        )
-                    }
-                    if (totalParticipantsCount > 0) {
-                        Text(
-                            text = "$paidParticipantsCount of $totalParticipantsCount friend shares settled",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ).tabular(),
-                            color = colors.textSecondary
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Active Split Bill",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = UrbanistFontFamily,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = colors.textSecondary
+                            )
+                            Text(
+                                text = activeSplitBillCount.toString(),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = UrbanistFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ).tabular(),
+                                color = colors.textPrimary
+                            )
+                        }
                     }
                 }
-            }
 
-            ShiftlyProgressBar(
-                progress = paidFraction,
-                color = colors.mintBright,
-                trackColor = colors.cardElevated,
-                height = 5.dp
-            )
+                ShiftlyProgressBar(
+                    progress = paidFraction,
+                    color = colors.mintBright,
+                    trackColor = colors.cardElevated,
+                    height = 5.dp
+                )
+            }
         }
     }
 }
@@ -249,7 +260,6 @@ fun NewSplitBillSheetContent(
     var personCount by remember(externalPrefillTrigger) {
         mutableIntStateOf(initialPersonCount.coerceIn(2, 20))
     }
-    var alsoLogAsExpense by remember(externalPrefillTrigger) { mutableStateOf(true) }
 
     val customNames = remember(externalPrefillTrigger) {
         mutableStateListOf<String>().apply {
@@ -296,39 +306,47 @@ fun NewSplitBillSheetContent(
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
-            .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ShiftlySheetHeader(title = "New Split")
-
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            ShiftlyFormTextField(
-                label = "Total Amount",
-                value = amountInput,
-                onValueChange = { input ->
-                    val filtered = input.filter { it.isDigit() || it == '.' }
-                    if (filtered.count { it == '.' } <= 1) amountInput = filtered
-                },
-                placeholder = "0.00",
-                leadingPrefix = currencySymbol,
-                prefixColor = colors.azureAccent,
-                keyboardType = KeyboardType.Decimal,
-                isTabular = true
-            )
+            ShiftlySheetHeader(title = "Add Split Bill")
 
-            ShiftlyFormTextField(
-                label = "Bill Label",
-                value = titleInput,
-                onValueChange = { titleInput = it },
-                placeholder = "e.g., Dinner"
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                ShiftlyFormTextField(
+                    label = "Total Amount",
+                    value = amountInput,
+                    onValueChange = { input ->
+                        val filtered = input.filter { it.isDigit() || it == '.' }
+                        if (filtered.count { it == '.' } <= 1) amountInput = filtered
+                    },
+                    placeholder = "0.00",
+                    leadingPrefix = currencySymbol,
+                    prefixColor = colors.azureAccent,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true,
+                    modifier = Modifier.weight(1f)
+                )
+
+                ShiftlyFormTextField(
+                    label = "Bill Label",
+                    value = titleInput,
+                    onValueChange = { titleInput = it },
+                    placeholder = "e.g., Dinner",
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
-        // Persons Stepper & Clean Flat Inset-Grouped Person Rows
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Add Person button & 2-Column Participant Grid
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -344,154 +362,199 @@ fun NewSplitBillSheetContent(
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Surface(
+                    shape = CircleShape,
+                    color = colors.cardElevated,
+                    border = BorderStroke(1.dp, OledHairlineBorder),
+                    shadowElevation = 0.dp,
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        .clip(CircleShape)
+                        .shiftlyPressClickable(enabled = personCount < 20) {
+                            if (personCount < 20) {
+                                personCount++
+                                ensureNameCapacity(personCount)
+                                ensurePaidCapacity(personCount)
+                            }
+                        }
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .shiftlyPressClickable(enabled = personCount > 2) {
-                                if (personCount > 2) personCount--
-                            },
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (personCount > 2) colors.cardElevated
-                                    else colors.cardElevated.copy(alpha = 0.4f)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_minus,
-                                contentDescription = "Decrease persons",
-                                tint = if (personCount > 2) colors.textPrimary else colors.textSecondary,
-                                triggerKey = personCount,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .shiftlyPressClickable(enabled = personCount < 20) {
-                                if (personCount < 20) {
-                                    personCount++
-                                    ensureNameCapacity(personCount)
-                                    ensurePaidCapacity(personCount)
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (personCount < 20) colors.azurePrimary
-                                    else colors.disabledContainer
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_plus,
-                                contentDescription = "Increase persons",
-                                tint = if (personCount < 20) PureWhite else colors.disabledContent,
-                                triggerKey = personCount,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = if (personCount < 20) OledPureWhite else colors.textSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Add Person",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = if (personCount < 20) OledPureWhite else colors.textSecondary
+                        )
                     }
                 }
             }
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                for (index in 0 until personCount) {
-                    val isSelf = index == 0
-                    val nameValue = customNames.getOrElse(index) { if (isSelf) "You" else "Person ${index + 1}" }
-                    val isPaid = customPaidStates.getOrElse(index) { isSelf }
-
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = colors.cardElevated,
-                        shadowElevation = 0.dp,
-                        modifier = Modifier.fillMaxWidth()
+                val indices = (0 until personCount).toList()
+                indices.chunked(2).forEach { rowIndices ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 52.dp)
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            BasicTextField(
-                                value = nameValue,
-                                onValueChange = { updated ->
-                                    ensureNameCapacity(index + 1)
-                                    customNames[index] = updated
-                                },
-                                singleLine = true,
-                                cursorBrush = SolidColor(colors.azureAccent),
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    color = colors.textPrimary,
-                                    textAlign = TextAlign.Start
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 12.dp)
-                            )
-
-                            Row(
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .shiftlyPressClickable {
-                                        ensurePaidCapacity(index + 1)
-                                        customPaidStates[index] = !isPaid
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                ShiftlyAnimatedIcon(
-                                    iconRes = if (isPaid) R.drawable.ic_lucide_check else R.drawable.ic_lucide_x,
-                                    contentDescription = null,
-                                    tint = if (isPaid) colors.mintInk else colors.textSecondary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = if (isPaid) "Paid" else "Unpaid",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = UrbanistFontFamily,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = if (isPaid) colors.mintInk else colors.textSecondary
-                                )
+                        rowIndices.forEach { index ->
+                            val isSelf = index == 0
+                            val nameValue = customNames.getOrElse(index) {
+                                if (isSelf) "You" else "Person ${index + 1}"
                             }
+                            val isPaid = customPaidStates.getOrElse(index) { isSelf }
+
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = colors.cardElevated,
+                                border = BorderStroke(1.dp, GlassHairlineRim),
+                                shadowElevation = 0.dp,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(colors.surface)
+                                                .padding(horizontal = 10.dp, vertical = 9.dp)
+                                        ) {
+                                            BasicTextField(
+                                                value = nameValue,
+                                                onValueChange = { updated ->
+                                                    ensureNameCapacity(index + 1)
+                                                    customNames[index] = updated
+                                                },
+                                                singleLine = true,
+                                                cursorBrush = SolidColor(colors.azureAccent),
+                                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontFamily = UrbanistFontFamily,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = colors.textPrimary,
+                                                    textAlign = TextAlign.Start
+                                                ),
+                                                decorationBox = { inner ->
+                                                    if (nameValue.isEmpty()) {
+                                                        Text(
+                                                            text = if (isSelf) "You" else "Person ${index + 1}",
+                                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                                fontFamily = UrbanistFontFamily,
+                                                                color = colors.textSecondary
+                                                            ),
+                                                            maxLines = 1
+                                                        )
+                                                    }
+                                                    inner()
+                                                },
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                        if (index >= 2 && personCount > 2) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(26.dp)
+                                                    .clip(CircleShape)
+                                                    .shiftlyPressClickable {
+                                                        customNames.removeAt(index)
+                                                        customPaidStates.removeAt(index)
+                                                        personCount--
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Close,
+                                                    contentDescription = "Remove person",
+                                                    tint = colors.textSecondary,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (isPaid) colors.mintContainer else colors.surface,
+                                        border = BorderStroke(
+                                            width = 1.dp,
+                                            color = if (isPaid) colors.mintInk.copy(alpha = 0.45f) else GlassHairlineRim
+                                        ),
+                                        shadowElevation = 0.dp,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .defaultMinSize(minHeight = 38.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .shiftlyPressClickable {
+                                                ensurePaidCapacity(index + 1)
+                                                customPaidStates[index] = !isPaid
+                                            }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            ShiftlyAnimatedIcon(
+                                                iconRes = if (isPaid) R.drawable.ic_lucide_check else R.drawable.ic_lucide_x,
+                                                contentDescription = null,
+                                                tint = if (isPaid) colors.mintInk else colors.textSecondary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(5.dp))
+                                            Text(
+                                                text = if (isPaid) "Paid" else "Unpaid",
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontFamily = UrbanistFontFamily,
+                                                    fontWeight = FontWeight.SemiBold
+                                                ),
+                                                color = if (isPaid) colors.mintInk else colors.textSecondary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (rowIndices.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
             }
         }
 
-        // Bold "Per Person" Result Banner
+        // Separate Outlined "Per Person" Box above Save button
         val hasPositiveAmount = totalAmount > 0.0
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = if (hasPositiveAmount) colors.mintContainer else colors.cardElevated,
+            color = OledFlatSurface,
+            border = BorderStroke(1.dp, OledHairlineBorder),
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -504,46 +567,20 @@ fun NewSplitBillSheetContent(
             ) {
                 Text(
                     text = "Per Person",
-                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
-                    color = colors.textPrimary
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textSecondary
                 )
                 Text(
                     text = ShiftlyFormatters.formatCurrency(currencySymbol, perPersonShare),
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 24.sp
+                        fontSize = 22.sp
                     ).tabular(),
                     color = if (hasPositiveAmount) colors.mintTextOnSurface else colors.textPrimary
-                )
-            }
-        }
-
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = colors.cardElevated,
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Also log my share as an expense",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = colors.textPrimary
-                )
-                ShiftlyIosSwitch(
-                    checked = alsoLogAsExpense,
-                    onCheckedChange = { alsoLogAsExpense = it }
                 )
             }
         }
@@ -557,7 +594,7 @@ fun NewSplitBillSheetContent(
                         personCount,
                         customNames.take(personCount),
                         customPaidStates.take(personCount),
-                        alsoLogAsExpense
+                        true
                     )
                 }
             },
@@ -585,28 +622,32 @@ fun NewSplitBillSheetContent(
 }
 
 @Composable
-fun SplitBillEmptyCard(
-    currencySymbol: String = "₱",
-    onTrySampleSplit: () -> Unit,
-    selectedMonth: YearMonth? = YearMonth.now(),
-    hasAnyBillsAtAll: Boolean = false,
-    onShowAllMonths: () -> Unit = {}
-) {
+fun SplitBillEmptyCard() {
     val colors = ShiftlyColors.current
-    val locale = LocalConfiguration.current.locales[0]
-    val monthLabel = remember(selectedMonth, locale) {
-        selectedMonth?.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+    Surface(
+        shape = ShiftlyShapes.Card,
+        color = colors.card,
+        border = BorderStroke(1.dp, GlassHairlineRim),
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "No split bill history yet.",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center
+            )
+        }
     }
-    val showMonthReset = hasAnyBillsAtAll && monthLabel != null
-
-    ShiftlyEmptyState(
-        iconRes = R.drawable.ic_lucide_split,
-        title = if (showMonthReset) "No split bills in $monthLabel" else "No split bills yet",
-        subtitle = null,
-        actionText = if (showMonthReset) "Show All Months" else "Try ${currencySymbol}1,200 ÷ 4 dinner",
-        onAction = if (showMonthReset) onShowAllMonths else onTrySampleSplit,
-        iconBackgroundColor = colors.azurePrimary
-    )
 }
 
 @Composable
@@ -622,13 +663,11 @@ fun SplitBillLogItemCard(
     val bill = item.bill
     val participants = item.participants
     val summary = remember(participants) {
-        val friendParticipants = participants.filter { !it.isCurrentUser }
-        val trackedParticipants = friendParticipants.ifEmpty { participants }
-        val paidCount = trackedParticipants.count { it.hasPaid }
+        val paidCount = participants.count { it.hasPaid }
         SplitParticipantSummary(
-            trackedCount = trackedParticipants.size,
+            trackedCount = participants.size,
             paidCount = paidCount,
-            allPaid = trackedParticipants.isNotEmpty() && paidCount == trackedParticipants.size
+            allPaid = participants.isNotEmpty() && paidCount == participants.size
         )
     }
     val paidCount = summary.paidCount

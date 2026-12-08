@@ -13,6 +13,15 @@ data class SplitSummaryMetrics(
     val pendingBillCount: Int = 0
 )
 
+@Immutable
+data class SplitAllParticipantsSummary(
+    val pendingAmount: Double = 0.0,
+    val collectedAmount: Double = 0.0,
+    val paidParticipantsCount: Int = 0,
+    val totalParticipantsCount: Int = 0,
+    val activeSplitBillCount: Int = 0
+)
+
 object SplitBillMath {
     /**
      * Distributes [totalAmount] across [personCount] shares using exact integer-cent
@@ -53,6 +62,28 @@ object SplitBillMath {
             paidFriendsCount = paidCount,
             totalFriendsCount = friendParticipants.size,
             pendingBillCount = pendingBillCount
+        )
+    }
+
+    /**
+     * Summarizes unpaid and paid shares across ALL participants (including the current user),
+     * and counts how many split bills still have at least one unpaid participant.
+     */
+    fun summarizeAllParticipants(bills: List<SplitBillWithParticipants>): SplitAllParticipantsSummary {
+        val allParticipants = bills.flatMap { it.participants }
+        val collected = allParticipants.filter { it.hasPaid }.sumOf { it.amountOwed }
+        val pending = allParticipants.filter { !it.hasPaid }.sumOf { it.amountOwed }
+        val paidCount = allParticipants.count { it.hasPaid }
+        val activeBillCount = bills.count { billWithParts ->
+            billWithParts.participants.any { !it.hasPaid }
+        }
+
+        return SplitAllParticipantsSummary(
+            pendingAmount = pending,
+            collectedAmount = collected,
+            paidParticipantsCount = paidCount,
+            totalParticipantsCount = allParticipants.size,
+            activeSplitBillCount = activeBillCount
         )
     }
 }

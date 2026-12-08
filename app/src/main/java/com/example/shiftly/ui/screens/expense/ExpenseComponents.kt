@@ -4,7 +4,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextAlign
+import com.example.shiftly.ui.theme.GlassHairlineRim
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -168,26 +171,18 @@ fun categoryMaterialIcon(category: String): ImageVector {
 @Composable
 fun ExpenseSummaryCard(
     monthlyTotal: Double,
-    allTimeTotal: Double,
     monthlyBudget: Double = 0.0,
     totalReceiptCount: Int,
     categoryBreakdown: List<CategorySpendSummary>,
     currencySymbol: String,
-    selectedMonth: YearMonth? = YearMonth.now()
+    selectedMonth: YearMonth = YearMonth.now()
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val periodLabel = remember(selectedMonth, locale) {
-        if (selectedMonth == null) {
-            "All time"
-        } else {
-            selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
-        }
+        selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
     }
     val topLegendCategories = remember(categoryBreakdown) { categoryBreakdown.take(4) }
-    val budgetedCategories = remember(categoryBreakdown) {
-        categoryBreakdown.filter { (it.monthlyLimit ?: 0.0) > 0.0 }
-    }
     val segmentPalette = remember(
         colors.coralBright,
         colors.azureAccent,
@@ -204,24 +199,28 @@ fun ExpenseSummaryCard(
         )
     }
 
-    ShiftlyGlassCard(contentPadding = PaddingValues(12.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column {
-                    Text(
-                        text = periodLabel,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.8.sp
-                        ),
-                        color = colors.textSecondary
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = periodLabel,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            ),
+            color = colors.textSecondary,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+
+        ShiftlyGlassCard(contentPadding = PaddingValues(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotal),
                         style = MaterialTheme.typography.displaySmall.copy(
@@ -231,27 +230,7 @@ fun ExpenseSummaryCard(
                         ).tabular(),
                         color = colors.coralTextOnSurface
                     )
-                }
 
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Surface(
-                        shape = ExpensePillShape,
-                        color = colors.cardElevated,
-                        shadowElevation = 0.dp
-                    ) {
-                        Text(
-                            text = "All-time: ${ShiftlyFormatters.formatCurrency(currencySymbol, allTimeTotal)}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ).tabular(),
-                            color = colors.textPrimary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
                     if (totalReceiptCount > 0) {
                         Text(
                             text = "$totalReceiptCount receipt(s) saved",
@@ -263,53 +242,53 @@ fun ExpenseSummaryCard(
                         )
                     }
                 }
-            }
 
-            if (categoryBreakdown.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(ExpensePillShape)
-                        .background(colors.cardElevated),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    categoryBreakdown.forEachIndexed { index, item ->
-                        if (item.fraction > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(item.fraction.coerceAtLeast(0.05f))
-                                    .fillMaxHeight()
-                                    .clip(ExpensePillShape)
-                                    .background(segmentPalette[index % segmentPalette.size])
-                            )
+                if (categoryBreakdown.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(ExpensePillShape)
+                            .background(colors.cardElevated),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        categoryBreakdown.forEachIndexed { index, item ->
+                            if (item.fraction > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(item.fraction.coerceAtLeast(0.05f))
+                                        .fillMaxHeight()
+                                        .clip(ExpensePillShape)
+                                        .background(segmentPalette[index % segmentPalette.size])
+                                )
+                            }
                         }
                     }
-                }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    topLegendCategories.forEachIndexed { index, item ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(segmentPalette[index % segmentPalette.size])
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "${item.category} (${ShiftlyFormatters.formatCurrency(currencySymbol, item.totalAmount)})",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ).tabular(),
-                                color = colors.textSecondary
-                            )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        topLegendCategories.forEachIndexed { index, item ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(segmentPalette[index % segmentPalette.size])
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "${item.category} (${ShiftlyFormatters.formatCurrency(currencySymbol, item.totalAmount)})",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = UrbanistFontFamily,
+                                        fontWeight = FontWeight.Medium
+                                    ).tabular(),
+                                    color = colors.textSecondary
+                                )
+                            }
                         }
                     }
                 }
@@ -383,37 +362,43 @@ fun ExpenseCategoryFilterRow(
 @Composable
 fun ExpenseEmptyCard(
     selectedCategory: String,
-    onAddExpense: () -> Unit,
-    onShowAll: () -> Unit,
-    selectedMonth: YearMonth? = YearMonth.now()
+    selectedMonth: YearMonth = YearMonth.now()
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val monthLabel = remember(selectedMonth, locale) {
-        selectedMonth?.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+        selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
     }
-    val isCategoryFiltered = selectedCategory != "All"
-    val isMonthFiltered = selectedMonth != null
-    val isFiltered = isCategoryFiltered || isMonthFiltered
-    val emptyTitle = when {
-        isCategoryFiltered && monthLabel != null -> "No $selectedCategory expenses in $monthLabel"
-        isCategoryFiltered -> "No $selectedCategory expenses"
-        monthLabel != null -> "No expenses in $monthLabel"
-        else -> "No expenses logged yet"
+    val emptyTitle = if (selectedCategory != "All") {
+        "No $selectedCategory expenses in $monthLabel"
+    } else {
+        "No expenses in $monthLabel"
     }
-    val buttonText = when {
-        isCategoryFiltered -> "Show All"
-        isMonthFiltered -> "Show All"
-        else -> "Add Expense"
+
+    Surface(
+        shape = ShiftlyShapes.Card,
+        color = colors.card,
+        border = BorderStroke(1.dp, GlassHairlineRim),
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = emptyTitle,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center
+            )
+        }
     }
-    ShiftlyEmptyState(
-        iconRes = R.drawable.ic_lucide_receipt_text,
-        title = emptyTitle,
-        subtitle = null,
-        actionText = buttonText,
-        onAction = if (isFiltered) onShowAll else onAddExpense,
-        iconBackgroundColor = colors.coralBright
-    )
 }
 
 @Composable

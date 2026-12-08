@@ -143,7 +143,12 @@ import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.YearMonth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
+import java.time.Month
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle as TimeTextStyle
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -539,6 +544,7 @@ fun ShiftlySheetBottomButtons(
     cancelLabel: String = "Cancel",
     actionLabel: String = "Save",
     actionEnabled: Boolean = true,
+    actionContainerColor: Color = ShiftlySaveBlue,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
@@ -573,7 +579,7 @@ fun ShiftlySheetBottomButtons(
 
         Surface(
             shape = PrimaryButtonShape,
-            color = if (actionEnabled) ShiftlySaveBlue else ShiftlySaveBlue.copy(alpha = 0.35f),
+            color = if (actionEnabled) actionContainerColor else actionContainerColor.copy(alpha = 0.35f),
             shadowElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
@@ -1419,7 +1425,150 @@ fun ShiftlyScreenHeader(
 }
 
 /**
- * Reusable `< MMM yyyy >` + `"All"` month filter bar for Expenses & Split Bill screens.
+ * Separate Month and Year selectors, with an optional third trailing selector (e.g., Category).
+ */
+@Composable
+fun ShiftlyMonthYearFilterBar(
+    selectedMonth: YearMonth,
+    availableYears: List<Int>,
+    onSelectMonth: (Int) -> Unit,
+    onSelectYear: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    trailingSelectorLabel: String? = null,
+    onTrailingSelectorClick: (() -> Unit)? = null
+) {
+    val colors = ShiftlyColors.current
+    val haptics = LocalHapticFeedback.current
+    val locale = LocalConfiguration.current.locales[0]
+
+    var showMonthPicker by remember { mutableStateOf(false) }
+    var showYearPicker by remember { mutableStateOf(false) }
+
+    val hasTrailing = !trailingSelectorLabel.isNullOrBlank() && onTrailingSelectorClick != null
+    val monthText = remember(selectedMonth, locale, hasTrailing) {
+        selectedMonth.month.getDisplayName(
+            if (hasTrailing) TimeTextStyle.SHORT else TimeTextStyle.FULL,
+            locale
+        )
+    }
+    val yearOptions = remember(availableYears, selectedMonth) {
+        (availableYears + selectedMonth.year).distinct().sortedDescending()
+    }
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ShiftlyFilterDropdownPill(
+            text = monthText,
+            contentDescription = "Select month",
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                showMonthPicker = true
+            },
+            modifier = Modifier.weight(1f)
+        )
+
+        ShiftlyFilterDropdownPill(
+            text = selectedMonth.year.toString(),
+            contentDescription = "Select year",
+            isTabular = true,
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                showYearPicker = true
+            },
+            modifier = Modifier.weight(if (hasTrailing) 0.9f else 1f)
+        )
+
+        if (hasTrailing) {
+            ShiftlyFilterDropdownPill(
+                text = trailingSelectorLabel.orEmpty(),
+                contentDescription = "Select category",
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onTrailingSelectorClick?.invoke()
+                },
+                modifier = Modifier.weight(1.2f)
+            )
+        }
+    }
+
+    if (showMonthPicker) {
+        ShiftlyBoldOptionPickerSheet(
+            title = "Month",
+            options = (1..12).toList(),
+            selectedOption = selectedMonth.monthValue,
+            optionLabel = { monthNum -> Month.of(monthNum).getDisplayName(TimeTextStyle.FULL, locale) },
+            onSelect = { onSelectMonth(it) },
+            onDismiss = { showMonthPicker = false }
+        )
+    }
+
+    if (showYearPicker) {
+        ShiftlyBoldOptionPickerSheet(
+            title = "Year",
+            options = yearOptions,
+            selectedOption = selectedMonth.year,
+            optionLabel = { it.toString() },
+            onSelect = { onSelectYear(it) },
+            onDismiss = { showYearPicker = false }
+        )
+    }
+}
+
+@Composable
+private fun ShiftlyFilterDropdownPill(
+    text: String,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isTabular: Boolean = false
+) {
+    val colors = ShiftlyColors.current
+    Surface(
+        shape = ControlBoxShape,
+        color = colors.card,
+        border = BorderStroke(1.dp, GlassHairlineRim),
+        shadowElevation = 0.dp,
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(ControlBoxShape)
+            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ).let { if (isTabular) it.tabular() else it },
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Reusable `< MMM yyyy >` + `"All"` month filter bar for legacy previews.
  */
 @Composable
 fun ShiftlyMonthFilterBar(

@@ -55,7 +55,7 @@ import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyDialogShell
 import com.example.shiftly.ui.components.ShiftlyHelpIconButton
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
-import com.example.shiftly.ui.components.ShiftlyMonthFilterBar
+import com.example.shiftly.ui.components.ShiftlyMonthYearFilterBar
 import com.example.shiftly.ui.components.ShiftlyScreenTutorialSheet
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySectionHeader
@@ -100,10 +100,8 @@ fun SplitBillScreen(
         onBack = onBack,
         onOpenHelp = { showTutorialSheet = true },
         listState = listState,
-        onPreviousMonth = { viewModel.shiftMonth(-1L) },
-        onNextMonth = { viewModel.shiftMonth(1L) },
-        onToggleAllMonths = { viewModel.toggleAllMonths() },
-        onShowAllMonths = { viewModel.showAllMonths() },
+        onSelectMonth = { viewModel.selectMonth(it) },
+        onSelectYear = { viewModel.selectYear(it) },
         onOpenNewSplit = {
             prefillAmount = ""
             prefillTitle = ""
@@ -120,14 +118,7 @@ fun SplitBillScreen(
             viewModel.logBillShareAsExpense(bill)
             onShowMessage("Share logged to Expenses")
         },
-        onDeleteBill = { pendingDeleteBill = it },
-        onTrySampleSplit = {
-            prefillAmount = "1200"
-            prefillTitle = "Group Dinner"
-            prefillPersonCount = 4
-            prefillTrigger++
-            showNewSplitSheet = true
-        }
+        onDeleteBill = { pendingDeleteBill = it }
     )
 
     if (showTutorialSheet) {
@@ -151,7 +142,7 @@ fun SplitBillScreen(
             initialPersonCount = prefillPersonCount,
             prefillTrigger = prefillTrigger,
             onDismiss = { showNewSplitSheet = false },
-            onSaveSplitBill = { title, totalAmount, personCount, names, paidStates, alsoLogAsExpense ->
+            onSaveSplitBill = { title, totalAmount, personCount, names, paidStates, _ ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.createSplitBill(
                     rawTitle = title,
@@ -159,13 +150,10 @@ fun SplitBillScreen(
                     personCount = personCount,
                     participantNames = names,
                     participantPaidStates = paidStates,
-                    alsoLogMyShareAsExpense = alsoLogAsExpense
+                    alsoLogMyShareAsExpense = true
                 )
                 showNewSplitSheet = false
-                onShowMessage(
-                    if (alsoLogAsExpense) "Split bill saved & share logged to Expenses"
-                    else "Split bill saved as pending"
-                )
+                onShowMessage("Split bill saved & share logged to Expenses")
             }
         )
     }
@@ -267,14 +255,11 @@ fun SplitBillScreenContent(
     onToggleParticipantPaid: (SplitParticipantEntity) -> Unit,
     onLogAsExpense: (SplitBillEntity) -> Unit,
     onDeleteBill: (SplitBillEntity) -> Unit,
-    onTrySampleSplit: () -> Unit,
     onBack: () -> Unit = {},
     onOpenHelp: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
-    onPreviousMonth: () -> Unit = {},
-    onNextMonth: () -> Unit = {},
-    onToggleAllMonths: () -> Unit = {},
-    onShowAllMonths: () -> Unit = {}
+    onSelectMonth: (Int) -> Unit = {},
+    onSelectYear: (Int) -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
@@ -320,34 +305,34 @@ fun SplitBillScreenContent(
             contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.Top
         ) {
-            // 1. Month / All-time Filter Bar
+            // 1. Separate Month and Year Selectors
             item(key = "month_filter", contentType = "month_filter") {
-                ShiftlyMonthFilterBar(
+                ShiftlyMonthYearFilterBar(
                     selectedMonth = state.selectedMonth,
-                    onPreviousMonth = onPreviousMonth,
-                    onNextMonth = onNextMonth,
-                    onToggleAllMonths = onToggleAllMonths,
+                    availableYears = state.availableYears,
+                    onSelectMonth = onSelectMonth,
+                    onSelectYear = onSelectYear,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
                 )
             }
 
-            // 2. Summary Card (Pending + Paid Mint Badge + Progress Bar)
+            // 2. Summary Card (Pending outside upper-left + Active Split Bill count + Progress Bar)
             item(key = "split_summary", contentType = "summary") {
                 Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     SplitBillSummaryCard(
                         currencySymbol = state.currencySymbol,
                         totalPendingAmount = state.totalPendingAmount,
-                        totalCollectedAmount = state.totalCollectedAmount,
+                        activeSplitBillCount = state.activeSplitBillCount,
                         paidParticipantsCount = state.paidParticipantsCount,
                         totalParticipantsCount = state.totalParticipantsCount
                     )
                 }
             }
 
-            // 3. Split Bills List Header
+            // 3. History List Header
             item(key = "sheet_header", contentType = "sheet_header") {
                 ShiftlySectionHeader(
-                    title = "Split Bills",
+                    title = "History",
                     count = state.totalBillsCount,
                     onLightSurface = false,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
@@ -361,13 +346,7 @@ fun SplitBillScreenContent(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                     ) {
-                        SplitBillEmptyCard(
-                            currencySymbol = state.currencySymbol,
-                            selectedMonth = state.selectedMonth,
-                            hasAnyBillsAtAll = state.hasAnyBillsAtAll,
-                            onShowAllMonths = onShowAllMonths,
-                            onTrySampleSplit = onTrySampleSplit
-                        )
+                        SplitBillEmptyCard()
                     }
                 }
             } else {
@@ -419,8 +398,7 @@ private fun SplitBillEmptyPreview() {
                     onOpenNewSplit = {},
                     onToggleParticipantPaid = {},
                     onLogAsExpense = {},
-                    onDeleteBill = {},
-                    onTrySampleSplit = {}
+                    onDeleteBill = {}
                 )
                 FloatingPillBottomBar(
                     items = Screen.bottomNavItems,
@@ -454,8 +432,7 @@ private fun NewSplitBillSheetPreview() {
                     onOpenNewSplit = {},
                     onToggleParticipantPaid = {},
                     onLogAsExpense = {},
-                    onDeleteBill = {},
-                    onTrySampleSplit = {}
+                    onDeleteBill = {}
                 )
                 Box(
                     modifier = Modifier
@@ -553,7 +530,6 @@ private fun SplitBillListPreview() {
                     onToggleParticipantPaid = {},
                     onLogAsExpense = {},
                     onDeleteBill = {},
-                    onTrySampleSplit = {},
                     listState = rememberLazyListState(initialFirstVisibleItemIndex = 0)
                 )
                 FloatingPillBottomBar(

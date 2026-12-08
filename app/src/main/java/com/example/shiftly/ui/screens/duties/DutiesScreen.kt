@@ -135,7 +135,7 @@ fun DutiesScreen(
             },
             onSavePreset = { sH, sM, eH, eM ->
                 viewModel.saveShiftTimePreset(sH, sM, eH, eM)
-                onShowMessage("Preset saved")
+                onShowMessage("Scheduled time saved")
             },
             onDeletePreset = { presetId ->
                 viewModel.deleteShiftTimePreset(presetId)

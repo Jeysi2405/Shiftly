@@ -193,8 +193,8 @@ import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedDarkGlass
 import com.example.shiftly.ui.screens.smokedGlassSheet
+import com.example.shiftly.ui.screens.FirstLaunchFlowScreen
 import com.example.shiftly.ui.screens.ToolsScreen
-import com.example.shiftly.ui.screens.WelcomeScreen
 import com.example.shiftly.ui.screens.duties.DutiesScreen
 import com.example.shiftly.ui.screens.duties.DutiesViewModel
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
@@ -260,6 +260,7 @@ fun MainAppScreen() {
     val hasCompletedOnboarding by repository.hasCompletedOnboarding
         .collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
+    var pendingSpotlightTutorial by rememberSaveable { mutableStateOf(false) }
 
     ShiftlyTheme {
         val colors = ShiftlyColors.current
@@ -273,20 +274,38 @@ fun MainAppScreen() {
             }
 
             false -> {
-                WelcomeScreen(
-                    onSaveSetupProfile = { name, rate, _, _, cutoffSchedule ->
+                FirstLaunchFlowScreen(
+                    onPersistSetup = { setup ->
                         scope.launch {
-                            repository.updateUserName(name.ifBlank { "Shiftly" })
+                            repository.updateUserName("Shiftly")
                             repository.changeCurrency("₱", null)
-                            repository.updateCutoffSchedule(
-                                CutoffScheduleConfig.fromLegacySchedule(cutoffSchedule)
-                            )
-                            repository.updateDefaultHourlyRate(rate)
+                            repository.updateDefaultHourlyRate(setup.hourlyRate)
                             repository.updateMonthlyBudget(0.0)
+                            val existingPresets = repository.settingsSnapshot.first().shiftTimePresets
+                            val presetExists = existingPresets.any {
+                                it.startHour24 == setup.scheduledTimePreset.startHour24 &&
+                                    it.startMinute == setup.scheduledTimePreset.startMinute &&
+                                    it.endHour24 == setup.scheduledTimePreset.endHour24 &&
+                                    it.endMinute == setup.scheduledTimePreset.endMinute
+                            }
+                            if (!presetExists) {
+                                repository.updateShiftTimePresets(existingPresets + setup.scheduledTimePreset)
+                            }
+                            setup.activeLoans.forEach { loan ->
+                                repository.addOrUpdateInstallmentLoan(loan)
+                            }
+                            repository.updateNotificationPreferences(
+                                notificationsEnabled = setup.notificationsEnabled,
+                                billReminderEnabled = setup.notificationsEnabled,
+                                shiftReminderEnabled = setup.notificationsEnabled,
+                                savingsReminderEnabled = setup.notificationsEnabled
+                            )
                         }
                     },
-                    onGetStartedComplete = { _, _, _ ->
+                    onFlowCompleted = {
+                        pendingSpotlightTutorial = true
                         scope.launch {
+                            repository.setHasSeenAppTutorial(false)
                             repository.setOnboardingCompleted(completed = true)
                         }
                     }
@@ -294,7 +313,16 @@ fun MainAppScreen() {
             }
 
             true -> {
-                MainDashboardShell(repository = repository)
+                MainDashboardShell(
+                    repository = repository,
+                    showSpotlightTutorial = pendingSpotlightTutorial,
+                    onSpotlightTutorialFinished = {
+                        pendingSpotlightTutorial = false
+                        scope.launch {
+                            repository.setHasSeenAppTutorial(true)
+                        }
+                    }
+                )
             }
         }
     }
@@ -302,7 +330,9 @@ fun MainAppScreen() {
 
 @Composable
 private fun MainDashboardShell(
-    repository: ShiftlyRepository
+    repository: ShiftlyRepository,
+    showSpotlightTutorial: Boolean = false,
+    onSpotlightTutorialFinished: () -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
     val context = LocalContext.current
@@ -317,6 +347,11 @@ private fun MainDashboardShell(
     var isQuickActionSheetOpen by remember { mutableStateOf(false) }
     var selectedQuickTab by remember { mutableStateOf(QuickActionTab.EXPENSE) }
     var showAddLoanSheet by remember { mutableStateOf(false) }
+
+    var homeNavBounds by remember { mutableStateOf(Rect.Zero) }
+    var toolsNavBounds by remember { mutableStateOf(Rect.Zero) }
+    var settingsNavBounds by remember { mutableStateOf(Rect.Zero) }
+    var fabNavBounds by remember { mutableStateOf(Rect.Zero) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -503,6 +538,15 @@ private fun MainDashboardShell(
                             isSelected = isNavItemSelected,
                             onSelect = onBottomBarSelect,
                             isFabActive = isQuickActionSheetOpen,
+                            onItemBoundsChanged = { screen, bounds ->
+                                when (screen) {
+                                    Screen.Home -> homeNavBounds = bounds
+                                    Screen.Tools -> toolsNavBounds = bounds
+                                    Screen.Profile -> settingsNavBounds = bounds
+                                    else -> Unit
+                                }
+                            },
+                            onFabBoundsChanged = { fabNavBounds = it },
                             onFabClick = onFabClick
                         )
                     }
@@ -595,6 +639,16 @@ private fun MainDashboardShell(
                     }
                 }
             }
+            }
+
+            if (showSpotlightTutorial && !isSubScreen) {
+                BottomNavSpotlightTutorialOverlay(
+                    homeBounds = homeNavBounds,
+                    toolsBounds = toolsNavBounds,
+                    settingsBounds = settingsNavBounds,
+                    fabBounds = fabNavBounds,
+                    onFinish = onSpotlightTutorialFinished
+                )
             }
         }
     }
@@ -741,7 +795,7 @@ private fun UnifiedQuickActionBottomSheet(
                                 savedPresets = dutiesState.shiftTimePresets,
                                 onSavePreset = { startH, startM, endH, endM ->
                                     dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM)
-                                    onShowMessage("Preset time saved")
+                                    onShowMessage("Scheduled time saved")
                                 },
                                 onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType ->
                                     dutiesViewModel.logManualShift(
@@ -1349,8 +1403,8 @@ private fun QuickShiftFormContent(
     ) {
         if (availablePresets.isNotEmpty()) {
             ShiftlyBoldSelectorField(
-                label = "Preset Time",
-                value = matchedPreset?.label ?: "Select preset",
+                label = "Scheduled Time",
+                value = matchedPreset?.label ?: "Select scheduled time",
                 valueColor = if (matchedPreset != null) OledPureWhite else OledSecondaryFlat,
                 onClick = { showPresetTimePicker = true },
                 leadingIconVector = Icons.Rounded.Schedule,
@@ -1364,7 +1418,7 @@ private fun QuickShiftFormContent(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "PRESET TIME",
+                    text = "SCHEDULED TIME",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
@@ -1416,7 +1470,7 @@ private fun QuickShiftFormContent(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Add Preset Time",
+                            text = "Add Scheduled Time",
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold,
@@ -1570,7 +1624,7 @@ private fun QuickShiftFormContent(
 
     if (showPresetTimePicker) {
         ShiftlyBoldOptionPickerSheet(
-            title = "Preset Time",
+            title = "Scheduled Time",
             options = availablePresets,
             selectedOption = matchedPreset,
             optionLabel = { preset -> preset.label },
@@ -1659,7 +1713,7 @@ private fun AddPresetTimeBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = "Add Preset Time",
+                    text = "Add Scheduled Time",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
@@ -2219,6 +2273,7 @@ fun FloatingPillBottomBar(
     modifier: Modifier = Modifier,
     isFabActive: Boolean = false,
     isFabHidden: Boolean = false,
+    onItemBoundsChanged: (Screen, Rect) -> Unit = { _, _ -> },
     onFabBoundsChanged: (Rect) -> Unit = {},
     onFabClick: () -> Unit = {}
 ) {
@@ -2272,7 +2327,9 @@ fun FloatingPillBottomBar(
                         screen = screen,
                         selected = isSelected(screen),
                         onClick = onClick,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .onGloballyPositioned { onItemBoundsChanged(screen, it.boundsInRoot()) }
                     )
                 }
             }

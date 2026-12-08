@@ -182,8 +182,8 @@ private fun CompactShiftScheduleGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ShiftlyBoldSelectorField(
-            label = "Preset Time",
-            value = matchedPresetLabel ?: if (hasPresets) "Select preset" else "No presets added",
+            label = "Scheduled Time",
+            value = matchedPresetLabel ?: if (hasPresets) "Select scheduled time" else "No scheduled times",
             valueColor = if (matchedPresetLabel != null) PureWhite else Color(0xFF8E8E93),
             onClick = onPresetTimeClick,
             leadingIconRes = R.drawable.ic_lucide_clock,
@@ -410,7 +410,7 @@ private fun ShiftTimePresetsStrip(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Presets",
+                    text = "Scheduled Time",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium
@@ -479,7 +479,7 @@ private fun ShiftTimePresetsStrip(
                             }
                             .semantics(mergeDescendants = true) {
                                 selected = isActive
-                                contentDescription = "Preset shift ${preset.label}"
+                                contentDescription = "Scheduled time ${preset.label}"
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -888,7 +888,7 @@ fun ManualShiftSheetContent(
 
     if (showPresetTimeSheet) {
         ShiftlyBoldOptionPickerSheet(
-            title = "Preset Time",
+            title = "Scheduled Time",
             options = availablePresets,
             selectedOption = matchedPreset,
             optionLabel = { it.label },
@@ -969,14 +969,14 @@ fun DutiesSettingsSheet(
             )
 
             Text(
-                text = "Presets",
+                text = "Scheduled Time",
                 style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
                 color = colors.textSecondary
             )
 
             if (presets.isEmpty()) {
                 Text(
-                    text = "No presets yet.",
+                    text = "No scheduled times yet.",
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily),
                     color = colors.textSecondary
                 )
@@ -1018,7 +1018,7 @@ fun DutiesSettingsSheet(
                                 ) {
                                     ShiftlyAnimatedIcon(
                                         iconRes = R.drawable.ic_lucide_trash_2,
-                                        contentDescription = "Delete preset",
+                                        contentDescription = "Delete scheduled time",
                                         tint = colors.coralBright,
                                         modifier = Modifier.size(19.dp)
                                     )
@@ -1030,7 +1030,7 @@ fun DutiesSettingsSheet(
             }
 
             Text(
-                text = "New Preset",
+                text = "New Scheduled Time",
                 style = MaterialTheme.typography.titleSmall.copy(fontFamily = UrbanistFontFamily),
                 color = colors.textSecondary
             )
@@ -1051,7 +1051,7 @@ fun DutiesSettingsSheet(
             )
 
             ShiftlyPrimaryPillButton(
-                text = "Add Preset",
+                text = "Add Scheduled Time",
                 onClick = {
                     onSavePreset(startHour24, startMin, endHour24, endMin)
                 }
@@ -1067,8 +1067,8 @@ fun DutiesSettingsSheet(
 
     pendingDeletePreset?.let { presetToDelete ->
         ShiftlyDeleteConfirmDialog(
-            title = "Remove Time Preset?",
-            message = "Remove preset ${presetToDelete.label}?",
+            title = "Remove Scheduled Time?",
+            message = "Remove scheduled time ${presetToDelete.label}?",
             confirmLabel = "Remove",
             onDismiss = { pendingDeletePreset = null },
             onConfirm = {

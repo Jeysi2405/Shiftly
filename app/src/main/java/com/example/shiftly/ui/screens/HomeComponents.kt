@@ -202,6 +202,8 @@ private val LoanTrackDark = Color.White.copy(alpha = 0.14f)
 
 val ShiftlySaveBlue = Color(0xFF2563EB)
 val ShiftlyCloseRed = Color(0xFFDC2626)
+val ShiftlyActionGreen = Color(0xFF16A34A)
+val ShiftlyActionOrange = Color(0xFFEA580C)
 val ShiftlyBoldOutlineGray = OledHairlineBorder
 
 private val CashFlowHeroShape = RoundedCornerShape(24.dp)

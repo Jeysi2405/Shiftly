@@ -195,6 +195,9 @@ fun UtangSheetContent(
 
     val parsedAmount = remember(amountText) { amountText.toDoubleOrNull() ?: 0.0 }
     val hasValidNewEntry = personName.isNotBlank() && parsedAmount.isFinite() && parsedAmount > 0.0
+    val notePlaceholder = if (selectedType == UtangType.PAUTANG) "Para saan ito?" else "Bakit ka Hihiram?"
+    val submitLabel = if (selectedType == UtangType.PAUTANG) "Save Pautang" else "Save Humiram"
+    val submitColor = if (selectedType == UtangType.PAUTANG) ShiftlyActionGreen else ShiftlyActionOrange
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -214,7 +217,8 @@ fun UtangSheetContent(
             amountText = amountText,
             onAmountTextChange = { amountText = it },
             noteText = noteText,
-            onNoteTextChange = { noteText = it }
+            onNoteTextChange = { noteText = it },
+            notePlaceholder = notePlaceholder
         )
 
         ShiftlySheetBottomButtons(
@@ -234,8 +238,9 @@ fun UtangSheetContent(
                 }
             },
             cancelLabel = "Cancel",
-            actionLabel = "Save Utang",
-            actionEnabled = hasValidNewEntry
+            actionLabel = submitLabel,
+            actionEnabled = hasValidNewEntry,
+            actionContainerColor = submitColor
         )
     }
 }
@@ -581,6 +586,10 @@ fun AddUtangBottomSheet(
                 onSelect = { selectedType = it }
             )
 
+            val notePlaceholder = if (selectedType == UtangType.PAUTANG) "Para saan ito?" else "Bakit ka Hihiram?"
+            val submitLabel = if (selectedType == UtangType.PAUTANG) "Save Pautang" else "Save Humiram"
+            val submitColor = if (selectedType == UtangType.PAUTANG) ShiftlyActionGreen else ShiftlyActionOrange
+
             UtangFormCard(
                 currencySymbol = currencySymbol,
                 personName = personName,
@@ -588,7 +597,8 @@ fun AddUtangBottomSheet(
                 amountText = amountText,
                 onAmountTextChange = { amountText = it },
                 noteText = noteText,
-                onNoteTextChange = { noteText = it }
+                onNoteTextChange = { noteText = it },
+                notePlaceholder = notePlaceholder
             )
 
             Button(
@@ -600,9 +610,9 @@ fun AddUtangBottomSheet(
                 enabled = isValid,
                 shape = ShiftlyShapes.Button,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ShiftlySaveBlue,
+                    containerColor = submitColor,
                     contentColor = PureWhite,
-                    disabledContainerColor = ShiftlySaveBlue.copy(alpha = 0.35f),
+                    disabledContainerColor = submitColor.copy(alpha = 0.35f),
                     disabledContentColor = PureWhite.copy(alpha = 0.65f)
                 ),
                 modifier = Modifier
@@ -610,7 +620,7 @@ fun AddUtangBottomSheet(
                     .height(50.dp)
             ) {
                 Text(
-                    text = "Save",
+                    text = submitLabel,
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold
@@ -629,7 +639,8 @@ private fun UtangFormCard(
     amountText: String,
     onAmountTextChange: (String) -> Unit,
     noteText: String,
-    onNoteTextChange: (String) -> Unit
+    onNoteTextChange: (String) -> Unit,
+    notePlaceholder: String = "Optional"
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -657,7 +668,7 @@ private fun UtangFormCard(
             label = "Note",
             value = noteText,
             onValueChange = onNoteTextChange,
-            placeholder = "Optional"
+            placeholder = notePlaceholder
         )
     }
 }

@@ -47,4 +47,39 @@ class SplitBillMathTest {
         assertEquals(3, metrics.totalFriendsCount)
         assertEquals(1, metrics.pendingBillCount)
     }
+
+    @Test
+    fun summarizeAllParticipants_sumsAllUnpaidSharesAndActiveBills() {
+        val bill = SplitBillEntity(
+            id = 2L,
+            title = "Snacks",
+            totalAmount = 15.0,
+            personCount = 3,
+            perPersonAmount = 5.0,
+            dateEpochDay = 20500L,
+            isLoggedToExpense = true
+        )
+        val onlyYouPaid = listOf(
+            SplitParticipantEntity(1L, 2L, "You", 5.0, hasPaid = true, isCurrentUser = true),
+            SplitParticipantEntity(2L, 2L, "Person 2", 5.0, hasPaid = false, isCurrentUser = false),
+            SplitParticipantEntity(3L, 2L, "Person 3", 5.0, hasPaid = false, isCurrentUser = false)
+        )
+
+        val summary = SplitBillMath.summarizeAllParticipants(
+            listOf(SplitBillWithParticipants(bill = bill, participants = onlyYouPaid))
+        )
+
+        assertEquals(10.0, summary.pendingAmount, 0.001)
+        assertEquals(5.0, summary.collectedAmount, 0.001)
+        assertEquals(1, summary.paidParticipantsCount)
+        assertEquals(3, summary.totalParticipantsCount)
+        assertEquals(1, summary.activeSplitBillCount)
+
+        val nobodyPaid = onlyYouPaid.map { it.copy(hasPaid = false) }
+        val allUnpaidSummary = SplitBillMath.summarizeAllParticipants(
+            listOf(SplitBillWithParticipants(bill = bill, participants = nobodyPaid))
+        )
+        assertEquals(15.0, allUnpaidSummary.pendingAmount, 0.001)
+        assertEquals(1, allUnpaidSummary.activeSplitBillCount)
+    }
 }

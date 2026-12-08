@@ -29,7 +29,8 @@ data class CategorySpendSummary(
 data class ExpenseUiState(
     val currencySymbol: String = "₱",
     val monthlyBudget: Double = 0.0,
-    val selectedMonth: YearMonth? = YearMonth.now(),
+    val selectedMonth: YearMonth = YearMonth.now(),
+    val availableYears: List<Int> = defaultExpenseYears(),
     val selectedCategory: String = "All",
     val availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
     val filterCategories: List<String> = ExpenseViewModel.FILTER_CATEGORIES,
@@ -39,6 +40,9 @@ data class ExpenseUiState(
     val filteredExpenses: List<ExpenseEntity> = emptyList(),
     val totalReceiptCount: Int = 0
 )
+
+private fun defaultExpenseYears(referenceYear: Int = LocalDate.now().year): List<Int> =
+    ((referenceYear - 5)..(referenceYear + 2)).toList().reversed()
 
 class ExpenseViewModel(
     private val repository: ShiftlyRepository
@@ -68,7 +72,7 @@ class ExpenseViewModel(
     }
 
     private val _selectedCategory = MutableStateFlow("All")
-    private val _selectedMonth = MutableStateFlow<YearMonth?>(YearMonth.now())
+    private val _selectedMonth = MutableStateFlow(YearMonth.now())
 
     val uiState: StateFlow<ExpenseUiState> = combine(
         combine(
@@ -103,6 +107,8 @@ class ExpenseViewModel(
         val periodExpenses = filterExpensesByMonth(allExpenses, selectedMonth)
         val periodTotal = periodExpenses.sumOf { it.amount }
         val allTimeTotal = allExpenses.sumOf { it.amount }
+        val dataYears = allExpenses.map { LocalDate.ofEpochDay(it.dateEpochDay).year }
+        val years = (defaultExpenseYears() + dataYears + selectedMonth.year).distinct().sortedDescending()
 
         val budgetByCategory = settings.categoryBudgets.associate {
             it.category.trim().lowercase() to it.monthlyLimit
@@ -113,11 +119,7 @@ class ExpenseViewModel(
             .groupBy { it.category }
             .map { (category, items) ->
                 val sum = items.sumOf { it.amount }
-                val limit = if (selectedMonth != null) {
-                    budgetByCategory[category.trim().lowercase()]?.takeIf { it > 0.0 }
-                } else {
-                    null
-                }
+                val limit = budgetByCategory[category.trim().lowercase()]?.takeIf { it > 0.0 }
                 CategorySpendSummary(
                     category = category,
                     totalAmount = sum,
@@ -139,6 +141,7 @@ class ExpenseViewModel(
             currencySymbol = currency,
             monthlyBudget = monthlyBudget,
             selectedMonth = selectedMonth,
+            availableYears = years,
             selectedCategory = effectiveSelectedCategory,
             availableCategories = visibleCategories,
             filterCategories = filterCategories,
@@ -167,21 +170,18 @@ class ExpenseViewModel(
         _selectedCategory.value = category
     }
 
+    fun selectMonth(monthValue: Int) {
+        val current = _selectedMonth.value
+        _selectedMonth.value = YearMonth.of(current.year, monthValue.coerceIn(1, 12))
+    }
+
+    fun selectYear(year: Int) {
+        val current = _selectedMonth.value
+        _selectedMonth.value = YearMonth.of(year, current.monthValue)
+    }
+
     fun shiftMonth(delta: Long) {
-        val base = _selectedMonth.value ?: YearMonth.now()
-        _selectedMonth.value = base.plusMonths(delta)
-    }
-
-    fun toggleAllMonths() {
-        _selectedMonth.value = if (_selectedMonth.value == null) YearMonth.now() else null
-    }
-
-    fun resetFilters() {
-        if (_selectedCategory.value != "All") {
-            _selectedCategory.value = "All"
-        } else {
-            _selectedMonth.value = null
-        }
+        _selectedMonth.value = _selectedMonth.value.plusMonths(delta)
     }
 
     fun addExpense(
