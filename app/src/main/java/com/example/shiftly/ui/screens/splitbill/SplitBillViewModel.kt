@@ -8,6 +8,7 @@ import com.example.shiftly.data.local.SplitBillEntity
 import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.SplitBillMath
 import java.time.LocalDate
 import java.time.YearMonth
@@ -24,19 +25,14 @@ import kotlinx.coroutines.launch
 data class SplitBillUiState(
     val currencySymbol: String = "₱",
     val selectedMonth: YearMonth = YearMonth.now(),
-    val availableYears: List<Int> = defaultSelectableYears(),
+    val availableYears: List<Int> = ShiftlyFormatters.defaultSelectableYears(),
     val billsWithParticipants: List<SplitBillWithParticipants> = emptyList(),
     val totalBillsCount: Int = 0,
     val activeSplitBillCount: Int = 0,
-    val hasAnyBillsAtAll: Boolean = false,
-    val totalCollectedAmount: Double = 0.0,
     val totalPendingAmount: Double = 0.0,
     val paidParticipantsCount: Int = 0,
     val totalParticipantsCount: Int = 0
 )
-
-private fun defaultSelectableYears(referenceYear: Int = LocalDate.now().year): List<Int> =
-    ((referenceYear - 5)..(referenceYear + 2)).toList().reversed()
 
 class SplitBillViewModel(
     private val repository: ShiftlyRepository
@@ -64,7 +60,7 @@ class SplitBillViewModel(
         val filteredBills = filterBillsByMonth(allBills, selectedMonth)
         val summary = SplitBillMath.summarizeAllParticipants(filteredBills)
         val dataYears = allBills.map { LocalDate.ofEpochDay(it.bill.dateEpochDay).year }
-        val years = (defaultSelectableYears() + dataYears + selectedMonth.year).distinct().sortedDescending()
+        val years = (ShiftlyFormatters.defaultSelectableYears() + dataYears + selectedMonth.year).distinct().sortedDescending()
 
         SplitBillUiState(
             currencySymbol = currency,
@@ -73,8 +69,6 @@ class SplitBillViewModel(
             billsWithParticipants = filteredBills,
             totalBillsCount = filteredBills.size,
             activeSplitBillCount = summary.activeSplitBillCount,
-            hasAnyBillsAtAll = allBills.isNotEmpty(),
-            totalCollectedAmount = summary.collectedAmount,
             totalPendingAmount = summary.pendingAmount,
             paidParticipantsCount = summary.paidParticipantsCount,
             totalParticipantsCount = summary.totalParticipantsCount
@@ -95,10 +89,6 @@ class SplitBillViewModel(
     fun selectYear(year: Int) {
         val current = _selectedMonth.value
         _selectedMonth.value = YearMonth.of(year, current.monthValue)
-    }
-
-    fun shiftMonth(delta: Long) {
-        _selectedMonth.value = _selectedMonth.value.plusMonths(delta)
     }
 
     fun createSplitBill(

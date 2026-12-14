@@ -2,6 +2,7 @@ package com.example.shiftly.utils
 
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -12,6 +13,69 @@ object ShiftlyFormatters {
         val symbols = DecimalFormatSymbols(Locale.US)
         return DecimalFormat(pattern, symbols)
     }
+
+    /** Rounds a finite value to 2 decimal places (returns 0.0 for NaN/Infinity). */
+    fun round2(value: Double): Double =
+        if (value.isFinite()) (value * 100.0).roundToLong() / 100.0 else 0.0
+
+    /** Filters raw numeric text input to digits and at most one decimal point. */
+    fun filterDecimalInput(raw: String, maxDecimalPlaces: Int? = null): String {
+        val sb = StringBuilder()
+        var hasDot = false
+        var decimals = 0
+        for (ch in raw) {
+            if (ch.isDigit()) {
+                if (hasDot && maxDecimalPlaces != null && decimals >= maxDecimalPlaces) continue
+                sb.append(ch)
+                if (hasDot) decimals++
+            } else if (ch == '.' && !hasDot) {
+                hasDot = true
+                sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    /** Formats a positive double for text fields, omitting trailing `.00` on whole numbers. */
+    fun formatEditableDecimal(value: Double): String {
+        if (!value.isFinite() || value <= 0.0) return ""
+        val rounded = round2(value)
+        return if (rounded % 1.0 == 0.0) {
+            rounded.toLong().toString()
+        } else {
+            String.format(Locale.US, "%.2f", rounded)
+        }
+    }
+
+    /** Formats a 24-hour clock pair compactly (e.g. `9 AM`, `2:30 PM`). */
+    fun formatCompact12h(hour24: Int, minute: Int): String {
+        val h24 = hour24.coerceIn(0, 23)
+        val m = minute.coerceIn(0, 59)
+        val period = if (h24 < 12) "AM" else "PM"
+        val hour12 = when {
+            h24 == 0 -> 12
+            h24 > 12 -> h24 - 12
+            else -> h24
+        }
+        return if (m == 0) {
+            "$hour12 $period"
+        } else {
+            "$hour12:${m.toString().padStart(2, '0')} $period"
+        }
+    }
+
+    /** Normalizes dash separators in preset labels to `" to "`. */
+    fun sanitizePresetLabel(raw: String): String = raw
+        .replace(" \u2014 ", " to ")
+        .replace(" \u2013 ", " to ")
+        .replace("\u2014", " to ")
+        .replace("\u2013", " to ")
+        .replace(" - ", " to ")
+        .trim()
+
+    /** Standard descending 7-year picker range centered around [currentYear]. */
+    fun defaultSelectableYears(currentYear: Int = LocalDate.now().year): List<Int> =
+        ((currentYear - 5)..(currentYear + 1)).toList().reversed()
 
     /**
      * Formats currency cleanly: omits `.00` on whole amounts (e.g. `₱0`, `₱3,000`)
@@ -39,23 +103,6 @@ object ShiftlyFormatters {
             decimalFormat("#,##0.00").format(totalCents / 100.0)
         }
         return "$prefix$symbol$formattedNumber"
-    }
-
-    /**
-     * Formats plain numbers without currency symbol, omitting `.00` on whole numbers.
-     */
-    fun formatNumber(value: Double): String {
-        val safe = if (value.isFinite()) value else 0.0
-        val totalCents = (abs(safe) * 100.0).roundToLong()
-        val whole = totalCents / 100L
-        val cents = totalCents % 100L
-        val sign = if (safe < -0.004) "-" else ""
-        val number = if (cents == 0L) {
-            decimalFormat("#,##0").format(whole)
-        } else {
-            decimalFormat("#,##0.00").format(totalCents / 100.0)
-        }
-        return "$sign$number"
     }
 
     /**

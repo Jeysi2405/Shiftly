@@ -7,13 +7,13 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import kotlin.math.ceil
-import kotlin.math.roundToLong
 
 /**
  * Contract & installment loan (e.g. a financed laptop or phone).
@@ -77,15 +77,13 @@ enum class LoanDueStatus {
     UPCOMING
 }
 
-const val LOAN_DUE_SOON_WINDOW_DAYS = 7L
+private const val LOAN_DUE_SOON_WINDOW_DAYS = 7L
 
 private fun Double.nonNegativeOrZero(): Double = if (isFinite()) coerceAtLeast(0.0) else 0.0
 
-private fun roundMoney(value: Double): Double = (value * 100.0).roundToLong() / 100.0
-
 fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
-fun utcMillisToLocalDate(millis: Long): LocalDate =
+internal fun utcMillisToLocalDate(millis: Long): LocalDate =
     Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
 
 // ---------------------------------------------------------------------------------------------
@@ -165,7 +163,7 @@ val InstallmentLoanEntity.firstDueDate: LocalDate
  * month stays on [InstallmentLoanEntity.monthlyDueDay] and is clamped to the month length
  * (e.g. a due day of 31 falls on Feb 28/29 in February).
  */
-fun InstallmentLoanEntity.dueDateAfterMonths(monthsAfterFirst: Int): LocalDate {
+internal fun InstallmentLoanEntity.dueDateAfterMonths(monthsAfterFirst: Int): LocalDate {
     if (monthsAfterFirst <= 0) return firstDueDate
     val shifted = firstDueDate.plusMonths(monthsAfterFirst.toLong())
     val day = monthlyDueDay.coerceIn(1, 31)
@@ -212,9 +210,9 @@ fun InstallmentLoanEntity.normalizedOrNull(): InstallmentLoanEntity? {
     val safeTerms = termsInMonths.coerceAtMost(MAX_LOAN_TERMS_IN_MONTHS)
     return copy(
         gadgetName = name,
-        cashPrice = roundMoney(cashPrice.nonNegativeOrZero()),
-        downpayment = roundMoney(downpayment.nonNegativeOrZero()),
-        installmentPerMonth = roundMoney(installmentPerMonth),
+        cashPrice = ShiftlyFormatters.round2(cashPrice.nonNegativeOrZero()),
+        downpayment = ShiftlyFormatters.round2(downpayment.nonNegativeOrZero()),
+        installmentPerMonth = ShiftlyFormatters.round2(installmentPerMonth),
         termsInMonths = safeTerms,
         paidMonths = paidMonths.coerceIn(0, safeTerms),
         monthlyDueDay = monthlyDueDay.coerceIn(1, 31),
@@ -223,7 +221,7 @@ fun InstallmentLoanEntity.normalizedOrNull(): InstallmentLoanEntity? {
     )
 }
 
-const val MAX_LOAN_TERMS_IN_MONTHS = 600
+internal const val MAX_LOAN_TERMS_IN_MONTHS = 600
 
 // ---------------------------------------------------------------------------------------------
 // Legacy (DataStore JSON) -> Room conversion
@@ -260,9 +258,9 @@ fun InstallmentLoan.toInstallmentLoanEntity(zone: ZoneId = ZoneId.systemDefault(
     }
     return InstallmentLoanEntity(
         gadgetName = name,
-        cashPrice = roundMoney(totalContractAmount),
-        downpayment = roundMoney(downPayment.nonNegativeOrZero()),
-        installmentPerMonth = roundMoney(installmentAmount.nonNegativeOrZero() * paymentsPerMonth),
+        cashPrice = ShiftlyFormatters.round2(totalContractAmount),
+        downpayment = ShiftlyFormatters.round2(downPayment.nonNegativeOrZero()),
+        installmentPerMonth = ShiftlyFormatters.round2(installmentAmount.nonNegativeOrZero() * paymentsPerMonth),
         termsInMonths = terms,
         paidMonths = paid,
         startDateMillis = start.toUtcMillis(),

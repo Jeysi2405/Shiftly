@@ -13,11 +13,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.CallSplit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,69 +27,47 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.shiftly.R
 import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.screens.loans.InstallmentLoansBottomSheet
-import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.CutoffWindow
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.launch
 
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun HomeScreen(
     repository: ShiftlyRepository,
     onNavigateToDuties: () -> Unit = {},
-    onLogShift: () -> Unit = {},
     onNavigateToExpense: () -> Unit = {},
     onNavigateToSplitBill: () -> Unit = {},
-    onNavigateToProfile: () -> Unit = {},
+    onOpenLoans: () -> Unit = {},
     onShowMessage: (String) -> Unit = {},
 ) {
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val allInstallmentLoans by repository.allInstallmentLoans
-        .collectAsStateWithLifecycle(initialValue = emptyList())
-    val scope = rememberCoroutineScope()
 
     var payingLoan by remember { mutableStateOf<HomeActiveLoanItem?>(null) }
-    var isHistoryOpen by remember { mutableStateOf(false) }
     var isInboxOpen by remember { mutableStateOf(false) }
-    var isLoansSheetOpen by remember { mutableStateOf(false) }
 
     val handleNotificationItemClick: (InAppNotificationItem) -> Unit = { item ->
         viewModel.markNotificationRead(item.id)
         isInboxOpen = false
         when (item.type) {
-            InAppNotificationType.BILL_POSTED -> onNavigateToExpense()
             InAppNotificationType.SHIFT_REMINDER -> onNavigateToDuties()
             InAppNotificationType.SPLIT_BILL -> onNavigateToSplitBill()
-            else -> Unit
         }
     }
 
     HomeScreenContent(
         state = state,
-        isHistoryOpen = isHistoryOpen,
         isInboxOpen = isInboxOpen,
-        onHistoryClick = {
-            isInboxOpen = false
-            isHistoryOpen = !isHistoryOpen
-        },
-        onDismissHistory = {
-            isHistoryOpen = false
-        },
         onNotificationClick = {
-            isHistoryOpen = false
             if (isInboxOpen) {
                 isInboxOpen = false
                 viewModel.markAllNotificationsRead()
@@ -111,13 +90,11 @@ fun HomeScreen(
         onOpenPendingSplits = onNavigateToSplitBill,
         onNavigateToDuties = onNavigateToDuties,
         onNavigateToExpense = onNavigateToExpense,
-        onOpenLoans = { isLoansSheetOpen = true },
+        onOpenLoans = onOpenLoans,
         onTimelineItemClick = { item ->
-            isHistoryOpen = false
             when (item) {
                 is TimelineActivityItem.ShiftActivity -> onNavigateToDuties()
                 is TimelineActivityItem.ExpenseActivity -> onNavigateToExpense()
-                is TimelineActivityItem.ExtraIncomeActivity -> Unit
                 is TimelineActivityItem.LoanPaymentActivity -> {
                     state.activeLoans.firstOrNull { it.id == item.loanId }?.let { activeLoan ->
                         payingLoan = activeLoan
@@ -126,55 +103,6 @@ fun HomeScreen(
             }
         }
     )
-
-    if (isLoansSheetOpen) {
-        InstallmentLoansBottomSheet(
-            currencySymbol = state.currencySymbol,
-            loans = allInstallmentLoans,
-            onAddOrUpdateLoan = { loan ->
-                scope.launch {
-                    repository.addOrUpdateInstallmentLoan(loan)
-                }
-                onShowMessage("Loan contract saved")
-            },
-            onMarkMonthPaid = { loan, amountPaid, datePaidMillis ->
-                scope.launch {
-                    repository.markLoanMonthAsPaid(
-                        loanId = loan.id,
-                        amountPaid = amountPaid,
-                        datePaidMillis = datePaidMillis
-                    )
-                }
-                onShowMessage("Payment recorded")
-            },
-            onUpdateLoanPayment = { payment, newAmount, newTime ->
-                scope.launch {
-                    repository.updateLoanPayment(
-                        payment.copy(
-                            amountPaid = newAmount,
-                            datePaidMillis = newTime
-                        )
-                    )
-                }
-                onShowMessage("Payment updated")
-            },
-            onDeleteLoanPayment = { loan, payment ->
-                scope.launch {
-                    repository.deleteLoanPayment(loan, payment)
-                }
-                onShowMessage("Payment record deleted")
-            },
-            onDeleteLoan = { loan ->
-                scope.launch {
-                    repository.deleteInstallmentLoan(loan)
-                }
-                onShowMessage("Loan contract deleted")
-            },
-            onHelpClick = null,
-            startOnActiveLoans = true,
-            onDismiss = { isLoansSheetOpen = false }
-        )
-    }
 
     payingLoan?.let { activeLoan ->
         HomeLoanPaymentBottomSheet(
@@ -202,11 +130,8 @@ fun HomeScreen(
 @Composable
 fun HomeScreenContent(
     state: HomeUiState,
-    onHistoryClick: () -> Unit = {},
-    onDismissHistory: () -> Unit = {},
     onNotificationClick: () -> Unit,
     onOpenPendingSplits: () -> Unit,
-    isHistoryOpen: Boolean = false,
     isInboxOpen: Boolean = false,
     onDismissInbox: () -> Unit = {},
     onClearAllNotifications: () -> Unit = {},
@@ -237,8 +162,7 @@ fun HomeScreenContent(
                         } else {
                             "${state.pendingSplitBillCount} split bills awaiting payment"
                         },
-                        iconRes = R.drawable.ic_lucide_split,
-                        accentColor = OledPureWhite,
+                        icon = Icons.AutoMirrored.Outlined.CallSplit,
                         onClick = onOpenPendingSplits
                     )
                 )
@@ -267,9 +191,7 @@ fun HomeScreenContent(
             item(key = "app_bar_header", contentType = "app_bar_header") {
                 HomeAppBarHeader(
                     unreadCount = state.unreadNotificationCount,
-                    isHistoryOpen = isHistoryOpen,
                     isInboxOpen = isInboxOpen,
-                    onHistoryClick = onHistoryClick,
                     onNotificationClick = onNotificationClick
                 )
             }
@@ -312,15 +234,6 @@ fun HomeScreenContent(
             }
         }
 
-        if (isHistoryOpen) {
-            HomeRecentActivityBottomSheet(
-                timelineItems = state.timelineItems,
-                currencySymbol = currency,
-                onDismiss = onDismissHistory,
-                onTimelineItemClick = onTimelineItemClick
-            )
-        }
-
         if (isInboxOpen) {
             NotificationInboxBottomSheet(
                 notifications = state.notifications,
@@ -332,7 +245,7 @@ fun HomeScreenContent(
         }
 
         NotificationHeadsUpBanner(
-            notification = if (isInboxOpen || isHistoryOpen) null else state.pendingHeadsUpNotification,
+            notification = if (isInboxOpen) null else state.pendingHeadsUpNotification,
             onTap = onNotificationItemClick,
             onDismiss = onDismissHeadsUpToast,
             referenceTimeMillis = notificationReferenceTimeMillis
@@ -346,23 +259,10 @@ private fun sampleHomePreviewState(
     pendingHeadsUp: InAppNotificationItem? = null
 ): HomeUiState {
     return HomeUiState(
-        userName = "James",
         currencySymbol = "₱",
-        hourlyRate = 96.38,
         netCashFlow = 3072.0,
         totalGain = 3072.0,
         totalLoss = 0.0,
-        inflowCount = 8,
-        outflowCount = 0,
-        lockedHourlyRate = 96.38,
-        latestShiftSummary = HomeLatestShiftSummary(
-            title = "Duty Shift",
-            dateLabel = "Dec 8",
-            timeRange = "2:00 PM to 6:00 PM",
-            durationLabel = "4h",
-            lockedHourlyRate = 96.38,
-            earned = 384.0
-        ),
         pendingSplitsOwed = 0.0,
         pendingSplitBillCount = 0,
         notifications = notifications,
@@ -417,10 +317,10 @@ private fun HomeScreenPreview() {
     val sampleNotifications = listOf(
         InAppNotificationItem(
             id = "n1",
-            eventKey = "bill_due_1",
-            type = InAppNotificationType.BILL_DUE,
-            title = "Bill Due Soon: Dorm Wi-Fi",
-            message = "₱599.00 is due soon (6:00 PM).",
+            eventKey = "shift_reminder_1",
+            type = InAppNotificationType.SHIFT_REMINDER,
+            title = "Log Shift Reminder",
+            message = "Did you work today? Tap to log your shift hours.",
             timestampMillis = nowMillis - 5 * 60_000L,
             isRead = false,
             hasShownToast = true

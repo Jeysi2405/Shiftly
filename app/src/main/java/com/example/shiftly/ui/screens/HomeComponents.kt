@@ -1,10 +1,7 @@
 package com.example.shiftly.ui.screens
 
-import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,7 +12,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -32,7 +28,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -42,31 +37,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.automirrored.rounded.TrendingFlat
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.outlined.CallSplit
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,18 +63,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -107,7 +84,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.R
@@ -115,22 +91,27 @@ import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.ui.components.ShiftlyAnimatedCurrencyText
-import com.example.shiftly.ui.components.ShiftlyDialogShell
-import com.example.shiftly.ui.components.ShiftlyIosIconTile
+import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyRollingNumericText
+import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.screens.expense.categoryIcon
-import com.example.shiftly.ui.theme.GlassHairlineRim
-import com.example.shiftly.ui.theme.ObsidianBackground
-import com.example.shiftly.ui.theme.PureWhite
-import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.SlateSurface
-import com.example.shiftly.ui.theme.SlateSurfaceVariant
-import com.example.shiftly.ui.theme.TextPrimary
+import com.example.shiftly.ui.theme.EmeraldSuccess
+import com.example.shiftly.ui.theme.OledCanvasBlack
+import com.example.shiftly.ui.theme.OledFlatSheetSurface
+import com.example.shiftly.ui.theme.OledFlatSurface
+import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
+import com.example.shiftly.ui.theme.OledHairlineBorder
+import com.example.shiftly.ui.theme.OledInputGray
+import com.example.shiftly.ui.theme.OledInputGrayBorder
+import com.example.shiftly.ui.theme.OledPureWhite
+import com.example.shiftly.ui.theme.OledSecondaryFlat
+import com.example.shiftly.ui.theme.OledSecondaryGlass
+import com.example.shiftly.ui.theme.RoseAlert
+import com.example.shiftly.ui.theme.ShiftlySaveBlue
+import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.CutoffShiftSummary
@@ -139,7 +120,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -147,158 +127,22 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
-val ElectricBlue = com.example.shiftly.ui.theme.ElectricBlue
-val SoftBlue = com.example.shiftly.ui.theme.SoftBlue
-val EmeraldSuccess = com.example.shiftly.ui.theme.EmeraldSuccess
-val RoseAlert = com.example.shiftly.ui.theme.RoseAlert
-
-// Strict OLED Monochrome + Smoked Dark Glassmorphism Design Tokens
-internal val OledCanvasBlack = Color(0xFF000000)
-internal val OledPureWhite = Color(0xFFFFFFFF)
-internal val OledFlatSurface = Color(0xFF111111)
-internal val OledFlatSurfaceElevated = Color(0xFF1A1A1A)
-internal val OledHairlineBorder = Color(0xFF2E2E2E)
-internal val OledSecondaryFlat = Color(0xFFA3A3A3)
-internal val OledSecondaryGlass = Color(0xFFCBD5E1)
-
-internal val SmokedGlassTopBase = Color(0xFF181A20)
-internal val SmokedGlassBottomBase = Color(0xFF0B0C0F)
-
-// Flat OLED bottom sheet & gray input field tokens
-internal val OledFlatSheetSurface = Color(0xFF0C0C0E)
-internal val OledFlatSheetBorder = Color(0xFF26262B)
-internal val OledInputGray = Color(0xFF23252C)
-internal val OledInputGrayBorder = Color(0xFF3A3D47)
-
-// Semi-transparent smoked inner boxes so card color shows cleanly through
-private val OledCardInnerTransparent = Color.Black.copy(alpha = 0.28f)
-private val OledCardInnerTransparentBorder = Color.White.copy(alpha = 0.16f)
-
-// Trensit-inspired 3-layer tinted smoked glass palettes (Blue = Cash Flow, Green = Estimated Pay, Red = Loans)
-private val BlueCardGlassTop = Color(0xFF102857).copy(alpha = 0.92f)
-private val BlueCardGlassBottom = Color(0xFF071225).copy(alpha = 0.95f)
-private val BlueCardSheen = Color(0xFF60A5FA).copy(alpha = 0.18f)
-private val BlueCardBorderStart = Color(0xFF6FA3FF).copy(alpha = 0.56f)
-private val BlueCardBorderEnd = Color(0xFF3B82F6).copy(alpha = 0.18f)
-
-private val GreenCardGlassTop = Color(0xFF0B3A2B).copy(alpha = 0.92f)
-private val GreenCardGlassBottom = Color(0xFF061912).copy(alpha = 0.95f)
-private val GreenCardSheen = Color(0xFF34D399).copy(alpha = 0.18f)
-private val GreenCardBorderStart = Color(0xFF6EE7B7).copy(alpha = 0.54f)
-private val GreenCardBorderEnd = Color(0xFF10B981).copy(alpha = 0.18f)
-
-private val RedCardGlassTop = Color(0xFF47121E).copy(alpha = 0.92f)
-private val RedCardGlassBottom = Color(0xFF19070C).copy(alpha = 0.95f)
-private val RedCardSheen = Color(0xFFFB7185).copy(alpha = 0.18f)
-private val RedCardBorderStart = Color(0xFFFDA4AF).copy(alpha = 0.54f)
-private val RedCardBorderEnd = Color(0xFFF43F5E).copy(alpha = 0.18f)
-
-private val TrensitPitchBlack = OledCanvasBlack
-private val TrensitCardSurface = OledFlatSurface
-private val TrensitBadgeSurface = OledFlatSurfaceElevated
-private val TrensitMutedGray = OledSecondaryFlat
-private val TrensitPureWhite = OledPureWhite
 private val LoanTrackDark = Color.White.copy(alpha = 0.14f)
-
-val ShiftlySaveBlue = Color(0xFF2563EB)
-val ShiftlyCloseRed = Color(0xFFDC2626)
-val ShiftlyActionGreen = Color(0xFF16A34A)
-val ShiftlyActionOrange = Color(0xFFEA580C)
-val ShiftlyBoldOutlineGray = OledHairlineBorder
 
 private val CashFlowHeroShape = RoundedCornerShape(24.dp)
 private val GlassCardShape = RoundedCornerShape(24.dp)
 private val CompactGlassCardShape = RoundedCornerShape(20.dp)
 private val GlassSubMetricShape = RoundedCornerShape(16.dp)
-private val RoundedPillButtonShape = CircleShape
 private val HomeInputBoxShape = CircleShape
-private val NotificationItemShape = RoundedCornerShape(16.dp)
 private val HeadsUpBannerShape = RoundedCornerShape(20.dp)
 internal val SmokedSheetTopShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 private const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
 
 /**
- * 3-layer smoked dark glass surface:
- * 1) Linear gradient fill (#181A20 at ~86% -> #0B0C0F at ~91%)
- * 2) Subtle top-left radial white sheen (#FFFFFF at 9% fading out)
- * 3) 1.25dp specular gradient border (#FFFFFF at 35% top-left -> 10% bottom-right)
- */
-fun Modifier.smokedDarkGlass(
-    shape: Shape,
-    topColor: Color = SmokedGlassTopBase.copy(alpha = 0.86f),
-    bottomColor: Color = SmokedGlassBottomBase.copy(alpha = 0.91f),
-    sheenColor: Color = Color.White.copy(alpha = 0.09f),
-    borderStartColor: Color = Color.White.copy(alpha = 0.35f),
-    borderEndColor: Color = Color.White.copy(alpha = 0.10f),
-    borderWidth: Dp = 1.25.dp
-): Modifier = this
-    .clip(shape)
-    .drawBehind {
-        val w = size.width.coerceAtLeast(1f)
-        val h = size.height.coerceAtLeast(1f)
-        // Layer 1: Linear gradient smoked glass fill
-        drawRect(
-            brush = Brush.linearGradient(
-                colors = listOf(topColor, bottomColor),
-                start = Offset.Zero,
-                end = Offset(w, h)
-            )
-        )
-        // Layer 2: Subtle top-left radial white sheen
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    sheenColor,
-                    sheenColor.copy(alpha = sheenColor.alpha * 0.35f),
-                    Color.Transparent
-                ),
-                center = Offset.Zero,
-                radius = maxOf(w, h) * 0.85f
-            )
-        )
-    }
-    .drawWithContent {
-        drawContent()
-        // Layer 3: 1.25dp specular gradient border
-        val strokePx = borderWidth.toPx()
-        val inset = strokePx / 2f
-        val outline = shape.createOutline(
-            size = Size(
-                width = (size.width - strokePx).coerceAtLeast(0f),
-                height = (size.height - strokePx).coerceAtLeast(0f)
-            ),
-            layoutDirection = layoutDirection,
-            density = this
-        )
-        val borderBrush = Brush.linearGradient(
-            colors = listOf(
-                borderStartColor,
-                borderStartColor.copy(alpha = (borderStartColor.alpha + borderEndColor.alpha) * 0.45f),
-                borderEndColor
-            ),
-            start = Offset.Zero,
-            end = Offset(size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
-        )
-        translate(left = inset, top = inset) {
-            drawOutline(
-                outline = outline,
-                brush = borderBrush,
-                style = Stroke(width = strokePx)
-            )
-        }
-    }
-
-/**
  * Flat OLED modal bottom sheet surface (#0C0C0E) with 24dp top radii and zero outline.
  */
-@Suppress("UNUSED_PARAMETER")
 fun Modifier.smokedGlassSheet(
-    shape: Shape = SmokedSheetTopShape,
-    topColor: Color = OledFlatSheetSurface,
-    bottomColor: Color = OledFlatSheetSurface,
-    sheenColor: Color = Color.Transparent,
-    borderStartColor: Color = OledFlatSheetBorder,
-    borderEndColor: Color = OledFlatSheetBorder
+    shape: Shape = SmokedSheetTopShape
 ): Modifier = this
     .clip(shape)
     .background(OledFlatSheetSurface, shape)
@@ -320,63 +164,13 @@ fun Modifier.oledFlatSurface(
     )
 
 /**
- * Compatibility alias forwarding to the 3-layer smoked dark glass surface.
- */
-fun Modifier.adaptiveDarkGlass(
-    shape: Shape
-): Modifier = smokedDarkGlass(shape = shape)
-
-internal fun Modifier.adaptiveBlueGlass(
-    shape: Shape
-): Modifier = smokedDarkGlass(
-    shape = shape,
-    topColor = BlueCardGlassTop,
-    bottomColor = BlueCardGlassBottom,
-    sheenColor = BlueCardSheen,
-    borderStartColor = BlueCardBorderStart,
-    borderEndColor = BlueCardBorderEnd
-)
-
-private fun Modifier.smokedGreenGlass(
-    shape: Shape
-): Modifier = smokedDarkGlass(
-    shape = shape,
-    topColor = GreenCardGlassTop,
-    bottomColor = GreenCardGlassBottom,
-    sheenColor = GreenCardSheen,
-    borderStartColor = GreenCardBorderStart,
-    borderEndColor = GreenCardBorderEnd
-)
-
-private fun Modifier.smokedRedGlass(
-    shape: Shape
-): Modifier = smokedDarkGlass(
-    shape = shape,
-    topColor = RedCardGlassTop,
-    bottomColor = RedCardGlassBottom,
-    sheenColor = RedCardSheen,
-    borderStartColor = RedCardBorderStart,
-    borderEndColor = RedCardBorderEnd
-)
-
-/**
  * Flat dark elevated inner container for Home cards (no glass translucency).
  */
 private fun Modifier.oledCardInnerBox(
     shape: Shape = GlassSubMetricShape
-): Modifier = oledFlatSurface(
-    shape = shape,
-    backgroundColor = OledFlatSurfaceElevated,
-    borderColor = OledHairlineBorder
-)
-
-private fun Modifier.trensitInnerContainer(
-    shape: Shape = GlassSubMetricShape
-): Modifier = oledFlatSurface(
-    shape = shape,
-    backgroundColor = OledFlatSurface,
-    borderColor = OledHairlineBorder
-)
+): Modifier = this
+    .clip(shape)
+    .background(OledFlatSurfaceElevated, shape)
 
 @Composable
 fun ShiftlyBlueSaveButton(
@@ -443,7 +237,7 @@ fun ShiftlyRedCloseButton(
         interactionSource = interaction,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = ShiftlyCloseRed,
+            containerColor = Color(0xFF242428),
             contentColor = OledPureWhite
         ),
         elevation = ButtonDefaults.buttonElevation(
@@ -477,7 +271,6 @@ fun ShiftlyBoldSelectorField(
     value: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    @DrawableRes leadingIconRes: Int? = null,
     leadingIconVector: ImageVector? = null,
     leadingIconTint: Color = OledPureWhite,
     labelColor: Color = OledSecondaryGlass,
@@ -535,14 +328,6 @@ fun ShiftlyBoldSelectorField(
                             contentDescription = null,
                             tint = leadingIconTint,
                             modifier = Modifier.size(18.dp)
-                        )
-                    } else if (leadingIconRes != null) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = leadingIconRes,
-                            contentDescription = null,
-                            tint = leadingIconTint,
-                            animateOnMount = false,
-                            modifier = Modifier.size(17.dp)
                         )
                     }
                     Text(
@@ -684,7 +469,6 @@ fun <T> ShiftlyBoldOptionPickerSheet(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
     optionSubtitle: ((T) -> String?)? = null,
-    optionIconRes: ((T) -> Int)? = null,
     optionIconVector: ((T) -> ImageVector)? = null,
     equalsPredicate: (T, T) -> Boolean = { a, b -> a == b }
 ) {
@@ -748,7 +532,6 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                         val label = optionLabel(option)
                         val subtitle = optionSubtitle?.invoke(option)
                         val iconVector = optionIconVector?.invoke(option)
-                        val iconRes = optionIconRes?.invoke(option)
 
                         Row(
                             modifier = Modifier
@@ -779,14 +562,6 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                         contentDescription = null,
                                         tint = if (isSelected) ShiftlySaveBlue else OledPureWhite,
                                         modifier = Modifier.size(20.dp)
-                                    )
-                                } else if (iconRes != null) {
-                                    ShiftlyAnimatedIcon(
-                                        iconRes = iconRes,
-                                        contentDescription = null,
-                                        tint = if (isSelected) ShiftlySaveBlue else OledPureWhite,
-                                        animateOnMount = false,
-                                        modifier = Modifier.size(19.dp)
                                     )
                                 }
                                 Column(
@@ -892,52 +667,19 @@ internal fun formatNotificationTime(
     }
 }
 
-private data class NotificationVisualStyle(
-    @DrawableRes val iconRes: Int,
-    val tileColor: Color
-)
-
-@Composable
-private fun notificationVisualStyle(type: InAppNotificationType): NotificationVisualStyle {
-    return when (type) {
-        InAppNotificationType.BILL_DUE -> NotificationVisualStyle(
-            iconRes = R.drawable.ic_lucide_repeat,
-            tileColor = OledPureWhite
-        )
-        InAppNotificationType.BILL_POSTED -> NotificationVisualStyle(
-            iconRes = R.drawable.ic_lucide_receipt_text,
-            tileColor = OledPureWhite
-        )
-        InAppNotificationType.SHIFT_REMINDER -> NotificationVisualStyle(
-            iconRes = R.drawable.ic_lucide_clock,
-            tileColor = OledPureWhite
-        )
-        InAppNotificationType.SAVINGS_REMINDER -> NotificationVisualStyle(
-            iconRes = R.drawable.ic_lucide_piggy_bank,
-            tileColor = OledPureWhite
-        )
-        InAppNotificationType.PAYDAY_CUTOFF -> NotificationVisualStyle(
-            iconRes = R.drawable.ic_lucide_wallet,
-            tileColor = OledPureWhite
-        )
-        InAppNotificationType.SPLIT_BILL -> NotificationVisualStyle(
-            iconRes = R.drawable.ic_lucide_split,
-            tileColor = OledPureWhite
-        )
-    }
+private fun notificationIconFor(type: InAppNotificationType): ImageVector = when (type) {
+    InAppNotificationType.SHIFT_REMINDER -> Icons.Outlined.Schedule
+    InAppNotificationType.SPLIT_BILL -> Icons.AutoMirrored.Outlined.CallSplit
 }
 
 /**
  * Top app bar featuring the crisp pure white Shiftly mark and 20sp bold title on the upper-left,
- * and two circular 48dp 3-layer smoked dark glass icon buttons (History and Notifications) on the upper-right.
+ * and a 48dp Notifications button on the upper-right.
  */
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun HomeAppBarHeader(
     unreadCount: Int = 0,
-    isHistoryOpen: Boolean = false,
     isInboxOpen: Boolean = false,
-    onHistoryClick: () -> Unit = {},
     onNotificationClick: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
@@ -999,7 +741,7 @@ fun HomeAppBarHeader(
             contentAlignment = Alignment.Center
         ) {
             ShiftlyAnimatedIcon(
-                iconRes = R.drawable.ic_lucide_bell,
+                imageVector = Icons.Outlined.Notifications,
                 contentDescription = null,
                 tint = OledPureWhite,
                 triggerKey = isInboxOpen,
@@ -1221,12 +963,9 @@ fun HomeCashFlowHeroCard(
  * Neutral 3-layer Smoked Dark Glass Estimated Pay card with Green label, upper-right View pill
  * to open Duties, rolling cutoff earnings, and transparent dark inner boxes.
  */
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun HomeShiftPayCard(
     cutoffSummary: CutoffShiftSummary,
-    lockedHourlyRate: Double = 0.0,
-    latestShiftSummary: HomeLatestShiftSummary? = null,
     currencySymbol: String,
     onViewClick: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -1334,7 +1073,7 @@ fun HomeShiftPayCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
@@ -1345,15 +1084,14 @@ fun HomeShiftPayCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "WORK DAYS",
+                        text = "Work days",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            lineHeight = 13.sp,
-                            letterSpacing = 0.5.sp
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp
                         ),
-                        color = OledSecondaryFlat,
+                        color = Color(0xFF8E8E93),
                         maxLines = 1
                     )
                     ShiftlyRollingNumericText(
@@ -1379,15 +1117,14 @@ fun HomeShiftPayCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "HOURS WORK",
+                        text = "Hours worked",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            lineHeight = 13.sp,
-                            letterSpacing = 0.5.sp
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp
                         ),
-                        color = OledSecondaryFlat,
+                        color = Color(0xFF8E8E93),
                         maxLines = 1
                     )
                     ShiftlyRollingNumericText(
@@ -1556,9 +1293,9 @@ private fun HomeActiveLoanPreviewBlock(
     )
     val progressPercent = (clampedProgress * 100f).toInt().coerceIn(0, 100)
     val progressText = if (loan.totalMonths > 0) {
-        "${loan.paidMonths} OF ${loan.totalMonths} MONTHS PAID"
+        "${loan.paidMonths} of ${loan.totalMonths} months paid"
     } else {
-        "$progressPercent% PAID"
+        "$progressPercent% paid"
     }
 
     Column(
@@ -1588,16 +1325,15 @@ private fun HomeActiveLoanPreviewBlock(
             if (loan.nextDueDateLabel.isNotBlank()) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = loan.nextDueDateLabel.uppercase(Locale.ENGLISH),
+                    text = loan.nextDueDateLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp,
-                        letterSpacing = 0.5.sp,
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
                         fontFeatureSettings = "tnum"
                     ),
-                    color = if (isOverdue) RoseAlert else OledSecondaryGlass,
+                    color = if (isOverdue) RoseAlert else Color(0xFF8E8E93),
                     maxLines = 1,
                     softWrap = false
                 )
@@ -1663,12 +1399,11 @@ private fun HomeActiveLoanPreviewBlock(
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 10.sp,
-                    lineHeight = 13.sp,
-                    letterSpacing = 0.5.sp,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
                     fontFeatureSettings = "tnum"
                 ),
-                color = OledSecondaryFlat,
+                color = Color(0xFF8E8E93),
                 maxLines = 1
             )
             ShiftlyRollingNumericText(
@@ -1677,12 +1412,11 @@ private fun HomeActiveLoanPreviewBlock(
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.sp,
-                    lineHeight = 13.sp,
-                    letterSpacing = 0.5.sp,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
                     fontFeatureSettings = "tnum"
                 ),
-                color = OledSecondaryFlat,
+                color = Color(0xFF8E8E93),
                 maxLines = 1
             )
         }
@@ -1725,13 +1459,12 @@ fun HomeRecentActivityCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "RECENT ACTIVITY",
+                    text = "Recent Activity",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        letterSpacing = 0.5.sp
+                        lineHeight = 14.sp
                     ),
                     color = SoftBlue,
                     maxLines = 1,
@@ -1759,25 +1492,22 @@ fun HomeRecentActivityCard(
             } else {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     recentThree.forEach { item ->
                         val title = when (item) {
                             is TimelineActivityItem.ShiftActivity -> item.title
                             is TimelineActivityItem.ExpenseActivity -> item.title
-                            is TimelineActivityItem.ExtraIncomeActivity -> item.title
                             is TimelineActivityItem.LoanPaymentActivity -> item.title
                         }
                         val isPositive = when (item) {
-                            is TimelineActivityItem.ShiftActivity,
-                            is TimelineActivityItem.ExtraIncomeActivity -> true
+                            is TimelineActivityItem.ShiftActivity -> true
                             is TimelineActivityItem.ExpenseActivity,
                             is TimelineActivityItem.LoanPaymentActivity -> false
                         }
                         val amount = when (item) {
                             is TimelineActivityItem.ShiftActivity -> item.amount
                             is TimelineActivityItem.ExpenseActivity -> item.amount
-                            is TimelineActivityItem.ExtraIncomeActivity -> item.amount
                             is TimelineActivityItem.LoanPaymentActivity -> item.amount
                         }
                         val formattedDate = LocalDate.ofEpochDay(item.sortEpochDay).format(dateFormatter)
@@ -2009,7 +1739,7 @@ private fun NotificationSheetItem(
     referenceTimeMillis: Long?,
     onClick: () -> Unit
 ) {
-    val visual = notificationVisualStyle(item.type)
+    val iconVector = notificationIconFor(item.type)
     val timeLabel = remember(item.timestampMillis, referenceTimeMillis, locale) {
         formatNotificationTime(
             timestampMillis = item.timestampMillis,
@@ -2028,7 +1758,7 @@ private fun NotificationSheetItem(
         verticalAlignment = Alignment.Top
     ) {
         ShiftlyAnimatedIcon(
-            iconRes = visual.iconRes,
+            imageVector = iconVector,
             contentDescription = null,
             tint = OledPureWhite,
             animateOnMount = false,
@@ -2102,229 +1832,6 @@ private fun NotificationSheetItem(
 }
 
 /**
- * Smoked dark glass ModalBottomSheet (24dp top radii, 94–96% frosted opacity) for Recent Activity
- * with a full-pill search input and real-time filtering by name, date, or type.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun HomeRecentActivityBottomSheet(
-    timelineItems: List<TimelineActivityItem>,
-    currencySymbol: String,
-    onDismiss: () -> Unit,
-    onTimelineItemClick: (TimelineActivityItem) -> Unit
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    var searchQuery by remember { mutableStateOf("") }
-
-    val filteredTimeline = remember(timelineItems, searchQuery, locale) {
-        if (searchQuery.isBlank()) {
-            timelineItems
-        } else {
-            timelineItems.filter { it.matchesSearchQuery(searchQuery, locale) }
-        }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.28f))
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "Recent Activity",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                lineHeight = 26.sp
-                            ),
-                            color = OledPureWhite,
-                            modifier = Modifier.semantics { heading() }
-                        )
-                        ShiftlyRollingNumericText(
-                            text = filteredTimeline.size.toString(),
-                            numericOrderKey = filteredTimeline.size.toDouble(),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 13.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = OledSecondaryFlat
-                        )
-                    }
-                }
-
-                val searchTextStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
-                    color = OledPureWhite,
-                    textAlign = TextAlign.Start,
-                    platformStyle = PlatformTextStyle(includeFontPadding = false),
-                    fontFeatureSettings = "tnum"
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .oledFlatSurface(
-                            shape = CircleShape,
-                            backgroundColor = OledInputGray,
-                            borderColor = OledInputGrayBorder
-                        )
-                        .padding(start = 16.dp, end = if (searchQuery.isNotEmpty()) 4.dp else 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = null,
-                        tint = OledSecondaryFlat,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    BasicTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        singleLine = true,
-                        cursorBrush = SolidColor(OledPureWhite),
-                        textStyle = searchTextStyle,
-                        decorationBox = { innerTextField ->
-                            Box(contentAlignment = Alignment.CenterStart) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = "Search by name, date, or type",
-                                        style = searchTextStyle.copy(
-                                            fontWeight = FontWeight.Normal,
-                                            color = OledSecondaryFlat
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                innerTextField()
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(
-                            onClick = { searchQuery = "" },
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Clear search",
-                                tint = OledPureWhite,
-                                modifier = Modifier.size(17.dp)
-                            )
-                        }
-                    }
-                }
-
-                if (filteredTimeline.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 36.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (searchQuery.isNotBlank()) {
-                                "No matching activity"
-                            } else {
-                                "No activity yet"
-                            },
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = OledSecondaryGlass,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 420.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        itemsIndexed(
-                            items = filteredTimeline,
-                            key = { _, item ->
-                                when (item) {
-                                    is TimelineActivityItem.ShiftActivity -> "shift_${item.id}"
-                                    is TimelineActivityItem.ExpenseActivity -> "expense_${item.id}"
-                                    is TimelineActivityItem.ExtraIncomeActivity ->
-                                        "extra_${item.subtitleTag}_${item.id}_${item.sortTimestamp}"
-                                    is TimelineActivityItem.LoanPaymentActivity ->
-                                        "loan_payment_${item.loanId}_${item.id}"
-                                }
-                            },
-                            contentType = { _, item ->
-                                when (item) {
-                                    is TimelineActivityItem.ShiftActivity -> "timeline_shift"
-                                    is TimelineActivityItem.ExpenseActivity -> "timeline_expense"
-                                    is TimelineActivityItem.ExtraIncomeActivity -> "timeline_extra"
-                                    is TimelineActivityItem.LoanPaymentActivity -> "timeline_loan_payment"
-                                }
-                            }
-                        ) { _, item ->
-                            HomeTimelineRow(
-                                item = item,
-                                currencySymbol = currencySymbol,
-                                onClick = { onTimelineItemClick(item) }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
  * Top heads-up toast-style notification card that auto-dismisses and supports swipe dismissal.
  */
 @Composable
@@ -2376,9 +1883,8 @@ private fun NotificationHeadsUpCard(
     onTap: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
-    val visual = notificationVisualStyle(item.type)
+    val iconVector = notificationIconFor(item.type)
     var offsetX by remember { mutableStateOf(0f) }
     var offsetY by remember { mutableStateOf(0f) }
     var dismissedBySwipe by remember { mutableStateOf(false) }
@@ -2443,7 +1949,7 @@ private fun NotificationHeadsUpCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ShiftlyAnimatedIcon(
-                    iconRes = visual.iconRes,
+                    imageVector = iconVector,
                     contentDescription = null,
                     tint = OledPureWhite,
                     animateOnMount = false,
@@ -2515,42 +2021,6 @@ private fun NotificationHeadsUpCard(
     }
 }
 
-private fun formatPaymentEditableAmount(value: Double): String {
-    if (!value.isFinite() || value <= 0.0) return ""
-    val rounded = value.toLong()
-    return if (abs(value - rounded.toDouble()) < 0.005) {
-        rounded.toString()
-    } else {
-        String.format(Locale.US, "%.2f", value)
-    }
-}
-
-private fun sanitizeDecimalAmountInput(raw: String): String {
-    val cleaned = raw.replace(",", "").replace(" ", "").trim()
-    val builder = StringBuilder()
-    var seenDot = false
-    var decimalDigits = 0
-    for (ch in cleaned) {
-        when {
-            ch.isDigit() -> {
-                if (seenDot) {
-                    if (decimalDigits < 2) {
-                        builder.append(ch)
-                        decimalDigits++
-                    }
-                } else {
-                    builder.append(ch)
-                }
-            }
-            ch == '.' && !seenDot -> {
-                seenDot = true
-                builder.append('.')
-            }
-        }
-    }
-    return builder.toString()
-}
-
 private fun parseDecimalAmountInput(text: String): Double? {
     val trimmed = text.trim()
     if (trimmed.isEmpty() || trimmed == ".") return null
@@ -2562,17 +2032,14 @@ private fun parseDecimalAmountInput(text: String): Double? {
  * Reusable loan payment form content with pitch-black bold-outline Amount box,
  * side-by-side Payment Date and Payment Time selectors, and a blue Save button.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeLoanPaymentFormContent(
     loan: HomeActiveLoanItem?,
     currencySymbol: String,
     onSave: (amountPaid: Double, datePaidMillis: Long) -> Unit,
     showLoanHeader: Boolean = true,
-    fieldContainerColor: Color = TrensitPitchBlack,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
@@ -2580,7 +2047,7 @@ fun HomeLoanPaymentFormContent(
 
     var amountText by remember(loan?.id) {
         mutableStateOf(
-            loan?.let { formatPaymentEditableAmount(it.suggestedPayment) }.orEmpty()
+            loan?.let { ShiftlyFormatters.formatEditableDecimal(it.suggestedPayment) }.orEmpty()
         )
     }
     var selectedDate by remember(loan?.id) { mutableStateOf(LocalDate.now()) }
@@ -2608,7 +2075,7 @@ fun HomeLoanPaymentFormContent(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = TrensitPureWhite,
+                    color = OledPureWhite,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() }
@@ -2620,7 +2087,7 @@ fun HomeLoanPaymentFormContent(
                         fontWeight = FontWeight.Medium,
                         fontFeatureSettings = "tnum"
                     ),
-                    color = TrensitMutedGray,
+                    color = OledSecondaryFlat,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -2631,7 +2098,7 @@ fun HomeLoanPaymentFormContent(
             label = "Amount",
             value = amountText,
             onValueChange = { input ->
-                amountText = sanitizeDecimalAmountInput(input)
+                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
             },
             placeholder = "0.00",
             leadingPrefix = currencySymbol,
@@ -2688,126 +2155,27 @@ fun HomeLoanPaymentFormContent(
     }
 
     if (showDatePicker) {
-        val initialMillis = remember(selectedDate) {
-            selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-        }
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { millis ->
-                            selectedDate = Instant.ofEpochMilli(millis)
-                                .atZone(ZoneOffset.UTC)
-                                .toLocalDate()
-                        }
-                        showDatePicker = false
-                    },
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Text(
-                        text = "Done",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        ),
-                        color = OledPureWhite
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showDatePicker = false },
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Text(
-                        text = "Cancel",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp
-                        ),
-                        color = OledSecondaryFlat
-                    )
-                }
-            },
-            shape = CompactGlassCardShape,
-            tonalElevation = 0.dp,
-            colors = DatePickerDefaults.colors(
-                containerColor = OledFlatSurface
-            )
-        ) {
-            DatePicker(
-                state = datePickerState,
-                title = null,
-                headline = null,
-                showModeToggle = false,
-                colors = DatePickerDefaults.colors(
-                    containerColor = OledFlatSurface,
-                    titleContentColor = OledPureWhite,
-                    headlineContentColor = OledPureWhite,
-                    weekdayContentColor = OledSecondaryFlat,
-                    subheadContentColor = OledSecondaryFlat,
-                    yearContentColor = OledPureWhite,
-                    currentYearContentColor = OledPureWhite,
-                    selectedYearContentColor = OledCanvasBlack,
-                    selectedYearContainerColor = OledPureWhite,
-                    dayContentColor = OledPureWhite,
-                    disabledDayContentColor = OledSecondaryFlat.copy(alpha = 0.45f),
-                    selectedDayContentColor = OledCanvasBlack,
-                    selectedDayContainerColor = OledPureWhite,
-                    todayContentColor = OledPureWhite,
-                    todayDateBorderColor = OledHairlineBorder
-                )
-            )
-        }
+        ShiftlyDatePickerDialog(
+            initialDate = selectedDate,
+            onDismiss = { showDatePicker = false },
+            onConfirm = { picked ->
+                selectedDate = picked
+                showDatePicker = false
+            }
+        )
     }
 
     if (showTimePicker) {
-        val timePickerState = rememberTimePickerState(
+        ShiftlyTimePickerDialog(
+            title = "Payment Time",
             initialHour = selectedTime.hour,
             initialMinute = selectedTime.minute,
-            is24Hour = false
-        )
-        ShiftlyDialogShell(
-            title = "Payment Time",
             onDismiss = { showTimePicker = false },
-            actionLabel = "Done",
-            onAction = {
-                selectedTime = LocalTime.of(timePickerState.hour, timePickerState.minute)
+            onConfirm = { h, m ->
+                selectedTime = LocalTime.of(h, m)
                 showTimePicker = false
             }
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 8.dp)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                TimePicker(
-                    state = timePickerState,
-                    colors = TimePickerDefaults.colors(
-                        clockDialColor = OledFlatSurfaceElevated,
-                        clockDialSelectedContentColor = OledCanvasBlack,
-                        clockDialUnselectedContentColor = OledSecondaryFlat,
-                        selectorColor = OledPureWhite,
-                        containerColor = OledFlatSurface,
-                        periodSelectorBorderColor = OledHairlineBorder,
-                        periodSelectorSelectedContainerColor = OledPureWhite,
-                        periodSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-                        periodSelectorSelectedContentColor = OledCanvasBlack,
-                        periodSelectorUnselectedContentColor = OledPureWhite,
-                        timeSelectorSelectedContainerColor = OledPureWhite,
-                        timeSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-                        timeSelectorSelectedContentColor = OledCanvasBlack,
-                        timeSelectorUnselectedContentColor = OledPureWhite
-                    )
-                )
-            }
-        }
+        )
     }
 }
 
@@ -2864,86 +2232,7 @@ fun HomeLoanPaymentBottomSheet(
                     loan = loan,
                     currencySymbol = currencySymbol,
                     onSave = onSave,
-                    showLoanHeader = true,
-                    fieldContainerColor = OledFlatSurface
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LoanPaymentSelectorBox(
-    label: String,
-    value: String,
-    @DrawableRes leadingIconRes: Int,
-    containerColor: Color = ShiftlyColors.current.cardElevated,
-    onClick: () -> Unit
-) {
-    val colors = ShiftlyColors.current
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.Medium
-            ),
-            color = colors.textSecondary
-        )
-        Surface(
-            shape = HomeInputBoxShape,
-            color = containerColor,
-            shadowElevation = 0.dp,
-            tonalElevation = 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .clip(HomeInputBoxShape)
-                .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ShiftlyAnimatedIcon(
-                        iconRes = leadingIconRes,
-                        contentDescription = null,
-                        tint = ElectricBlue,
-                        animateOnMount = false,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            textAlign = TextAlign.Start,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                        ).tabular(),
-                        color = colors.textPrimary,
-                        textAlign = TextAlign.Start,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                ShiftlyAnimatedIcon(
-                    iconRes = R.drawable.ic_lucide_chevron_right,
-                    contentDescription = "Select $label",
-                    tint = colors.textSecondary,
-                    animateOnMount = false,
-                    modifier = Modifier.size(18.dp)
+                    showLoanHeader = true
                 )
             }
         }
@@ -2954,13 +2243,12 @@ data class HomeAttentionItem(
     val id: String,
     val title: String,
     val subtitle: String,
-    @DrawableRes val iconRes: Int,
-    val accentColor: Color,
+    val icon: ImageVector,
     val onClick: () -> Unit
 )
 
 /**
- * 3-layer Smoked Dark Glass attention banner showing high-priority alerts in strict monochrome.
+ * Attention banner showing high-priority alerts in strict monochrome.
  */
 @Composable
 fun HomeAttentionStrip(
@@ -2994,7 +2282,7 @@ fun HomeAttentionStrip(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 ShiftlyAnimatedIcon(
-                    iconRes = primary.iconRes,
+                    imageVector = primary.icon,
                     contentDescription = null,
                     tint = OledPureWhite,
                     modifier = Modifier.size(19.dp)
@@ -3076,7 +2364,7 @@ fun HomeAttentionStrip(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             ShiftlyAnimatedIcon(
-                                iconRes = item.iconRes,
+                                imageVector = item.icon,
                                 contentDescription = null,
                                 tint = OledPureWhite,
                                 modifier = Modifier.size(19.dp)
@@ -3110,223 +2398,6 @@ fun HomeAttentionStrip(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-enum class ActivityFilter(val label: String) {
-    ALL("All"),
-    SHIFTS("Shifts"),
-    EXPENSES("Expenses")
-}
-
-@Composable
-fun HomeTimelineRow(
-    item: TimelineActivityItem,
-    currencySymbol: String,
-    onClick: () -> Unit = {}
-) {
-    val iconRes = when (item) {
-        is TimelineActivityItem.ShiftActivity -> R.drawable.ic_lucide_clock
-        is TimelineActivityItem.ExtraIncomeActivity -> R.drawable.ic_lucide_trending_up
-        is TimelineActivityItem.ExpenseActivity -> categoryIcon(item.category)
-        is TimelineActivityItem.LoanPaymentActivity -> R.drawable.ic_lucide_file_text
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        ShiftlyAnimatedIcon(
-            iconRes = iconRes,
-            contentDescription = null,
-            tint = OledPureWhite,
-            animateOnMount = false,
-            modifier = Modifier.size(20.dp)
-        )
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            when (item) {
-                is TimelineActivityItem.ShiftActivity -> {
-                    val shiftMeta = if (item.dateLabel.isNotBlank()) {
-                        "${item.timeRange} · ${item.dateLabel}"
-                    } else {
-                        "${item.timeRange} · ${item.durationLabel}"
-                    }
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        ),
-                        color = OledPureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = shiftMeta,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontSize = 12.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = OledSecondaryFlat,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                is TimelineActivityItem.ExtraIncomeActivity -> {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        ),
-                        color = OledPureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${item.subtitleTag} · ${item.timeLabel}",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontSize = 12.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = OledSecondaryFlat,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                is TimelineActivityItem.ExpenseActivity -> {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        ),
-                        color = OledPureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${item.category} · ${item.timeLabel}",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontSize = 12.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = OledSecondaryFlat,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                is TimelineActivityItem.LoanPaymentActivity -> {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        ),
-                        color = OledPureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "Loan Payment · ${item.timeLabel}",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontSize = 12.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = OledSecondaryFlat,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-
-        when (item) {
-            is TimelineActivityItem.ShiftActivity -> {
-                Text(
-                    text = ShiftlyFormatters.formatCurrency(currencySymbol, item.amount, showPlus = true),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    ).tabular(),
-                    color = EmeraldSuccess,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-
-            is TimelineActivityItem.ExtraIncomeActivity -> {
-                Text(
-                    text = ShiftlyFormatters.formatCurrency(currencySymbol, item.amount, showPlus = true),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    ).tabular(),
-                    color = EmeraldSuccess,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-
-            is TimelineActivityItem.ExpenseActivity -> {
-                Text(
-                    text = ShiftlyFormatters.formatCurrency(
-                        currencySymbol,
-                        item.amount,
-                        showMinus = true
-                    ),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    ).tabular(),
-                    color = RoseAlert,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-
-            is TimelineActivityItem.LoanPaymentActivity -> {
-                Text(
-                    text = ShiftlyFormatters.formatCurrency(
-                        currencySymbol,
-                        item.amount,
-                        showMinus = true
-                    ),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    ).tabular(),
-                    color = RoseAlert,
-                    maxLines = 1,
-                    softWrap = false
-                )
             }
         }
     }

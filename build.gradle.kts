@@ -15,7 +15,7 @@ tasks.register<Copy>("stageReleaseApk") {
         .getByType(ApplicationExtension::class.java)
         .defaultConfig.versionName ?: "0.0.0"
     val releaseDir = layout.projectDirectory.dir("release")
-    val releaseApk = project(":app").layout.buildDirectory.file("outputs/apk/release/app-release.apk")
+    val releaseApk = project(":app").layout.buildDirectory.dir("outputs/apk/release")
     doFirst {
         releaseDir.asFile.listFiles()?.forEach { file ->
             if (file.name.startsWith("Shiftly-") && file.name.endsWith(".apk")) {
@@ -23,7 +23,9 @@ tasks.register<Copy>("stageReleaseApk") {
             }
         }
     }
-    from(releaseApk)
+    from(releaseApk) {
+        include("*-release.apk")
+    }
     into(releaseDir)
     rename { "Shiftly-v$appVersionName.apk" }
 }

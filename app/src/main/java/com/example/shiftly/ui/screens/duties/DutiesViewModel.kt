@@ -9,6 +9,7 @@ import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
 import java.time.LocalDate
 import java.time.LocalTime
@@ -33,23 +34,17 @@ data class TimeBreakdown(
 @Immutable
 data class DutiesUiState(
     val defaultHourlyRate: Double = 0.0,
-    val minimumWagePerDay: Double = 0.0,
     val currencySymbol: String = "₱",
     val shiftTimePresets: List<ShiftTimePreset> = ShiftlySettingsSnapshot.DEFAULT_SHIFT_TIME_PRESETS,
     val selectedDutyDate: LocalDate = LocalDate.now(),
     val displayedMonth: YearMonth = YearMonth.now(),
-    val availableYears: List<Int> = defaultDutyYears(),
+    val availableYears: List<Int> = ShiftlyFormatters.defaultSelectableYears(),
     val monthlyTotalEarnings: Double = 0.0,
-    val monthlyTotalHours: Double = 0.0,
     val monthlyTimeBreakdown: TimeBreakdown = TimeBreakdown(),
     val loggedEpochDays: Set<Long> = emptySet(),
     val shiftsByEpochDay: Map<Long, ShiftEntity> = emptyMap(),
-    val displayedShifts: List<ShiftEntity> = emptyList(),
-    val totalAllShiftsCount: Int = 0
+    val displayedShifts: List<ShiftEntity> = emptyList()
 )
-
-private fun defaultDutyYears(referenceYear: Int = LocalDate.now().year): List<Int> =
-    ((referenceYear - 5)..(referenceYear + 2)).toList().reversed()
 
 class DutiesViewModel(
     private val repository: ShiftlyRepository
@@ -60,7 +55,6 @@ class DutiesViewModel(
 
     val uiState: StateFlow<DutiesUiState> = combine(
         repository.defaultHourlyRate,
-        repository.minimumWagePerDay,
         repository.currencySymbol,
         repository.allShifts,
         repository.settingsSnapshot,
@@ -68,13 +62,12 @@ class DutiesViewModel(
         _displayedMonth
     ) { values ->
         val defaultRate = values[0] as Double
-        val minWage = values[1] as Double
-        val currency = values[2] as String
+        val currency = values[1] as String
         @Suppress("UNCHECKED_CAST")
-        val allShifts = values[3] as List<ShiftEntity>
-        val settings = values[4] as ShiftlySettingsSnapshot
-        val dutyDate = values[5] as LocalDate
-        val month = values[6] as YearMonth
+        val allShifts = values[2] as List<ShiftEntity>
+        val settings = values[3] as ShiftlySettingsSnapshot
+        val dutyDate = values[4] as LocalDate
+        val month = values[5] as YearMonth
 
         val shiftsByEpochDay = allShifts.associateBy { it.dateEpochDay }
         val monthShifts = allShifts.filter { shift ->
@@ -82,7 +75,6 @@ class DutiesViewModel(
         }
 
         var monthTotalEarned = 0.0
-        var monthTotalHours = 0.0
         var monthRegMins = 0L
         var monthNightMins = 0L
         var monthOtMins = 0L
@@ -95,7 +87,6 @@ class DutiesViewModel(
                 dayTypeStr = shift.dayType
             )
             monthTotalEarned += shift.totalEarned
-            monthTotalHours += shift.durationMinutes / 60.0
             monthRegMins += details.regularBaseMinutes
             monthNightMins += details.nightDiffMinutes
             monthOtMins += details.overtimeMinutes
@@ -107,23 +98,20 @@ class DutiesViewModel(
             overtimeHours = monthOtMins / 60.0
         )
         val dataYears = allShifts.map { LocalDate.ofEpochDay(it.dateEpochDay).year }
-        val availableYears = (defaultDutyYears() + dataYears + month.year).distinct().sortedDescending()
+        val availableYears = (ShiftlyFormatters.defaultSelectableYears() + dataYears + month.year).distinct().sortedDescending()
 
         DutiesUiState(
             defaultHourlyRate = defaultRate,
-            minimumWagePerDay = minWage,
             currencySymbol = currency,
             shiftTimePresets = settings.shiftTimePresets,
             selectedDutyDate = dutyDate,
             displayedMonth = month,
             availableYears = availableYears,
             monthlyTotalEarnings = monthTotalEarned,
-            monthlyTotalHours = monthTotalHours,
             monthlyTimeBreakdown = monthlyTimeBreakdown,
             loggedEpochDays = shiftsByEpochDay.keys,
             shiftsByEpochDay = shiftsByEpochDay,
-            displayedShifts = monthShifts,
-            totalAllShiftsCount = allShifts.size
+            displayedShifts = monthShifts
         )
     }
         .flowOn(Dispatchers.IO)
@@ -137,13 +125,10 @@ class DutiesViewModel(
         _selectedDutyDate.value = date
     }
 
-    fun updateWageRates(hourlyRate: Double, minimumWagePerDay: Double) {
+    fun updateHourlyRate(hourlyRate: Double) {
         viewModelScope.launch {
             if (hourlyRate.isFinite() && hourlyRate > 0.0) {
                 repository.updateDefaultHourlyRate(hourlyRate)
-            }
-            if (minimumWagePerDay.isFinite() && minimumWagePerDay >= 0.0) {
-                repository.updateMinimumWagePerDay(minimumWagePerDay)
             }
         }
     }
@@ -276,7 +261,7 @@ class DutiesViewModel(
         }
         if (exists) return
 
-        val label = "${formatCompact12h(startHour24, startMinute)} – ${formatCompact12h(endHour24, endMinute)}"
+        val label = "${ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
         val updated = currentPresets + ShiftTimePreset(
             id = "p_${System.currentTimeMillis()}",
             label = label,
@@ -298,10 +283,6 @@ class DutiesViewModel(
         }
     }
 
-    fun changeCalendarMonth(offsetMonths: Long) {
-        _displayedMonth.value = _displayedMonth.value.plusMonths(offsetMonths)
-    }
-
     fun selectCalendarMonth(monthValue: Int) {
         val current = _displayedMonth.value
         _displayedMonth.value = YearMonth.of(current.year, monthValue.coerceIn(1, 12))
@@ -310,19 +291,6 @@ class DutiesViewModel(
     fun selectCalendarYear(year: Int) {
         val current = _displayedMonth.value
         _displayedMonth.value = YearMonth.of(year, current.monthValue)
-    }
-
-    private fun formatCompact12h(hour24: Int, minute: Int): String {
-        val h24 = hour24.coerceIn(0, 23)
-        val m = minute.coerceIn(0, 59)
-        val isPm = h24 >= 12
-        val h12 = when {
-            h24 == 0 -> 12
-            h24 > 12 -> h24 - 12
-            else -> h24
-        }
-        val amPm = if (isPm) "PM" else "AM"
-        return if (m == 0) "$h12 $amPm" else "$h12:${m.toString().padStart(2, '0')} $amPm"
     }
 
     class Factory(private val repository: ShiftlyRepository) : ViewModelProvider.Factory {

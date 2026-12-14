@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
@@ -21,28 +22,22 @@ import kotlinx.coroutines.launch
 data class CategorySpendSummary(
     val category: String,
     val totalAmount: Double,
-    val fraction: Float,
-    val monthlyLimit: Double? = null
+    val fraction: Float
 )
 
 @Immutable
 data class ExpenseUiState(
     val currencySymbol: String = "₱",
-    val monthlyBudget: Double = 0.0,
     val selectedMonth: YearMonth = YearMonth.now(),
-    val availableYears: List<Int> = defaultExpenseYears(),
+    val availableYears: List<Int> = ShiftlyFormatters.defaultSelectableYears(),
     val selectedCategory: String = "All",
     val availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
     val filterCategories: List<String> = ExpenseViewModel.FILTER_CATEGORIES,
     val monthlyTotal: Double = 0.0,
-    val allTimeTotal: Double = 0.0,
     val categoryBreakdown: List<CategorySpendSummary> = emptyList(),
     val filteredExpenses: List<ExpenseEntity> = emptyList(),
     val totalReceiptCount: Int = 0
 )
-
-private fun defaultExpenseYears(referenceYear: Int = LocalDate.now().year): List<Int> =
-    ((referenceYear - 5)..(referenceYear + 2)).toList().reversed()
 
 class ExpenseViewModel(
     private val repository: ShiftlyRepository
@@ -75,29 +70,14 @@ class ExpenseViewModel(
     private val _selectedMonth = MutableStateFlow(YearMonth.now())
 
     val uiState: StateFlow<ExpenseUiState> = combine(
-        combine(
-            repository.currencySymbol,
-            repository.monthlyBudget,
-            repository.allExpenses,
-            repository.settingsSnapshot
-        ) { currency, monthlyBudget, allExpenses, settings ->
-            ExpenseInputs(currency, monthlyBudget, allExpenses, settings)
-        },
+        repository.currencySymbol,
+        repository.allExpenses,
         _selectedCategory,
         _selectedMonth
-    ) { inputs, selectedCategory, selectedMonth ->
-        val (currency, monthlyBudget, allExpenses, settings) = inputs
-
-        val visibleCategories = settings.managedCategories
-            .filter { it.isVisible && it.name.isNotBlank() }
-            .map { it.name.trim() }
-            .distinctBy { it.lowercase() }
-            .ifEmpty { EXPENSE_CATEGORIES }
-
-        val filterCategories = listOf("All") + visibleCategories
+    ) { currency, allExpenses, selectedCategory, selectedMonth ->
         val effectiveSelectedCategory = if (
             selectedCategory == "All" ||
-            visibleCategories.any { it.equals(selectedCategory, ignoreCase = true) }
+            EXPENSE_CATEGORIES.any { it.equals(selectedCategory, ignoreCase = true) }
         ) {
             selectedCategory
         } else {
@@ -106,25 +86,20 @@ class ExpenseViewModel(
 
         val periodExpenses = filterExpensesByMonth(allExpenses, selectedMonth)
         val periodTotal = periodExpenses.sumOf { it.amount }
-        val allTimeTotal = allExpenses.sumOf { it.amount }
         val dataYears = allExpenses.map { LocalDate.ofEpochDay(it.dateEpochDay).year }
-        val years = (defaultExpenseYears() + dataYears + selectedMonth.year).distinct().sortedDescending()
-
-        val budgetByCategory = settings.categoryBudgets.associate {
-            it.category.trim().lowercase() to it.monthlyLimit
-        }
+        val years = (ShiftlyFormatters.defaultSelectableYears() + dataYears + selectedMonth.year)
+            .distinct()
+            .sortedDescending()
 
         val breakdownDenominator = periodTotal.takeIf { it > 0.0 } ?: 1.0
         val categoryBreakdown = periodExpenses
             .groupBy { it.category }
             .map { (category, items) ->
                 val sum = items.sumOf { it.amount }
-                val limit = budgetByCategory[category.trim().lowercase()]?.takeIf { it > 0.0 }
                 CategorySpendSummary(
                     category = category,
                     totalAmount = sum,
-                    fraction = (sum / breakdownDenominator).toFloat().coerceIn(0f, 1f),
-                    monthlyLimit = limit
+                    fraction = (sum / breakdownDenominator).toFloat().coerceIn(0f, 1f)
                 )
             }
             .sortedByDescending { it.totalAmount }
@@ -139,14 +114,12 @@ class ExpenseViewModel(
 
         ExpenseUiState(
             currencySymbol = currency,
-            monthlyBudget = monthlyBudget,
             selectedMonth = selectedMonth,
             availableYears = years,
             selectedCategory = effectiveSelectedCategory,
-            availableCategories = visibleCategories,
-            filterCategories = filterCategories,
+            availableCategories = EXPENSE_CATEGORIES,
+            filterCategories = FILTER_CATEGORIES,
             monthlyTotal = periodTotal,
-            allTimeTotal = allTimeTotal,
             categoryBreakdown = categoryBreakdown,
             filteredExpenses = filtered,
             totalReceiptCount = receiptCount
@@ -158,13 +131,6 @@ class ExpenseViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ExpenseUiState()
         )
-
-    private data class ExpenseInputs(
-        val currency: String,
-        val monthlyBudget: Double,
-        val allExpenses: List<ExpenseEntity>,
-        val settings: com.example.shiftly.data.local.ShiftlySettingsSnapshot
-    )
 
     fun selectCategory(category: String) {
         _selectedCategory.value = category
@@ -178,10 +144,6 @@ class ExpenseViewModel(
     fun selectYear(year: Int) {
         val current = _selectedMonth.value
         _selectedMonth.value = YearMonth.of(year, current.monthValue)
-    }
-
-    fun shiftMonth(delta: Long) {
-        _selectedMonth.value = _selectedMonth.value.plusMonths(delta)
     }
 
     fun addExpense(

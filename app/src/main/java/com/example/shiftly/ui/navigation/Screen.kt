@@ -1,55 +1,69 @@
 package com.example.shiftly.ui.navigation
 
-import androidx.annotation.DrawableRes
-import com.example.shiftly.R
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.CallSplit
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Screen(
     val route: String,
     val label: String,
-    @DrawableRes val selectedIconRes: Int,
-    @DrawableRes val unselectedIconRes: Int
+    val icon: ImageVector
 ) {
     data object Home : Screen(
         route = "home",
         label = "Home",
-        selectedIconRes = R.drawable.ic_lucide_house_selected,
-        unselectedIconRes = R.drawable.ic_lucide_house
+        icon = Icons.Outlined.Home
     )
 
     data object Tools : Screen(
         route = "tools",
         label = "Tools",
-        selectedIconRes = R.drawable.ic_lucide_layout_grid_selected,
-        unselectedIconRes = R.drawable.ic_lucide_layout_grid
+        icon = Icons.Outlined.GridView
     )
 
     data object Duties : Screen(
         route = "duties",
         label = "Work Shift",
-        selectedIconRes = R.drawable.ic_lucide_clock,
-        unselectedIconRes = R.drawable.ic_lucide_clock
+        icon = Icons.Outlined.Schedule
     )
 
     data object Expense : Screen(
         route = "expense",
         label = "Expense",
-        selectedIconRes = R.drawable.ic_lucide_receipt_text,
-        unselectedIconRes = R.drawable.ic_lucide_receipt_text
+        icon = Icons.AutoMirrored.Outlined.ReceiptLong
     )
 
     data object SplitBill : Screen(
         route = "split_bill",
         label = "Split Bill",
-        selectedIconRes = R.drawable.ic_lucide_split,
-        unselectedIconRes = R.drawable.ic_lucide_split
+        icon = Icons.AutoMirrored.Outlined.CallSplit
     )
 
     data object Profile : Screen(
         route = "profile",
         label = "Settings",
-        selectedIconRes = R.drawable.ic_lucide_settings,
-        unselectedIconRes = R.drawable.ic_lucide_settings
+        icon = Icons.Outlined.Settings
     )
+
+    data object ActiveLoans : Screen(
+        route = "active_loans",
+        label = "Active Loans",
+        icon = Icons.Outlined.Savings
+    )
+
+    data object LoanDetail : Screen(
+        route = "loan_detail/{loanId}",
+        label = "Loan Detail",
+        icon = Icons.Outlined.Savings
+    ) {
+        fun createRoute(loanId: Long) = "loan_detail/$loanId"
+    }
 
     companion object {
         val bottomNavItems: List<Screen> by lazy {

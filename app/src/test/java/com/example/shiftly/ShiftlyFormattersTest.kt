@@ -36,9 +36,24 @@ class ShiftlyFormattersTest {
     }
 
     @Test
-    fun formatNumber_handlesWholeAndFractionalValues() {
-        assertEquals("0", ShiftlyFormatters.formatNumber(0.0))
-        assertEquals("1,500", ShiftlyFormatters.formatNumber(1500.0))
-        assertEquals("96.38", ShiftlyFormatters.formatNumber(96.38))
+    fun sharedFormattingAndInputHelpers_workAccurately() {
+        assertEquals(12.35, ShiftlyFormatters.round2(12.345), 0.0001)
+        assertEquals(0.0, ShiftlyFormatters.round2(Double.NaN), 0.0001)
+
+        assertEquals("123.45", ShiftlyFormatters.filterDecimalInput("a12b3.4.5c"))
+        assertEquals("12.34", ShiftlyFormatters.filterDecimalInput("12.3456", maxDecimalPlaces = 2))
+
+        assertEquals("", ShiftlyFormatters.formatEditableDecimal(0.0))
+        assertEquals("150", ShiftlyFormatters.formatEditableDecimal(150.0))
+        assertEquals("96.38", ShiftlyFormatters.formatEditableDecimal(96.38))
+
+        assertEquals("12 AM", ShiftlyFormatters.formatCompact12h(0, 0))
+        assertEquals("9 AM", ShiftlyFormatters.formatCompact12h(9, 0))
+        assertEquals("2:30 PM", ShiftlyFormatters.formatCompact12h(14, 30))
+
+        assertEquals("9 AM to 5 PM", ShiftlyFormatters.sanitizePresetLabel("9 AM – 5 PM"))
+        assertEquals("9 AM to 5 PM", ShiftlyFormatters.sanitizePresetLabel("9 AM — 5 PM"))
+
+        assertEquals(listOf(2027, 2026, 2025, 2024, 2023, 2022, 2021), ShiftlyFormatters.defaultSelectableYears(2026))
     }
 }

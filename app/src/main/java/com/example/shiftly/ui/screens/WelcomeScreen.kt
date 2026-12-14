@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -41,26 +40,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -103,29 +94,42 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.core.content.ContextCompat
-import com.example.shiftly.R
 import com.example.shiftly.data.local.InstallmentLoanEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.toUtcMillis
-import com.example.shiftly.ui.components.ShiftlyDialogShell
+import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormSelectorField
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
+import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.screens.profile.LegalInfoBottomSheet
 import com.example.shiftly.ui.screens.profile.LegalTopic
+import com.example.shiftly.ui.theme.ElectricBlue
+import com.example.shiftly.ui.theme.EmeraldSuccess
 import com.example.shiftly.ui.theme.ObsidianBackground
+import com.example.shiftly.ui.theme.OledCanvasBlack
+import com.example.shiftly.ui.theme.OledFlatSurface
+import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
+import com.example.shiftly.ui.theme.OledHairlineBorder
+import com.example.shiftly.ui.theme.ShiftlyActionGreen
+import com.example.shiftly.ui.theme.OledInputGray
+import com.example.shiftly.ui.theme.OledInputGrayBorder
+import com.example.shiftly.ui.theme.OledPureWhite
+import com.example.shiftly.ui.theme.OledSecondaryFlat
+import com.example.shiftly.ui.theme.OledSecondaryGlass
 import com.example.shiftly.ui.theme.PureWhite
+import com.example.shiftly.ui.theme.RoseAlert
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.cos
@@ -147,24 +151,6 @@ private enum class FirstLaunchStep(val index: Int) {
     NOTIFICATIONS(2),
     LEGAL_AGREEMENTS(3),
     WELCOME_ANIMATION(4)
-}
-
-private fun filterDecimal(raw: String, current: String): String {
-    val filtered = raw.filter { it.isDigit() || it == '.' }
-    return if (filtered.count { it == '.' } <= 1) filtered else current
-}
-
-private fun formatCompact12h(hour24: Int, minute: Int): String {
-    val h24 = hour24.coerceIn(0, 23)
-    val m = minute.coerceIn(0, 59)
-    val isPm = h24 >= 12
-    val h12 = when {
-        h24 == 0 -> 12
-        h24 > 12 -> h24 - 12
-        else -> h24
-    }
-    val amPm = if (isPm) "PM" else "AM"
-    return if (m == 0) "$h12 $amPm" else "$h12:${m.toString().padStart(2, '0')} $amPm"
 }
 
 @Composable
@@ -350,7 +336,7 @@ fun FirstLaunchFlowScreen(
                                     RateAndScheduleStepContent(
                                         rateInput = rateInput,
                                         onRateInputChange = {
-                                            rateInput = filterDecimal(it, rateInput)
+                                            rateInput = ShiftlyFormatters.filterDecimalInput(it)
                                             step1Error = null
                                         },
                                         startHour = startHour,
@@ -380,11 +366,11 @@ fun FirstLaunchFlowScreen(
                                         loanName = loanName,
                                         onLoanNameChange = { loanName = it },
                                         totalPriceText = loanTotalPrice,
-                                        onTotalPriceChange = { loanTotalPrice = filterDecimal(it, loanTotalPrice) },
+                                        onTotalPriceChange = { loanTotalPrice = ShiftlyFormatters.filterDecimalInput(it) },
                                         downpaymentText = loanDownpayment,
-                                        onDownpaymentChange = { loanDownpayment = filterDecimal(it, loanDownpayment) },
+                                        onDownpaymentChange = { loanDownpayment = ShiftlyFormatters.filterDecimalInput(it) },
                                         interestRateText = loanInterestRate,
-                                        onInterestRateChange = { loanInterestRate = filterDecimal(it, loanInterestRate) },
+                                        onInterestRateChange = { loanInterestRate = ShiftlyFormatters.filterDecimalInput(it) },
                                         termsText = loanTerms,
                                         onTermsChange = { loanTerms = it.filter { ch -> ch.isDigit() }.take(3) },
                                         startDate = LocalDate.ofEpochDay(loanStartEpochDay),
@@ -461,7 +447,7 @@ fun FirstLaunchFlowScreen(
                                             val parsedRate = rateInput.toDoubleOrNull()?.takeIf {
                                                 it.isFinite() && it > 0.0
                                             } ?: 0.0
-                                            val presetLabel = "${formatCompact12h(startHour, startMinute)} to ${formatCompact12h(endHour, endMinute)}"
+                                            val presetLabel = "${ShiftlyFormatters.formatCompact12h(startHour, startMinute)} to ${ShiftlyFormatters.formatCompact12h(endHour, endMinute)}"
                                             val preset = ShiftTimePreset(
                                                 id = "p_${System.currentTimeMillis()}",
                                                 label = presetLabel,
@@ -499,7 +485,7 @@ fun FirstLaunchFlowScreen(
     }
 
     if (showStartTimePicker) {
-        FirstLaunchTimePickerDialog(
+        ShiftlyTimePickerDialog(
             title = "Start Time",
             initialHour = startHour,
             initialMinute = startMinute,
@@ -513,7 +499,7 @@ fun FirstLaunchFlowScreen(
     }
 
     if (showEndTimePicker) {
-        FirstLaunchTimePickerDialog(
+        ShiftlyTimePickerDialog(
             title = "End Time",
             initialHour = endHour,
             initialMinute = endMinute,
@@ -527,7 +513,7 @@ fun FirstLaunchFlowScreen(
     }
 
     if (showLoanStartDatePicker) {
-        FirstLaunchDatePickerDialog(
+        ShiftlyDatePickerDialog(
             initialDate = LocalDate.ofEpochDay(loanStartEpochDay),
             onDismiss = { showLoanStartDatePicker = false },
             onConfirm = { picked ->
@@ -541,7 +527,7 @@ fun FirstLaunchFlowScreen(
     }
 
     if (showLoanDueDatePicker) {
-        FirstLaunchDatePickerDialog(
+        ShiftlyDatePickerDialog(
             initialDate = LocalDate.ofEpochDay(loanDueEpochDay),
             onDismiss = { showLoanDueDatePicker = false },
             onConfirm = { picked ->
@@ -846,7 +832,7 @@ private fun ActiveLoansStepContent(
                 label = "Avail Date",
                 value = startDate.format(dateFormatter),
                 onClick = onPickStartDate,
-                leadingIconRes = R.drawable.ic_lucide_calendar,
+                leadingIcon = Icons.Outlined.CalendarToday,
                 showTrailingIcon = false,
                 isTabular = true,
                 modifier = Modifier.weight(1f)
@@ -855,7 +841,7 @@ private fun ActiveLoansStepContent(
                 label = "Due Date",
                 value = dueDate.format(dateFormatter),
                 onClick = onPickDueDate,
-                leadingIconRes = R.drawable.ic_lucide_calendar,
+                leadingIcon = Icons.Outlined.CalendarToday,
                 showTrailingIcon = false,
                 isTabular = true,
                 modifier = Modifier.weight(1f)
@@ -1511,136 +1497,6 @@ private fun WelcomeDarkNavyBackdrop(modifier: Modifier = Modifier) {
                 center = Offset(size.width * 0.84f, size.height * 0.72f)
             )
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FirstLaunchTimePickerDialog(
-    title: String,
-    initialHour: Int,
-    initialMinute: Int,
-    onDismiss: () -> Unit,
-    onConfirm: (Int, Int) -> Unit
-) {
-    val timePickerState = rememberTimePickerState(
-        initialHour = initialHour,
-        initialMinute = initialMinute,
-        is24Hour = false
-    )
-    ShiftlyDialogShell(
-        title = title,
-        onDismiss = onDismiss,
-        actionLabel = "Done",
-        onAction = { onConfirm(timePickerState.hour, timePickerState.minute) }
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(vertical = 8.dp)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            TimePicker(
-                state = timePickerState,
-                colors = TimePickerDefaults.colors(
-                    clockDialColor = OledFlatSurfaceElevated,
-                    clockDialSelectedContentColor = OledCanvasBlack,
-                    clockDialUnselectedContentColor = OledSecondaryFlat,
-                    selectorColor = OledPureWhite,
-                    containerColor = OledFlatSurface,
-                    periodSelectorBorderColor = OledHairlineBorder,
-                    periodSelectorSelectedContainerColor = OledPureWhite,
-                    periodSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-                    periodSelectorSelectedContentColor = OledCanvasBlack,
-                    periodSelectorUnselectedContentColor = OledPureWhite,
-                    timeSelectorSelectedContainerColor = OledPureWhite,
-                    timeSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-                    timeSelectorSelectedContentColor = OledCanvasBlack,
-                    timeSelectorUnselectedContentColor = OledPureWhite
-                )
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FirstLaunchDatePickerDialog(
-    initialDate: LocalDate,
-    onDismiss: () -> Unit,
-    onConfirm: (LocalDate) -> Unit
-) {
-    val initialMillis = remember(initialDate) {
-        initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    }
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val picked = datePickerState.selectedDateMillis?.let { millis ->
-                        Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                    } ?: initialDate
-                    onConfirm(picked)
-                },
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Text(
-                    text = "Done",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    ),
-                    color = OledPureWhite
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Text(
-                    text = "Cancel",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp
-                    ),
-                    color = OledSecondaryFlat
-                )
-            }
-        },
-        shape = RoundedCornerShape(24.dp),
-        tonalElevation = 0.dp,
-        colors = DatePickerDefaults.colors(containerColor = OledFlatSurface)
-    ) {
-        DatePicker(
-            state = datePickerState,
-            title = null,
-            headline = null,
-            showModeToggle = false,
-            colors = DatePickerDefaults.colors(
-                containerColor = OledFlatSurface,
-                titleContentColor = OledPureWhite,
-                headlineContentColor = OledPureWhite,
-                weekdayContentColor = OledSecondaryFlat,
-                subheadContentColor = OledSecondaryFlat,
-                yearContentColor = OledPureWhite,
-                currentYearContentColor = OledPureWhite,
-                selectedYearContentColor = OledCanvasBlack,
-                selectedYearContainerColor = OledPureWhite,
-                dayContentColor = OledPureWhite,
-                disabledDayContentColor = OledSecondaryFlat.copy(alpha = 0.45f),
-                selectedDayContentColor = OledCanvasBlack,
-                selectedDayContainerColor = OledPureWhite,
-                todayContentColor = OledPureWhite,
-                todayDateBorderColor = OledHairlineBorder
-            )
-        )
     }
 }
 

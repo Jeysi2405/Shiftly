@@ -1,9 +1,6 @@
 package com.example.shiftly
 
-import com.example.shiftly.data.local.AllowanceEntryEntity
-import com.example.shiftly.data.local.AllowanceSource
 import com.example.shiftly.data.local.ExpenseEntity
-import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.SplitBillEntity
 import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
@@ -57,45 +54,5 @@ class FeatureFiltersAndAllowanceLogicTest {
 
         val allBills = SplitBillViewModel.filterBillsByMonth(bills, null)
         assertEquals(2, allBills.size)
-    }
-
-    @Test
-    fun allowanceTotals_excludeAutoCreditedCutoffSalaryFromCombinedIncome() {
-        val shifts = listOf(
-            ShiftEntity(
-                id = 1L,
-                dateEpochDay = LocalDate.of(2026, 5, 10).toEpochDay(),
-                timeInMillis = 0L,
-                timeOutMillis = 0L,
-                durationMinutes = 480,
-                lockedHourlyRate = 100.0,
-                totalEarned = 800.0
-            )
-        )
-        val allowances = listOf(
-            AllowanceEntryEntity(
-                id = 1L,
-                title = "Salary Payout (1st Cutoff)",
-                amount = 800.0,
-                source = AllowanceSource.SALARY,
-                dateEpochDay = LocalDate.of(2026, 5, 15).toEpochDay(),
-                cutoffKey = "SEMI_2026-05-15"
-            ),
-            AllowanceEntryEntity(
-                id = 2L,
-                title = "Weekend Sales",
-                amount = 500.0,
-                source = AllowanceSource.BUSINESS,
-                dateEpochDay = LocalDate.of(2026, 5, 16).toEpochDay(),
-                cutoffKey = null
-            )
-        )
-
-        val manualAllowances = allowances.filter { it.cutoffKey.isNullOrBlank() }
-        val combinedIncome = shifts.sumOf { it.totalEarned } + manualAllowances.sumOf { it.amount }
-        val allowanceTabTotal = allowances.sumOf { it.amount }
-
-        assertEquals(1300.0, combinedIncome, 0.001)
-        assertEquals(1300.0, allowanceTabTotal, 0.001)
     }
 }

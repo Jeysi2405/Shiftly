@@ -3,7 +3,6 @@ package com.example.shiftly.ui.screens.expense
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -12,8 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.ui.text.style.TextAlign
-import com.example.shiftly.ui.theme.GlassHairlineRim
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -34,14 +31,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.CallSplit
+import androidx.compose.material.icons.automirrored.rounded.CallSplit
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Inventory2
@@ -53,8 +51,6 @@ import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,13 +58,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,14 +70,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -94,41 +79,29 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.size.Scale
-import com.example.shiftly.R
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.ReceiptStorageHelper
+import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyDialogShell
-import com.example.shiftly.ui.components.ShiftlyEmptyState
-import com.example.shiftly.ui.components.ShiftlyFormSelectorField
-import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
-import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
-import com.example.shiftly.ui.components.ShiftlyProgressBar
-import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
-import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
-import com.example.shiftly.ui.components.ShiftlySheetCloseButton
-import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySheetHeader
+import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.screens.OledInputGray
-import com.example.shiftly.ui.screens.OledInputGrayBorder
-import com.example.shiftly.ui.screens.OledPureWhite
-import com.example.shiftly.ui.screens.OledSecondaryGlass
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
@@ -137,6 +110,11 @@ import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
+import com.example.shiftly.ui.theme.GlassHairlineRim
+import com.example.shiftly.ui.theme.OledInputGray
+import com.example.shiftly.ui.theme.OledInputGrayBorder
+import com.example.shiftly.ui.theme.OledPureWhite
+import com.example.shiftly.ui.theme.OledSecondaryGlass
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.UrbanistFontFamily
@@ -148,34 +126,14 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlin.math.roundToLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val ExpensePillShape = RoundedCornerShape(14.dp)
 private val ExpenseItemShape = ShiftlyShapes.Card
-private val ExpenseFieldShape = ShiftlyShapes.Control
 private val ExpenseChipShape = RoundedCornerShape(14.dp)
-private val ExpenseThumbShape = RoundedCornerShape(14.dp)
-private val ExpenseSheetTopShape = ShiftlyShapes.Sheet
-private val ExpenseCategorySheetTopShape = ShiftlyShapes.Sheet
-
-@DrawableRes
-fun categoryIcon(category: String): Int {
-    return when (category.lowercase()) {
-        "food" -> R.drawable.ic_lucide_utensils
-        "transport" -> R.drawable.ic_lucide_car
-        "bills" -> R.drawable.ic_lucide_receipt
-        "supplies" -> R.drawable.ic_lucide_package
-        "savings" -> R.drawable.ic_lucide_piggy_bank
-        "split bill" -> R.drawable.ic_lucide_split
-        else -> R.drawable.ic_lucide_shopping_bag
-    }
-}
 
 fun categoryMaterialIcon(category: String): ImageVector {
     return when (category.lowercase()) {
@@ -184,7 +142,7 @@ fun categoryMaterialIcon(category: String): ImageVector {
         "bills" -> Icons.Rounded.Receipt
         "supplies" -> Icons.Rounded.Inventory2
         "savings" -> Icons.Rounded.Savings
-        "split bill" -> Icons.Rounded.CallSplit
+        "split bill" -> Icons.AutoMirrored.Rounded.CallSplit
         else -> Icons.Rounded.ShoppingBag
     }
 }
@@ -192,7 +150,6 @@ fun categoryMaterialIcon(category: String): ImageVector {
 @Composable
 fun ExpenseSummaryCard(
     monthlyTotal: Double,
-    monthlyBudget: Double = 0.0,
     totalReceiptCount: Int,
     categoryBreakdown: List<CategorySpendSummary>,
     currencySymbol: String,
@@ -319,68 +276,6 @@ fun ExpenseSummaryCard(
 }
 
 @Composable
-fun ExpenseCategoryFilterRow(
-    categories: List<String>,
-    selectedCategory: String,
-    onSelectCategory: (String) -> Unit
-) {
-    val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-            .drawWithCache {
-                val fadeBrush = Brush.horizontalGradient(
-                    0.0f to Color.Black,
-                    0.88f to Color.Black,
-                    1.0f to Color.Transparent
-                )
-                onDrawWithContent {
-                    drawContent()
-                    drawRect(
-                        brush = fadeBrush,
-                        blendMode = BlendMode.DstIn
-                    )
-                }
-            }
-            .horizontalScroll(rememberScrollState())
-            .selectableGroup()
-            .padding(start = 16.dp, end = 36.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        categories.forEach { category ->
-            val isSelected = selectedCategory == category
-            Box(
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(ExpensePillShape)
-                    .background(if (isSelected) colors.azurePrimary else colors.card)
-                    .shiftlyPressClickable(role = Role.Tab) {
-                        if (!isSelected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelectCategory(category)
-                    }
-                    .semantics(mergeDescendants = true) {
-                        selected = isSelected
-                        contentDescription = "$category expenses filter"
-                    }
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = category,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                    ),
-                    color = if (isSelected) colors.onAzurePrimary else colors.textSecondary
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun ExpenseEmptyCard(
     selectedCategory: String,
     selectedMonth: YearMonth = YearMonth.now()
@@ -465,14 +360,13 @@ fun ExpenseItemCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ShiftlyIosIconTile(
-                iconRes = categoryIcon(expense.category),
+                imageVector = categoryMaterialIcon(expense.category),
                 backgroundColor = when {
                     isSavingsItem -> colors.mintBright
                     isSplitItem -> colors.azurePrimary
                     else -> colors.coralBright
                 },
                 size = 28.dp,
-                cornerRadius = 9.dp,
                 iconSize = 22.dp,
                 contentDescription = expense.category
             )
@@ -518,7 +412,7 @@ fun ExpenseItemCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 ShiftlyAnimatedIcon(
-                                    iconRes = R.drawable.ic_lucide_paperclip,
+                                    imageVector = Icons.Outlined.AttachFile,
                                     contentDescription = null,
                                     tint = colors.azureInk,
                                     modifier = Modifier.size(13.dp)
@@ -563,7 +457,7 @@ fun ExpenseItemCard(
                         .shiftlyPressEffect(deleteInteraction)
                 ) {
                     ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_trash_2,
+                        imageVector = Icons.Outlined.Delete,
                         contentDescription = "Delete Expense ${expense.title}",
                         tint = colors.coralInk.copy(alpha = 0.85f),
                         triggerKey = deleteTapCount,
@@ -582,9 +476,15 @@ fun AddExpenseBottomSheet(
     availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
     editingExpense: ExpenseEntity? = null,
     onDismiss: () -> Unit,
-    onSaveExpense: (title: String, amount: Double, category: String, date: LocalDate, receiptPath: String?) -> Unit
+    onSaveExpense: (
+        title: String,
+        amount: Double,
+        category: String,
+        date: LocalDate,
+        time: LocalTime,
+        receiptPath: String?
+    ) -> Unit
 ) {
-    val colors = ShiftlyColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val originalReceiptPath = editingExpense?.receiptImagePath
@@ -603,11 +503,7 @@ fun AddExpenseBottomSheet(
     }
 
     val initialAmount = remember(editingExpense?.id) {
-        editingExpense?.let {
-            val rounded = (it.amount * 100.0).roundToLong()
-            if (rounded % 100L == 0L) (rounded / 100L).toString()
-            else "%.2f".format(Locale.US, it.amount)
-        }.orEmpty()
+        editingExpense?.let { ShiftlyFormatters.formatEditableDecimal(it.amount) }.orEmpty()
     }
     val initialDate = remember(editingExpense?.id) {
         editingExpense?.let { LocalDate.ofEpochDay(it.dateEpochDay) } ?: LocalDate.now()
@@ -648,8 +544,8 @@ fun AddExpenseBottomSheet(
                 savedReceiptPath = savedReceiptPath,
                 onReceiptChanged = { savedReceiptPath = it },
                 onDismiss = dismissWithoutSaving,
-                onSaveExpense = { title, amount, category, date, path ->
-                    onSaveExpense(title, amount, category, date, path)
+                onSaveExpense = { title, amount, category, date, time, path ->
+                    onSaveExpense(title, amount, category, date, time, path)
                     onDismiss()
                 },
                 availableCategories = effectiveCategories,
@@ -673,7 +569,14 @@ fun AddExpenseSheetContent(
     savedReceiptPath: String?,
     onReceiptChanged: (String?) -> Unit,
     onDismiss: () -> Unit,
-    onSaveExpense: (title: String, amount: Double, category: String, date: LocalDate, receiptPath: String?) -> Unit,
+    onSaveExpense: (
+        title: String,
+        amount: Double,
+        category: String,
+        date: LocalDate,
+        time: LocalTime,
+        receiptPath: String?
+    ) -> Unit,
     availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
     initialAmount: String = "",
     initialTitle: String = "",
@@ -684,7 +587,6 @@ fun AddExpenseSheetContent(
     editKey: Any? = null,
     originalReceiptPath: String? = null
 ) {
-    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -715,13 +617,6 @@ fun AddExpenseSheetContent(
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var isProcessingCameraPhoto by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
-
-    val amountFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(editKey, isEditing) {
-        if (!isEditing) {
-            amountFocusRequester.requestFocus()
-        }
-    }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -854,14 +749,11 @@ fun AddExpenseSheetContent(
             ShiftlyBoldTextField(
                 label = "Amount",
                 value = amountText,
-                onValueChange = { input ->
-                    val filtered = input.filter { it.isDigit() || it == '.' }
-                    if (filtered.count { it == '.' } <= 1) amountText = filtered
-                },
+                onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it) },
                 placeholder = "0.00",
                 leadingPrefix = currencySymbol,
                 prefixColor = OledPureWhite,
-                keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                keyboardType = KeyboardType.Decimal,
                 isTabular = true,
                 modifier = Modifier.weight(1f)
             )
@@ -1101,7 +993,14 @@ fun AddExpenseSheetContent(
                     onClick = {
                         if (canSubmit) {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onSaveExpense(title.trim(), parsedAmount, selectedCategory, selectedDate, savedReceiptPath)
+                            onSaveExpense(
+                                title.trim(),
+                                parsedAmount,
+                                selectedCategory,
+                                selectedDate,
+                                selectedTime,
+                                savedReceiptPath
+                            )
                         }
                     }
                 )
@@ -1119,92 +1018,26 @@ fun AddExpenseSheetContent(
     }
 
     if (showTimePicker) {
-        val timePickerState = rememberTimePickerState(
+        ShiftlyTimePickerDialog(
             initialHour = selectedTime.hour,
             initialMinute = selectedTime.minute,
-            is24Hour = false
-        )
-        ShiftlyDialogShell(
-            title = "Select Time",
             onDismiss = { showTimePicker = false },
-            actionLabel = "Done",
-            onAction = {
-                selectedTime = LocalTime.of(timePickerState.hour, timePickerState.minute)
+            onConfirm = { h, m ->
+                selectedTime = LocalTime.of(h, m)
                 showTimePicker = false
             }
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 8.dp)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                TimePicker(
-                    state = timePickerState,
-                    colors = TimePickerDefaults.colors(
-                        clockDialColor = colors.cardElevated,
-                        clockDialSelectedContentColor = colors.onAzurePrimary,
-                        clockDialUnselectedContentColor = colors.textSecondary,
-                        selectorColor = colors.azurePrimary,
-                        containerColor = colors.surface,
-                        periodSelectorBorderColor = Color.Transparent,
-                        periodSelectorSelectedContainerColor = colors.azurePrimary,
-                        periodSelectorUnselectedContainerColor = colors.cardElevated,
-                        periodSelectorSelectedContentColor = colors.onAzurePrimary,
-                        periodSelectorUnselectedContentColor = colors.textSecondary,
-                        timeSelectorSelectedContainerColor = colors.cardElevated,
-                        timeSelectorUnselectedContainerColor = colors.cardElevated,
-                        timeSelectorSelectedContentColor = colors.textPrimary,
-                        timeSelectorUnselectedContentColor = colors.textSecondary
-                    )
-                )
-            }
-        }
+        )
     }
 
     if (showDatePicker) {
-        val initialMillis = selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-
-        ShiftlyDialogShell(
-            title = "Select Date",
+        ShiftlyDatePickerDialog(
+            initialDate = selectedDate,
             onDismiss = { showDatePicker = false },
-            actionLabel = "Done",
-            onAction = {
-                datePickerState.selectedDateMillis?.let { millis ->
-                    selectedDate = Instant.ofEpochMilli(millis)
-                        .atZone(ZoneOffset.UTC)
-                        .toLocalDate()
-                }
+            onConfirm = { picked ->
+                selectedDate = picked
                 showDatePicker = false
-            },
-            horizontalOuterPadding = 12.dp,
-            contentHorizontalPadding = 8.dp
-        ) {
-            DatePicker(
-                state = datePickerState,
-                title = null,
-                headline = null,
-                showModeToggle = false,
-                colors = DatePickerDefaults.colors(
-                    containerColor = colors.surface,
-                    titleContentColor = colors.textPrimary,
-                    headlineContentColor = colors.textPrimary,
-                    weekdayContentColor = colors.textSecondary,
-                    subheadContentColor = colors.textSecondary,
-                    yearContentColor = colors.textPrimary,
-                    currentYearContentColor = colors.azureAccent,
-                    selectedYearContentColor = colors.onAzurePrimary,
-                    selectedYearContainerColor = colors.azurePrimary,
-                    dayContentColor = colors.textPrimary,
-                    disabledDayContentColor = colors.textSecondary.copy(alpha = 0.45f),
-                    selectedDayContentColor = colors.onAzurePrimary,
-                    selectedDayContainerColor = colors.azurePrimary,
-                    todayContentColor = colors.azureAccent,
-                    todayDateBorderColor = colors.azureAccent
-                )
-            )
-        }
+            }
+        )
     }
 }
 

@@ -7,11 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -20,29 +18,21 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,7 +47,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,34 +54,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.shiftly.R
 import com.example.shiftly.data.local.ShiftEntity
-import com.example.shiftly.ui.components.ShiftlyEmptyState
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
-import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyMonthYearFilterBar
-import com.example.shiftly.ui.components.ShiftlyPrimaryPillButton
-import com.example.shiftly.ui.components.ShiftlySheetCloseButton
-import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
-import com.example.shiftly.ui.components.ShiftlyVerticalHairlineDivider
-import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
-import com.example.shiftly.utils.WageCalculator
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -137,281 +115,6 @@ internal fun formatDurationHoursTitle(totalMinutes: Long): String {
     return formatted
         .replace(" hours", " Hours")
         .replace(" hour", " Hour")
-}
-
-private fun filterWageDecimalInput(raw: String, current: String): String {
-    val filtered = raw.filter { it.isDigit() || it == '.' }
-    return if (filtered.count { it == '.' } <= 1) filtered else current
-}
-
-private fun formatWageEditableNumber(value: Double): String {
-    if (!value.isFinite()) return "0"
-    return if (value % 1.0 == 0.0) value.toInt().toString() else "%.2f".format(value)
-}
-
-@Composable
-fun DutiesWageRateCard(
-    defaultHourlyRate: Double,
-    minimumWagePerDay: Double,
-    currencySymbol: String,
-    onSaveRates: (hourlyRate: Double, minimumWagePerDay: Double) -> Unit,
-    onShowMessage: (String) -> Unit
-) {
-    val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
-    var hasInitializedMode by remember { mutableStateOf(false) }
-    var isEditing by remember { mutableStateOf(defaultHourlyRate <= 0.0) }
-    var hourlyInput by remember {
-        mutableStateOf(if (defaultHourlyRate > 0.0) formatWageEditableNumber(defaultHourlyRate) else "")
-    }
-
-    LaunchedEffect(defaultHourlyRate) {
-        if (!hasInitializedMode && defaultHourlyRate > 0.0) {
-            hasInitializedMode = true
-            isEditing = false
-        }
-        if (!isEditing) {
-            hourlyInput = if (defaultHourlyRate > 0.0) formatWageEditableNumber(defaultHourlyRate) else ""
-        }
-    }
-
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = colors.azureAccent,
-        unfocusedBorderColor = Color.Transparent,
-        focusedLabelColor = colors.azureAccent,
-        unfocusedLabelColor = colors.textSecondary,
-        focusedTextColor = colors.textPrimary,
-        unfocusedTextColor = colors.textPrimary,
-        cursorColor = colors.azureAccent,
-        focusedContainerColor = colors.surface,
-        unfocusedContainerColor = colors.surface
-    )
-
-    ShiftlyGlassCard(
-        contentPadding = PaddingValues(12.dp),
-        containerColor = colors.cardElevated
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    ShiftlyIosIconTile(
-                        iconRes = R.drawable.ic_lucide_banknote,
-                        backgroundColor = colors.mintBright,
-                        size = 28.dp,
-                        cornerRadius = 9.dp,
-                        iconSize = 22.dp
-                    )
-                    Text(
-                        text = "Hourly Rate",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = colors.textSecondary
-                    )
-                }
-
-                if (!isEditing) {
-                    var editTapCount by remember { mutableIntStateOf(0) }
-                    IconButton(
-                        onClick = {
-                            editTapCount++
-                            hourlyInput = if (defaultHourlyRate > 0.0) formatWageEditableNumber(defaultHourlyRate) else ""
-                            isEditing = true
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_pencil,
-                            contentDescription = "Edit hourly rate",
-                            tint = colors.azureAccent,
-                            triggerKey = editTapCount,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                } else if (defaultHourlyRate > 0.0) {
-                    TextButton(
-                        onClick = {
-                            hourlyInput = formatWageEditableNumber(defaultHourlyRate)
-                            isEditing = false
-                        },
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text(
-                            text = "Cancel",
-                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = UrbanistFontFamily),
-                            color = colors.azureAccent
-                        )
-                    }
-                }
-            }
-
-            if (!isEditing) {
-                Text(
-                    text = "${ShiftlyFormatters.formatCurrency(currencySymbol, defaultHourlyRate)}/hr",
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ).tabular(),
-                    color = colors.mintTextOnSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            } else {
-                ShiftlyFormTextField(
-                    label = "Hourly Rate",
-                    value = hourlyInput,
-                    onValueChange = { hourlyInput = filterWageDecimalInput(it, hourlyInput) },
-                    placeholder = "0.00",
-                    leadingPrefix = currencySymbol,
-                    trailingSuffix = "/hr",
-                    keyboardType = KeyboardType.Decimal,
-                    isTabular = true
-                )
-
-                ShiftlyPrimaryPillButton(
-                    text = "Save",
-                    leadingIcon = {
-                        ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_check,
-                            contentDescription = null,
-                            tint = colors.onAzurePrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    onClick = {
-                        val rawHourly = hourlyInput.toDoubleOrNull()
-                        val resolvedHourly = if (rawHourly != null && rawHourly.isFinite() && rawHourly > 0.0) {
-                            rawHourly
-                        } else {
-                            0.0
-                        }
-                        if (!resolvedHourly.isFinite() || resolvedHourly <= 0.0) {
-                            onShowMessage("Enter an hourly rate above 0")
-                            return@ShiftlyPrimaryPillButton
-                        }
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onSaveRates(resolvedHourly, minimumWagePerDay)
-                        hourlyInput = formatWageEditableNumber(resolvedHourly)
-                        isEditing = false
-                        onShowMessage("Hourly rate saved")
-                    }
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DayTypePromptSheet(
-    selectedDayType: DayType,
-    onSelect: (DayType) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val colors = ShiftlyColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.surface,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        dragHandle = null
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            ShiftlySheetHeader(
-                title = "Select Day Type",
-                onCancel = onDismiss,
-                actionLabel = "Done",
-                onAction = onDismiss
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val options = DayType.orderedForSelection
-                options.forEach { dayType ->
-                    val isSelected = dayType == selectedDayType
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (isSelected) colors.azureContainer else colors.cardElevated)
-                            .clickable(role = Role.RadioButton) {
-                                onSelect(dayType)
-                                onDismiss()
-                            }
-                            .semantics(mergeDescendants = true) {
-                                selected = isSelected
-                            }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = dayType.label,
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = if (isSelected) colors.azurePrimary else colors.textPrimary
-                            )
-                            dayType.holidayBadge?.let { badge ->
-                                Text(
-                                    text = badge,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = UrbanistFontFamily,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = colors.coralInk
-                                )
-                            }
-                        }
-                        if (isSelected) {
-                            ShiftlyAnimatedIcon(
-                                iconRes = R.drawable.ic_lucide_check,
-                                contentDescription = "Selected",
-                                tint = colors.azurePrimary,
-                                animateOnMount = false,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            ShiftlySheetCloseButton(
-                label = "Close",
-                onClick = onDismiss
-            )
-        }
-    }
 }
 
 @Composable
@@ -547,7 +250,7 @@ fun EditHourlyRateBottomSheet(
     val haptics = LocalHapticFeedback.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var rateInput by remember(currentHourlyRate) {
-        mutableStateOf(if (currentHourlyRate > 0.0) formatWageEditableNumber(currentHourlyRate) else "")
+        mutableStateOf(ShiftlyFormatters.formatEditableDecimal(currentHourlyRate))
     }
     val parsedRate = remember(rateInput) { rateInput.toDoubleOrNull() }
     val isValid = parsedRate != null && parsedRate.isFinite() && parsedRate > 0.0
@@ -579,7 +282,7 @@ fun EditHourlyRateBottomSheet(
                 ShiftlyFormTextField(
                     label = "Hourly Rate",
                     value = rateInput,
-                    onValueChange = { rateInput = filterWageDecimalInput(it, rateInput) },
+                    onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it) },
                     placeholder = "0.00",
                     leadingPrefix = currencySymbol,
                     trailingSuffix = "/hr",
@@ -650,7 +353,7 @@ private fun TimeBreakdownTile(
 fun ShiftCalendarCard(
     displayedMonth: YearMonth,
     loggedEpochDays: Set<Long>,
-    availableYears: List<Int> = ((LocalDate.now().year - 5)..(LocalDate.now().year + 2)).toList().reversed(),
+    availableYears: List<Int> = ShiftlyFormatters.defaultSelectableYears(),
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
     onSelectDate: (LocalDate) -> Unit,
@@ -804,11 +507,8 @@ fun ShiftCalendarCard(
     }
 }
 
-@Suppress("UNUSED_PARAMETER")
 @Composable
-fun ShiftHistoryEmptyCard(
-    onLogFirstShift: () -> Unit = {}
-) {
+fun ShiftHistoryEmptyCard() {
     val colors = ShiftlyColors.current
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -879,13 +579,13 @@ fun ShiftHistoryItemCard(
     ShiftlySwipeActionRow(
         shape = shape,
         startToEndAction = ShiftlySwipeAction(
-            iconRes = R.drawable.ic_lucide_pencil,
+            imageVector = Icons.Outlined.Edit,
             label = "Edit",
             backgroundColor = WorkShiftBlue,
             onTrigger = onEditNote
         ),
         endToStartAction = ShiftlySwipeAction(
-            iconRes = R.drawable.ic_lucide_trash_2,
+            imageVector = Icons.Outlined.Delete,
             label = "Delete",
             backgroundColor = WorkShiftRed,
             onTrigger = onDelete

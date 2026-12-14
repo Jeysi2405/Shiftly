@@ -22,6 +22,17 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,14 +58,11 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.shiftly.R
-import com.example.shiftly.data.backup.RestoreMode
-import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.repository.ShiftlyRepository
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
+import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.utils.AppUpdateManager
@@ -93,7 +101,6 @@ fun ProfileScreen(
     var showUpdateSheet by remember { mutableStateOf(false) }
     var lastAutoShownUpdateVersion by remember { mutableStateOf<String?>(null) }
     var showCsvExportPicker by remember { mutableStateOf(false) }
-    var pendingFileRestoreMode by remember { mutableStateOf(RestoreMode.MERGE) }
     var pendingNotificationAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     LaunchedEffect(installedVersion) {
@@ -121,7 +128,7 @@ fun ProfileScreen(
                 ShiftlyDailyWorker.triggerImmediateCheck(context)
             }
         } else {
-            viewModel.updateNotificationPreferences(false, false, false, false)
+            viewModel.setNotificationsEnabled(false)
             onShowMessage("Notification permission denied. Enable in Android Settings.")
         }
     }
@@ -157,7 +164,7 @@ fun ProfileScreen(
                 onShowMessage("Could not read selected backup file")
                 return@launch
             }
-            viewModel.restoreBackupBytes(bytes, pendingFileRestoreMode) { result ->
+            viewModel.restoreBackupBytes(bytes) { result ->
                 activeSheet = null
                 result.fold(
                     onSuccess = { msg -> onShowMessage(msg) },
@@ -251,21 +258,11 @@ fun ProfileScreen(
         onToggleAllNotifications = { enabled ->
             if (enabled) {
                 ensureNotificationPermissionThen {
-                    viewModel.updateNotificationPreferences(
-                        notificationsEnabled = true,
-                        billReminderEnabled = true,
-                        shiftReminderEnabled = true,
-                        savingsReminderEnabled = true
-                    )
+                    viewModel.setNotificationsEnabled(true)
                     onShowMessage("All notifications turned on")
                 }
             } else {
-                viewModel.updateNotificationPreferences(
-                    notificationsEnabled = false,
-                    billReminderEnabled = false,
-                    shiftReminderEnabled = false,
-                    savingsReminderEnabled = false
-                )
+                viewModel.setNotificationsEnabled(false)
                 onShowMessage("All notifications turned off")
             }
         },
@@ -289,16 +286,16 @@ fun ProfileScreen(
         },
         onExportBackup = triggerJsonShare,
         onExportCsv = { showCsvExportPicker = true },
-        onRestoreBackup = {
-            pendingFileRestoreMode = RestoreMode.MERGE
-            backupFilePicker.launch(BACKUP_PICKER_MIME_TYPES)
-        }
+        onRestoreBackup = { backupFilePicker.launch(BACKUP_PICKER_MIME_TYPES) }
     )
 
     if (showUpdateSheet) {
         AppUpdateBottomSheet(
             state = updateState,
-            onDismiss = { showUpdateSheet = false },
+            onDismiss = {
+                showUpdateSheet = false
+                viewModel.dismissUpdateSheet(context)
+            },
             onDownload = { viewModel.startUpdateDownload(context) },
             onCancelDownload = { viewModel.cancelUpdateDownload(context) },
             onInstall = { apkFile ->
@@ -376,8 +373,7 @@ fun ProfileScreen(
         ActiveSettingsSheet.VIEW_LOG -> {
             ViewLogBottomSheet(
                 state = viewLogState,
-                onDismiss = { activeSheet = null },
-                onRetry = { viewModel.openViewLog() }
+                onDismiss = { activeSheet = null }
             )
         }
 
@@ -446,101 +442,141 @@ private fun SettingsScreenContent(
         ) {
             item(key = "settings_notifications", contentType = "switch_row") {
                 ProfilePitchBlackSwitchRow(
-                    iconRes = R.drawable.ic_lucide_bell,
-                    iconTint = Color(0xFFFFFFFF),
+                    icon = Icons.Outlined.Notifications,
                     title = "Notifications",
-                    checked = state.settings.notificationsEnabled,
+                    checked = state.notificationsEnabled,
                     onCheckedChange = onToggleAllNotifications,
-                    outlined = true,
-                    onRowClick = { onToggleAllNotifications(!state.settings.notificationsEnabled) }
+                    onRowClick = { onToggleAllNotifications(!state.notificationsEnabled) }
                 )
             }
 
             item(key = "settings_backup_group", contentType = "grouped_rows") {
-                SettingsOutlinedGroupBox {
-                    ProfilePitchBlackRow(
-                        iconRes = R.drawable.ic_lucide_cloud_upload,
-                        iconTint = Color(0xFFFFFFFF),
-                        title = "Export Backup",
-                        inGroup = true,
-                        onClick = onExportBackup
+                Column {
+                    Text(
+                        text = "Data",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        ),
+                        color = Color(0xFF8E8E93),
+                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                     )
-                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
-                    ProfilePitchBlackRow(
-                        iconRes = R.drawable.ic_lucide_file_text,
-                        iconTint = Color(0xFFFFFFFF),
-                        title = "CSV",
-                        inGroup = true,
-                        onClick = onExportCsv
-                    )
-                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
-                    ProfilePitchBlackRow(
-                        iconRes = R.drawable.ic_lucide_rotate_ccw,
-                        iconTint = Color(0xFFFFFFFF),
-                        title = "Restore Backup",
-                        inGroup = true,
-                        onClick = onRestoreBackup
-                    )
+                    SettingsOutlinedGroupBox {
+                        ProfilePitchBlackRow(
+                            icon = Icons.Outlined.CloudUpload,
+                            title = "Export Backup",
+                            onClick = onExportBackup
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            thickness = 1.dp,
+                            color = OledHairlineBorder
+                        )
+                        ProfilePitchBlackRow(
+                            icon = Icons.Outlined.TableChart,
+                            title = "Export CSV",
+                            onClick = onExportCsv
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            thickness = 1.dp,
+                            color = OledHairlineBorder
+                        )
+                        ProfilePitchBlackRow(
+                            icon = Icons.Outlined.Download,
+                            title = "Restore Backup",
+                            onClick = onRestoreBackup
+                        )
+                    }
                 }
             }
 
             item(key = "settings_updates_group", contentType = "grouped_rows") {
-                SettingsOutlinedGroupBox {
-                    SettingsInlineUpdateSection(
-                        installedVersion = installedVersion,
-                        state = updateState,
-                        onCheckUpdates = onCheckUpdates,
-                        onOpenUpdateSheet = onOpenUpdateSheet,
-                        onDownload = onDownloadUpdate,
-                        onCancelDownload = onCancelDownload,
-                        onInstall = onInstallUpdate,
-                        outlined = false,
-                        inGroup = true
+                Column {
+                    Text(
+                        text = "App",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        ),
+                        color = Color(0xFF8E8E93),
+                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                     )
-                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
-                    ProfilePitchBlackRow(
-                        iconRes = R.drawable.ic_lucide_file_text,
-                        iconTint = Color(0xFFFFFFFF),
-                        title = "View Changelog",
-                        inGroup = true,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
-                    )
+                    SettingsOutlinedGroupBox {
+                        SettingsInlineUpdateSection(
+                            installedVersion = installedVersion,
+                            state = updateState,
+                            onCheckUpdates = onCheckUpdates,
+                            onOpenUpdateSheet = onOpenUpdateSheet,
+                            onDownload = onDownloadUpdate,
+                            onCancelDownload = onCancelDownload,
+                            onInstall = onInstallUpdate
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            thickness = 1.dp,
+                            color = OledHairlineBorder
+                        )
+                        ProfilePitchBlackRow(
+                            icon = Icons.Outlined.AutoAwesome,
+                            title = "View Changelog",
+                            onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
+                        )
+                    }
                 }
             }
 
             item(key = "settings_legal_group", contentType = "grouped_rows") {
-                SettingsOutlinedGroupBox {
-                    ProfilePitchBlackRow(
-                        iconRes = R.drawable.ic_lucide_info,
-                        iconTint = Color(0xFFFFFFFF),
-                        title = "Disclaimer",
-                        inGroup = true,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
+                Column {
+                    Text(
+                        text = "Legal",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        ),
+                        color = Color(0xFF8E8E93),
+                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                     )
-                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
-                    ProfilePitchBlackRow(
-                        iconRes = R.drawable.ic_lucide_lock,
-                        iconTint = Color(0xFFFFFFFF),
-                        title = "Privacy",
-                        inGroup = true,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
-                    )
-                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
-                    ProfilePitchBlackRow(
-                        iconRes = R.drawable.ic_lucide_message_square,
-                        iconTint = Color(0xFFFFFFFF),
-                        title = "Feedback",
-                        inGroup = true,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
-                    )
-                    ShiftlyHairlineDivider(startInset = 14.dp, endInset = 14.dp)
-                    ProfilePitchBlackRow(
-                        iconRes = R.drawable.ic_lucide_file_text,
-                        iconTint = Color(0xFFFFFFFF),
-                        title = "Terms and Conditions",
-                        inGroup = true,
-                        onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
-                    )
+                    SettingsOutlinedGroupBox {
+                        ProfilePitchBlackRow(
+                            icon = Icons.Outlined.Info,
+                            title = "Disclaimer",
+                            onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            thickness = 1.dp,
+                            color = OledHairlineBorder
+                        )
+                        ProfilePitchBlackRow(
+                            icon = Icons.Outlined.Lock,
+                            title = "Privacy",
+                            onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            thickness = 1.dp,
+                            color = OledHairlineBorder
+                        )
+                        ProfilePitchBlackRow(
+                            icon = Icons.Outlined.ChatBubbleOutline,
+                            title = "Feedback",
+                            onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            thickness = 1.dp,
+                            color = OledHairlineBorder
+                        )
+                        ProfilePitchBlackRow(
+                            icon = Icons.Outlined.Description,
+                            title = "Terms and Conditions",
+                            onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
+                        )
+                    }
                 }
             }
         }
@@ -625,11 +661,9 @@ private fun SettingsScreenPreview() {
                 .background(Color(0xFF000000))
         ) {
             SettingsScreenContent(
-                state = ProfileUiState(
-                    settings = ShiftlySettingsSnapshot(notificationsEnabled = true)
-                ),
-                installedVersion = "4.1.4",
-                updateState = UpdateState.UpToDate("4.1.4"),
+                state = ProfileUiState(notificationsEnabled = true),
+                installedVersion = "4.2.1",
+                updateState = UpdateState.UpToDate("4.2.1"),
                 onOpenSheet = {},
                 onToggleAllNotifications = {},
                 onCheckUpdates = {},

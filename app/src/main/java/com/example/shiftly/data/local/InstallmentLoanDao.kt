@@ -12,9 +12,6 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface InstallmentLoanDao {
     @Query("SELECT * FROM installment_loans ORDER BY id DESC")
-    fun getAllInstallmentLoans(): Flow<List<InstallmentLoanEntity>>
-
-    @Query("SELECT * FROM installment_loans ORDER BY id DESC")
     suspend fun getAllInstallmentLoansOnce(): List<InstallmentLoanEntity>
 
     @Transaction
@@ -27,9 +24,6 @@ interface InstallmentLoanDao {
 
     @Query("SELECT * FROM installment_loans WHERE id = :loanId LIMIT 1")
     suspend fun getLoanByIdOnce(loanId: Long): InstallmentLoanEntity?
-
-    @Query("SELECT * FROM loan_payments WHERE loanId = :loanId ORDER BY monthNumber ASC, id ASC")
-    fun getPaymentsForLoan(loanId: Long): Flow<List<LoanPaymentEntity>>
 
     @Query("SELECT * FROM loan_payments WHERE loanId = :loanId ORDER BY monthNumber ASC, id ASC")
     suspend fun getPaymentsForLoanOnce(loanId: Long): List<LoanPaymentEntity>
@@ -55,10 +49,4 @@ interface InstallmentLoanDao {
 
     @Query("DELETE FROM loan_payments WHERE loanId = :loanId")
     suspend fun deletePaymentsForLoan(loanId: Long)
-
-    @Query("DELETE FROM loan_payments")
-    suspend fun deleteAllLoanPayments()
-
-    @Query("DELETE FROM installment_loans")
-    suspend fun deleteAllInstallmentLoans()
 }

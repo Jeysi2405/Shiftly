@@ -51,9 +51,6 @@ val UrbanistFontFamily = FontFamily(
     Font(familyName = sansSerifFallback, weight = FontWeight.Bold)
 )
 
-// Compatibility alias so existing references render in Urbanist consistently.
-val InterFontFamily: FontFamily = UrbanistFontFamily
-
 val ShiftlyTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = UrbanistFontFamily,
@@ -161,8 +158,6 @@ val ShiftlyTypography = Typography(
         letterSpacing = 0.sp
     )
 )
-
-val AppTypography: Typography = ShiftlyTypography
 
 /**
  * Applies tabular numerals (`tnum`) so live timers, currency totals, and counts

@@ -1,12 +1,12 @@
 # Shiftly
 
-Shiftly is a calm, private, offline-first personal finance and shift-tracking Android app for tracking work shifts, daily expenses, bills, and loans directly on your device.
+Shiftly is a calm, private, offline-first personal finance and work shift tracker for Android. Track work shifts, daily expenses, split bills, utang records, and installment loans directly on your device.
 
 ## Features
 
-- **Home Overview:** Cash flow summary with gain and loss metrics, shift pay preview, active loan progress, recent activity history, and notifications.
-- **Quick Actions:** Instant bottom sheet with a built-in switcher for logging expenses, logging shifts, and recording loan payments.
-- **Shifts & Work Pay:** Shift logging with saved time presets, automatic pay math (Regular Day, Rest Day, Holidays, Overtime, and Night Differential), reminders, and calendar view.
-- **Expenses & Budgets:** Daily expense tracking with receipt photos, month and category filters, monthly spending limits, and CSV/JSON export.
-- **Planning & Money Tools:** Allowance, Paycheck summary, Split Bill calculator, IOUs, Installment Loans, Recurring Bills, and Savings Goals.
-- **Privacy, Security & Updates:** 100% offline local storage with PIN and Biometric App Lock, local JSON backup/restore, and in-app updates with changelog viewer.
+- **Home Overview:** Cash flow summary with gain and loss metrics, semi-monthly shift pay cutoff card, active loan progress, and in-app notification inbox.
+- **Quick Actions:** Fast bottom sheet with a built-in switcher for logging expenses, logging shifts, and recording loan payments.
+- **Work Shifts:** Shift logging with saved scheduled time presets, automatic Philippine DOLE pay math (Regular Day, Rest Day, Holidays, Overtime, and Night Differential), shift reminders, and monthly calendar view.
+- **Expenses:** Daily expense tracking with receipt photos, month and category filters, and swipe-to-delete with undo.
+- **Tools:** Split Bill tracker with per-person payment status and one-tap expense logging, Utang (Pautang / Humiram) tracker with history, and Installment Loans with monthly payment tracking and due alerts.
+- **Privacy, Backups & Updates:** 100% offline local storage with JSON backup and restore, Shifts & Expenses CSV export, and in-app signed release updates with changelog viewer.

@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,14 +18,18 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
@@ -34,9 +37,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import com.example.shiftly.ui.screens.OledFlatSurface
-import com.example.shiftly.ui.screens.OledHairlineBorder
-import com.example.shiftly.ui.screens.OledPureWhite
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -60,25 +61,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.shiftly.R
 import com.example.shiftly.data.local.SplitBillEntity
 import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.ui.components.ShiftlyConfirmDialog
-import com.example.shiftly.ui.components.ShiftlyEmptyState
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
-import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyProgressBar
-import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
-import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.GlassHairlineRim
+import com.example.shiftly.ui.theme.OledFlatSurface
+import com.example.shiftly.ui.theme.OledHairlineBorder
+import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -87,7 +85,6 @@ import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.SplitBillMath
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 private val SplitPillShape = RoundedCornerShape(14.dp)
@@ -154,43 +151,37 @@ fun SplitBillSummaryCard(
                         color = colors.textPrimary
                     )
 
-                    Surface(
-                        shape = SplitPillShape,
-                        color = colors.cardElevated,
-                        border = BorderStroke(1.dp, GlassHairlineRim),
-                        shadowElevation = 0.dp
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "Active Split Bill",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ),
-                                color = colors.textSecondary
-                            )
-                            Text(
-                                text = activeSplitBillCount.toString(),
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.Bold
-                                ).tabular(),
-                                color = colors.textPrimary
-                            )
-                        }
+                        Text(
+                            text = "Active Split Bill",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = Color(0xFF8E8E93)
+                        )
+                        Text(
+                            text = activeSplitBillCount.toString(),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Bold
+                            ).tabular(),
+                            color = Color(0xFF8E8E93)
+                        )
                     }
                 }
 
-                ShiftlyProgressBar(
-                    progress = paidFraction,
-                    color = colors.mintBright,
-                    trackColor = colors.cardElevated,
-                    height = 5.dp
-                )
+                if (totalPendingAmount > 0.0) {
+                    ShiftlyProgressBar(
+                        progress = paidFraction,
+                        color = colors.mintBright,
+                        trackColor = colors.cardElevated,
+                        height = 5.dp
+                    )
+                }
             }
         }
     }
@@ -203,15 +194,13 @@ fun NewSplitBillBottomSheet(
     initialAmount: String = "",
     initialTitle: String = "",
     initialPersonCount: Int = 2,
-    prefillTrigger: Int = 0,
     onDismiss: () -> Unit,
     onSaveSplitBill: (
         title: String,
         totalAmount: Double,
         personCount: Int,
         participantNames: List<String>,
-        participantPaidStates: List<Boolean>,
-        alsoLogAsExpense: Boolean
+        participantPaidStates: List<Boolean>
     ) -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -230,7 +219,6 @@ fun NewSplitBillBottomSheet(
             initialAmount = initialAmount,
             initialTitle = initialTitle,
             initialPersonCount = initialPersonCount,
-            externalPrefillTrigger = prefillTrigger,
             onDismiss = onDismiss,
             onSaveSplitBill = onSaveSplitBill
         )
@@ -246,22 +234,20 @@ fun NewSplitBillSheetContent(
         totalAmount: Double,
         personCount: Int,
         participantNames: List<String>,
-        participantPaidStates: List<Boolean>,
-        alsoLogAsExpense: Boolean
+        participantPaidStates: List<Boolean>
     ) -> Unit,
     initialAmount: String = "",
     initialTitle: String = "",
-    initialPersonCount: Int = 2,
-    externalPrefillTrigger: Int = 0
+    initialPersonCount: Int = 2
 ) {
     val colors = ShiftlyColors.current
-    var titleInput by remember(externalPrefillTrigger) { mutableStateOf(initialTitle) }
-    var amountInput by remember(externalPrefillTrigger) { mutableStateOf(initialAmount) }
-    var personCount by remember(externalPrefillTrigger) {
+    var titleInput by remember { mutableStateOf(initialTitle) }
+    var amountInput by remember { mutableStateOf(initialAmount) }
+    var personCount by remember {
         mutableIntStateOf(initialPersonCount.coerceIn(2, 20))
     }
 
-    val customNames = remember(externalPrefillTrigger) {
+    val customNames = remember {
         mutableStateListOf<String>().apply {
             val target = maxOf(6, initialPersonCount)
             for (i in 0 until target) {
@@ -270,7 +256,7 @@ fun NewSplitBillSheetContent(
         }
     }
 
-    val customPaidStates = remember(externalPrefillTrigger) {
+    val customPaidStates = remember {
         mutableStateListOf<Boolean>().apply {
             val target = maxOf(6, initialPersonCount)
             for (i in 0 until target) {
@@ -323,10 +309,7 @@ fun NewSplitBillSheetContent(
                 ShiftlyFormTextField(
                     label = "Total Amount",
                     value = amountInput,
-                    onValueChange = { input ->
-                        val filtered = input.filter { it.isDigit() || it == '.' }
-                        if (filtered.count { it == '.' } <= 1) amountInput = filtered
-                    },
+                    onValueChange = { amountInput = ShiftlyFormatters.filterDecimalInput(it) },
                     placeholder = "0.00",
                     leadingPrefix = currencySymbol,
                     prefixColor = colors.azureAccent,
@@ -521,7 +504,7 @@ fun NewSplitBillSheetContent(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             ShiftlyAnimatedIcon(
-                                                iconRes = if (isPaid) R.drawable.ic_lucide_check else R.drawable.ic_lucide_x,
+                                                imageVector = if (isPaid) Icons.Outlined.Check else Icons.Outlined.Close,
                                                 contentDescription = null,
                                                 tint = if (isPaid) colors.mintInk else colors.textSecondary,
                                                 modifier = Modifier.size(14.dp)
@@ -593,8 +576,7 @@ fun NewSplitBillSheetContent(
                         totalAmount,
                         personCount,
                         customNames.take(personCount),
-                        customPaidStates.take(personCount),
-                        true
+                        customPaidStates.take(personCount)
                     )
                 }
             },
@@ -750,7 +732,7 @@ fun SplitBillLogItemCard(
                     modifier = Modifier.size(48.dp)
                 ) {
                     ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_trash_2,
+                        imageVector = Icons.Outlined.Delete,
                         contentDescription = "Delete Split Bill ${bill.title}",
                         tint = colors.coralInk,
                         triggerKey = deleteTapCount,
@@ -792,10 +774,9 @@ fun SplitBillLogItemCard(
                             modifier = Modifier.weight(1f)
                         ) {
                             ShiftlyIosIconTile(
-                                iconRes = R.drawable.ic_lucide_user,
+                                imageVector = Icons.Outlined.Person,
                                 backgroundColor = if (participant.hasPaid) colors.mintBright else colors.azurePrimary,
                                 size = 28.dp,
-                                cornerRadius = 8.dp,
                                 iconSize = 22.dp
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -840,7 +821,7 @@ fun SplitBillLogItemCard(
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         ShiftlyAnimatedIcon(
-                                            iconRes = R.drawable.ic_lucide_check,
+                                            imageVector = Icons.Outlined.Check,
                                             contentDescription = null,
                                             tint = colors.mintInk,
                                             modifier = Modifier.size(15.dp)
@@ -907,7 +888,7 @@ fun SplitBillLogItemCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_circle_check,
+                            imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
                             tint = colors.mintInk,
                             animateOnMount = true,
@@ -941,7 +922,7 @@ fun SplitBillLogItemCard(
                         .heightIn(min = 50.dp)
                 ) {
                     ShiftlyAnimatedIcon(
-                        iconRes = R.drawable.ic_lucide_receipt_text,
+                        imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -971,7 +952,7 @@ fun SplitBillLogItemCard(
         ShiftlyConfirmDialog(
             title = "Payment Status",
             message = "Mark $personName as $targetStatus?",
-            iconRes = if (participant.hasPaid) R.drawable.ic_lucide_x else R.drawable.ic_lucide_check,
+            imageVector = if (participant.hasPaid) Icons.Outlined.Close else Icons.Outlined.Check,
             iconBgColor = if (participant.hasPaid) colors.textSecondary else colors.mintBright,
             iconTint = if (participant.hasPaid) colors.textSecondary else colors.mintBright,
             noLabel = "No",

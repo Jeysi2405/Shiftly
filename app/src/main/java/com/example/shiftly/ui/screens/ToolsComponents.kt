@@ -1,6 +1,5 @@
 package com.example.shiftly.ui.screens
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -9,18 +8,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,23 +39,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.shiftly.R
 import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
@@ -70,25 +63,18 @@ import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
-import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.delay
 
 internal val TrensitToolsPitchBlack = Color(0xFF000000)
 internal val TrensitToolsCardSurface = Color(0xFF121215)
 internal val TrensitToolsCardBorder = Color(0xFF2C2C30)
-internal val TrensitToolsInnerBorder = Color(0xFF222226)
-internal val TrensitToolsBadgeSurface = Color(0xFF1C1C21)
-internal val TrensitToolsMutedGray = Color(0xFF8E8E93)
 internal val TrensitToolsPureWhite = Color(0xFFFFFFFF)
-internal val TrensitToolsGainGreen = Color(0xFF34D399)
-internal val TrensitToolsLossCoral = Color(0xFFFB7185)
 
 private val ToolsGlassCardShape = RoundedCornerShape(24.dp)
 
@@ -104,38 +90,17 @@ private fun Modifier.trensitToolGlassCard(
     )
 
 @Composable
-internal fun ToolsSectionHeader(
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = text.uppercase(Locale.ENGLISH),
-        style = MaterialTheme.typography.labelMedium.copy(
-            fontFamily = UrbanistFontFamily,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
-        ),
-        color = TrensitToolsMutedGray,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.semantics { heading() }
-    )
-}
-
-@Composable
 internal fun ToolActionCard(
     title: String,
-    @DrawableRes iconRes: Int,
-    isSpotlightHidden: Boolean = false,
-    onClickWithBounds: (Rect) -> Unit,
+    icon: ImageVector,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var iconBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 148.dp)
             .trensitToolGlassCard(shape = ToolsGlassCardShape)
-            .shiftlyPressClickable(onClick = { onClickWithBounds(iconBoundsInRoot) })
+            .shiftlyPressClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 22.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -145,15 +110,11 @@ internal fun ToolActionCard(
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
             ShiftlyAnimatedIcon(
-                iconRes = iconRes,
+                imageVector = icon,
                 contentDescription = null,
                 tint = TrensitToolsPureWhite,
                 animateOnMount = false,
-                repeatIntervalMillis = 0L,
-                modifier = Modifier
-                    .size(36.dp)
-                    .onGloballyPositioned { iconBoundsInRoot = it.boundsInRoot() }
-                    .graphicsLayer { alpha = if (isSpotlightHidden) 0f else 1f }
+                modifier = Modifier.size(36.dp)
             )
             Text(
                 text = title,
@@ -197,7 +158,7 @@ fun UtangSheetContent(
     val hasValidNewEntry = personName.isNotBlank() && parsedAmount.isFinite() && parsedAmount > 0.0
     val notePlaceholder = if (selectedType == UtangType.PAUTANG) "Para saan ito?" else "Bakit ka Hihiram?"
     val submitLabel = if (selectedType == UtangType.PAUTANG) "Save Pautang" else "Save Humiram"
-    val submitColor = if (selectedType == UtangType.PAUTANG) ShiftlyActionGreen else ShiftlyActionOrange
+    val submitColor = ShiftlySaveBlue
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -351,7 +312,7 @@ fun UtangHistoryBottomSheet(
                                 ShiftlySwipeActionRow(
                                     shape = rowShape,
                                     startToEndAction = ShiftlySwipeAction(
-                                        iconRes = if (entry.isSettled) R.drawable.ic_lucide_rotate_ccw else R.drawable.ic_lucide_check,
+                                        imageVector = if (entry.isSettled) Icons.Outlined.Refresh else Icons.Outlined.Check,
                                         label = if (entry.isSettled) "Reopen" else "Settle",
                                         backgroundColor = if (entry.isSettled) colors.azurePrimary else colors.mintBright,
                                         onTrigger = {
@@ -365,7 +326,7 @@ fun UtangHistoryBottomSheet(
                                         }
                                     ),
                                     endToStartAction = ShiftlySwipeAction(
-                                        iconRes = R.drawable.ic_lucide_trash_2,
+                                        imageVector = Icons.Outlined.Delete,
                                         label = "Delete",
                                         backgroundColor = colors.coralBright,
                                         onTrigger = {
@@ -461,7 +422,7 @@ fun UtangHistoryBottomSheet(
                                                 modifier = Modifier.size(48.dp)
                                             ) {
                                                 ShiftlyAnimatedIcon(
-                                                    iconRes = R.drawable.ic_lucide_trash_2,
+                                                    imageVector = Icons.Outlined.Delete,
                                                     contentDescription = "Delete entry",
                                                     tint = colors.coralInk,
                                                     modifier = Modifier.size(18.dp)
@@ -541,96 +502,6 @@ fun UtangHistoryBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AddUtangBottomSheet(
-    currencySymbol: String,
-    onDismiss: () -> Unit,
-    onSave: (personName: String, amount: Double, isLent: Boolean, note: String) -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    var personName by remember { mutableStateOf("") }
-    var amountText by remember { mutableStateOf("") }
-    var selectedType by remember { mutableStateOf(UtangType.PAUTANG) }
-    var noteText by remember { mutableStateOf("") }
-
-    val parsedAmount = remember(amountText) { amountText.toDoubleOrNull() ?: 0.0 }
-    val isValid = personName.trim().isNotEmpty() && parsedAmount.isFinite() && parsedAmount > 0.0
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = null,
-        shape = SmokedSheetTopShape
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            ShiftlySheetHeader(title = "Add Utang")
-
-            ShiftlySegmentedToggle(
-                options = UtangType.entries,
-                selectedOption = selectedType,
-                optionLabel = { it.label },
-                onSelect = { selectedType = it }
-            )
-
-            val notePlaceholder = if (selectedType == UtangType.PAUTANG) "Para saan ito?" else "Bakit ka Hihiram?"
-            val submitLabel = if (selectedType == UtangType.PAUTANG) "Save Pautang" else "Save Humiram"
-            val submitColor = if (selectedType == UtangType.PAUTANG) ShiftlyActionGreen else ShiftlyActionOrange
-
-            UtangFormCard(
-                currencySymbol = currencySymbol,
-                personName = personName,
-                onPersonNameChange = { personName = it },
-                amountText = amountText,
-                onAmountTextChange = { amountText = it },
-                noteText = noteText,
-                onNoteTextChange = { noteText = it },
-                notePlaceholder = notePlaceholder
-            )
-
-            Button(
-                onClick = {
-                    if (isValid) {
-                        onSave(personName.trim(), parsedAmount, selectedType.isLent, noteText.trim())
-                    }
-                },
-                enabled = isValid,
-                shape = ShiftlyShapes.Button,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = submitColor,
-                    contentColor = PureWhite,
-                    disabledContainerColor = submitColor.copy(alpha = 0.35f),
-                    disabledContentColor = PureWhite.copy(alpha = 0.65f)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Text(
-                    text = submitLabel,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun UtangFormCard(
     currencySymbol: String,
@@ -655,10 +526,7 @@ private fun UtangFormCard(
         ShiftlyFormTextField(
             label = "Amount",
             value = amountText,
-            onValueChange = { input ->
-                val filtered = input.filter { it.isDigit() || it == '.' }
-                if (filtered.count { it == '.' } <= 1) onAmountTextChange(filtered)
-            },
+            onValueChange = { onAmountTextChange(ShiftlyFormatters.filterDecimalInput(it)) },
             placeholder = "0.00",
             leadingPrefix = currencySymbol,
             keyboardType = KeyboardType.Decimal,

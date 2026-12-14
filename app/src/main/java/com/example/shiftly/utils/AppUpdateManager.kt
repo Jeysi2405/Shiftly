@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.example.shiftly.BuildConfig
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -67,7 +68,7 @@ object AppUpdateManager {
     private const val GITHUB_API_RELEASES_LIST_URL =
         "https://api.github.com/repos/$REPO_PATH/releases?per_page=10"
 
-    private const val USER_AGENT = "Shiftly-Android/4.0.8"
+    private const val USER_AGENT = "Shiftly-Android/${BuildConfig.VERSION_NAME}"
     private const val ACCEPT_HTML =
         "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
     private const val ACCEPT_GITHUB_API = "application/vnd.github+json"
@@ -87,10 +88,6 @@ object AppUpdateManager {
         DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)
 
     private val TAG_FROM_URL_REGEX = Regex("/releases/tag/([^\"'/?#\\s]+)")
-    private val APK_HREF_REGEX =
-        Regex("href=\"(/$REPO_PATH/releases/download/[^\"]+\\.apk)\"", RegexOption.IGNORE_CASE)
-    private val SIZE_TEXT_REGEX =
-        Regex("(\\d+(?:\\.\\d+)?)\\s*(MB|KB|GB|Bytes)", RegexOption.IGNORE_CASE)
     private val DATETIME_ATTR_REGEX = Regex("datetime=\"([^\"]+)\"")
 
     private val IGNORED_SECTION_HEADERS = setOf(
@@ -109,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.1.5",
+            versionName = "4.2.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed unused features, icons, fonts, and legacy code to shrink app size and simplify maintenance.",
+                "Fixed editing expense time so changes save properly.",
+                "Fixed editing a work shift so the button shows Update Shift and hides scheduled time presets.",
+                "Fixed dismissing the update sheet so active checks and downloads clean up properly.",
+                "Fixed duplicate shift reminder inbox entries in the daily background worker."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.1.5",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Fixed loan interest math so 0% interest stays at zero.",
                 "Updated Edit Loan with 2-column fields and a color-coded summary.",
@@ -141,7 +149,7 @@ object AppUpdateManager {
         return runCatching {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "4.0.8"
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: BuildConfig.VERSION_NAME
     }
 
     fun getDownloadedApkFile(context: Context): File {
@@ -175,29 +183,6 @@ object AppUpdateManager {
             } else {
                 Result.success(null)
             }
-        }
-
-        Result.failure(
-            IOException("Unable to check for updates")
-        )
-    }
-
-    /**
-     * Checks the latest Shiftly release using the fast HEAD tag lookup first,
-     * falling back to the GitHub API only if needed.
-     */
-    suspend fun checkLatestRelease(): Result<AppReleaseInfo> = withContext(Dispatchers.IO) {
-        val fastResult = runCatching {
-            val latestTag = fetchLatestTagViaHead()
-            fetchReleaseMetadataForTag(latestTag)
-        }
-        if (fastResult.isSuccess) {
-            return@withContext fastResult
-        }
-
-        val apiResult = runCatching { checkLatestReleaseViaApi() }
-        if (apiResult.isSuccess) {
-            return@withContext apiResult
         }
 
         Result.failure(
@@ -484,33 +469,6 @@ object AppUpdateManager {
             .replace("&ndash;", "-")
             .replace("&#8212;", ", ")
             .replace("&#8211;", "-")
-    }
-
-    private fun extractApkSizeBytes(assetsHtml: String, searchStart: Int): Long {
-        if (assetsHtml.isBlank()) return 0L
-        val windowEnd = (searchStart + 800).coerceAtMost(assetsHtml.length)
-        val snippet = assetsHtml.substring(searchStart.coerceIn(0, assetsHtml.length), windowEnd)
-        val match = SIZE_TEXT_REGEX.find(snippet) ?: return 0L
-        val number = match.groupValues[1].toDoubleOrNull() ?: return 0L
-        return when (match.groupValues[2].uppercase(Locale.US)) {
-            "GB" -> (number * 1024.0 * 1024.0 * 1024.0).toLong()
-            "MB" -> (number * 1024.0 * 1024.0).toLong()
-            "KB" -> (number * 1024.0).toLong()
-            else -> number.toLong()
-        }
-    }
-
-    private fun probeContentLength(downloadUrl: String): Long {
-        return runCatching {
-            val finalUrl = resolveFinalUrl(downloadUrl, accept = ACCEPT_BINARY)
-            var conn: HttpURLConnection? = null
-            try {
-                conn = openShiftlyConnection(finalUrl, method = "HEAD", accept = ACCEPT_BINARY)
-                conn.getHeaderField("Content-Length")?.toLongOrNull()?.takeIf { it > 0L } ?: 0L
-            } finally {
-                conn?.disconnect()
-            }
-        }.getOrDefault(0L)
     }
 
     fun parseReleaseNotes(body: String): List<String> {

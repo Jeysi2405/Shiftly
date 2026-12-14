@@ -1,7 +1,5 @@
 package com.example.shiftly.ui.screens.splitbill
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -21,16 +19,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,7 +43,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.shiftly.R
 import com.example.shiftly.data.local.SplitBillEntity
 import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.local.SplitParticipantEntity
@@ -53,10 +50,8 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyDialogShell
-import com.example.shiftly.ui.components.ShiftlyHelpIconButton
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyMonthYearFilterBar
-import com.example.shiftly.ui.components.ShiftlyScreenTutorialSheet
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySectionHeader
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
@@ -88,27 +83,15 @@ fun SplitBillScreen(
     val listState = rememberLazyListState()
 
     var showNewSplitSheet by remember { mutableStateOf(false) }
-    var showTutorialSheet by remember { mutableStateOf(false) }
     var pendingDeleteBill by remember { mutableStateOf<SplitBillEntity?>(null) }
-    var prefillTrigger by remember { mutableIntStateOf(0) }
-    var prefillAmount by remember { mutableStateOf("") }
-    var prefillTitle by remember { mutableStateOf("") }
-    var prefillPersonCount by remember { mutableIntStateOf(2) }
 
     SplitBillScreenContent(
         state = state,
         onBack = onBack,
-        onOpenHelp = { showTutorialSheet = true },
         listState = listState,
         onSelectMonth = { viewModel.selectMonth(it) },
         onSelectYear = { viewModel.selectYear(it) },
-        onOpenNewSplit = {
-            prefillAmount = ""
-            prefillTitle = ""
-            prefillPersonCount = 2
-            prefillTrigger++
-            showNewSplitSheet = true
-        },
+        onOpenNewSplit = { showNewSplitSheet = true },
         onToggleParticipantPaid = { participant ->
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             viewModel.toggleParticipantPaid(participant)
@@ -121,28 +104,11 @@ fun SplitBillScreen(
         onDeleteBill = { pendingDeleteBill = it }
     )
 
-    if (showTutorialSheet) {
-        ShiftlyScreenTutorialSheet(
-            title = "Split Bill Guide",
-            subtitle = null,
-            steps = listOf(
-                "Create or filter splits" to "Tap + to split a total evenly, and filter history by month or All.",
-                "Track who paid" to "Tap any person chip inside a split card to toggle their share as paid.",
-                "Log share to Expenses" to "Log your own share directly to Expenses during creation or from the card."
-            ),
-            onDismiss = { showTutorialSheet = false }
-        )
-    }
-
     if (showNewSplitSheet) {
         NewSplitBillBottomSheet(
             currencySymbol = state.currencySymbol,
-            initialAmount = prefillAmount,
-            initialTitle = prefillTitle,
-            initialPersonCount = prefillPersonCount,
-            prefillTrigger = prefillTrigger,
             onDismiss = { showNewSplitSheet = false },
-            onSaveSplitBill = { title, totalAmount, personCount, names, paidStates, _ ->
+            onSaveSplitBill = { title, totalAmount, personCount, names, paidStates ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.createSplitBill(
                     rawTitle = title,
@@ -182,10 +148,9 @@ fun SplitBillScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ShiftlyIosIconTile(
-                        iconRes = R.drawable.ic_lucide_trash_2,
+                        imageVector = Icons.Outlined.Delete,
                         backgroundColor = colors.coralBright,
                         size = 36.dp,
-                        cornerRadius = 11.dp,
                         iconSize = 28.dp
                     )
                     Text(
@@ -256,7 +221,6 @@ fun SplitBillScreenContent(
     onLogAsExpense: (SplitBillEntity) -> Unit,
     onDeleteBill: (SplitBillEntity) -> Unit,
     onBack: () -> Unit = {},
-    onOpenHelp: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {}
@@ -264,11 +228,6 @@ fun SplitBillScreenContent(
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val itemDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
-    val isScrolled by remember(listState) {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -278,15 +237,13 @@ fun SplitBillScreenContent(
         ShiftlySubScreenTopBar(
             title = "Split Bill",
             onBack = onBack,
-            showDivider = isScrolled,
             trailing = {
-                ShiftlyHelpIconButton(onClick = onOpenHelp)
                 ShiftlySecondaryTextButton(
                     text = "New",
                     onClick = onOpenNewSplit,
                     leadingIcon = {
                         ShiftlyAnimatedIcon(
-                            iconRes = R.drawable.ic_lucide_plus,
+                            imageVector = Icons.Outlined.Add,
                             contentDescription = null,
                             tint = colors.azureAccent,
                             modifier = Modifier.size(18.dp)
@@ -334,7 +291,6 @@ fun SplitBillScreenContent(
                 ShiftlySectionHeader(
                     title = "History",
                     count = state.totalBillsCount,
-                    onLightSurface = false,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
                 )
             }
@@ -418,7 +374,6 @@ private fun NewSplitBillSheetPreview() {
         currencySymbol = "₱",
         selectedMonth = YearMonth.of(2026, 5),
         totalPendingAmount = 600.0,
-        totalCollectedAmount = 600.0,
         paidParticipantsCount = 2,
         totalParticipantsCount = 4
     )
@@ -453,7 +408,7 @@ private fun NewSplitBillSheetPreview() {
                             NewSplitBillSheetContent(
                                 currencySymbol = "₱",
                                 onDismiss = {},
-                                onSaveSplitBill = { _, _, _, _, _, _ -> },
+                                onSaveSplitBill = { _, _, _, _, _ -> },
                                 initialAmount = "1200",
                                 initialTitle = "Group Dinner",
                                 initialPersonCount = 4
@@ -514,8 +469,6 @@ private fun SplitBillListPreview() {
         selectedMonth = YearMonth.of(2026, 5),
         billsWithParticipants = bills,
         totalBillsCount = bills.size,
-        hasAnyBillsAtAll = true,
-        totalCollectedAmount = 600.0,
         totalPendingAmount = 600.0,
         paidParticipantsCount = 3,
         totalParticipantsCount = 5

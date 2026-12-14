@@ -1,30 +1,27 @@
 package com.example.shiftly.ui.screens.expense
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,28 +37,27 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.shiftly.R
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
-import com.example.shiftly.ui.components.ShiftlyHairlineDivider
 import com.example.shiftly.ui.components.ShiftlyMonthYearFilterBar
-import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.components.ShiftlySectionHeader
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
-import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
+import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
+import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -78,7 +74,6 @@ fun ExpenseScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
 
-    var showAddSheet by remember { mutableStateOf(false) }
     var editingExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
     var viewingReceiptExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
     var pendingDeleteExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
@@ -86,10 +81,7 @@ fun ExpenseScreen(
     ExpenseScreenContent(
         state = state,
         onBack = onBack,
-        onEditExpense = { expense ->
-            editingExpense = expense
-            showAddSheet = true
-        },
+        onEditExpense = { expense -> editingExpense = expense },
         onSelectMonth = { viewModel.selectMonth(it) },
         onSelectYear = { viewModel.selectYear(it) },
         onSelectCategory = { viewModel.selectCategory(it) },
@@ -110,33 +102,29 @@ fun ExpenseScreen(
         }
     )
 
-    if (showAddSheet) {
+    editingExpense?.let { existing ->
         AddExpenseBottomSheet(
             currencySymbol = state.currencySymbol,
             availableCategories = state.availableCategories,
-            editingExpense = editingExpense,
-            onDismiss = {
-                showAddSheet = false
-                editingExpense = null
-            },
-            onSaveExpense = { title, amount, category, date, receiptPath ->
+            editingExpense = existing,
+            onDismiss = { editingExpense = null },
+            onSaveExpense = { title, amount, category, date, time, receiptPath ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                val existing = editingExpense
-                if (existing != null) {
-                    viewModel.updateExpense(
-                        existing.copy(
-                            title = title,
-                            amount = amount,
-                            category = category,
-                            dateEpochDay = date.toEpochDay(),
-                            receiptImagePath = receiptPath
-                        )
+                val updatedMillis = date.atTime(time)
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli()
+                viewModel.updateExpense(
+                    existing.copy(
+                        title = title,
+                        amount = amount,
+                        category = category,
+                        dateEpochDay = date.toEpochDay(),
+                        receiptImagePath = receiptPath,
+                        createdAtMillis = updatedMillis
                     )
-                    onShowMessage("Expense updated")
-                } else {
-                    viewModel.addExpense(title, amount, category, date, receiptPath)
-                    onShowMessage("Expense saved")
-                }
+                )
+                onShowMessage("Expense updated")
             }
         )
     }
@@ -188,12 +176,6 @@ fun ExpenseScreenContent(
             "${state.selectedCategory} Expenses"
         }
     }
-    val isScrolled by remember(listState) {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -201,8 +183,7 @@ fun ExpenseScreenContent(
     ) {
         ShiftlySubScreenTopBar(
             title = "Expenses",
-            onBack = onBack,
-            showDivider = isScrolled
+            onBack = onBack
         )
 
         LazyColumn(
@@ -230,7 +211,6 @@ fun ExpenseScreenContent(
                 Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     ExpenseSummaryCard(
                         monthlyTotal = state.monthlyTotal,
-                        monthlyBudget = state.monthlyBudget,
                         totalReceiptCount = state.totalReceiptCount,
                         categoryBreakdown = state.categoryBreakdown,
                         currencySymbol = state.currencySymbol,
@@ -243,7 +223,6 @@ fun ExpenseScreenContent(
                 ShiftlySectionHeader(
                     title = listTitle,
                     count = state.filteredExpenses.size,
-                    onLightSurface = false,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
                 )
             }
@@ -281,7 +260,7 @@ fun ExpenseScreenContent(
                         ShiftlySwipeActionRow(
                             shape = rowShape,
                             endToStartAction = ShiftlySwipeAction(
-                                iconRes = R.drawable.ic_lucide_trash_2,
+                                imageVector = Icons.Outlined.Delete,
                                 label = "Delete",
                                 backgroundColor = colors.coralBright,
                                 onTrigger = { onSwipeDeleteExpense(expense) }
@@ -303,7 +282,11 @@ fun ExpenseScreenContent(
                                     shape = RectangleShape
                                 )
                                 if (idx < state.filteredExpenses.lastIndex) {
-                                    ShiftlyHairlineDivider(startInset = 54.dp)
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = 54.dp),
+                                        thickness = 1.dp,
+                                        color = OledHairlineBorder
+                                    )
                                 }
                             }
                         }
@@ -366,16 +349,14 @@ private fun ExpenseListPreview() {
     )
     val state = ExpenseUiState(
         currencySymbol = "₱",
-        monthlyBudget = 3000.0,
         selectedMonth = YearMonth.of(2026, 5),
         selectedCategory = "All",
         monthlyTotal = 683.0,
-        allTimeTotal = 1420.0,
         categoryBreakdown = listOf(
             CategorySpendSummary("Split Bill", 300.0, 0.44f),
             CategorySpendSummary("Supplies", 180.0, 0.26f),
-            CategorySpendSummary("Food", 145.0, 0.21f, monthlyLimit = 1200.0),
-            CategorySpendSummary("Transport", 58.0, 0.09f, monthlyLimit = 500.0)
+            CategorySpendSummary("Food", 145.0, 0.21f),
+            CategorySpendSummary("Transport", 58.0, 0.09f)
         ),
         filteredExpenses = sampleExpenses,
         totalReceiptCount = 1
@@ -409,8 +390,7 @@ private fun AddExpenseSheetPreview() {
         currencySymbol = "₱",
         selectedMonth = YearMonth.of(2026, 5),
         selectedCategory = "All",
-        monthlyTotal = 683.0,
-        allTimeTotal = 1420.0
+        monthlyTotal = 683.0
     )
 
     ShiftlyTheme {
@@ -444,7 +424,7 @@ private fun AddExpenseSheetPreview() {
                                 savedReceiptPath = null,
                                 onReceiptChanged = {},
                                 onDismiss = {},
-                                onSaveExpense = { _, _, _, _, _ -> },
+                                onSaveExpense = { _, _, _, _, _, _ -> },
                                 initialAmount = "145",
                                 initialTitle = "Tapsilog & Iced Coffee",
                                 initialCategory = "Food",

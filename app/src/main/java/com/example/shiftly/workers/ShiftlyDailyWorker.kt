@@ -8,14 +8,11 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.notifications.ShiftlyNotificationHelper
 import com.example.shiftly.utils.RecurringEngine
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 
@@ -47,30 +44,20 @@ class ShiftlyDailyWorker(
             return Result.success()
         }
 
-        val lastDays = repository.getNotificationLastDays()
-
-        // Log shift reminder
+        val lastShiftDay = repository.getLastShiftNotifiedDay()
         val shifts = repository.allShifts.first()
         val hasLoggedToday = shifts.any { it.dateEpochDay == todayEpoch }
         val hour = LocalTime.now().hour
 
-        if (lastDays.lastShiftDay < todayEpoch &&
+        if (lastShiftDay < todayEpoch &&
             RecurringEngine.shouldSendShiftReminder(
                 settings = settings,
                 hasLoggedShiftToday = hasLoggedToday,
-                isTimerRunning = false,
                 hourOfDay = hour
             )
         ) {
             if (ShiftlyNotificationHelper.showShiftReminder(applicationContext)) {
                 repository.markShiftNotified(todayEpoch)
-                val copy = ShiftlyNotificationHelper.formatShiftReminderCopy()
-                repository.recordInAppNotification(
-                    eventKey = "shift_reminder_$todayEpoch",
-                    type = InAppNotificationType.SHIFT_REMINDER,
-                    title = copy.title,
-                    message = copy.message
-                )
             }
         }
 
@@ -80,7 +67,6 @@ class ShiftlyDailyWorker(
     companion object {
         private const val PERIODIC_WORK_NAME = "shiftly_daily_maintenance"
         private const val IMMEDIATE_WORK_NAME = "shiftly_immediate_maintenance"
-        private const val NEXT_RECURRING_WORK_NAME = "shiftly_next_recurring_execution"
 
         fun scheduleDailyMaintenance(context: Context) {
             val request = PeriodicWorkRequestBuilder<ShiftlyDailyWorker>(
@@ -97,23 +83,6 @@ class ShiftlyDailyWorker(
             val request = OneTimeWorkRequestBuilder<ShiftlyDailyWorker>().build()
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 IMMEDIATE_WORK_NAME,
-                ExistingWorkPolicy.REPLACE,
-                request
-            )
-        }
-
-        fun scheduleNextRecurringCheck(context: Context, nextDue: LocalDateTime?) {
-            val wm = WorkManager.getInstance(context.applicationContext)
-            if (nextDue == null) {
-                wm.cancelUniqueWork(NEXT_RECURRING_WORK_NAME)
-                return
-            }
-            val delayMillis = RecurringEngine.millisUntilDue(nextDue)
-            val request = OneTimeWorkRequestBuilder<ShiftlyDailyWorker>()
-                .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
-                .build()
-            wm.enqueueUniqueWork(
-                NEXT_RECURRING_WORK_NAME,
                 ExistingWorkPolicy.REPLACE,
                 request
             )

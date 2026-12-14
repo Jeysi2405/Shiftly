@@ -1,9 +1,6 @@
 package com.example.shiftly.ui.screens.duties
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,21 +10,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +41,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.shiftly.R
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
@@ -110,7 +105,7 @@ fun DutiesScreen(
             currentHourlyRate = state.defaultHourlyRate,
             currencySymbol = state.currencySymbol,
             onSaveHourlyRate = { hourlyRate ->
-                viewModel.updateWageRates(hourlyRate, state.minimumWagePerDay)
+                viewModel.updateHourlyRate(hourlyRate)
                 onShowMessage("Hourly rate saved")
             },
             onShowMessage = onShowMessage,
@@ -170,7 +165,7 @@ fun DutiesScreen(
         ShiftlyConfirmDialog(
             title = "Edit Shift",
             message = "Edit this shift?",
-            iconRes = R.drawable.ic_lucide_square_pen,
+            imageVector = Icons.Outlined.Edit,
             iconBgColor = colors.azurePrimary,
             noLabel = "No",
             yesLabel = "Yes",
@@ -263,12 +258,10 @@ fun DutiesScreen(
     }
 }
 
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun DutiesScreenContent(
     state: DutiesUiState,
     onBack: () -> Unit = {},
-    onOpenLogShift: () -> Unit = {},
     onEditHourlyRate: () -> Unit = {},
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
@@ -279,11 +272,6 @@ fun DutiesScreenContent(
     todayOverride: LocalDate? = null
 ) {
     val colors = ShiftlyColors.current
-    val isScrolled by remember(listState) {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -292,8 +280,7 @@ fun DutiesScreenContent(
     ) {
         ShiftlySubScreenTopBar(
             title = "Work Shift",
-            onBack = onBack,
-            showDivider = isScrolled
+            onBack = onBack
         )
 
         LazyColumn(
@@ -416,8 +403,7 @@ private fun DutiesDefaultPreview() {
         currencySymbol = "₱",
         selectedDutyDate = today,
         displayedMonth = YearMonth.from(today),
-        monthlyTotalEarnings = 0.0,
-        monthlyTotalHours = 0.0
+        monthlyTotalEarnings = 0.0
     )
 
     ShiftlyTheme {
@@ -425,7 +411,6 @@ private fun DutiesDefaultPreview() {
             Box(modifier = Modifier.fillMaxSize()) {
                 DutiesScreenContent(
                     state = state,
-                    onOpenLogShift = {},
                     onSelectCalendarDate = {},
                     onEditShift = {},
                     onDeleteShift = {},
@@ -459,7 +444,6 @@ private fun DutiesLogShiftSheetPreview() {
             Box(modifier = Modifier.fillMaxSize()) {
                 DutiesScreenContent(
                     state = state,
-                    onOpenLogShift = {},
                     onSelectCalendarDate = {},
                     onEditShift = {},
                     onDeleteShift = {},
@@ -553,7 +537,6 @@ private fun DutiesHistoryFilledPreview() {
         selectedDutyDate = today,
         displayedMonth = YearMonth.from(today),
         monthlyTotalEarnings = 1821.59,
-        monthlyTotalHours = 18.5,
         monthlyTimeBreakdown = TimeBreakdown(
             regularHours = 13.0,
             nightDiffHours = 3.5,
@@ -561,8 +544,7 @@ private fun DutiesHistoryFilledPreview() {
         ),
         loggedEpochDays = setOf(day1.toEpochDay(), day2.toEpochDay(), day3.toEpochDay()),
         shiftsByEpochDay = sampleShifts.associateBy { it.dateEpochDay },
-        displayedShifts = sampleShifts,
-        totalAllShiftsCount = sampleShifts.size
+        displayedShifts = sampleShifts
     )
 
     ShiftlyTheme {
@@ -570,7 +552,6 @@ private fun DutiesHistoryFilledPreview() {
             Box(modifier = Modifier.fillMaxSize()) {
                 DutiesScreenContent(
                     state = state,
-                    onOpenLogShift = {},
                     onSelectCalendarDate = {},
                     onEditShift = {},
                     onDeleteShift = {},

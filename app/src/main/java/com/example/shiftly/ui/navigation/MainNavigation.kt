@@ -1,23 +1,26 @@
 package com.example.shiftly.ui.navigation
 
-import android.app.Activity
-import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -42,7 +45,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -56,6 +58,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
@@ -63,13 +67,10 @@ import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,18 +84,12 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -103,15 +98,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -134,9 +123,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.size.Scale
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -144,98 +130,81 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.shiftly.R
-import com.example.shiftly.data.local.CutoffScheduleConfig
+import androidx.navigation.navArgument
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.size.Scale
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.data.local.ShiftTimePreset
-import com.example.shiftly.data.local.ShiftlySettingsSnapshot
-import com.example.shiftly.data.local.actualIsCompleted
-import com.example.shiftly.data.local.actualProgressFraction
-import com.example.shiftly.data.local.actualRemainingBalance
-import com.example.shiftly.data.local.dueStatus
-import com.example.shiftly.data.local.monthlyPay
-import com.example.shiftly.data.local.nextDueDate
-import com.example.shiftly.data.local.paidMonthsClamped
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
-import com.example.shiftly.ui.components.ShiftlyDialogShell
-import com.example.shiftly.ui.components.ShiftlyFormSelectorField
-import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
-import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
-import com.example.shiftly.ui.components.icons.QuickExpenseIcon
-import com.example.shiftly.ui.components.icons.QuickLoanIcon
-import com.example.shiftly.ui.components.icons.QuickShiftIcon
+import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.FirstLaunchFlowScreen
 import com.example.shiftly.ui.screens.HomeActiveLoanItem
 import com.example.shiftly.ui.screens.HomeLoanPaymentFormContent
 import com.example.shiftly.ui.screens.HomeScreen
-import com.example.shiftly.ui.screens.OledCanvasBlack
-import com.example.shiftly.ui.screens.OledFlatSurface
-import com.example.shiftly.ui.screens.OledFlatSurfaceElevated
-import com.example.shiftly.ui.screens.OledHairlineBorder
-import com.example.shiftly.ui.screens.OledInputGray
-import com.example.shiftly.ui.screens.OledInputGrayBorder
-import com.example.shiftly.ui.screens.OledPureWhite
-import com.example.shiftly.ui.screens.OledSecondaryFlat
-import com.example.shiftly.ui.screens.OledSecondaryGlass
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
-import com.example.shiftly.ui.screens.oledFlatSurface
-import com.example.shiftly.ui.screens.smokedDarkGlass
-import com.example.shiftly.ui.screens.smokedGlassSheet
-import com.example.shiftly.ui.screens.FirstLaunchFlowScreen
 import com.example.shiftly.ui.screens.ToolsScreen
+import com.example.shiftly.ui.screens.duties.AddScheduledTimeBottomSheet
 import com.example.shiftly.ui.screens.duties.DutiesScreen
 import com.example.shiftly.ui.screens.duties.DutiesViewModel
 import com.example.shiftly.ui.screens.duties.EstimatedPayBreakdownCard
 import com.example.shiftly.ui.screens.duties.ManualTimeEntryBottomSheet
 import com.example.shiftly.ui.screens.duties.ScheduledTimePickerBottomSheet
-import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
 import com.example.shiftly.ui.screens.expense.ExpenseScreen
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
 import com.example.shiftly.ui.screens.expense.categoryMaterialIcon
+import com.example.shiftly.ui.screens.loans.ActiveLoansScreen
 import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
+import com.example.shiftly.ui.screens.loans.LoanDetailScreen
+import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.profile.ProfileScreen
+import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
-import com.example.shiftly.ui.theme.GlassHairlineRim
-import com.example.shiftly.ui.theme.IosOrange
-import com.example.shiftly.ui.theme.NavBarHairlineRim
-import com.example.shiftly.ui.theme.ObsidianBackground
-import com.example.shiftly.ui.theme.PureWhite
+import com.example.shiftly.ui.screens.toHomeActiveLoanItems
+import com.example.shiftly.ui.theme.OledCanvasBlack
+import com.example.shiftly.ui.theme.OledFlatSurface
+import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
+import com.example.shiftly.ui.theme.OledHairlineBorder
+import com.example.shiftly.ui.theme.OledInputGray
+import com.example.shiftly.ui.theme.OledInputGrayBorder
+import com.example.shiftly.ui.theme.OledPureWhite
+import com.example.shiftly.ui.theme.OledSecondaryFlat
+import com.example.shiftly.ui.theme.OledSecondaryGlass
+import com.example.shiftly.ui.theme.RoseAlert
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.SlateSurface
-import com.example.shiftly.ui.theme.TextPrimary
-import com.example.shiftly.ui.theme.TextSecondary
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
+import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -249,7 +218,7 @@ private enum class QuickActionTab(
 ) {
     EXPENSE(
         label = "Expense",
-        icon = Icons.Rounded.ReceiptLong,
+        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
         activeColor = Color(0xFFE05263)
     ),
     SHIFT(
@@ -288,10 +257,7 @@ fun MainAppScreen() {
                 FirstLaunchFlowScreen(
                     onPersistSetup = { setup ->
                         scope.launch {
-                            repository.updateUserName("Shiftly")
-                            repository.changeCurrency("₱", null)
                             repository.updateDefaultHourlyRate(setup.hourlyRate)
-                            repository.updateMonthlyBudget(0.0)
                             val existingPresets = repository.settingsSnapshot.first().shiftTimePresets
                             val presetExists = existingPresets.any {
                                 it.startHour24 == setup.scheduledTimePreset.startHour24 &&
@@ -305,18 +271,12 @@ fun MainAppScreen() {
                             setup.activeLoans.forEach { loan ->
                                 repository.addOrUpdateInstallmentLoan(loan)
                             }
-                            repository.updateNotificationPreferences(
-                                notificationsEnabled = setup.notificationsEnabled,
-                                billReminderEnabled = setup.notificationsEnabled,
-                                shiftReminderEnabled = setup.notificationsEnabled,
-                                savingsReminderEnabled = setup.notificationsEnabled
-                            )
+                            repository.updateNotificationsEnabled(setup.notificationsEnabled)
                         }
                     },
                     onFlowCompleted = {
                         pendingSpotlightTutorial = true
                         scope.launch {
-                            repository.setHasSeenAppTutorial(false)
                             repository.setOnboardingCompleted(completed = true)
                         }
                     }
@@ -329,9 +289,6 @@ fun MainAppScreen() {
                     showSpotlightTutorial = pendingSpotlightTutorial,
                     onSpotlightTutorialFinished = {
                         pendingSpotlightTutorial = false
-                        scope.launch {
-                            repository.setHasSeenAppTutorial(true)
-                        }
                     }
                 )
             }
@@ -353,7 +310,11 @@ private fun MainDashboardShell(
     val currentRoute = currentDestination?.route
     val isSubScreen = currentRoute == Screen.Duties.route ||
         currentRoute == Screen.Expense.route ||
-        currentRoute == Screen.SplitBill.route
+        currentRoute == Screen.SplitBill.route ||
+        currentRoute == Screen.ActiveLoans.route ||
+        currentRoute?.startsWith("loan_detail") == true
+
+    val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
 
     var isQuickActionSheetOpen by remember { mutableStateOf(false) }
     var selectedQuickTab by remember { mutableStateOf(QuickActionTab.EXPENSE) }
@@ -456,11 +417,7 @@ private fun MainDashboardShell(
     val onNavigateToDuties = remember(navigateToTab) { { navigateToTab(Screen.Duties) } }
     val onNavigateToExpense = remember(navigateToTab) { { navigateToTab(Screen.Expense) } }
     val onNavigateToSplitBill = remember(navigateToTab) { { navigateToTab(Screen.SplitBill) } }
-    val onNavigateToProfile = remember(navigateToTab) { { navigateToTab(Screen.Profile) } }
     val onPopBack: () -> Unit = remember(navController) { { navController.popBackStack() } }
-    val onOpenDuties = remember(navController) {
-        { navController.navigate(Screen.Duties.route) { launchSingleTop = true } }
-    }
     val onOpenExpense = remember(navController) {
         { navController.navigate(Screen.Expense.route) { launchSingleTop = true } }
     }
@@ -499,10 +456,9 @@ private fun MainDashboardShell(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 ShiftlyIosIconTile(
-                                    iconRes = R.drawable.ic_lucide_circle_check,
+                                    imageVector = Icons.Outlined.CheckCircle,
                                     backgroundColor = colors.mintBright,
                                     size = 24.dp,
-                                    cornerRadius = 7.dp,
                                     iconSize = 20.dp,
                                     triggerKey = data.visuals.message,
                                     animateOnMount = true
@@ -549,6 +505,7 @@ private fun MainDashboardShell(
                             isSelected = isNavItemSelected,
                             onSelect = onBottomBarSelect,
                             isFabActive = isQuickActionSheetOpen,
+                            isFabHidden = currentRoute != Screen.Home.route,
                             onItemBoundsChanged = { screen, bounds ->
                                 when (screen) {
                                     Screen.Home -> homeNavBounds = bounds
@@ -596,7 +553,7 @@ private fun MainDashboardShell(
                                 onNavigateToDuties = onNavigateToDuties,
                                 onNavigateToExpense = onNavigateToExpense,
                                 onNavigateToSplitBill = onNavigateToSplitBill,
-                                onNavigateToProfile = onNavigateToProfile,
+                                onOpenLoans = { navController.navigate(Screen.ActiveLoans.route) },
                                 onShowMessage = showMessage
                             )
                         }
@@ -605,9 +562,9 @@ private fun MainDashboardShell(
                         Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
                             ToolsScreen(
                                 repository = repository,
-                                onOpenDuties = onOpenDuties,
                                 onOpenExpense = onOpenExpense,
                                 onOpenSplitBill = onOpenSplitBill,
+                                onOpenLoans = { navController.navigate(Screen.ActiveLoans.route) },
                                 onShowMessage = showMessage
                             )
                         }
@@ -648,6 +605,34 @@ private fun MainDashboardShell(
                             )
                         }
                     }
+                    composable(Screen.ActiveLoans.route) {
+                        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
+                            ActiveLoansScreen(
+                                repository = repository,
+                                currencySymbol = currencySymbol,
+                                onBack = onPopBack,
+                                onSelectLoan = { entry ->
+                                    navController.navigate(Screen.LoanDetail.createRoute(entry.loan.id))
+                                },
+                                onShowMessage = showMessage
+                            )
+                        }
+                    }
+                    composable(
+                        route = Screen.LoanDetail.route,
+                        arguments = listOf(navArgument("loanId") { type = NavType.LongType })
+                    ) { backStackEntry ->
+                        val loanId = backStackEntry.arguments?.getLong("loanId") ?: -1L
+                        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
+                            LoanDetailScreen(
+                                loanId = loanId,
+                                repository = repository,
+                                currencySymbol = currencySymbol,
+                                onBack = onPopBack,
+                                onShowMessage = showMessage
+                            )
+                        }
+                    }
                 }
             }
             }
@@ -679,7 +664,6 @@ private fun MainDashboardShell(
     }
 
     if (showAddLoanSheet) {
-        val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
         AddEditInstallmentLoanSheet(
             currencySymbol = currencySymbol,
             editingLoan = null,
@@ -702,15 +686,6 @@ private val QuickActionSheetShape = SmokedSheetTopShape
 // Saturated electric-royal blue palette for the floating Quick Add (+) FAB
 private val SaturatedBlueFabTop = Color(0xFF3B82F6)
 private val SaturatedBlueFabBottom = Color(0xFF1D4ED8)
-private val SaturatedBlueFabGlow = Color(0xFF2563EB)
-
-private fun sanitizePresetLabel(raw: String): String = raw
-    .replace(" \u2014 ", " to ")
-    .replace(" \u2013 ", " to ")
-    .replace("\u2014", " to ")
-    .replace("\u2013", " to ")
-    .replace(" - ", " to ")
-    .trim()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -729,7 +704,6 @@ private fun UnifiedQuickActionBottomSheet(
     val dutiesState by dutiesViewModel.uiState.collectAsStateWithLifecycle()
     val allLoans by repository.allInstallmentLoans.collectAsStateWithLifecycle(initialValue = emptyList())
     val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
-    val settingsSnapshot by repository.settingsSnapshot.collectAsStateWithLifecycle(initialValue = ShiftlySettingsSnapshot())
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -976,7 +950,6 @@ private fun QuickExpenseFormContent(
     onSave: (title: String, amount: Double, category: String, date: LocalDate, timestampMillis: Long, receiptPath: String?) -> Unit
 ) {
     val context = LocalContext.current
-    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
@@ -1335,7 +1308,7 @@ private fun QuickExpenseFormContent(
     }
 
     if (showDatePicker) {
-        QuickDatePickerDialog(
+        ShiftlyDatePickerDialog(
             initialDate = selectedDate,
             onDismiss = { showDatePicker = false },
             onConfirm = { picked ->
@@ -1346,7 +1319,7 @@ private fun QuickExpenseFormContent(
     }
 
     if (showTimePicker) {
-        QuickTimePickerDialog(
+        ShiftlyTimePickerDialog(
             title = "Time",
             initialHour = selectedTime.hour,
             initialMinute = selectedTime.minute,
@@ -1404,7 +1377,7 @@ private fun QuickShiftFormContent(
     val canSaveShift = hasChosenTime
 
     val availablePresets = remember(savedPresets) {
-        savedPresets.map { it.copy(label = sanitizePresetLabel(it.label)) }
+        savedPresets.map { it.copy(label = ShiftlyFormatters.sanitizePresetLabel(it.label)) }
     }
     val matchedPreset = remember(availablePresets, startHour, startMinute, endHour, endMinute) {
         availablePresets.firstOrNull {
@@ -1593,7 +1566,7 @@ private fun QuickShiftFormContent(
     }
 
     if (showDatePicker) {
-        QuickDatePickerDialog(
+        ShiftlyDatePickerDialog(
             initialDate = selectedDate,
             onDismiss = { showDatePicker = false },
             onConfirm = { picked ->
@@ -1662,13 +1635,13 @@ private fun QuickShiftFormContent(
     }
 
     if (showAddPresetSheet) {
-        AddPresetTimeBottomSheet(
+        AddScheduledTimeBottomSheet(
             initialStartHour = startHour,
             initialStartMinute = startMinute,
             initialEndHour = endHour,
             initialEndMinute = endMinute,
             onDismiss = { showAddPresetSheet = false },
-            onSave = { sH, sM, eH, eM ->
+            onConfirm = { sH, sM, eH, eM ->
                 onSavePreset(sH, sM, eH, eM)
                 startHour = sH
                 startMinute = sM
@@ -1676,130 +1649,6 @@ private fun QuickShiftFormContent(
                 endMinute = eM
                 hasSelectedPreset = true
                 showAddPresetSheet = false
-            }
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AddPresetTimeBottomSheet(
-    initialStartHour: Int,
-    initialStartMinute: Int,
-    initialEndHour: Int,
-    initialEndMinute: Int,
-    onDismiss: () -> Unit,
-    onSave: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val locale = LocalConfiguration.current.locales[0]
-    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
-
-    var startHour by remember { mutableIntStateOf(initialStartHour) }
-    var startMinute by remember { mutableIntStateOf(initialStartMinute) }
-    var endHour by remember { mutableIntStateOf(initialEndHour) }
-    var endMinute by remember { mutableIntStateOf(initialEndMinute) }
-    var showStartPicker by remember { mutableStateOf(false) }
-    var showEndPicker by remember { mutableStateOf(false) }
-
-    val startLocal = remember(startHour, startMinute) { LocalTime.of(startHour, startMinute) }
-    val endLocal = remember(endHour, endMinute) { LocalTime.of(endHour, endMinute) }
-    val endsNextDay = !endLocal.isAfter(startLocal)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = QuickActionSheetShape,
-        dragHandle = null
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .smokedGlassSheet(shape = QuickActionSheetShape)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    text = "Add Scheduled Time",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = OledPureWhite,
-                    modifier = Modifier.semantics { heading() }
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    ShiftlyBoldSelectorField(
-                        label = "Start Time",
-                        value = startLocal.format(timeFormatter),
-                        onClick = { showStartPicker = true },
-                        leadingIconVector = Icons.Rounded.AccessTime,
-                        leadingIconTint = OledPureWhite,
-                        isTabular = true,
-                        showChevron = false,
-                        centerContent = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ShiftlyBoldSelectorField(
-                        label = if (endsNextDay) "End Time (+1 day)" else "End Time",
-                        value = endLocal.format(timeFormatter),
-                        onClick = { showEndPicker = true },
-                        labelColor = if (endsNextDay) OledPureWhite else OledSecondaryGlass,
-                        leadingIconVector = Icons.Rounded.AccessTime,
-                        leadingIconTint = OledPureWhite,
-                        isTabular = true,
-                        showChevron = false,
-                        centerContent = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                ShiftlyBlueSaveButton(
-                    text = "Save",
-                    onClick = { onSave(startHour, startMinute, endHour, endMinute) }
-                )
-            }
-        }
-    }
-
-    if (showStartPicker) {
-        QuickTimePickerDialog(
-            title = "Start Time",
-            initialHour = startHour,
-            initialMinute = startMinute,
-            onDismiss = { showStartPicker = false },
-            onConfirm = { h, m ->
-                startHour = h
-                startMinute = m
-                showStartPicker = false
-            }
-        )
-    }
-
-    if (showEndPicker) {
-        QuickTimePickerDialog(
-            title = "End Time",
-            initialHour = endHour,
-            initialMinute = endMinute,
-            onDismiss = { showEndPicker = false },
-            onConfirm = { h, m ->
-                endHour = h
-                endMinute = m
-                showEndPicker = false
             }
         )
     }
@@ -1819,38 +1668,7 @@ private fun QuickLoanFormContent(
     val monthDayFormatter = remember { DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH) }
 
     val activeLoans = remember(allLoans, today) {
-        allLoans
-            .filter { !it.actualIsCompleted && it.actualRemainingBalance > 0.009 }
-            .sortedWith(
-                compareBy<InstallmentLoanWithPayments> { it.loan.nextDueDate() }
-                    .thenByDescending { it.loan.id }
-            )
-            .map { entry ->
-                val remaining = entry.actualRemainingBalance
-                val suggested = minOf(entry.loan.monthlyPay, remaining)
-                    .takeIf { it > 0.0 } ?: remaining
-                val nextDue = entry.loan.nextDueDate()
-                val daysUntil = ChronoUnit.DAYS.between(today, nextDue)
-                val dueLabel = when {
-                    daysUntil < 0L -> "Overdue ${nextDue.format(monthDayFormatter)}"
-                    daysUntil == 0L -> "Due Today"
-                    daysUntil == 1L -> "Due Tomorrow"
-                    else -> "Due ${nextDue.format(monthDayFormatter)}"
-                }
-                HomeActiveLoanItem(
-                    id = entry.loan.id,
-                    name = entry.loan.gadgetName,
-                    remainingBalance = remaining,
-                    suggestedPayment = suggested,
-                    monthlyInstallment = entry.loan.monthlyPay,
-                    paidMonths = entry.loan.paidMonthsClamped,
-                    totalMonths = entry.loan.termsInMonths,
-                    progressFraction = entry.actualProgressFraction,
-                    nextDueDateLabel = dueLabel,
-                    nextDueEpochDay = nextDue.toEpochDay(),
-                    dueStatus = entry.loan.dueStatus(today)
-                )
-            }
+        allLoans.toHomeActiveLoanItems(today, monthDayFormatter)
     }
 
     if (activeLoans.isEmpty()) {
@@ -1958,7 +1776,7 @@ private fun QuickLoanFormContent(
                             letterSpacing = 0.5.sp,
                             fontFeatureSettings = "tnum"
                         ),
-                        color = if (isOverdue) com.example.shiftly.ui.screens.RoseAlert else OledSecondaryGlass
+                        color = if (isOverdue) RoseAlert else OledSecondaryGlass
                     )
                 }
             }
@@ -1967,7 +1785,6 @@ private fun QuickLoanFormContent(
                 loan = selectedLoan,
                 currencySymbol = currencySymbol,
                 showLoanHeader = false,
-                fieldContainerColor = OledFlatSurface,
                 onSave = { amountPaid, datePaidMillis ->
                     val targetLoan = selectedLoan ?: return@HomeLoanPaymentFormContent
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -2106,142 +1923,10 @@ private fun SelectLoanGridBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun QuickDatePickerDialog(
-    initialDate: LocalDate,
-    onDismiss: () -> Unit,
-    onConfirm: (LocalDate) -> Unit
-) {
-    val initialMillis = remember(initialDate) {
-        initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    }
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val picked = datePickerState.selectedDateMillis?.let { millis ->
-                        Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                    } ?: initialDate
-                    onConfirm(picked)
-                },
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Text(
-                    text = "Done",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    ),
-                    color = OledPureWhite
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Text(
-                    text = "Cancel",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp
-                    ),
-                    color = OledSecondaryFlat
-                )
-            }
-        },
-        shape = ShiftlyShapes.Dialog,
-        tonalElevation = 0.dp,
-        colors = DatePickerDefaults.colors(containerColor = OledFlatSurface)
-    ) {
-        DatePicker(
-            state = datePickerState,
-            title = null,
-            headline = null,
-            showModeToggle = false,
-            colors = DatePickerDefaults.colors(
-                containerColor = OledFlatSurface,
-                titleContentColor = OledPureWhite,
-                headlineContentColor = OledPureWhite,
-                weekdayContentColor = OledSecondaryFlat,
-                subheadContentColor = OledSecondaryFlat,
-                yearContentColor = OledPureWhite,
-                currentYearContentColor = OledPureWhite,
-                selectedYearContentColor = OledCanvasBlack,
-                selectedYearContainerColor = OledPureWhite,
-                dayContentColor = OledPureWhite,
-                disabledDayContentColor = OledSecondaryFlat.copy(alpha = 0.45f),
-                selectedDayContentColor = OledCanvasBlack,
-                selectedDayContainerColor = OledPureWhite,
-                todayContentColor = OledPureWhite,
-                todayDateBorderColor = OledHairlineBorder
-            )
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun QuickTimePickerDialog(
-    title: String,
-    initialHour: Int,
-    initialMinute: Int,
-    onDismiss: () -> Unit,
-    onConfirm: (Int, Int) -> Unit
-) {
-    val timePickerState = rememberTimePickerState(
-        initialHour = initialHour,
-        initialMinute = initialMinute,
-        is24Hour = false
-    )
-    ShiftlyDialogShell(
-        title = title,
-        onDismiss = onDismiss,
-        actionLabel = "Done",
-        onAction = { onConfirm(timePickerState.hour, timePickerState.minute) }
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(vertical = 8.dp)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            TimePicker(
-                state = timePickerState,
-                colors = TimePickerDefaults.colors(
-                    clockDialColor = OledFlatSurfaceElevated,
-                    clockDialSelectedContentColor = OledCanvasBlack,
-                    clockDialUnselectedContentColor = OledSecondaryFlat,
-                    selectorColor = OledPureWhite,
-                    containerColor = OledFlatSurface,
-                    periodSelectorBorderColor = OledHairlineBorder,
-                    periodSelectorSelectedContainerColor = OledPureWhite,
-                    periodSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-                    periodSelectorSelectedContentColor = OledCanvasBlack,
-                    periodSelectorUnselectedContentColor = OledPureWhite,
-                    timeSelectorSelectedContainerColor = OledPureWhite,
-                    timeSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-                    timeSelectorSelectedContentColor = OledCanvasBlack,
-                    timeSelectorUnselectedContentColor = OledPureWhite
-                )
-            )
-        }
-    }
-}
-
 val FloatingGlassNavBarHeight = 66.dp
-val DockedBottomBarHeight = 76.dp
 private val FloatingGlassNavBarShape = CircleShape
 private val FloatingGlassNavIndicatorShape = CircleShape
 private val TrensitPitchBlack = OledCanvasBlack
-private val TrensitPureWhite = OledPureWhite
 
 private fun Modifier.trensitFrostedNavBarGlass(): Modifier = this
     .oledFlatSurface(
@@ -2251,12 +1936,6 @@ private fun Modifier.trensitFrostedNavBarGlass(): Modifier = this
     )
 
 private fun Modifier.saturatedBlueFab(): Modifier = this
-    .shadow(
-        elevation = 16.dp,
-        shape = CircleShape,
-        ambientColor = SaturatedBlueFabGlow.copy(alpha = 0.55f),
-        spotColor = SaturatedBlueFabGlow.copy(alpha = 0.85f)
-    )
     .clip(CircleShape)
     .background(
         brush = Brush.verticalGradient(
@@ -2265,22 +1944,15 @@ private fun Modifier.saturatedBlueFab(): Modifier = this
         shape = CircleShape
     )
     .border(
-        width = 1.25.dp,
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.36f),
-                Color.White.copy(alpha = 0.08f)
-            )
-        ),
+        width = 1.dp,
+        color = Color.White.copy(alpha = 0.25f),
         shape = CircleShape
     )
 
 /**
- * Split floating 66dp OLED Monochrome + 3-layer Smoked Dark Glass navigation bar with a
- * spring-sliding solid #FFFFFF active pill indicator on the left and a high-contrast pure white
- * circular Quick Add (+) FAB on the right.
+ * Split floating 66dp OLED Monochrome navigation bar with a spring-sliding solid #FFFFFF
+ * active pill indicator on the left and a saturated blue circular Quick Add (+) FAB on the right.
  */
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun FloatingPillBottomBar(
     items: List<Screen>,
@@ -2301,13 +1973,15 @@ fun FloatingPillBottomBar(
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = 16.dp)
-            .padding(bottom = 12.dp),
+            .padding(bottom = 12.dp)
+            .animateContentSize(animationSpec = tween(durationMillis = 200)),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Left Floating 66dp Smoked Dark Glass Capsule Nav Bar with sliding solid #FFFFFF active indicator
         BoxWithConstraints(
             modifier = Modifier
-                .weight(1f)
+                .width(228.dp)
                 .height(FloatingGlassNavBarHeight)
                 .trensitFrostedNavBarGlass()
                 .padding(5.dp)
@@ -2351,8 +2025,6 @@ fun FloatingPillBottomBar(
             }
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
-
         // Right Floating Saturated Blue 66dp + FAB with snappy 0.96x spring press bounce
         val fabInteraction = remember { MutableInteractionSource() }
         val fabPressed by fabInteraction.collectIsPressedAsState()
@@ -2373,39 +2045,60 @@ fun FloatingPillBottomBar(
             label = "saturatedBlueFabRotate"
         )
 
-        Box(
-            modifier = Modifier
-                .size(FloatingGlassNavBarHeight)
-                .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
-                .graphicsLayer {
-                    scaleX = fabScale
-                    scaleY = fabScale
-                    alpha = if (isFabHidden) 0f else 1f
-                }
-                .saturatedBlueFab()
-                .clickable(
-                    interactionSource = fabInteraction,
-                    indication = null,
-                    role = Role.Button
-                ) {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onFabClick()
-                }
-                .semantics(mergeDescendants = true) {
-                    contentDescription = if (isFabActive) "Close quick actions" else "Open quick actions"
-                },
-            contentAlignment = Alignment.Center
+        AnimatedVisibility(
+            visible = !isFabHidden,
+            enter = expandHorizontally(animationSpec = tween(durationMillis = 160)) +
+                scaleIn(
+                    initialScale = 0.6f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    )
+                ) +
+                fadeIn(animationSpec = tween(150)),
+            exit = scaleOut(
+                targetScale = 1.35f,
+                animationSpec = tween(durationMillis = 140, easing = FastOutLinearInEasing)
+            ) +
+                fadeOut(animationSpec = tween(durationMillis = 120)) +
+                shrinkHorizontally(animationSpec = tween(durationMillis = 160))
         ) {
-            ShiftlyAnimatedIcon(
-                iconRes = R.drawable.ic_lucide_plus,
-                contentDescription = null,
-                tint = OledPureWhite,
-                animateOnMount = false,
-                repeatIntervalMillis = 0L,
-                modifier = Modifier
-                    .size(25.dp)
-                    .graphicsLayer { rotationZ = fabRotation }
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Box(
+                    modifier = Modifier
+                        .size(FloatingGlassNavBarHeight)
+                        .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
+                        .graphicsLayer {
+                            scaleX = fabScale
+                            scaleY = fabScale
+                        }
+                        .saturatedBlueFab()
+                        .clickable(
+                            interactionSource = fabInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onFabClick()
+                        }
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = if (isFabActive) "Close quick actions" else "Open quick actions"
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    ShiftlyAnimatedIcon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = null,
+                        tint = OledPureWhite,
+                        animateOnMount = false,
+                        modifier = Modifier
+                            .size(25.dp)
+                            .graphicsLayer { rotationZ = fabRotation }
+                    )
+                }
+            }
         }
     }
 }
@@ -2462,12 +2155,11 @@ private fun BottomNavItemSlot(
             verticalArrangement = Arrangement.Center
         ) {
             ShiftlyAnimatedIcon(
-                iconRes = if (selected) screen.selectedIconRes else screen.unselectedIconRes,
+                imageVector = screen.icon,
                 contentDescription = null,
                 tint = itemTint,
                 triggerKey = selected,
                 animateOnMount = false,
-                repeatIntervalMillis = 0L,
                 modifier = Modifier.size(21.dp)
             )
             Spacer(modifier = Modifier.height(2.dp))

@@ -6,28 +6,23 @@ import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.LoanPaymentEntity
 import com.example.shiftly.data.local.ShiftlyDatabase
-import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.actualRemainingBalance
 import com.example.shiftly.data.local.actualTotalPaid
 import com.example.shiftly.data.local.contractEndDate
 import com.example.shiftly.data.local.dueStatus
 import com.example.shiftly.data.local.finalPrice
-import com.example.shiftly.data.local.interestPercent
 import com.example.shiftly.data.local.isCompleted
 import com.example.shiftly.data.local.monthlyPay
 import com.example.shiftly.data.local.needsDueAttention
 import com.example.shiftly.data.local.nextDueDate
 import com.example.shiftly.data.local.normalizedOrNull
 import com.example.shiftly.data.local.principal
-import com.example.shiftly.data.local.progressFraction
 import com.example.shiftly.data.local.remainingBalance
 import com.example.shiftly.data.local.remainingMonths
 import com.example.shiftly.data.local.toInstallmentLoanEntity
 import com.example.shiftly.data.local.toUtcMillis
 import com.example.shiftly.data.local.totalInterest
 import com.example.shiftly.data.local.totalPaid
-import com.example.shiftly.ui.screens.ToolsViewModel
-import com.example.shiftly.ui.screens.loans.ordinalMonthlyPayLabel
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -65,32 +60,20 @@ class InstallmentLoanTest {
     )
 
     @Test
-    fun automaticCalculations_computeFinalPriceInterestPaidRemainingAndProgress() {
-        // 2% per month over 12 months on 25,000 principal (30,000 - 5,000):
-        // totalInterest = 25000 * 0.02 * 12 = 6000
-        // finalPrice = 25000 + 6000 = 31000
-        // monthlyPay = 31000 / 12 = 2583.3333...
+    fun automaticCalculations_computeFinalPriceInterestPaidRemaining() {
         val loan = sampleLoan(interestRatePercent = 2.0)
         assertEquals(25000.0, loan.principal, 0.001)
         assertEquals(6000.0, loan.totalInterest, 0.001)
         assertEquals(31000.0, loan.finalPrice, 0.001)
         assertEquals(31000.0 / 12.0, loan.monthlyPay, 0.001)
-        assertEquals(24.0, loan.interestPercent ?: 0.0, 0.01)
-        // Total paid for 3 months = (31000 / 12) * 3 = 7750
         assertEquals(7750.0, loan.totalPaid, 0.001)
-        // Remaining = 31000 - 7750 = 23250, 9 mos left, 3/12 progress
         assertEquals(23250.0, loan.remainingBalance, 0.001)
         assertEquals(9, loan.remainingMonths)
-        assertEquals(0.25f, loan.progressFraction, 0.0001f)
         assertFalse(loan.isCompleted)
-
-        val zeroCashLoan = sampleLoan(cashPrice = 0.0)
-        assertNull(zeroCashLoan.interestPercent)
     }
 
     @Test
     fun zeroPercentInterest_keepsExactZeroInterestAndFinalPriceEqualToPrincipal() {
-        // Non-divisible monthly amount (10000 / 6 = 1666.6666...) must NOT produce phantom interest
         val loan = sampleLoan(
             cashPrice = 15000.0,
             downpayment = 5000.0,
@@ -210,8 +193,7 @@ class InstallmentLoanTest {
             downPayment = 1000.0,
             frequency = InstallmentLoan.FREQ_SEMI_MONTHLY,
             dueDayLabel = "15th & 30th",
-            startDateMillis = startUtc,
-            autoLogExpense = true
+            startDateMillis = startUtc
         )
 
         val converted = legacy.toInstallmentLoanEntity(ZoneOffset.UTC)
@@ -224,52 +206,10 @@ class InstallmentLoanTest {
     }
 
     @Test
-    fun toolsUiState_countsOverdueAndDueSoonLoans() {
-        val overdue = InstallmentLoanWithPayments(
-            loan = sampleLoan(paidMonths = 0, firstDueDate = LocalDate.of(2026, 5, 10)),
-            payments = emptyList()
-        )
-        val dueSoon = InstallmentLoanWithPayments(
-            loan = sampleLoan(paidMonths = 0, firstDueDate = LocalDate.of(2026, 5, 18)).copy(id = 2L),
-            payments = emptyList()
-        )
-        val uiState = ToolsViewModel.computeToolsUiState(
-            currencySymbol = "₱",
-            monthlyBudget = 0.0,
-            settings = ShiftlySettingsSnapshot(),
-            shifts = emptyList(),
-            expenses = emptyList(),
-            splitBills = emptyList(),
-            savingsGoals = emptyList(),
-            recurringBills = emptyList(),
-            allowanceEntries = emptyList(),
-            installmentLoans = listOf(overdue, dueSoon),
-            today = LocalDate.of(2026, 5, 15)
-        )
-
-        assertEquals(2, uiState.activeInstallmentLoanCount)
-        assertEquals(1, uiState.overdueLoanCount)
-        assertEquals(1, uiState.dueSoonLoanCount)
-        assertTrue(uiState.installmentLoanSummaryText.contains("left"))
-    }
-
-    @Test
-    fun ordinalMonthlyPayLabel_formatsOrdinalsCorrectly() {
-        assertEquals("1st Monthly Pay", ordinalMonthlyPayLabel(1))
-        assertEquals("2nd Monthly Pay", ordinalMonthlyPayLabel(2))
-        assertEquals("3rd Monthly Pay", ordinalMonthlyPayLabel(3))
-        assertEquals("4th Monthly Pay", ordinalMonthlyPayLabel(4))
-        assertEquals("11th Monthly Pay", ordinalMonthlyPayLabel(11))
-        assertEquals("12th Monthly Pay", ordinalMonthlyPayLabel(12))
-        assertEquals("13th Monthly Pay", ordinalMonthlyPayLabel(13))
-        assertEquals("21st Monthly Pay", ordinalMonthlyPayLabel(21))
-        assertEquals("22nd Monthly Pay", ordinalMonthlyPayLabel(22))
-        assertEquals("23rd Monthly Pay", ordinalMonthlyPayLabel(23))
-    }
-
-    @Test
-    fun migration7To8_metadataIsCorrect() {
+    fun migrations_metadataIsCorrect() {
         assertEquals(7, ShiftlyDatabase.MIGRATION_7_8.startVersion)
         assertEquals(8, ShiftlyDatabase.MIGRATION_7_8.endVersion)
+        assertEquals(9, ShiftlyDatabase.MIGRATION_9_10.startVersion)
+        assertEquals(10, ShiftlyDatabase.MIGRATION_9_10.endVersion)
     }
 }

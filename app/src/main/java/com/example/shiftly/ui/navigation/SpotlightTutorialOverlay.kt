@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -56,19 +55,18 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.ui.components.shiftlyPressEffect
-import com.example.shiftly.ui.screens.ElectricBlue
-import com.example.shiftly.ui.screens.OledFlatSurface
-import com.example.shiftly.ui.screens.OledHairlineBorder
-import com.example.shiftly.ui.screens.OledPureWhite
-import com.example.shiftly.ui.screens.OledSecondaryFlat
-import com.example.shiftly.ui.screens.ShiftlySaveBlue
-import com.example.shiftly.ui.screens.SoftBlue
+import com.example.shiftly.ui.theme.ElectricBlue
+import com.example.shiftly.ui.theme.OledFlatSurface
+import com.example.shiftly.ui.theme.OledHairlineBorder
+import com.example.shiftly.ui.theme.OledPureWhite
+import com.example.shiftly.ui.theme.OledSecondaryFlat
 import com.example.shiftly.ui.theme.PureWhite
+import com.example.shiftly.ui.theme.ShiftlySaveBlue
+import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.UrbanistFontFamily
 import kotlin.math.roundToInt
 
 private data class SpotlightStepItem(
-    val id: String,
     val title: String,
     val description: String,
     val isCircle: Boolean
@@ -76,25 +74,21 @@ private data class SpotlightStepItem(
 
 private val SPOTLIGHT_STEPS = listOf(
     SpotlightStepItem(
-        id = Screen.Home.route,
         title = "Home",
         description = "Home shows all your summary preview cards at a glance.",
         isCircle = false
     ),
     SpotlightStepItem(
-        id = Screen.Tools.route,
         title = "Tools",
         description = "Tools opens Expenses, Split Bill, Utang, and Loans.",
         isCircle = false
     ),
     SpotlightStepItem(
-        id = Screen.Profile.route,
         title = "Settings",
         description = "Settings manages backups, preferences, and app updates.",
         isCircle = false
     ),
     SpotlightStepItem(
-        id = "fab",
         title = "Quick Add (+)",
         description = "Tap + anytime to log Expenses, Shifts, and Loans.",
         isCircle = true
