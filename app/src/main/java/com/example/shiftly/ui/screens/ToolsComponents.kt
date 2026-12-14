@@ -65,7 +65,7 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlySaveBlue
-import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.util.UUID
@@ -119,7 +119,7 @@ internal fun ToolActionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     lineHeight = 22.sp
@@ -298,7 +298,7 @@ fun UtangHistoryBottomSheet(
                                     UtangHistoryFilter.HUMIRAM -> "No Humiram records yet"
                                 },
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ),
                                 color = colors.textSecondary,
@@ -361,7 +361,7 @@ fun UtangHistoryBottomSheet(
                                                 Text(
                                                     text = entry.personName,
                                                     style = MaterialTheme.typography.titleMedium.copy(
-                                                        fontFamily = UrbanistFontFamily,
+                                                        fontFamily = SoraFontFamily,
                                                         fontWeight = FontWeight.SemiBold,
                                                         fontSize = 15.sp
                                                     ),
@@ -396,7 +396,7 @@ fun UtangHistoryBottomSheet(
                                             Text(
                                                 text = "${if (entry.isLent) "+" else "-"}${ShiftlyFormatters.formatCurrency(currencySymbol, entry.amount)}",
                                                 style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontFamily = UrbanistFontFamily,
+                                                    fontFamily = SoraFontFamily,
                                                     fontWeight = FontWeight.Bold
                                                 ).tabular(),
                                                 color = when {
@@ -469,7 +469,7 @@ fun UtangHistoryBottomSheet(
                                     Text(
                                         text = "Undo",
                                         style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = UrbanistFontFamily,
+                                            fontFamily = SoraFontFamily,
                                             fontWeight = FontWeight.SemiBold
                                         ),
                                         color = colors.azureAccent

@@ -1,7 +1,7 @@
 # Shiftly Release Signing & Publishing Rules
 
-1. **Always Build Signed Release APKs**
-   - When preparing a release for `https://github.com/Jeysi2405/Shiftly`, always build the APK with `:app:assembleRelease` using the persistent `release` signing configuration loaded from `keystore.properties` in the project root.
+1. **Always Build & Publish a Signed Release APK After Any App Change**
+   - After making any code, UI, resource, or configuration change to the app, always bump the version, build a signed release APK with `:app:assembleRelease` using the persistent `release` signing configuration loaded from `keystore.properties` in the project root, place the APK at `release/Shiftly-v<versionName>.apk` (replacing older APKs in `release/`), commit and push, and publish a GitHub Release (`v<versionName>`) to `https://github.com/Jeysi2405/Shiftly`.
    - Never publish a debug APK or an unsigned release APK to GitHub Releases.
 
 2. **Preserve the Existing Release Keystore**

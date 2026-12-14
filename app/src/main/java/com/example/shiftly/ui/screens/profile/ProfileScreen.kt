@@ -64,7 +64,7 @@ import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
@@ -415,7 +415,7 @@ private fun SettingsScreenContent(
             Text(
                 text = "Settings",
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 30.sp,
                     lineHeight = 36.sp
@@ -455,7 +455,7 @@ private fun SettingsScreenContent(
                     Text(
                         text = "Data",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -497,7 +497,7 @@ private fun SettingsScreenContent(
                     Text(
                         text = "App",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -533,7 +533,7 @@ private fun SettingsScreenContent(
                     Text(
                         text = "Legal",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),

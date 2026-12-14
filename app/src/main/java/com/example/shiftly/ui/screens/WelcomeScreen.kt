@@ -125,7 +125,7 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.SoftBlue
-import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
@@ -605,7 +605,7 @@ private fun RateAndScheduleStepContent(
             Text(
                 text = "Set Up Shiftly",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = OledPureWhite,
@@ -613,7 +613,7 @@ private fun RateAndScheduleStepContent(
             )
             Text(
                 text = "Enter your hourly rate and regular shift schedule.",
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
                 color = OledSecondaryFlat
             )
         }
@@ -637,7 +637,7 @@ private fun RateAndScheduleStepContent(
             Text(
                 text = "Scheduled Time",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp
                 ),
@@ -678,7 +678,7 @@ private fun RateAndScheduleStepContent(
         if (!validationError.isNullOrBlank()) {
             Text(
                 text = validationError,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
                 color = colors.coralTextOnSurface
             )
         }
@@ -737,7 +737,7 @@ private fun ActiveLoansStepContent(
             Text(
                 text = "You have active loans?",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = OledPureWhite,
@@ -754,7 +754,7 @@ private fun ActiveLoansStepContent(
                     Text(
                         text = "$addedLoansCount added",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ).tabular(),
                         color = EmeraldSuccess,
@@ -864,13 +864,13 @@ private fun ActiveLoansStepContent(
                 ) {
                     Text(
                         text = "Est. Monthly Pay",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
                         color = OledSecondaryFlat
                     )
                     Text(
                         text = ShiftlyFormatters.formatCurrency("₱", monthlyPay),
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.Bold
                         ).tabular(),
                         color = OledPureWhite
@@ -898,7 +898,7 @@ private fun ActiveLoansStepContent(
                     Text(
                         text = "Save & Add Another",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = SoftBlue
@@ -949,7 +949,7 @@ private fun NotificationsStepContent(
             Text(
                 text = "Notifications",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = OledPureWhite,
@@ -958,7 +958,7 @@ private fun NotificationsStepContent(
             Text(
                 text = "Stay on top of work shifts, upcoming loan due dates, and pending split bills with local reminders.",
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     lineHeight = 20.sp
                 ),
                 color = OledSecondaryFlat
@@ -1016,7 +1016,7 @@ private fun NotificationsStepContent(
                     Text(
                         text = "Enable Notifications",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -1028,7 +1028,7 @@ private fun NotificationsStepContent(
                         } else {
                             "Offline reminders only. Never sent to servers."
                         },
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
                         color = if (notificationsEnabled) EmeraldSuccess else OledSecondaryFlat
                     )
                 }
@@ -1065,7 +1065,7 @@ private fun LegalAgreementsStepContent(
         Text(
             text = "Legal Agreements",
             style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.Bold
             ),
             color = OledPureWhite,
@@ -1120,7 +1120,7 @@ private fun LegalPreviewBox(
     val linkStyle = TextLinkStyles(
         style = SpanStyle(
             color = SoftBlue,
-            fontFamily = UrbanistFontFamily,
+            fontFamily = SoraFontFamily,
             fontWeight = FontWeight.SemiBold,
             textDecoration = TextDecoration.Underline
         )
@@ -1147,7 +1147,7 @@ private fun LegalPreviewBox(
         Text(
             text = sectionLabel,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
             ),
@@ -1165,7 +1165,7 @@ private fun LegalPreviewBox(
             Text(
                 text = annotated,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontSize = 12.5.sp,
                     lineHeight = 18.sp
                 ),
@@ -1212,7 +1212,7 @@ private fun FirstLaunchBottomButtonRow(
             Text(
                 text = leftLabel,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -1239,7 +1239,7 @@ private fun FirstLaunchBottomButtonRow(
             Text(
                 text = rightLabel,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -1442,7 +1442,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 Text(
                     text = "Welcome to Shiftly",
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp
                     ),
@@ -1452,7 +1452,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 Text(
                     text = "Your workspace is ready.",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = UrbanistFontFamily
+                        fontFamily = SoraFontFamily
                     ),
                     color = OledSecondaryFlat,
                     textAlign = TextAlign.Center

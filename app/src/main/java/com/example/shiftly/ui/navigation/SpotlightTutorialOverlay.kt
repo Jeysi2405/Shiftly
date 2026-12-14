@@ -63,7 +63,7 @@ import com.example.shiftly.ui.theme.OledSecondaryFlat
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.SoftBlue
-import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.SoraFontFamily
 import kotlin.math.roundToInt
 
 private data class SpotlightStepItem(
@@ -276,7 +276,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                         Text(
                             text = currentStep.title,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp
                             ),
@@ -285,7 +285,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                         Text(
                             text = "${stepIndex + 1} of ${SPOTLIGHT_STEPS.size}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = SoftBlue
@@ -295,7 +295,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                     Text(
                         text = currentStep.description,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             lineHeight = 20.sp
                         ),
                         color = OledSecondaryFlat
@@ -316,7 +316,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                             Text(
                                 text = "Skip",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ),
                                 color = OledSecondaryFlat
@@ -342,7 +342,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                             Text(
                                 text = if (isLast) "Done" else "Next",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp
                                 )

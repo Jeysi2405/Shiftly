@@ -106,8 +106,15 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.2.1",
+            versionName = "4.2.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Changed the app font to Sora from Google Fonts across all screens and components."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.2.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed unused features, icons, fonts, and legacy code to shrink app size and simplify maintenance.",
                 "Fixed editing expense time so changes save properly.",

@@ -89,7 +89,7 @@ import com.example.shiftly.ui.theme.OledSecondaryFlat
 import com.example.shiftly.ui.theme.OledSecondaryGlass
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -177,7 +177,7 @@ fun ManualTimeEntryBottomSheet(
                 Text(
                     text = "Enter Manually",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = OledPureWhite,
@@ -363,7 +363,7 @@ private fun CompactShiftScheduleGrid(
                     "Enter Manually"
                 },
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ).tabular(),
@@ -452,7 +452,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = "Estimated Pay",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
@@ -461,7 +461,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = formatDurationCompact(totalMinutes),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
                     color = colors.textSecondary
@@ -494,7 +494,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = "Total",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
@@ -503,7 +503,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.totalEarned),
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ).tabular(),
@@ -529,7 +529,7 @@ private fun EstimatedPayBreakdownRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -538,7 +538,7 @@ private fun EstimatedPayBreakdownRow(
         Text(
             text = amountText,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             ).tabular(),
@@ -619,7 +619,7 @@ fun ScheduledTimePickerBottomSheet(
                             Text(
                                 text = "Add Time",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -643,7 +643,7 @@ fun ScheduledTimePickerBottomSheet(
                         Text(
                             text = "No scheduled times yet. Tap + Add Time to create one.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = OledSecondaryFlat,
@@ -699,7 +699,7 @@ fun ScheduledTimePickerBottomSheet(
                                         Text(
                                             text = ShiftlyFormatters.sanitizePresetLabel(preset.label),
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = UrbanistFontFamily,
+                                                fontFamily = SoraFontFamily,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                                 fontSize = 13.sp
                                             ).tabular(),
@@ -802,7 +802,7 @@ fun AddScheduledTimeBottomSheet(
                 Text(
                     text = "Add Scheduled Time",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = OledPureWhite,
@@ -1107,7 +1107,7 @@ fun ManualShiftSheetContent(
                     Text(
                         text = "A shift is already logged for this date.",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.coralInk,
@@ -1130,7 +1130,7 @@ fun ManualShiftSheetContent(
                                 Text(
                                     text = "Edit Existing",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = UrbanistFontFamily,
+                                        fontFamily = SoraFontFamily,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     color = colors.coralInk,

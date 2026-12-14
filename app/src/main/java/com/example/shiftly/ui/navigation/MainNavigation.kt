@@ -193,7 +193,7 @@ import com.example.shiftly.ui.theme.RoseAlert
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -466,7 +466,7 @@ private fun MainDashboardShell(
                                 Text(
                                     text = data.visuals.message,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = UrbanistFontFamily,
+                                        fontFamily = SoraFontFamily,
                                         fontWeight = FontWeight.Medium
                                     ),
                                     color = colors.textPrimary,
@@ -487,7 +487,7 @@ private fun MainDashboardShell(
                                         Text(
                                             text = actionLabel,
                                             style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = UrbanistFontFamily,
+                                                fontFamily = SoraFontFamily,
                                                 fontWeight = FontWeight.SemiBold
                                             ),
                                             color = colors.azureAccent
@@ -926,7 +926,7 @@ private fun QuickActionSegmentedSwitcher(
                     Text(
                         text = tab.label,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
                             lineHeight = 18.sp
@@ -1114,7 +1114,7 @@ private fun QuickExpenseFormContent(
             Text(
                 text = "RECEIPT",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
@@ -1147,7 +1147,7 @@ private fun QuickExpenseFormContent(
                     Text(
                         text = "Receipt attached",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ),
@@ -1212,7 +1212,7 @@ private fun QuickExpenseFormContent(
                         Text(
                             text = "Gallery",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
@@ -1263,7 +1263,7 @@ private fun QuickExpenseFormContent(
                         Text(
                             text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
@@ -1498,7 +1498,7 @@ private fun QuickShiftFormContent(
                     "Enter Manually"
                 },
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ).tabular(),
@@ -1685,7 +1685,7 @@ private fun QuickLoanFormContent(
                 Text(
                     text = "No active loans",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -1746,7 +1746,7 @@ private fun QuickLoanFormContent(
                         Text(
                             text = singleLoan.name,
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             ),
@@ -1757,7 +1757,7 @@ private fun QuickLoanFormContent(
                         Text(
                             text = "Remaining ${ShiftlyFormatters.formatCurrency(currencySymbol, singleLoan.remainingBalance)}",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp,
                                 fontFeatureSettings = "tnum"
@@ -1770,7 +1770,7 @@ private fun QuickLoanFormContent(
                     Text(
                         text = singleLoan.nextDueDateLabel.uppercase(Locale.ENGLISH),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
                             letterSpacing = 0.5.sp,
@@ -1853,7 +1853,7 @@ private fun SelectLoanGridBottomSheet(
                 Text(
                     text = "Select Loan",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = OledPureWhite,
@@ -1896,7 +1896,7 @@ private fun SelectLoanGridBottomSheet(
                                     Text(
                                         text = loan.name,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = UrbanistFontFamily,
+                                            fontFamily = SoraFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 14.sp
                                         ),
@@ -2166,7 +2166,7 @@ private fun BottomNavItemSlot(
             Text(
                 text = screen.label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 10.sp,
                     lineHeight = 13.sp,

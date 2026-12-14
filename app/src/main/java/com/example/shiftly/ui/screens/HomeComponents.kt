@@ -112,7 +112,7 @@ import com.example.shiftly.ui.theme.OledSecondaryGlass
 import com.example.shiftly.ui.theme.RoseAlert
 import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.SoftBlue
-import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -211,7 +211,7 @@ fun ShiftlyBlueSaveButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 lineHeight = 18.sp
@@ -255,7 +255,7 @@ fun ShiftlyRedCloseButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 lineHeight = 18.sp
@@ -286,7 +286,7 @@ fun ShiftlyBoldSelectorField(
         Text(
             text = label.uppercase(Locale.ENGLISH),
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
@@ -333,7 +333,7 @@ fun ShiftlyBoldSelectorField(
                     Text(
                         text = value,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
                             textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
@@ -375,7 +375,7 @@ fun ShiftlyBoldTextField(
     isTabular: Boolean = false
 ) {
     val inputTextStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         color = valueColor,
@@ -390,7 +390,7 @@ fun ShiftlyBoldTextField(
         Text(
             text = label.uppercase(Locale.ENGLISH),
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
@@ -512,7 +512,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         lineHeight = 26.sp
@@ -571,7 +571,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = UrbanistFontFamily,
+                                            fontFamily = SoraFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 15.sp,
                                             fontFeatureSettings = "tnum"
@@ -584,7 +584,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                         Text(
                                             text = subtitle,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = UrbanistFontFamily,
+                                                fontFamily = SoraFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 11.sp,
                                                 letterSpacing = 0.3.sp,
@@ -713,7 +713,7 @@ fun HomeAppBarHeader(
             Text(
                 text = "Shiftly",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     lineHeight = 26.sp
@@ -788,7 +788,7 @@ private fun HomeCardViewPill(
         Text(
             text = "View",
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp,
                 lineHeight = 15.sp,
@@ -831,7 +831,7 @@ fun HomeCashFlowHeroCard(
             Text(
                 text = "CASH FLOW",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
@@ -857,7 +857,7 @@ fun HomeCashFlowHeroCard(
                     currencySymbol = currency,
                     amount = state.netCashFlow,
                     style = MaterialTheme.typography.displayMedium.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 36.sp,
                         lineHeight = 42.sp,
@@ -893,7 +893,7 @@ fun HomeCashFlowHeroCard(
                     Text(
                         text = "GAIN",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
                             lineHeight = 13.sp,
@@ -907,7 +907,7 @@ fun HomeCashFlowHeroCard(
                         amount = state.totalGain.coerceAtLeast(0.0),
                         showPlus = true,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
                             lineHeight = 20.sp,
@@ -929,7 +929,7 @@ fun HomeCashFlowHeroCard(
                     Text(
                         text = "LOSS",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
                             lineHeight = 13.sp,
@@ -943,7 +943,7 @@ fun HomeCashFlowHeroCard(
                         amount = state.totalLoss.coerceAtLeast(0.0),
                         showMinus = true,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
                             lineHeight = 20.sp,
@@ -1022,7 +1022,7 @@ fun HomeShiftPayCard(
                         Text(
                             text = "ESTIMATED PAY",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 11.sp,
                                 lineHeight = 14.sp,
@@ -1036,7 +1036,7 @@ fun HomeShiftPayCard(
                         Text(
                             text = cutoffRangeLabel,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 11.sp,
                                 lineHeight = 14.sp,
@@ -1058,7 +1058,7 @@ fun HomeShiftPayCard(
                     currencySymbol = currencySymbol,
                     amount = cutoffSummary.totalEarnings,
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
                         lineHeight = 32.sp,
@@ -1086,7 +1086,7 @@ fun HomeShiftPayCard(
                     Text(
                         text = "Work days",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
                             lineHeight = 14.sp
@@ -1098,7 +1098,7 @@ fun HomeShiftPayCard(
                         text = daysCountLabel,
                         numericOrderKey = cutoffSummary.shiftDaysCount.toDouble(),
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             fontFeatureSettings = "tnum"
@@ -1119,7 +1119,7 @@ fun HomeShiftPayCard(
                     Text(
                         text = "Hours worked",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
                             lineHeight = 14.sp
@@ -1131,7 +1131,7 @@ fun HomeShiftPayCard(
                         text = hoursLabel,
                         numericOrderKey = cutoffSummary.totalHours,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             fontFeatureSettings = "tnum"
@@ -1182,7 +1182,7 @@ fun HomeActiveLoansCard(
                     Text(
                         text = "LOANS",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
                             lineHeight = 14.sp,
@@ -1201,7 +1201,7 @@ fun HomeActiveLoansCard(
                 Text(
                     text = "No active loans",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp
                     ),
@@ -1229,7 +1229,7 @@ fun HomeActiveLoansCard(
                         Text(
                             text = "LOANS",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 11.sp,
                                 lineHeight = 14.sp,
@@ -1243,7 +1243,7 @@ fun HomeActiveLoansCard(
                             text = "${activeLoans.size} ACTIVE",
                             numericOrderKey = activeLoans.size.toDouble(),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 10.sp,
                                 lineHeight = 13.sp,
@@ -1313,7 +1313,7 @@ private fun HomeActiveLoanPreviewBlock(
             Text(
                 text = loan.name,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 ),
@@ -1327,7 +1327,7 @@ private fun HomeActiveLoanPreviewBlock(
                 Text(
                     text = loan.nextDueDateLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
                         lineHeight = 14.sp,
@@ -1349,7 +1349,7 @@ private fun HomeActiveLoanPreviewBlock(
                 currencySymbol = currencySymbol,
                 amount = loan.remainingBalance,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     lineHeight = 24.sp,
@@ -1363,7 +1363,7 @@ private fun HomeActiveLoanPreviewBlock(
             Text(
                 text = monthlyLabel,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum"
@@ -1397,7 +1397,7 @@ private fun HomeActiveLoanPreviewBlock(
             Text(
                 text = progressText,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
@@ -1410,7 +1410,7 @@ private fun HomeActiveLoanPreviewBlock(
                 text = "$progressPercent%",
                 numericOrderKey = progressPercent.toDouble(),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
@@ -1461,7 +1461,7 @@ fun HomeRecentActivityCard(
                 Text(
                     text = "Recent Activity",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
                         lineHeight = 14.sp
@@ -1481,7 +1481,7 @@ fun HomeRecentActivityCard(
                 Text(
                     text = "No recent activity yet",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
@@ -1534,7 +1534,7 @@ fun HomeRecentActivityCard(
                                 Text(
                                     text = title,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = UrbanistFontFamily,
+                                        fontFamily = SoraFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 14.sp
                                     ),
@@ -1545,7 +1545,7 @@ fun HomeRecentActivityCard(
                                 Text(
                                     text = formattedDate,
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = UrbanistFontFamily,
+                                        fontFamily = SoraFontFamily,
                                         fontSize = 12.sp,
                                         fontFeatureSettings = "tnum"
                                     ),
@@ -1555,7 +1555,7 @@ fun HomeRecentActivityCard(
                                 Text(
                                     text = formattedTime,
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = UrbanistFontFamily,
+                                        fontFamily = SoraFontFamily,
                                         fontSize = 11.sp,
                                         fontFeatureSettings = "tnum"
                                     ),
@@ -1572,7 +1572,7 @@ fun HomeRecentActivityCard(
                                     showMinus = !isPositive
                                 ),
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                     fontFeatureSettings = "tnum"
@@ -1646,7 +1646,7 @@ fun NotificationInboxBottomSheet(
                     Text(
                         text = "Notifications",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -1680,7 +1680,7 @@ fun NotificationInboxBottomSheet(
                         Text(
                             text = "Clear All",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             ),
@@ -1699,7 +1699,7 @@ fun NotificationInboxBottomSheet(
                         Text(
                             text = "No notifications",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = OledSecondaryGlass,
@@ -1779,7 +1779,7 @@ private fun NotificationSheetItem(
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     ),
@@ -1798,7 +1798,7 @@ private fun NotificationSheetItem(
                             Text(
                                 text = timeLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 11.sp,
                                     letterSpacing = 0.4.sp
@@ -1820,7 +1820,7 @@ private fun NotificationSheetItem(
             Text(
                 text = item.message,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontSize = 13.sp
                 ),
                 color = OledSecondaryFlat,
@@ -1968,7 +1968,7 @@ private fun NotificationHeadsUpCard(
                         Text(
                             text = item.title,
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             ),
@@ -1982,7 +1982,7 @@ private fun NotificationHeadsUpCard(
                             Text(
                                 text = timeLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 10.sp,
                                     letterSpacing = 0.5.sp
@@ -1994,7 +1994,7 @@ private fun NotificationHeadsUpCard(
                     Text(
                         text = item.message,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontSize = 13.sp
                         ),
                         color = OledSecondaryGlass,
@@ -2072,7 +2072,7 @@ fun HomeLoanPaymentFormContent(
                 Text(
                     text = loan.name,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = OledPureWhite,
@@ -2083,7 +2083,7 @@ fun HomeLoanPaymentFormContent(
                 Text(
                     text = "Remaining balance: ${ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)}",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontFeatureSettings = "tnum"
                     ),
@@ -2295,7 +2295,7 @@ fun HomeAttentionStrip(
                     Text(
                         text = primary.title,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ).tabular(),
@@ -2306,7 +2306,7 @@ fun HomeAttentionStrip(
                     Text(
                         text = primary.subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontSize = 12.sp
                         ).tabular(),
                         color = OledSecondaryGlass,
@@ -2340,7 +2340,7 @@ fun HomeAttentionStrip(
                         Text(
                             text = if (expanded) "Hide" else "+${secondaryItems.size}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
                                 letterSpacing = 0.4.sp
@@ -2376,7 +2376,7 @@ fun HomeAttentionStrip(
                                 Text(
                                     text = item.title,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = UrbanistFontFamily,
+                                        fontFamily = SoraFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 14.sp
                                     ).tabular(),
@@ -2387,7 +2387,7 @@ fun HomeAttentionStrip(
                                 Text(
                                     text = item.subtitle,
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = UrbanistFontFamily,
+                                        fontFamily = SoraFontFamily,
                                         fontSize = 12.sp
                                     ).tabular(),
                                     color = OledSecondaryGlass,

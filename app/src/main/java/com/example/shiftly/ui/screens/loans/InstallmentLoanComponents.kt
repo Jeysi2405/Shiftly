@@ -102,7 +102,7 @@ import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.Instant
@@ -168,7 +168,7 @@ private fun LoanDueReminderBanner(
                 Text(
                     text = headline,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -178,7 +178,7 @@ private fun LoanDueReminderBanner(
                 )
                 Text(
                     text = subline,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily).tabular(),
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -243,7 +243,7 @@ private fun InstallmentLoanSummaryCard(
                 Text(
                     text = loan.gadgetName,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp
                     ),
@@ -258,7 +258,7 @@ private fun InstallmentLoanSummaryCard(
                 Text(
                     text = pillLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp
                     ).tabular(),
@@ -279,7 +279,7 @@ private fun InstallmentLoanSummaryCard(
                         "${ShiftlyFormatters.formatCurrency(currencySymbol, remaining)} left"
                     },
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
                     ).tabular(),
                     color = if (isCompleted) colors.mintInk else colors.textPrimary
@@ -288,7 +288,7 @@ private fun InstallmentLoanSummaryCard(
                 Text(
                     text = "${ShiftlyFormatters.formatCurrency(currencySymbol, loan.monthlyPay)} / mo",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Medium
                     ).tabular(),
                     color = colors.textSecondary
@@ -348,7 +348,7 @@ private fun LoanStatusBadge(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp
             ).tabular(),
@@ -365,7 +365,7 @@ private fun LoanStatusBadge(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp
                 ).tabular(),
@@ -395,7 +395,7 @@ private fun LoanBreakdownCell(
         Text(
             text = item.label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp
             ),
@@ -406,7 +406,7 @@ private fun LoanBreakdownCell(
         Text(
             text = item.value,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             ).tabular(),
@@ -477,7 +477,7 @@ private fun LoanPaymentEditorBottomSheet(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -860,7 +860,7 @@ fun AddEditInstallmentLoanSheet(
                                 Text(
                                     text = "Summary",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = UrbanistFontFamily,
+                                        fontFamily = SoraFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 14.sp
                                     ),
@@ -948,7 +948,7 @@ private fun LoanSummaryGridCell(
         Text(
             text = item.label,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp
             ),
@@ -959,7 +959,7 @@ private fun LoanSummaryGridCell(
         Text(
             text = item.value,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
             ).tabular(),
@@ -1050,7 +1050,7 @@ fun ActiveLoansScreen(
                     Text(
                         text = "No active loans yet",
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.textSecondary,
@@ -1190,7 +1190,7 @@ private fun LoanPaymentRowItem(
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, payment.amountPaid),
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         ).tabular(),
@@ -1198,7 +1198,7 @@ private fun LoanPaymentRowItem(
                     )
                     Text(
                         text = "${paidZoned.format(dateFormatter)} · ${paidZoned.format(timeFormatter)}",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily).tabular(),
                         color = colors.textSecondary
                     )
                 }
@@ -1300,7 +1300,7 @@ fun LoanDetailScreen(
                         Text(
                             text = ShiftlyFormatters.formatCurrency(currencySymbol, remaining),
                             style = MaterialTheme.typography.headlineLarge.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 32.sp
                             ).tabular(),
@@ -1329,7 +1329,7 @@ fun LoanDetailScreen(
                         Text(
                             text = "${loan.paidMonthsClamped} of ${loan.termsInMonths} months paid",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textPrimary
@@ -1340,7 +1340,7 @@ fun LoanDetailScreen(
                             } else {
                                 "Ends ${loan.contractEndDate().format(remember { DateTimeFormatter.ofPattern("MMM d, yyyy") })}"
                             },
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily).tabular(),
                             color = colors.textSecondary
                         )
                     }
@@ -1354,7 +1354,7 @@ fun LoanDetailScreen(
                 Text(
                     text = "Financial breakdown",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp
                     ),
@@ -1431,7 +1431,7 @@ fun LoanDetailScreen(
                 Text(
                     text = "Payment History",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp
                     ),
@@ -1452,7 +1452,7 @@ fun LoanDetailScreen(
                         ) {
                             Text(
                                 text = "No payments recorded yet",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = UrbanistFontFamily),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = SoraFontFamily),
                                 color = colors.textSecondary
                             )
                         }
@@ -1487,7 +1487,7 @@ fun LoanDetailScreen(
                     Text(
                         text = "Pay Loan",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )

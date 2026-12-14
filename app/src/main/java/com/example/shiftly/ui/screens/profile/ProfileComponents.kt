@@ -71,7 +71,7 @@ import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.SoraFontFamily
 import java.io.File
 import java.util.Locale
 
@@ -143,7 +143,7 @@ fun ProfilePitchBlackRow(
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -193,7 +193,7 @@ fun ProfilePitchBlackSwitchRow(
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -256,7 +256,7 @@ fun SettingsInlineUpdateSection(
                 Text(
                     text = "Check for Updates",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
@@ -285,7 +285,7 @@ fun SettingsInlineUpdateSection(
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontFeatureSettings = "tnum"
                     ),
@@ -311,7 +311,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = if (state is UpdateState.Error) "Retry" else "Check",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.azureAccent
@@ -333,7 +333,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = "Download",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -347,7 +347,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = "Cancel",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = TrensitProfileLossCoral
@@ -369,7 +369,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = "Install",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -425,7 +425,7 @@ fun SettingsInlineUpdateSection(
                             formatMegabytes(state.downloadedBytes)
                         },
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontFeatureSettings = "tnum"
                         ),
                         color = TrensitProfileMutedGray
@@ -433,7 +433,7 @@ fun SettingsInlineUpdateSection(
                     Text(
                         text = formatSpeedMbPerSec(state.speedBytesPerSec),
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontFeatureSettings = "tnum"
                         ),
                         color = TrensitProfileMutedGray
@@ -562,7 +562,7 @@ fun LegalInfoBottomSheet(
                             Text(
                                 text = clause.heading,
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 15.sp
                                 ),
@@ -571,7 +571,7 @@ fun LegalInfoBottomSheet(
                             Text(
                                 text = clause.body,
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     lineHeight = 19.sp
                                 ),
                                 color = colors.textSecondary
@@ -647,7 +647,7 @@ fun FeedbackBottomSheet(
             Text(
                 text = "Share a feature idea or report a bug directly to the developer. Submitting opens your email app with your message pre-filled so you can review it before sending.",
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     lineHeight = 19.sp
                 ),
                 color = colors.textSecondary
@@ -715,7 +715,7 @@ fun FeedbackBottomSheet(
                         Text(
                             text = "Include app & device info",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
@@ -724,7 +724,7 @@ fun FeedbackBottomSheet(
                         Text(
                             text = "Adds Shiftly version, Android OS, and device model to help troubleshoot issues.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 lineHeight = 17.sp
                             ),
                             color = colors.textSecondary
@@ -777,7 +777,7 @@ private fun FeedbackInsetTextField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = UrbanistFontFamily
+                fontFamily = SoraFontFamily
             ),
             color = colors.textSecondary
         )
@@ -799,7 +799,7 @@ private fun FeedbackInsetTextField(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             lineHeight = 20.sp
                         ),
                         color = colors.textMuted
@@ -812,7 +812,7 @@ private fun FeedbackInsetTextField(
                     keyboardOptions = KeyboardOptions(capitalization = capitalization),
                     cursorBrush = SolidColor(colors.azureAccent),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Medium,
                         color = colors.textPrimary,
                         lineHeight = 20.sp
@@ -885,7 +885,7 @@ fun AppUpdateBottomSheet(
                         else -> "Check for Updates"
                     },
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -903,7 +903,7 @@ fun AppUpdateBottomSheet(
                     Text(
                         text = "Close",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.azureAccent
@@ -928,7 +928,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Checking for updates...",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary
@@ -954,7 +954,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "You are up to date",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.textPrimary
@@ -962,7 +962,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.currentVersion}",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontFeatureSettings = "tnum"
                             ),
                             color = colors.textSecondary
@@ -986,7 +986,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Done",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1002,7 +1002,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.latestVersion}",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum"
                             ),
@@ -1012,7 +1012,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = formatMegabytes(state.sizeBytes),
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -1036,7 +1036,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "What changed",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.textPrimary
@@ -1065,7 +1065,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Download",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1086,7 +1086,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "Downloading Version ${state.latestVersion}",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -1095,7 +1095,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "${state.percent}%",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -1131,7 +1131,7 @@ fun AppUpdateBottomSheet(
                                     formatMegabytes(state.downloadedBytes)
                                 },
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -1139,7 +1139,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = formatSpeedMbPerSec(state.speedBytesPerSec),
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -1165,7 +1165,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Cancel Download",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1190,7 +1190,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.latestVersion} is ready",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum"
                             ),
@@ -1216,7 +1216,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Install Update",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1240,7 +1240,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "Update failed",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = UrbanistFontFamily,
+                                    fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.textPrimary
@@ -1248,7 +1248,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = state.message,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = UrbanistFontFamily
+                                    fontFamily = SoraFontFamily
                                 ),
                                 color = colors.textSecondary
                             )
@@ -1273,7 +1273,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Try Again",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1318,7 +1318,7 @@ fun ViewLogBottomSheet(
                 Text(
                     text = "Changelog",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -1336,7 +1336,7 @@ fun ViewLogBottomSheet(
                     Text(
                         text = "Close",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.azureAccent
@@ -1361,7 +1361,7 @@ fun ViewLogBottomSheet(
                         Text(
                             text = "Loading release log...",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary
@@ -1396,7 +1396,7 @@ fun ViewLogBottomSheet(
                                         Text(
                                             text = "Version ${entry.versionName}",
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = UrbanistFontFamily,
+                                                fontFamily = SoraFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontFeatureSettings = "tnum"
                                             ),
@@ -1406,7 +1406,7 @@ fun ViewLogBottomSheet(
                                             Text(
                                                 text = entry.publishedDate,
                                                 style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontFamily = UrbanistFontFamily,
+                                                    fontFamily = SoraFontFamily,
                                                     fontFeatureSettings = "tnum"
                                                 ),
                                                 color = colors.textSecondary
@@ -1440,7 +1440,7 @@ private fun ReleaseBulletLine(text: String) {
         Text(
             text = "•",
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold
             ),
             color = colors.azureAccent
@@ -1448,7 +1448,7 @@ private fun ReleaseBulletLine(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 lineHeight = 20.sp
             ),
             color = colors.textPrimary,

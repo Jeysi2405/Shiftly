@@ -17,34 +17,34 @@ private val googleFontProvider = GoogleFont.Provider(
     certificates = R.array.com_google_android_gms_fonts_certs
 )
 
-private val urbanistGoogleFont = GoogleFont("Urbanist")
+private val soraGoogleFont = GoogleFont("Sora")
 private val sansSerifFallback = DeviceFontFamilyName("sans-serif")
 
 /**
- * Urbanist via Google Fonts downloadable fonts provider with clean SansSerif fallback
+ * Sora via Google Fonts downloadable fonts provider with clean SansSerif fallback
  * for offline and preview resilience across Normal, Medium, SemiBold, and Bold weights.
  */
-val UrbanistFontFamily = FontFamily(
+val SoraFontFamily = FontFamily(
     GoogleFontResource(
-        googleFont = urbanistGoogleFont,
+        googleFont = soraGoogleFont,
         fontProvider = googleFontProvider,
         weight = FontWeight.Normal
     ),
     Font(familyName = sansSerifFallback, weight = FontWeight.Normal),
     GoogleFontResource(
-        googleFont = urbanistGoogleFont,
+        googleFont = soraGoogleFont,
         fontProvider = googleFontProvider,
         weight = FontWeight.Medium
     ),
     Font(familyName = sansSerifFallback, weight = FontWeight.Medium),
     GoogleFontResource(
-        googleFont = urbanistGoogleFont,
+        googleFont = soraGoogleFont,
         fontProvider = googleFontProvider,
         weight = FontWeight.SemiBold
     ),
     Font(familyName = sansSerifFallback, weight = FontWeight.SemiBold),
     GoogleFontResource(
-        googleFont = urbanistGoogleFont,
+        googleFont = soraGoogleFont,
         fontProvider = googleFontProvider,
         weight = FontWeight.Bold
     ),
@@ -53,105 +53,105 @@ val UrbanistFontFamily = FontFamily(
 
 val ShiftlyTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 44.sp,
         lineHeight = 50.sp,
         letterSpacing = (-0.6).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 34.sp,
         lineHeight = 40.sp,
         letterSpacing = (-0.4).sp
     ),
     displaySmall = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 38.sp,
         letterSpacing = (-0.3).sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.3).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.2).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
         lineHeight = 28.sp,
         letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         lineHeight = 26.sp,
         letterSpacing = (-0.1).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 17.sp,
         lineHeight = 22.sp,
         letterSpacing = 0.sp
     ),
     titleSmall = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 22.sp,
         letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 18.sp,
         letterSpacing = 0.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 18.sp,
         letterSpacing = 0.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = UrbanistFontFamily,
+        fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,

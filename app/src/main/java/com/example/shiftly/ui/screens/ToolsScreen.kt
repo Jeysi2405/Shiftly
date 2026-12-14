@@ -56,7 +56,7 @@ import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
 import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.SoraFontFamily
 
 @Composable
 fun ToolsScreen(
@@ -113,7 +113,7 @@ fun ToolsScreen(
                     Text(
                         text = "History",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -172,7 +172,7 @@ fun ToolsScreenContent(
             Text(
                 text = "Tools",
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 30.sp,
                     lineHeight = 36.sp

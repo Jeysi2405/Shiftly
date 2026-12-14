@@ -117,7 +117,7 @@ import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.OledSecondaryGlass
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.UrbanistFontFamily
+import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.io.File
@@ -184,7 +184,7 @@ fun ExpenseSummaryCard(
         Text(
             text = periodLabel,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = UrbanistFontFamily,
+                fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
             ),
@@ -202,7 +202,7 @@ fun ExpenseSummaryCard(
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotal),
                         style = MaterialTheme.typography.displaySmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 34.sp
                         ).tabular(),
@@ -213,7 +213,7 @@ fun ExpenseSummaryCard(
                         Text(
                             text = "$totalReceiptCount receipt(s) saved",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textSecondary
@@ -261,7 +261,7 @@ fun ExpenseSummaryCard(
                                 Text(
                                     text = "${item.category} (${ShiftlyFormatters.formatCurrency(currencySymbol, item.totalAmount)})",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = UrbanistFontFamily,
+                                        fontFamily = SoraFontFamily,
                                         fontWeight = FontWeight.Medium
                                     ).tabular(),
                                     color = colors.textSecondary
@@ -307,7 +307,7 @@ fun ExpenseEmptyCard(
             Text(
                 text = emptyTitle,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -375,7 +375,7 @@ fun ExpenseItemCard(
                 Text(
                     text = expense.title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
                     color = colors.textPrimary,
@@ -385,7 +385,7 @@ fun ExpenseItemCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${expense.category}  •  $dateLabel",
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
                     color = colors.textSecondary
                 )
 
@@ -421,7 +421,7 @@ fun ExpenseItemCard(
                                 Text(
                                     text = "Receipt",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = UrbanistFontFamily,
+                                        fontFamily = SoraFontFamily,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     color = colors.azureInk
@@ -439,7 +439,7 @@ fun ExpenseItemCard(
                 Text(
                     text = ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount, showMinus = true),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = UrbanistFontFamily,
+                        fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
                     ).tabular(),
                     color = colors.coralInk
@@ -804,7 +804,7 @@ fun AddExpenseSheetContent(
             Text(
                 text = "RECEIPT",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
@@ -837,7 +837,7 @@ fun AddExpenseSheetContent(
                     Text(
                         text = "Receipt attached",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = UrbanistFontFamily,
+                            fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ),
@@ -902,7 +902,7 @@ fun AddExpenseSheetContent(
                         Text(
                             text = "Gallery",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
@@ -953,7 +953,7 @@ fun AddExpenseSheetContent(
                         Text(
                             text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = UrbanistFontFamily,
+                                fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
@@ -1094,7 +1094,7 @@ fun ReceiptViewerDialog(
     ) {
         Text(
             text = "${ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount)}  •  $dateLabel",
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = UrbanistFontFamily).tabular(),
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily).tabular(),
             color = colors.coralTextOnSurface
         )
 
