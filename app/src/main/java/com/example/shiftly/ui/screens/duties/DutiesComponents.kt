@@ -65,8 +65,13 @@ import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.smokedGlassSheet
+import com.example.shiftly.ui.theme.NegativeRed
+import com.example.shiftly.ui.theme.NightDiffPurple
+import com.example.shiftly.ui.theme.OledHairlineBorder
+import com.example.shiftly.ui.theme.PositiveGreen
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
@@ -81,11 +86,11 @@ import java.time.format.TextStyle
 private val WEEK_HEADERS = listOf("M", "T", "W", "T", "F", "S", "S")
 private val CalendarCellShape = RoundedCornerShape(14.dp)
 
-// Mid-saturated accent palette for the Work Shift screen & Estimated Pay breakdown
-internal val WorkShiftPurple = Color(0xFF9368E8)
-internal val WorkShiftRed = Color(0xFFE05263)
-internal val WorkShiftGreen = Color(0xFF2EA876)
-internal val WorkShiftBlue = Color(0xFF4B84E8)
+// Canonical Work Shift accent aliases mapped to the unified darker OLED palette
+internal val WorkShiftPurple = NightDiffPurple
+internal val WorkShiftRed = NegativeRed
+internal val WorkShiftGreen = PositiveGreen
+internal val WorkShiftBlue = SoftBlue
 
 private data class CalendarMonthLayout(
     val startOffset: Int,
@@ -321,7 +326,7 @@ private fun TimeBreakdownTile(
     Column(
         modifier = modifier
             .clip(tileShape)
-            .border(1.dp, Color(0xFF2C2C35), tileShape)
+            .border(1.dp, OledHairlineBorder, tileShape)
             .padding(horizontal = 8.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -388,7 +393,7 @@ fun ShiftCalendarCard(
             buildString {
                 append(cellDate.format(fullDateFormatter))
                 if (isToday) append(", today")
-                if (hasLoggedShift) append(", tap to edit logged shift")
+                if (hasLoggedShift) append(", tap to view logged shift")
                 else append(", tap to log shift")
             }
         }
@@ -513,7 +518,7 @@ fun ShiftHistoryEmptyCard() {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colors.card,
-        border = BorderStroke(1.dp, Color(0xFF2C2C35)),
+        border = BorderStroke(1.dp, OledHairlineBorder),
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -594,7 +599,7 @@ fun ShiftHistoryItemCard(
         Surface(
             shape = shape,
             color = containerColor,
-            border = BorderStroke(1.dp, Color(0xFF2C2C35)),
+            border = BorderStroke(1.dp, OledHairlineBorder),
             shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()

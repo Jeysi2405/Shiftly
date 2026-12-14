@@ -74,6 +74,7 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.GlassHairlineRim
+import com.example.shiftly.ui.theme.MutedText
 import com.example.shiftly.ui.theme.OledFlatSurface
 import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.OledPureWhite
@@ -161,7 +162,7 @@ fun SplitBillSummaryCard(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = Color(0xFF8E8E93)
+                            color = MutedText
                         )
                         Text(
                             text = activeSplitBillCount.toString(),
@@ -169,7 +170,7 @@ fun SplitBillSummaryCard(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Bold
                             ).tabular(),
-                            color = Color(0xFF8E8E93)
+                            color = MutedText
                         )
                     }
                 }

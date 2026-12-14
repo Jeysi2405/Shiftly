@@ -18,8 +18,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,13 +42,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
-import com.example.shiftly.ui.components.ShiftlyConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
+import com.example.shiftly.ui.theme.NegativeRed
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
@@ -77,8 +75,8 @@ fun DutiesScreen(
 
     var showLogShiftSheet by remember { mutableStateOf(false) }
     var showEditHourlyRateSheet by remember { mutableStateOf(false) }
+    var previewingShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var editingShift by remember { mutableStateOf<ShiftEntity?>(null) }
-    var pendingConfirmEditShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var pendingDeleteShift by remember { mutableStateOf<ShiftEntity?>(null) }
 
     DutiesScreenContent(
@@ -90,7 +88,7 @@ fun DutiesScreen(
         onSelectCalendarDate = { clickedDate ->
             val existingShift = state.shiftsByEpochDay[clickedDate.toEpochDay()]
             if (existingShift != null) {
-                pendingConfirmEditShift = existingShift
+                previewingShift = existingShift
             } else {
                 viewModel.setDutyDate(clickedDate)
                 showLogShiftSheet = true
@@ -160,21 +158,19 @@ fun DutiesScreen(
         )
     }
 
-    pendingConfirmEditShift?.let { shiftToConfirm ->
-        val colors = ShiftlyColors.current
-        ShiftlyConfirmDialog(
-            title = "Edit Shift",
-            message = "Edit this shift?",
-            imageVector = Icons.Outlined.Edit,
-            iconBgColor = colors.azurePrimary,
-            noLabel = "No",
-            yesLabel = "Yes",
-            isDestructive = false,
-            onDismiss = { pendingConfirmEditShift = null },
-            onConfirm = {
-                editingShift = shiftToConfirm
-                pendingConfirmEditShift = null
-            }
+    previewingShift?.let { shiftToPreview ->
+        ShiftDayPreviewBottomSheet(
+            shift = shiftToPreview,
+            currencySymbol = state.currencySymbol,
+            onEdit = {
+                previewingShift = null
+                editingShift = shiftToPreview
+            },
+            onDelete = {
+                previewingShift = null
+                pendingDeleteShift = shiftToPreview
+            },
+            onDismiss = { previewingShift = null }
         )
     }
 
@@ -246,7 +242,7 @@ fun DutiesScreen(
             title = "Delete Shift?",
             message = "Delete shift on $formattedDate?",
             confirmLabel = "Delete",
-            confirmButtonColor = Color(0xFFE53935),
+            confirmButtonColor = NegativeRed,
             onDismiss = { pendingDeleteShift = null },
             onConfirm = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)

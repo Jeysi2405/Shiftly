@@ -62,7 +62,10 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
+import com.example.shiftly.ui.theme.MutedText
+import com.example.shiftly.ui.theme.OledCanvasBlack
 import com.example.shiftly.ui.theme.OledHairlineBorder
+import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.utils.AppUpdateManager
@@ -403,12 +406,12 @@ private fun SettingsScreenContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF000000))
+            .background(OledCanvasBlack)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF000000))
+                .background(OledCanvasBlack)
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
@@ -420,7 +423,7 @@ private fun SettingsScreenContent(
                     fontSize = 30.sp,
                     lineHeight = 36.sp
                 ),
-                color = Color(0xFFFFFFFF),
+                color = OledPureWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
@@ -459,7 +462,7 @@ private fun SettingsScreenContent(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
-                        color = Color(0xFF8E8E93),
+                        color = MutedText,
                         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                     )
                     SettingsOutlinedGroupBox {
@@ -501,7 +504,7 @@ private fun SettingsScreenContent(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
-                        color = Color(0xFF8E8E93),
+                        color = MutedText,
                         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                     )
                     SettingsOutlinedGroupBox {
@@ -537,7 +540,7 @@ private fun SettingsScreenContent(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
-                        color = Color(0xFF8E8E93),
+                        color = MutedText,
                         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                     )
                     SettingsOutlinedGroupBox {
@@ -658,7 +661,7 @@ private fun SettingsScreenPreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF000000))
+                .background(OledCanvasBlack)
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),

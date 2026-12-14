@@ -63,6 +63,10 @@ import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.theme.CardSurface
+import com.example.shiftly.ui.theme.OledCanvasBlack
+import com.example.shiftly.ui.theme.OledHairlineBorder
+import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
@@ -71,10 +75,10 @@ import com.example.shiftly.utils.ShiftlyFormatters
 import java.util.UUID
 import kotlinx.coroutines.delay
 
-internal val TrensitToolsPitchBlack = Color(0xFF000000)
-internal val TrensitToolsCardSurface = Color(0xFF121215)
-internal val TrensitToolsCardBorder = Color(0xFF2C2C30)
-internal val TrensitToolsPureWhite = Color(0xFFFFFFFF)
+internal val TrensitToolsPitchBlack = OledCanvasBlack
+internal val TrensitToolsCardSurface = CardSurface
+internal val TrensitToolsCardBorder = OledHairlineBorder
+internal val TrensitToolsPureWhite = OledPureWhite
 
 private val ToolsGlassCardShape = RoundedCornerShape(24.dp)
 
@@ -156,7 +160,7 @@ fun UtangSheetContent(
 
     val parsedAmount = remember(amountText) { amountText.toDoubleOrNull() ?: 0.0 }
     val hasValidNewEntry = personName.isNotBlank() && parsedAmount.isFinite() && parsedAmount > 0.0
-    val notePlaceholder = if (selectedType == UtangType.PAUTANG) "Para saan ito?" else "Bakit ka Hihiram?"
+    val notePlaceholder = "Note"
     val submitLabel = if (selectedType == UtangType.PAUTANG) "Save Pautang" else "Save Humiram"
     val submitColor = ShiftlySaveBlue
 
@@ -511,7 +515,7 @@ private fun UtangFormCard(
     onAmountTextChange: (String) -> Unit,
     noteText: String,
     onNoteTextChange: (String) -> Unit,
-    notePlaceholder: String = "Optional"
+    notePlaceholder: String = "Note"
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),

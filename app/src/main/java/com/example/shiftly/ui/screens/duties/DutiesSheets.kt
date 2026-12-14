@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
@@ -37,6 +38,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -63,10 +65,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.shiftlyPressClickable
@@ -80,6 +84,8 @@ import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
+import com.example.shiftly.ui.theme.MutedText
+import com.example.shiftly.ui.theme.NegativeRed
 import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
 import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.OledInputGray
@@ -87,6 +93,7 @@ import com.example.shiftly.ui.theme.OledInputGrayBorder
 import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.OledSecondaryFlat
 import com.example.shiftly.ui.theme.OledSecondaryGlass
+import com.example.shiftly.ui.theme.PrimaryBlue
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoraFontFamily
@@ -95,6 +102,7 @@ import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.utils.WageDetails
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -124,6 +132,7 @@ fun ManualTimeEntryBottomSheet(
     initialStartMinute: Int,
     initialEndHour: Int,
     initialEndMinute: Int,
+    title: String = "Enter Manually",
     onDismiss: () -> Unit,
     onConfirm: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
 ) {
@@ -175,7 +184,7 @@ fun ManualTimeEntryBottomSheet(
                 }
 
                 Text(
-                    text = "Enter Manually",
+                    text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
@@ -264,6 +273,7 @@ private fun CompactShiftScheduleGrid(
     endMinute: Int,
     hasChosenTime: Boolean,
     selectedDayType: DayType,
+    isEditing: Boolean,
     showPresets: Boolean,
     matchedPresetLabel: String?,
     hasPresets: Boolean,
@@ -310,7 +320,7 @@ private fun CompactShiftScheduleGrid(
                 ShiftlyBoldSelectorField(
                     label = "Scheduled Time",
                     value = matchedPresetLabel ?: if (hasPresets) "Select time" else "Add time",
-                    valueColor = if (matchedPresetLabel != null) PureWhite else Color(0xFF8E8E93),
+                    valueColor = if (matchedPresetLabel != null) PureWhite else MutedText,
                     onClick = onPresetTimeClick,
                     leadingIconVector = Icons.Rounded.AccessTime,
                     leadingIconTint = OledPureWhite,
@@ -356,12 +366,14 @@ private fun CompactShiftScheduleGrid(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
+            val timeRangeText = "${format12HourTime(startLocal)} – ${format12HourTime(endLocal)}"
+            val timeButtonText = when {
+                isEditing -> timeRangeText
+                hasManualTime -> "Enter Manually · $timeRangeText"
+                else -> "Enter Manually"
+            }
             Text(
-                text = if (hasManualTime) {
-                    "Enter Manually · ${format12HourTime(startLocal)} – ${format12HourTime(endLocal)}"
-                } else {
-                    "Enter Manually"
-                },
+                text = timeButtonText,
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold,
@@ -414,6 +426,7 @@ private fun CompactShiftScheduleGrid(
             initialStartMinute = startMinute,
             initialEndHour = endHour24,
             initialEndMinute = endMinute,
+            title = if (isEditing) "Edit Time" else "Enter Manually",
             onDismiss = { showManualTimeSheet = false },
             onConfirm = { sH, sM, eH, eM ->
                 onManualTimeConfirmed(sH, sM, eH, eM)
@@ -434,7 +447,7 @@ fun EstimatedPayBreakdownCard(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colors.cardElevated,
-        border = BorderStroke(1.dp, Color(0xFF2C2C35)),
+        border = BorderStroke(1.dp, OledHairlineBorder),
         shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -631,11 +644,12 @@ fun ScheduledTimePickerBottomSheet(
                 )
 
                 if (presets.isEmpty()) {
+                    val emptyShape = RoundedCornerShape(24.dp)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .border(1.dp, Color(0xFF2C2C35), RoundedCornerShape(16.dp))
+                            .clip(emptyShape)
+                            .border(1.dp, OledHairlineBorder, emptyShape)
                             .background(OledInputGray)
                             .padding(horizontal = 16.dp, vertical = 24.dp),
                         contentAlignment = Alignment.Center
@@ -666,21 +680,21 @@ fun ScheduledTimePickerBottomSheet(
                                         selectedPreset.startMinute == preset.startMinute &&
                                         selectedPreset.endHour24 == preset.endHour24 &&
                                         selectedPreset.endMinute == preset.endMinute
-                                    val boxShape = RoundedCornerShape(16.dp)
+                                    val pillShape = CircleShape
 
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .defaultMinSize(minHeight = 60.dp)
-                                            .clip(boxShape)
+                                            .defaultMinSize(minHeight = 52.dp)
+                                            .clip(pillShape)
                                             .background(
                                                 if (isSelected) OledFlatSurfaceElevated else OledInputGray,
-                                                boxShape
+                                                pillShape
                                             )
                                             .border(
                                                 width = 1.dp,
-                                                color = Color(0xFF2C2C35),
-                                                shape = boxShape
+                                                color = OledHairlineBorder,
+                                                shape = pillShape
                                             )
                                             .combinedClickable(
                                                 onClick = {
@@ -693,7 +707,7 @@ fun ScheduledTimePickerBottomSheet(
                                                     pendingDeletePreset = preset
                                                 }
                                             )
-                                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
@@ -745,7 +759,7 @@ fun ScheduledTimePickerBottomSheet(
             title = "Delete Scheduled Time?",
             message = "Delete \"${ShiftlyFormatters.sanitizePresetLabel(presetToDelete.label)}\"?",
             confirmLabel = "Delete",
-            confirmButtonColor = Color(0xFFE53935),
+            confirmButtonColor = NegativeRed,
             onDismiss = { pendingDeletePreset = null },
             onConfirm = {
                 onDeletePreset(presetToDelete.id)
@@ -1073,6 +1087,7 @@ fun ManualShiftSheetContent(
             endMinute = endMin,
             hasChosenTime = hasChosenTime,
             selectedDayType = selectedDayType,
+            isEditing = isEditing,
             showPresets = showPresets,
             matchedPresetLabel = displayedMatchedPreset?.label,
             hasPresets = availablePresets.isNotEmpty(),
@@ -1200,5 +1215,208 @@ fun ManualShiftSheetContent(
             onDeletePreset = onDeletePreset,
             onDismiss = { showPresetTimeSheet = false }
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShiftDayPreviewBottomSheet(
+    shift: ShiftEntity,
+    currencySymbol: String,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val colors = ShiftlyColors.current
+    val locale = LocalConfiguration.current.locales[0]
+    val zone = remember { ZoneId.systemDefault() }
+    val fullDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM d, yyyy", locale) }
+    val weekdayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE", locale) }
+
+    val shiftLocalDate = remember(shift.dateEpochDay) {
+        LocalDate.ofEpochDay(shift.dateEpochDay)
+    }
+    val fullDateText = remember(shiftLocalDate, fullDateFormatter) {
+        shiftLocalDate.format(fullDateFormatter)
+    }
+    val weekdayText = remember(shiftLocalDate, weekdayFormatter) {
+        shiftLocalDate.format(weekdayFormatter)
+    }
+    val dayTypeLabel = remember(shift.dayType) {
+        val parsed = runCatching { DayType.valueOf(shift.dayType) }.getOrNull()
+        if (parsed != null) {
+            parsed.holidayBadge?.let { "${parsed.shortLabel} ($it)" } ?: parsed.shortLabel
+        } else {
+            shift.dayType
+        }
+    }
+    val timeRangeText = remember(shift.timeInMillis, shift.timeOutMillis, zone) {
+        val start = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime()
+        val end = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime()
+        "${format12HourTime(start)} – ${format12HourTime(end)}"
+    }
+    val totalMinutes = remember(shift.timeInMillis, shift.timeOutMillis) {
+        ((shift.timeOutMillis - shift.timeInMillis) / 60_000L).coerceAtLeast(0L)
+    }
+    val wageDetails = remember(shift.timeInMillis, shift.timeOutMillis, shift.lockedHourlyRate, shift.dayType) {
+        WageCalculator.calculateTotalEarned(
+            startMillis = shift.timeInMillis,
+            endMillis = shift.timeOutMillis,
+            hourlyRate = shift.lockedHourlyRate,
+            dayTypeStr = shift.dayType
+        )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = SmokedSheetTopShape,
+        dragHandle = null
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = fullDateText,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = OledPureWhite,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = "$weekdayText · $dayTypeLabel",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = "Delete shift",
+                            tint = NegativeRed,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .oledFlatSurface(
+                            shape = CircleShape,
+                            backgroundColor = OledInputGray,
+                            borderColor = OledHairlineBorder
+                        )
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AccessTime,
+                        contentDescription = null,
+                        tint = OledPureWhite,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = timeRangeText,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        ).tabular(),
+                        color = OledPureWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (shift.overtimeNote.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = OledInputGray,
+                        border = BorderStroke(1.dp, OledHairlineBorder),
+                        shadowElevation = 0.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "NOTE",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 10.sp,
+                                    letterSpacing = 0.5.sp
+                                ),
+                                color = colors.textSecondary
+                            )
+                            Text(
+                                text = shift.overtimeNote,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = OledPureWhite
+                            )
+                        }
+                    }
+                }
+
+                EstimatedPayBreakdownCard(
+                    totalMinutes = totalMinutes,
+                    currencySymbol = currencySymbol,
+                    wageDetails = wageDetails
+                )
+
+                ShiftlySheetBottomButtons(
+                    onCancel = onDismiss,
+                    onAction = onEdit,
+                    cancelLabel = "Close",
+                    actionLabel = "Edit Shift",
+                    actionContainerColor = PrimaryBlue
+                )
+            }
+        }
     }
 }

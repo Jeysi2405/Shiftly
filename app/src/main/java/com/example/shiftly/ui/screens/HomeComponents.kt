@@ -99,6 +99,8 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.EmeraldSuccess
+import com.example.shiftly.ui.theme.InputSurface
+import com.example.shiftly.ui.theme.MutedText
 import com.example.shiftly.ui.theme.OledCanvasBlack
 import com.example.shiftly.ui.theme.OledFlatSheetSurface
 import com.example.shiftly.ui.theme.OledFlatSurface
@@ -237,7 +239,7 @@ fun ShiftlyRedCloseButton(
         interactionSource = interaction,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color(0xFF242428),
+            containerColor = InputSurface,
             contentColor = OledPureWhite
         ),
         elevation = ButtonDefaults.buttonElevation(
@@ -972,7 +974,7 @@ fun HomeShiftPayCard(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val hoursLabel = remember(cutoffSummary.totalHours) {
-        ShiftlyFormatters.formatHours(cutoffSummary.totalHours, compact = true)
+        ShiftlyFormatters.formatHours(cutoffSummary.totalHours, compact = false)
     }
     val cutoffRangeLabel = remember(cutoffSummary.window.startDate, locale) {
         val ref = cutoffSummary.window.startDate
@@ -1091,7 +1093,7 @@ fun HomeShiftPayCard(
                             fontSize = 11.sp,
                             lineHeight = 14.sp
                         ),
-                        color = Color(0xFF8E8E93),
+                        color = MutedText,
                         maxLines = 1
                     )
                     ShiftlyRollingNumericText(
@@ -1124,7 +1126,7 @@ fun HomeShiftPayCard(
                             fontSize = 11.sp,
                             lineHeight = 14.sp
                         ),
-                        color = Color(0xFF8E8E93),
+                        color = MutedText,
                         maxLines = 1
                     )
                     ShiftlyRollingNumericText(
@@ -1333,7 +1335,7 @@ private fun HomeActiveLoanPreviewBlock(
                         lineHeight = 14.sp,
                         fontFeatureSettings = "tnum"
                     ),
-                    color = if (isOverdue) RoseAlert else Color(0xFF8E8E93),
+                    color = if (isOverdue) RoseAlert else MutedText,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -1403,7 +1405,7 @@ private fun HomeActiveLoanPreviewBlock(
                     lineHeight = 14.sp,
                     fontFeatureSettings = "tnum"
                 ),
-                color = Color(0xFF8E8E93),
+                color = MutedText,
                 maxLines = 1
             )
             ShiftlyRollingNumericText(
@@ -1416,7 +1418,7 @@ private fun HomeActiveLoanPreviewBlock(
                     lineHeight = 14.sp,
                     fontFeatureSettings = "tnum"
                 ),
-                color = Color(0xFF8E8E93),
+                color = MutedText,
                 maxLines = 1
             )
         }

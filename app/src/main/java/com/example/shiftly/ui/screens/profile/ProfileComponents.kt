@@ -68,20 +68,27 @@ import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.theme.MutedText
+import com.example.shiftly.ui.theme.NegativeRed
+import com.example.shiftly.ui.theme.OledCanvasBlack
+import com.example.shiftly.ui.theme.OledFlatSheetSurface
+import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
 import com.example.shiftly.ui.theme.OledHairlineBorder
+import com.example.shiftly.ui.theme.OledPureWhite
+import com.example.shiftly.ui.theme.PositiveGreen
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoraFontFamily
 import java.io.File
 import java.util.Locale
 
-private val TrensitProfilePitchBlack = Color(0xFF000000)
-private val TrensitProfileCardBorder = Color(0xFF2C2C30)
-private val TrensitProfileBadgeSurface = Color(0xFF1C1C21)
-private val TrensitProfileMutedGray = Color(0xFF8E8E93)
-private val TrensitProfilePureWhite = Color(0xFFFFFFFF)
-private val TrensitProfileGainGreen = Color(0xFF34D399)
-private val TrensitProfileLossCoral = Color(0xFFFB7185)
+private val TrensitProfilePitchBlack = OledCanvasBlack
+private val TrensitProfileCardBorder = OledHairlineBorder
+private val TrensitProfileBadgeSurface = OledFlatSurfaceElevated
+private val TrensitProfileMutedGray = MutedText
+private val TrensitProfilePureWhite = OledPureWhite
+private val TrensitProfileGainGreen = PositiveGreen
+private val TrensitProfileLossCoral = NegativeRed
 
 @Composable
 private fun TrensitMonochromeSwitch(
@@ -112,8 +119,8 @@ fun SettingsOutlinedGroupBox(
         modifier = modifier
             .fillMaxWidth()
             .clip(boxShape)
-            .background(Color(0xFF0A0A0D), boxShape)
-            .border(1.dp, Color(0xFF2C2C35), boxShape),
+            .background(OledFlatSheetSurface, boxShape)
+            .border(1.dp, OledHairlineBorder, boxShape),
         content = content
     )
 }
@@ -176,8 +183,8 @@ fun ProfilePitchBlackSwitchRow(
             .fillMaxWidth()
             .heightIn(min = 54.dp)
             .clip(boxShape)
-            .background(Color(0xFF0A0A0D), boxShape)
-            .border(1.dp, Color(0xFF2C2C35), boxShape)
+            .background(OledFlatSheetSurface, boxShape)
+            .border(1.dp, OledHairlineBorder, boxShape)
             .shiftlyPressClickable(role = Role.Button, onClick = onRowClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

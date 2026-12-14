@@ -6,21 +6,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -99,7 +92,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -189,6 +181,8 @@ import com.example.shiftly.ui.theme.OledInputGrayBorder
 import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.OledSecondaryFlat
 import com.example.shiftly.ui.theme.OledSecondaryGlass
+import com.example.shiftly.ui.theme.PrimaryBlue
+import com.example.shiftly.ui.theme.PrimaryBlueBorder
 import com.example.shiftly.ui.theme.RoseAlert
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -213,23 +207,19 @@ import kotlinx.coroutines.withContext
 
 private enum class QuickActionTab(
     val label: String,
-    val icon: ImageVector,
-    val activeColor: Color
+    val icon: ImageVector
 ) {
     EXPENSE(
         label = "Expense",
-        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-        activeColor = Color(0xFFE05263)
+        icon = Icons.AutoMirrored.Rounded.ReceiptLong
     ),
     SHIFT(
         label = "Shift",
-        icon = Icons.Rounded.Schedule,
-        activeColor = Color(0xFF2EA876)
+        icon = Icons.Rounded.Schedule
     ),
     LOAN(
         label = "Loan",
-        icon = Icons.Rounded.AccountBalanceWallet,
-        activeColor = Color(0xFF2563EB)
+        icon = Icons.Rounded.AccountBalanceWallet
     )
 }
 
@@ -505,7 +495,6 @@ private fun MainDashboardShell(
                             isSelected = isNavItemSelected,
                             onSelect = onBottomBarSelect,
                             isFabActive = isQuickActionSheetOpen,
-                            isFabHidden = currentRoute != Screen.Home.route,
                             onItemBoundsChanged = { screen, bounds ->
                                 when (screen) {
                                     Screen.Home -> homeNavBounds = bounds
@@ -547,7 +536,7 @@ private fun MainDashboardShell(
                         }
                     ) {
                     composable(Screen.Home.route) {
-                        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
+                        Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
                             HomeScreen(
                                 repository = repository,
                                 onNavigateToDuties = onNavigateToDuties,
@@ -559,7 +548,7 @@ private fun MainDashboardShell(
                         }
                     }
                     composable(Screen.Tools.route) {
-                        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
+                        Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
                             ToolsScreen(
                                 repository = repository,
                                 onOpenExpense = onOpenExpense,
@@ -598,7 +587,7 @@ private fun MainDashboardShell(
                         }
                     }
                     composable(Screen.Profile.route) {
-                        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
+                        Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
                             ProfileScreen(
                                 repository = repository,
                                 onShowMessage = showMessage
@@ -606,7 +595,7 @@ private fun MainDashboardShell(
                         }
                     }
                     composable(Screen.ActiveLoans.route) {
-                        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
+                        Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
                             ActiveLoansScreen(
                                 repository = repository,
                                 currencySymbol = currencySymbol,
@@ -623,7 +612,7 @@ private fun MainDashboardShell(
                         arguments = listOf(navArgument("loanId") { type = NavType.LongType })
                     ) { backStackEntry ->
                         val loanId = backStackEntry.arguments?.getLong("loanId") ?: -1L
-                        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF000000))) {
+                        Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
                             LoanDetailScreen(
                                 loanId = loanId,
                                 repository = repository,
@@ -682,10 +671,6 @@ private fun MainDashboardShell(
 private val QuickReceiptThumbShape = RoundedCornerShape(14.dp)
 private val QuickLoanCardShape = RoundedCornerShape(16.dp)
 private val QuickActionSheetShape = SmokedSheetTopShape
-
-// Saturated electric-royal blue palette for the floating Quick Add (+) FAB
-private val SaturatedBlueFabTop = Color(0xFF3B82F6)
-private val SaturatedBlueFabBottom = Color(0xFF1D4ED8)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -863,20 +848,14 @@ private fun QuickActionSegmentedSwitcher(
             label = "quickSegmentedThumbOffset"
         )
 
-        val thumbColor by animateColorAsState(
-            targetValue = selectedTab.activeColor,
-            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-            label = "quickSegmentedThumbColor"
-        )
-
-        // Sliding colored pill thumb (4dp inset from track edge) that switches color per tool
+        // Sliding single-color blue pill thumb (4dp inset from track edge)
         Box(
             modifier = Modifier
                 .offset(x = thumbOffsetX)
                 .width(slotWidth)
                 .fillMaxHeight()
                 .clip(CircleShape)
-                .background(thumbColor, CircleShape)
+                .background(PrimaryBlue, CircleShape)
         )
 
         Row(
@@ -1879,7 +1858,7 @@ private fun SelectLoanGridBottomSheet(
                                         .oledFlatSurface(
                                             shape = RoundedCornerShape(14.dp),
                                             backgroundColor = if (isSelected) OledFlatSurfaceElevated else OledInputGray,
-                                            borderColor = Color(0xFF2C2C35)
+                                            borderColor = OledHairlineBorder
                                         )
                                         .shiftlyPressEffect(cardInteraction)
                                         .clickable(
@@ -1935,23 +1914,16 @@ private fun Modifier.trensitFrostedNavBarGlass(): Modifier = this
         borderColor = OledHairlineBorder
     )
 
-private fun Modifier.saturatedBlueFab(): Modifier = this
-    .clip(CircleShape)
-    .background(
-        brush = Brush.verticalGradient(
-            colors = listOf(SaturatedBlueFabTop, SaturatedBlueFabBottom)
-        ),
-        shape = CircleShape
-    )
-    .border(
-        width = 1.dp,
-        color = Color.White.copy(alpha = 0.25f),
-        shape = CircleShape
+private fun Modifier.flatBlueFab(): Modifier = this
+    .oledFlatSurface(
+        shape = CircleShape,
+        backgroundColor = PrimaryBlue,
+        borderColor = PrimaryBlueBorder
     )
 
 /**
  * Split floating 66dp OLED Monochrome navigation bar with a spring-sliding solid #FFFFFF
- * active pill indicator on the left and a saturated blue circular Quick Add (+) FAB on the right.
+ * active pill indicator on the left and a flat blue circular Quick Add (+) FAB on the right.
  */
 @Composable
 fun FloatingPillBottomBar(
@@ -1960,7 +1932,6 @@ fun FloatingPillBottomBar(
     onSelect: (Screen) -> Unit,
     modifier: Modifier = Modifier,
     isFabActive: Boolean = false,
-    isFabHidden: Boolean = false,
     onItemBoundsChanged: (Screen, Rect) -> Unit = { _, _ -> },
     onFabBoundsChanged: (Rect) -> Unit = {},
     onFabClick: () -> Unit = {}
@@ -1973,12 +1944,11 @@ fun FloatingPillBottomBar(
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = 16.dp)
-            .padding(bottom = 12.dp)
-            .animateContentSize(animationSpec = tween(durationMillis = 200)),
+            .padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left Floating 66dp Smoked Dark Glass Capsule Nav Bar with sliding solid #FFFFFF active indicator
+        // Left Floating 66dp Flat OLED Capsule Nav Bar with sliding solid #FFFFFF active indicator
         BoxWithConstraints(
             modifier = Modifier
                 .width(228.dp)
@@ -2025,7 +1995,7 @@ fun FloatingPillBottomBar(
             }
         }
 
-        // Right Floating Saturated Blue 66dp + FAB with snappy 0.96x spring press bounce
+        // Right Floating Flat Blue 66dp + FAB with snappy 0.96x spring press bounce
         val fabInteraction = remember { MutableInteractionSource() }
         val fabPressed by fabInteraction.collectIsPressedAsState()
         val fabScale by animateFloatAsState(
@@ -2034,7 +2004,7 @@ fun FloatingPillBottomBar(
                 dampingRatio = 0.65f,
                 stiffness = 550f
             ),
-            label = "saturatedBlueFabScale"
+            label = "flatBlueFabScale"
         )
         val fabRotation by animateFloatAsState(
             targetValue = if (isFabActive) 45f else 0f,
@@ -2042,63 +2012,42 @@ fun FloatingPillBottomBar(
                 dampingRatio = 0.72f,
                 stiffness = 520f
             ),
-            label = "saturatedBlueFabRotate"
+            label = "flatBlueFabRotate"
         )
 
-        AnimatedVisibility(
-            visible = !isFabHidden,
-            enter = expandHorizontally(animationSpec = tween(durationMillis = 160)) +
-                scaleIn(
-                    initialScale = 0.6f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium
-                    )
-                ) +
-                fadeIn(animationSpec = tween(150)),
-            exit = scaleOut(
-                targetScale = 1.35f,
-                animationSpec = tween(durationMillis = 140, easing = FastOutLinearInEasing)
-            ) +
-                fadeOut(animationSpec = tween(durationMillis = 120)) +
-                shrinkHorizontally(animationSpec = tween(durationMillis = 160))
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(12.dp))
 
-                Box(
-                    modifier = Modifier
-                        .size(FloatingGlassNavBarHeight)
-                        .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
-                        .graphicsLayer {
-                            scaleX = fabScale
-                            scaleY = fabScale
-                        }
-                        .saturatedBlueFab()
-                        .clickable(
-                            interactionSource = fabInteraction,
-                            indication = null,
-                            role = Role.Button
-                        ) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onFabClick()
-                        }
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = if (isFabActive) "Close quick actions" else "Open quick actions"
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    ShiftlyAnimatedIcon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = null,
-                        tint = OledPureWhite,
-                        animateOnMount = false,
-                        modifier = Modifier
-                            .size(25.dp)
-                            .graphicsLayer { rotationZ = fabRotation }
-                    )
+        Box(
+            modifier = Modifier
+                .size(FloatingGlassNavBarHeight)
+                .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
+                .graphicsLayer {
+                    scaleX = fabScale
+                    scaleY = fabScale
                 }
-            }
+                .flatBlueFab()
+                .clickable(
+                    interactionSource = fabInteraction,
+                    indication = null,
+                    role = Role.Button
+                ) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onFabClick()
+                }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = if (isFabActive) "Close quick actions" else "Open quick actions"
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            ShiftlyAnimatedIcon(
+                imageVector = Icons.Outlined.Add,
+                contentDescription = null,
+                tint = OledPureWhite,
+                animateOnMount = false,
+                modifier = Modifier
+                    .size(25.dp)
+                    .graphicsLayer { rotationZ = fabRotation }
+            )
         }
     }
 }

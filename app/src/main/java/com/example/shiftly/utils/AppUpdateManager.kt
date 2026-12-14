@@ -106,8 +106,20 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.2.2",
+            versionName = "4.2.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Unified the dark OLED color palette with deeper, consistent surfaces and accents across all screens.",
+                "Made the Quick Add + button flat like the navigation bar and kept the navigation bar fixed on all top-level screens.",
+                "Changed the Quick Add tab switcher to a single uniform blue color.",
+                "Added an immediate Shift Preview bottom sheet when tapping a logged date on the Work Shift calendar.",
+                "Removed Enter Manually from the Edit Shift time button so it shows only the shift time.",
+                "Made Scheduled Time presets pill-rounded, unified the Utang note placeholder to Note, and changed Hours worked from h to hours."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.2.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Changed the app font to Sora from Google Fonts across all screens and components."
             )

@@ -100,6 +100,10 @@ import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.smokedGlassSheet
+import com.example.shiftly.ui.theme.IosOrange
+import com.example.shiftly.ui.theme.MutedText
+import com.example.shiftly.ui.theme.NegativeRed
+import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoraFontFamily
@@ -222,7 +226,7 @@ private fun InstallmentLoanSummaryCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = colors.cardElevated,
-        border = BorderStroke(1.dp, Color(0xFF2C2C35)),
+        border = BorderStroke(1.dp, OledHairlineBorder),
         shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -262,7 +266,7 @@ private fun InstallmentLoanSummaryCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp
                     ).tabular(),
-                    color = if (isCompleted) colors.mintInk else Color(0xFF8E8E93),
+                    color = if (isCompleted) colors.mintInk else MutedText,
                     maxLines = 1
                 )
             }
@@ -352,7 +356,7 @@ private fun LoanStatusBadge(
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp
             ).tabular(),
-            color = Color(0xFF8E8E93),
+            color = MutedText,
             maxLines = 1
         )
     } else {
@@ -824,7 +828,7 @@ fun AddEditInstallmentLoanSheet(
                                             amt
                                         }
                                     },
-                                    valueColor = Color(0xFFFFB74D)
+                                    valueColor = IosOrange
                                 )
                             )
                             add(
@@ -1070,7 +1074,7 @@ fun ActiveLoansScreen(
                         endToStartAction = ShiftlySwipeAction(
                             imageVector = Icons.Outlined.Delete,
                             label = "Delete",
-                            backgroundColor = Color(0xFFE53935),
+                            backgroundColor = NegativeRed,
                             onTrigger = { loanToDelete = entry }
                         )
                     ) {
@@ -1125,7 +1129,7 @@ fun ActiveLoansScreen(
             title = "Delete Loan Contract?",
             message = "This will delete ${entry.loan.gadgetName} and all payment history.",
             confirmLabel = "Delete Contract",
-            confirmButtonColor = Color(0xFFE53935),
+            confirmButtonColor = NegativeRed,
             onConfirm = {
                 scope.launch {
                     repository.deleteInstallmentLoan(entry.loan)
@@ -1165,7 +1169,7 @@ private fun LoanPaymentRowItem(
         endToStartAction = ShiftlySwipeAction(
             imageVector = Icons.Outlined.Delete,
             label = "Delete",
-            backgroundColor = Color(0xFFE53935),
+            backgroundColor = NegativeRed,
             onTrigger = onDelete
         ),
         modifier = modifier
@@ -1173,7 +1177,7 @@ private fun LoanPaymentRowItem(
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = colors.cardElevated,
-            border = BorderStroke(1.dp, Color(0xFF2C2C35)),
+            border = BorderStroke(1.dp, OledHairlineBorder),
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1263,7 +1267,7 @@ fun LoanDetailScreen(
                         ShiftlyAnimatedIcon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = "Delete Loan",
-                            tint = Color(0xFFE53935),
+                            tint = NegativeRed,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1282,7 +1286,7 @@ fun LoanDetailScreen(
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = colors.cardElevated,
-                border = BorderStroke(1.dp, Color(0xFF2C2C35)),
+                border = BorderStroke(1.dp, OledHairlineBorder),
                 shadowElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1365,7 +1369,7 @@ fun LoanDetailScreen(
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = colors.cardElevated,
-                    border = BorderStroke(1.dp, Color(0xFF2C2C35)),
+                    border = BorderStroke(1.dp, OledHairlineBorder),
                     shadowElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1443,7 +1447,7 @@ fun LoanDetailScreen(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = colors.cardElevated,
-                        border = BorderStroke(1.dp, Color(0xFF2C2C35)),
+                        border = BorderStroke(1.dp, OledHairlineBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Box(
@@ -1539,7 +1543,7 @@ fun LoanDetailScreen(
             title = "Delete Payment?",
             message = "Delete this payment record?",
             confirmLabel = "Delete",
-            confirmButtonColor = Color(0xFFE53935),
+            confirmButtonColor = NegativeRed,
             onConfirm = {
                 scope.launch {
                     repository.deleteLoanPayment(loan, payment)
@@ -1556,7 +1560,7 @@ fun LoanDetailScreen(
             title = "Delete Loan Contract?",
             message = "This will delete ${targetLoan.gadgetName} and all payment history.",
             confirmLabel = "Delete Contract",
-            confirmButtonColor = Color(0xFFE53935),
+            confirmButtonColor = NegativeRed,
             onConfirm = {
                 scope.launch {
                     repository.deleteInstallmentLoan(targetLoan)
