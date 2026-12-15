@@ -1849,12 +1849,9 @@ fun ShiftlyMonthYearFilterBar(
     }
 
     if (showMonthPicker) {
-        ShiftlyBoldOptionPickerSheet(
-            title = "Month",
-            options = (1..12).toList(),
-            selectedOption = selectedMonth.monthValue,
-            optionLabel = { monthNum -> Month.of(monthNum).getDisplayName(TimeTextStyle.FULL, locale) },
-            onSelect = { onSelectMonth(it) },
+        ShiftlyMonthPickerSheet(
+            selectedMonth = selectedMonth.monthValue,
+            onSelectMonth = { onSelectMonth(it) },
             onDismiss = { showMonthPicker = false }
         )
     }
@@ -1868,6 +1865,188 @@ fun ShiftlyMonthYearFilterBar(
             onSelect = { onSelectYear(it) },
             onDismiss = { showYearPicker = false }
         )
+    }
+}
+
+/**
+ * Compact 3x4 zero-scroll Month picker bottom sheet (Jan–Dec) with optional year switcher.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShiftlyMonthPickerSheet(
+    selectedMonth: Int,
+    onSelectMonth: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    selectedYear: Int? = null,
+    availableYears: List<Int> = emptyList(),
+    onSelectYear: ((Int) -> Unit)? = null
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val haptics = LocalHapticFeedback.current
+    val locale = LocalConfiguration.current.locales[0]
+    val months = remember { (1..12).toList() }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = SmokedSheetTopShape,
+        dragHandle = null
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlySheetEntrance()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.24f))
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (selectedYear != null) "Select Month & Year" else "Month",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp
+                        ),
+                        color = OledPureWhite,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = OledSecondaryFlat,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                if (selectedYear != null && availableYears.isNotEmpty() && onSelectYear != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        availableYears.distinct().sortedDescending().take(4).forEach { yr ->
+                            val isSelectedYear = yr == selectedYear
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 38.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        color = if (isSelectedYear) NavActivePillFill else OledFlatSurfaceElevated,
+                                        shape = CircleShape
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (isSelectedYear) SoftBlue.copy(alpha = 0.5f) else OledHairlineBorder,
+                                        shape = CircleShape
+                                    )
+                                    .shiftlyPressClickable(role = Role.RadioButton) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSelectYear(yr)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = yr.toString(),
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = SoraFontFamily,
+                                        fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 13.sp
+                                    ).tabular(),
+                                    color = if (isSelectedYear) SoftBlue else OledPureWhite
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    months.chunked(3).forEach { rowMonths ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            rowMonths.forEach { monthNum ->
+                                val isSelected = monthNum == selectedMonth
+                                val label = remember(monthNum, locale) {
+                                    Month.of(monthNum).getDisplayName(TimeTextStyle.SHORT, locale)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            color = if (isSelected) NavActivePillFill else OledFlatSurfaceElevated,
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (isSelected) SoftBlue.copy(alpha = 0.55f) else OledHairlineBorder,
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+                                        .shiftlyPressClickable(role = Role.RadioButton) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSelectMonth(monthNum)
+                                            onDismiss()
+                                        }
+                                        .semantics(mergeDescendants = true) {
+                                            selected = isSelected
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = SoraFontFamily,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 14.sp
+                                        ),
+                                        color = if (isSelected) SoftBlue else OledPureWhite,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.2.9",
+            versionName = "4.3.0",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added + New to the Work Shift header, moved the monthly summary label inside the card, and replaced nested breakdown boxes with a clean 3-column strip.",
+                "Appended clear hour units on Regular, Night Diff, and Overtime metrics, removed red from Overtime, and kept zero earnings neutral.",
+                "Streamlined the Work Shift calendar header with previous and next month arrows around a tappable month-year label, removed red date highlights, and placed shift dots beneath logged dates.",
+                "Tightened Shift History cards onto a single date and weekday line with inline Night Diff and Overtime hour tags and muted pay decimals.",
+                "Added a close button and daily rate helper to Edit Hourly Rate, and replaced the scrolling month list with a zero-scroll 3x4 Month picker grid."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.2.9",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Unified category colors across the Expenses summary bar, legend, and list rows, switched separators to middle dots, and moved receipt tags inline.",
                 "Upgraded the Receipt Preview dialog with a top-right close button, muted date styling, clean framing, and pinch or tap-to-zoom support.",

@@ -17,15 +17,23 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -57,19 +65,22 @@ import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
-import com.example.shiftly.ui.components.ShiftlyMonthYearFilterBar
+import com.example.shiftly.ui.components.ShiftlyMonthPickerSheet
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
+import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.smokedGlassSheet
+import com.example.shiftly.ui.theme.MutedText
 import com.example.shiftly.ui.theme.NegativeRed
 import com.example.shiftly.ui.theme.NightDiffPurple
 import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.PositiveGreen
+import com.example.shiftly.ui.theme.PrimaryBlue
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoftBlue
@@ -77,6 +88,7 @@ import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
+import com.example.shiftly.utils.WageCalculator
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -138,45 +150,27 @@ fun TimeBreakdownCard(
         displayedMonth.month.getDisplayName(TextStyle.FULL, locale)
     }
     val headerTitle = "$monthLabel Summary"
+    val hasEarnings = monthlyTotalEarnings > 0.004
+    val earningsColor = if (hasEarnings) WorkShiftGreen else colors.textPrimary
+    val decimalColor = if (hasEarnings) WorkShiftGreen.copy(alpha = 0.62f) else MutedText
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text(
-            text = headerTitle,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SoraFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp
-            ),
-            color = colors.textSecondary,
-            modifier = Modifier
-                .padding(horizontal = 4.dp)
-                .semantics { heading() }
-        )
-
-        ShiftlyGlassCard(contentPadding = PaddingValues(14.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    ShiftlyGlassCard(contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 38.sp
-                    ).tabular()
                     Text(
-                        text = buildHeroCurrencyAnnotatedString(
-                            formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotalEarnings),
-                            style = heroStyle,
-                            decimalColor = WorkShiftGreen.copy(alpha = 0.62f)
+                        text = headerTitle,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
                         ),
-                        style = heroStyle,
-                        color = WorkShiftGreen,
-                        modifier = Modifier.weight(1f)
+                        color = colors.textSecondary,
+                        modifier = Modifier.semantics { heading() }
                     )
 
                     if (defaultHourlyRate > 0.0 || onEditHourlyRate != null) {
@@ -184,13 +178,11 @@ fun TimeBreakdownCard(
                         Row(
                             modifier = if (onEditHourlyRate != null) {
                                 Modifier
-                                    .heightIn(min = 44.dp)
-                                    .widthIn(min = 48.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .clickable(role = Role.Button, onClick = onEditHourlyRate)
-                                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
                             } else {
-                                Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
                             },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -201,10 +193,10 @@ fun TimeBreakdownCard(
                                 } else {
                                     "Set rate"
                                 },
-                                style = MaterialTheme.typography.titleSmall.copy(
+                                style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
+                                    fontSize = 13.sp
                                 ).tabular(),
                                 color = if (hasRate) colors.textPrimary else WorkShiftBlue
                             )
@@ -213,37 +205,63 @@ fun TimeBreakdownCard(
                                     imageVector = Icons.Rounded.Edit,
                                     contentDescription = "Edit hourly rate",
                                     tint = colors.textSecondary,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                         }
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TimeBreakdownTile(
-                        label = "Regular",
-                        hours = timeBreakdown.regularHours,
-                        valueColor = PureWhite,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TimeBreakdownTile(
-                        label = "Night Diff",
-                        hours = timeBreakdown.nightDiffHours,
-                        valueColor = WorkShiftPurple,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TimeBreakdownTile(
-                        label = "Overtime",
-                        hours = timeBreakdown.overtimeHours,
-                        valueColor = WorkShiftRed,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                val heroStyle = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 34.sp
+                ).tabular()
+                Text(
+                    text = buildHeroCurrencyAnnotatedString(
+                        formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotalEarnings),
+                        style = heroStyle,
+                        decimalColor = decimalColor
+                    ),
+                    style = heroStyle,
+                    color = earningsColor
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TimeBreakdownTile(
+                    label = "Regular",
+                    hours = timeBreakdown.regularHours,
+                    valueColor = PureWhite,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(34.dp)
+                        .background(OledHairlineBorder)
+                )
+                TimeBreakdownTile(
+                    label = "Night Diff",
+                    hours = timeBreakdown.nightDiffHours,
+                    valueColor = if (timeBreakdown.nightDiffHours > 0.0) WorkShiftPurple else MutedText,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(34.dp)
+                        .background(OledHairlineBorder)
+                )
+                TimeBreakdownTile(
+                    label = "Overtime",
+                    hours = timeBreakdown.overtimeHours,
+                    valueColor = if (timeBreakdown.overtimeHours > 0.0) WorkShiftBlue else MutedText,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
@@ -285,10 +303,27 @@ fun EditHourlyRateBottomSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .imePadding()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                ShiftlySheetHeader(title = "Edit Hourly Rate")
+                val colors = ShiftlyColors.current
+                ShiftlySheetHeader(
+                    title = "Edit Hourly Rate",
+                    trailingContent = {
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Close",
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                )
 
                 ShiftlyFormTextField(
                     label = "Hourly Rate",
@@ -301,8 +336,24 @@ fun EditHourlyRateBottomSheet(
                     isTabular = true
                 )
 
+                val dailyEquivalent = remember(parsedRate) {
+                    parsedRate?.takeIf { it.isFinite() && it > 0.0 }?.let { it * 8.0 }
+                }
+                if (dailyEquivalent != null) {
+                    Text(
+                        text = "≈ ${ShiftlyFormatters.formatCurrency(currencySymbol, dailyEquivalent)} / day (8h)",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = MutedText,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+
                 ShiftlyBlueSaveButton(
-                    text = "Set Hourly Rate",
+                    text = "Save Rate",
                     enabled = isValid,
                     onClick = {
                         val validRate = parsedRate?.takeIf { it.isFinite() && it > 0.0 }
@@ -328,21 +379,17 @@ private fun TimeBreakdownTile(
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
-    val tileShape = RoundedCornerShape(14.dp)
     Column(
-        modifier = modifier
-            .clip(tileShape)
-            .border(1.dp, OledHairlineBorder, tileShape)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+        modifier = modifier.padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Text(
-            text = ShiftlyFormatters.formatHours(hours, compact = true).removeSuffix("h"),
+            text = ShiftlyFormatters.formatHours(hours, compact = true),
             style = MaterialTheme.typography.titleLarge.copy(
                 fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 22.sp
+                fontSize = 20.sp
             ).tabular(),
             color = valueColor,
             maxLines = 1
@@ -351,7 +398,8 @@ private fun TimeBreakdownTile(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = SoraFontFamily,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.sp
             ),
             color = colors.textSecondary,
             maxLines = 1,
@@ -405,14 +453,77 @@ fun ShiftCalendarCard(
         }
     }
 
+    var showMonthPicker by remember { mutableStateOf(false) }
+    val monthYearLabel = remember(displayedMonth, locale) {
+        displayedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+    }
+
     ShiftlyGlassCard(contentPadding = PaddingValues(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ShiftlyMonthYearFilterBar(
-                selectedMonth = displayedMonth,
-                availableYears = availableYears,
-                onSelectMonth = onSelectMonth,
-                onSelectYear = onSelectYear
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = {
+                        val prev = displayedMonth.minusMonths(1)
+                        if (prev.year != displayedMonth.year) onSelectYear(prev.year)
+                        onSelectMonth(prev.monthValue)
+                    },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronLeft,
+                        contentDescription = "Previous month",
+                        tint = colors.textPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .shiftlyPressClickable(role = Role.Button) {
+                            showMonthPicker = true
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = monthYearLabel,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp
+                        ).tabular(),
+                        color = colors.textPrimary
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = "Select month and year",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                IconButton(
+                    onClick = {
+                        val next = displayedMonth.plusMonths(1)
+                        if (next.year != displayedMonth.year) onSelectYear(next.year)
+                        onSelectMonth(next.monthValue)
+                    },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = "Next month",
+                        tint = colors.textPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -452,11 +563,7 @@ fun ShiftCalendarCard(
                                 val isToday = cellDate == today
                                 val cellDescription = cellDescriptions[dayIdx]
 
-                                val isFirstCutoff = dayNumber in 1..15
-                                val cutoffAccent = if (isFirstCutoff) WorkShiftRed else WorkShiftBlue
-
                                 val dayTextColor = when {
-                                    hasLoggedShift -> cutoffAccent
                                     isToday -> WorkShiftBlue
                                     else -> colors.textPrimary
                                 }
@@ -477,6 +584,36 @@ fun ShiftCalendarCard(
                                         verticalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .then(
+                                                    if (isToday) {
+                                                        Modifier.border(
+                                                            width = 1.dp,
+                                                            color = WorkShiftBlue.copy(alpha = 0.7f),
+                                                            shape = CircleShape
+                                                        )
+                                                    } else {
+                                                        Modifier
+                                                    }
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = dayNumber.toString(),
+                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                    fontFamily = SoraFontFamily,
+                                                    fontWeight = if (hasLoggedShift || isToday) {
+                                                        FontWeight.Bold
+                                                    } else {
+                                                        FontWeight.Medium
+                                                    }
+                                                ).tabular(),
+                                                color = dayTextColor
+                                            )
+                                        }
+                                        Box(
                                             modifier = Modifier.size(5.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -485,22 +622,10 @@ fun ShiftCalendarCard(
                                                     modifier = Modifier
                                                         .size(5.dp)
                                                         .clip(CircleShape)
-                                                        .background(if (isToday) WorkShiftBlue else cutoffAccent)
+                                                        .background(if (isToday) WorkShiftBlue else WorkShiftGreen)
                                                 )
                                             }
                                         }
-                                        Text(
-                                            text = dayNumber.toString(),
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFamily = SoraFontFamily,
-                                                fontWeight = if (hasLoggedShift || isToday) {
-                                                    FontWeight.Bold
-                                                } else {
-                                                    FontWeight.Medium
-                                                }
-                                            ).tabular(),
-                                            color = dayTextColor
-                                        )
                                     }
                                 }
                             } else {
@@ -515,6 +640,17 @@ fun ShiftCalendarCard(
                 }
             }
         }
+    }
+
+    if (showMonthPicker) {
+        ShiftlyMonthPickerSheet(
+            selectedMonth = displayedMonth.monthValue,
+            onSelectMonth = onSelectMonth,
+            onDismiss = { showMonthPicker = false },
+            selectedYear = displayedMonth.year,
+            availableYears = (availableYears + displayedMonth.year).distinct().sortedDescending(),
+            onSelectYear = onSelectYear
+        )
     }
 }
 
@@ -559,23 +695,20 @@ fun ShiftHistoryItemCard(
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val zone = remember { ZoneId.systemDefault() }
-    val fullDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM d, yyyy", locale) }
-    val weekdayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE", locale) }
+    val shortDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
+    val shortWeekdayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE", locale) }
     val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("h:mm a", locale) }
 
     val shiftLocalDate = remember(shift.dateEpochDay) {
         LocalDate.ofEpochDay(shift.dateEpochDay)
     }
-    val fullDateText = remember(shiftLocalDate, fullDateFormatter) {
-        shiftLocalDate.format(fullDateFormatter)
-    }
-    val weekdayText = remember(shiftLocalDate, weekdayFormatter) {
-        shiftLocalDate.format(weekdayFormatter)
+    val dateWeekdayText = remember(shiftLocalDate, shortDateFormatter, shortWeekdayFormatter) {
+        "${shiftLocalDate.format(shortDateFormatter)} · ${shiftLocalDate.format(shortWeekdayFormatter)}"
     }
     val timeRangeText = remember(shift.timeInMillis, shift.timeOutMillis, timeFormatter) {
         val start = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime().format(timeFormatter)
         val end = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime().format(timeFormatter)
-        "$start to $end"
+        "$start – $end"
     }
     val dayTypeLabel = remember(shift.dayType) {
         runCatching { DayType.valueOf(shift.dayType).shortLabel }.getOrNull() ?: shift.dayType
@@ -584,7 +717,29 @@ fun ShiftHistoryItemCard(
         ((shift.timeOutMillis - shift.timeInMillis) / 60_000L).coerceAtLeast(0L)
     }
     val durationTitleText = remember(totalShiftMinutes) {
-        formatDurationHoursTitle(totalShiftMinutes)
+        ShiftlyFormatters.formatHours(totalShiftMinutes / 60.0, compact = true)
+    }
+    val wageBreakdown = remember(shift.timeInMillis, shift.timeOutMillis, shift.lockedHourlyRate, shift.dayType) {
+        WageCalculator.calculateTotalEarned(
+            startMillis = shift.timeInMillis,
+            endMillis = shift.timeOutMillis,
+            hourlyRate = shift.lockedHourlyRate,
+            dayTypeStr = shift.dayType
+        )
+    }
+    val ndHoursLabel = remember(wageBreakdown.nightDiffMinutes) {
+        if (wageBreakdown.nightDiffMinutes > 0L) {
+            "${ShiftlyFormatters.formatHours(wageBreakdown.nightDiffMinutes / 60.0, compact = true)} ND"
+        } else {
+            null
+        }
+    }
+    val otHoursLabel = remember(wageBreakdown.overtimeMinutes) {
+        if (wageBreakdown.overtimeMinutes > 0L) {
+            "${ShiftlyFormatters.formatHours(wageBreakdown.overtimeMinutes / 60.0, compact = true)} OT"
+        } else {
+            null
+        }
     }
 
     ShiftlySwipeActionRow(
@@ -621,36 +776,22 @@ fun ShiftHistoryItemCard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
+                    Text(
+                        text = dateWeekdayText,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        ).tabular(),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = fullDateText,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SoraFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = weekdayText,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = SoraFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary,
-                            maxLines = 1
-                        )
-                    }
+                            .padding(end = 10.dp)
+                    )
 
                     Text(
                         text = timeRangeText,
@@ -669,28 +810,61 @@ fun ShiftHistoryItemCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = durationTitleText,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp
-                        ).tabular(),
-                        color = colors.textPrimary,
-                        maxLines = 1
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = durationTitleText,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 19.sp
+                            ).tabular(),
+                            color = colors.textPrimary,
+                            maxLines = 1
+                        )
+                        if (ndHoursLabel != null) {
+                            Text(
+                                text = ndHoursLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp
+                                ).tabular(),
+                                color = WorkShiftPurple
+                            )
+                        }
+                        if (otHoursLabel != null) {
+                            Text(
+                                text = otHoursLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp
+                                ).tabular(),
+                                color = WorkShiftBlue
+                            )
+                        }
+                    }
 
                     Column(
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        val payStyle = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        ).tabular()
                         Text(
-                            text = ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned, showPlus = true),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SoraFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
-                            ).tabular(),
+                            text = buildHeroCurrencyAnnotatedString(
+                                formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned, showPlus = true),
+                                style = payStyle,
+                                decimalColor = WorkShiftGreen.copy(alpha = 0.62f)
+                            ),
+                            style = payStyle,
                             color = WorkShiftGreen,
                             maxLines = 1
                         )

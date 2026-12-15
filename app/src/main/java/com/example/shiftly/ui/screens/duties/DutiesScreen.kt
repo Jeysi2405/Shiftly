@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,8 +46,10 @@ import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
+import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
@@ -82,6 +87,10 @@ fun DutiesScreen(
     DutiesScreenContent(
         state = state,
         onBack = onBack,
+        onOpenNewShift = {
+            viewModel.setDutyDate(LocalDate.now())
+            showLogShiftSheet = true
+        },
         onEditHourlyRate = { showEditHourlyRateSheet = true },
         onSelectMonth = { viewModel.selectCalendarMonth(it) },
         onSelectYear = { viewModel.selectCalendarYear(it) },
@@ -258,6 +267,7 @@ fun DutiesScreen(
 fun DutiesScreenContent(
     state: DutiesUiState,
     onBack: () -> Unit = {},
+    onOpenNewShift: () -> Unit = {},
     onEditHourlyRate: () -> Unit = {},
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
@@ -276,7 +286,21 @@ fun DutiesScreenContent(
     ) {
         ShiftlySubScreenTopBar(
             title = "Work Shift",
-            onBack = onBack
+            onBack = onBack,
+            trailing = {
+                ShiftlySecondaryTextButton(
+                    text = "New",
+                    onClick = onOpenNewShift,
+                    leadingIcon = {
+                        ShiftlyAnimatedIcon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            tint = colors.azureAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
+            }
         )
 
         LazyColumn(
