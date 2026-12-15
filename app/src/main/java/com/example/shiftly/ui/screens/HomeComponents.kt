@@ -1026,7 +1026,25 @@ fun HomeCashFlowHeroCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                HomeSectionHeaderLabel(text = "CASH FLOW")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HomeSectionHeaderLabel(text = "CASH FLOW")
+                    if (state.cashFlowMonthLabel.isNotBlank()) {
+                        Text(
+                            text = state.cashFlowMonthLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 11.sp
+                            ),
+                            color = MutedText,
+                            maxLines = 1
+                        )
+                    }
+                }
 
                 if (!hasAnyMovement) {
                     Text(

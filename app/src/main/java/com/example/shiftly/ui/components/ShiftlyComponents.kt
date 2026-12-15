@@ -1620,13 +1620,21 @@ fun ShiftlySecondaryTextButton(
 ) {
     val colors = ShiftlyColors.current
     val interactionSource = remember { MutableInteractionSource() }
+    val borderColor = if (enabled) colors.azureAccent.copy(alpha = 0.28f) else OledHairlineBorder
+    val containerColor = if (enabled) colors.azureAccent.copy(alpha = 0.08f) else Color.Transparent
     TextButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        shape = CircleShape,
+        border = BorderStroke(1.dp, borderColor),
+        colors = ButtonDefaults.textButtonColors(
+            containerColor = containerColor,
+            contentColor = if (enabled) colors.azureAccent else colors.disabledContent
+        ),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
             .shiftlyPressEffect(interactionSource = interactionSource, enabled = enabled)
     ) {
         if (leadingIcon != null) {

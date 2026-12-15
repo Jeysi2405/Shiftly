@@ -146,6 +146,7 @@ sealed class TimelineActivityItem {
 @Immutable
 data class HomeUiState(
     val currencySymbol: String = "₱",
+    val cashFlowMonthLabel: String = LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM yyyy")),
     val netCashFlow: Double = 0.0,
     val totalGain: Double = 0.0,
     val totalLoss: Double = 0.0,
@@ -243,6 +244,7 @@ class HomeViewModel(
         val timeFormatter = formatters.timeFormatter
         val paymentTimeFormatter = formatters.paymentTimeFormatter
         val monthDayFormatter = formatters.monthDayFormatter
+        val cashFlowMonthLabel = today.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
 
         val activeLoans = installmentLoans.toHomeActiveLoanItems(today, monthDayFormatter)
 
@@ -315,6 +317,7 @@ class HomeViewModel(
 
         HomeUiState(
             currencySymbol = currency,
+            cashFlowMonthLabel = cashFlowMonthLabel,
             netCashFlow = netCashFlow,
             totalGain = totalGain,
             totalLoss = totalLoss,

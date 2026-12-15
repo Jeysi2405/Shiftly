@@ -72,6 +72,14 @@ sealed class Screen(
         fun createRoute(loanId: Long) = "loan_detail/$loanId"
     }
 
+    data object EditLoan : Screen(
+        route = "edit_loan/{loanId}",
+        label = "Edit Loan",
+        icon = Icons.Outlined.Savings
+    ) {
+        fun createRoute(loanId: Long) = "edit_loan/$loanId"
+    }
+
     companion object {
         val bottomNavItems: List<Screen> by lazy {
             listOf(Home, Tools, Profile)

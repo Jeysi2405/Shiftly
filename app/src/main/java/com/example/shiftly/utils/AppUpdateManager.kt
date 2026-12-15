@@ -106,8 +106,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.3.3",
+            versionName = "4.3.4",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Moved the Pay Loan button directly below the Financial Breakdown section in Loan Details.",
+                "Restyled all + New top-bar buttons with a subtle outline border and toned-down background fill.",
+                "Converted Edit Loan from a bottom sheet into a full-screen editor with back navigation and keyboard-aware scrolling.",
+                "Added the current month label to the Home Cash Flow card."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.3.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Replaced the Loan Due Date calendar picker with a Day of Month picker (e.g. Every 15th) and ensured Avail Date displays without truncation.",
                 "Added End of Contract date display to the Loan Preview and Loan Details breakdown.",

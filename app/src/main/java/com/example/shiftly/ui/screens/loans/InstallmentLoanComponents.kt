@@ -639,9 +639,131 @@ fun AddEditInstallmentLoanSheet(
     onSave: (InstallmentLoanEntity) -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        dragHandle = null,
+        shape = SmokedSheetTopShape
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlySheetEntrance()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 24.dp, vertical = 20.dp)
+            ) {
+                ShiftlySheetHeader(
+                    title = if (editingLoan == null) "Add Loan" else "Edit Loan",
+                    trailingContent = {
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Close",
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                LoanEditorFormContent(
+                    currencySymbol = currencySymbol,
+                    editingLoan = editingLoan,
+                    editingLoanPayments = editingLoanPayments,
+                    saveButtonText = if (editingLoan == null) "Add Loan" else "Save",
+                    onSave = onSave,
+                    scrollModifier = Modifier.weight(1f, fill = false)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun EditLoanScreen(
+    loanId: Long,
+    repository: ShiftlyRepository,
+    currencySymbol: String,
+    onBack: () -> Unit,
+    onShowMessage: (String) -> Unit = {}
+) {
+    val loans by repository.allInstallmentLoans.collectAsStateWithLifecycle(initialValue = emptyList())
+    val entry = remember(loans, loanId) { loans.firstOrNull { it.loan.id == loanId } }
+    val scope = rememberCoroutineScope()
+    val colors = ShiftlyColors.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+    ) {
+        ShiftlySubScreenTopBar(
+            title = "Edit Loan",
+            onBack = onBack
+        )
+
+        if (entry == null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Loan not found", color = colors.textSecondary)
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                LoanEditorFormContent(
+                    currencySymbol = currencySymbol,
+                    editingLoan = entry.loan,
+                    editingLoanPayments = entry.payments,
+                    saveButtonText = "Save",
+                    onSave = { savedLoan ->
+                        scope.launch {
+                            repository.addOrUpdateInstallmentLoan(savedLoan)
+                        }
+                        onShowMessage("Loan contract updated")
+                        onBack()
+                    },
+                    scrollModifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoanEditorFormContent(
+    currencySymbol: String,
+    editingLoan: InstallmentLoanEntity?,
+    editingLoanPayments: List<LoanPaymentEntity>,
+    saveButtonText: String,
+    onSave: (InstallmentLoanEntity) -> Unit,
+    scrollModifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val today = remember { LocalDate.now() }
     var gadgetName by remember(editingLoan) { mutableStateOf(editingLoan?.gadgetName.orEmpty()) }
@@ -764,51 +886,9 @@ fun AddEditInstallmentLoanSheet(
         )
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = null,
-        shape = SmokedSheetTopShape
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 24.dp, vertical = 20.dp)
-            ) {
-                ShiftlySheetHeader(
-                    title = if (editingLoan == null) "Add Loan" else "Edit Loan",
-                    trailingContent = {
-                        IconButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Close",
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
                 Column(
-                    modifier = Modifier
+                    modifier = scrollModifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -1044,7 +1124,7 @@ fun AddEditInstallmentLoanSheet(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 ShiftlyBlueSaveButton(
-                    text = if (editingLoan == null) "Add Loan" else "Save Changes",
+                    text = saveButtonText,
                     enabled = isValid,
                     onClick = {
                         if (isValid) {
@@ -1052,9 +1132,6 @@ fun AddEditInstallmentLoanSheet(
                         }
                     }
                 )
-            }
-        }
-    }
 
     if (showStartDatePicker) {
         ShiftlyDatePickerDialog(
@@ -1144,6 +1221,7 @@ fun ActiveLoansScreen(
     currencySymbol: String,
     onBack: () -> Unit,
     onSelectLoan: (InstallmentLoanWithPayments) -> Unit,
+    onEditLoan: (InstallmentLoanEntity) -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val loans by repository.allInstallmentLoans.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -1152,7 +1230,6 @@ fun ActiveLoansScreen(
     val colors = ShiftlyColors.current
 
     var showAddLoanSheet by remember { mutableStateOf(false) }
-    var editingLoan by remember { mutableStateOf<InstallmentLoanEntity?>(null) }
     var loanToDelete by remember { mutableStateOf<InstallmentLoanWithPayments?>(null) }
 
     val sortedLoans = remember(loans, today) {
@@ -1305,7 +1382,7 @@ fun ActiveLoansScreen(
                             imageVector = Icons.Outlined.Edit,
                             label = "Edit",
                             backgroundColor = colors.azurePrimary,
-                            onTrigger = { editingLoan = entry.loan }
+                            onTrigger = { onEditLoan(entry.loan) }
                         ),
                         endToStartAction = ShiftlySwipeAction(
                             imageVector = Icons.Outlined.Delete,
@@ -1337,25 +1414,6 @@ fun ActiveLoansScreen(
                 }
                 showAddLoanSheet = false
                 onShowMessage("Loan contract saved")
-            }
-        )
-    }
-
-    editingLoan?.let { targetLoan ->
-        val editingPayments = remember(loans, targetLoan.id) {
-            loans.firstOrNull { it.loan.id == targetLoan.id }?.payments.orEmpty()
-        }
-        AddEditInstallmentLoanSheet(
-            currencySymbol = currencySymbol,
-            editingLoan = targetLoan,
-            editingLoanPayments = editingPayments,
-            onDismiss = { editingLoan = null },
-            onSave = { savedLoan ->
-                scope.launch {
-                    repository.addOrUpdateInstallmentLoan(savedLoan)
-                }
-                editingLoan = null
-                onShowMessage("Loan contract updated")
             }
         )
     }
@@ -1453,6 +1511,7 @@ fun LoanDetailScreen(
     repository: ShiftlyRepository,
     currencySymbol: String,
     onBack: () -> Unit,
+    onEditLoan: (InstallmentLoanEntity) -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val loans by repository.allInstallmentLoans.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -1461,7 +1520,6 @@ fun LoanDetailScreen(
     val today = remember { LocalDate.now() }
     val colors = ShiftlyColors.current
 
-    var editingLoan by remember { mutableStateOf<InstallmentLoanEntity?>(null) }
     var loanToDelete by remember { mutableStateOf<InstallmentLoanEntity?>(null) }
     var showPayLoanSheet by remember { mutableStateOf(false) }
     var paymentToEdit by remember { mutableStateOf<LoanPaymentEntity?>(null) }
@@ -1491,7 +1549,7 @@ fun LoanDetailScreen(
             onBack = onBack,
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IconButton(onClick = { editingLoan = loan }) {
+                    IconButton(onClick = { onEditLoan(loan) }) {
                         ShiftlyAnimatedIcon(
                             imageVector = Icons.Outlined.Edit,
                             contentDescription = "Edit Loan",
@@ -1678,6 +1736,29 @@ fun LoanDetailScreen(
                 }
             }
 
+            if (!isCompleted) {
+                Button(
+                    onClick = { showPayLoanSheet = true },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.azurePrimary,
+                        contentColor = OledPureWhite
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Text(
+                        text = "Pay Loan",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                    )
+                }
+            }
+
             if (loan.note.isNotBlank()) {
                 LoanDetailNoteSection(note = loan.note)
             }
@@ -1727,29 +1808,6 @@ fun LoanDetailScreen(
                             onDelete = { paymentToDelete = payment }
                         )
                     }
-                }
-            }
-
-            if (!isCompleted) {
-                Button(
-                    onClick = { showPayLoanSheet = true },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.azurePrimary,
-                        contentColor = OledPureWhite
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    Text(
-                        text = "Pay Loan",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
-                    )
                 }
             }
         }
@@ -1824,22 +1882,6 @@ fun LoanDetailScreen(
                 onShowMessage("Loan contract deleted")
             },
             onDismiss = { loanToDelete = null }
-        )
-    }
-
-    editingLoan?.let { targetLoan ->
-        AddEditInstallmentLoanSheet(
-            currencySymbol = currencySymbol,
-            editingLoan = targetLoan,
-            editingLoanPayments = entry.payments,
-            onDismiss = { editingLoan = null },
-            onSave = { savedLoan ->
-                scope.launch {
-                    repository.addOrUpdateInstallmentLoan(savedLoan)
-                }
-                editingLoan = null
-                onShowMessage("Loan contract updated")
-            }
         )
     }
 }

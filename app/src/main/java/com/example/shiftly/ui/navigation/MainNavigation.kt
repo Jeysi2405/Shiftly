@@ -174,6 +174,7 @@ import com.example.shiftly.ui.screens.expense.ExpenseViewModel
 import com.example.shiftly.ui.screens.expense.categoryMaterialIcon
 import com.example.shiftly.ui.screens.loans.ActiveLoansScreen
 import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
+import com.example.shiftly.ui.screens.loans.EditLoanScreen
 import com.example.shiftly.ui.screens.loans.LoanDetailScreen
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.profile.ProfileScreen
@@ -317,7 +318,8 @@ private fun MainDashboardShell(
         currentRoute == Screen.RecentActivity.route ||
         currentRoute == Screen.SplitBill.route ||
         currentRoute == Screen.ActiveLoans.route ||
-        currentRoute?.startsWith("loan_detail") == true
+        currentRoute?.startsWith("loan_detail") == true ||
+        currentRoute?.startsWith("edit_loan") == true
 
     val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
 
@@ -666,6 +668,9 @@ private fun MainDashboardShell(
                                 onSelectLoan = { entry ->
                                     navController.navigate(Screen.LoanDetail.createRoute(entry.loan.id))
                                 },
+                                onEditLoan = { loan ->
+                                    navController.navigate(Screen.EditLoan.createRoute(loan.id))
+                                },
                                 onShowMessage = showMessage
                             )
                         }
@@ -677,6 +682,24 @@ private fun MainDashboardShell(
                         val loanId = backStackEntry.arguments?.getLong("loanId") ?: -1L
                         Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
                             LoanDetailScreen(
+                                loanId = loanId,
+                                repository = repository,
+                                currencySymbol = currencySymbol,
+                                onBack = onPopBack,
+                                onEditLoan = { loan ->
+                                    navController.navigate(Screen.EditLoan.createRoute(loan.id))
+                                },
+                                onShowMessage = showMessage
+                            )
+                        }
+                    }
+                    composable(
+                        route = Screen.EditLoan.route,
+                        arguments = listOf(navArgument("loanId") { type = NavType.LongType })
+                    ) { backStackEntry ->
+                        val loanId = backStackEntry.arguments?.getLong("loanId") ?: -1L
+                        Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
+                            EditLoanScreen(
                                 loanId = loanId,
                                 repository = repository,
                                 currencySymbol = currencySymbol,
