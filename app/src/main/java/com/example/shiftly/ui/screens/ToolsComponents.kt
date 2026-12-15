@@ -20,7 +20,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -64,6 +67,7 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.CardSurface
+import com.example.shiftly.ui.theme.MutedText
 import com.example.shiftly.ui.theme.OledCanvasBlack
 import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.OledPureWhite
@@ -97,42 +101,85 @@ private fun Modifier.trensitToolGlassCard(
 internal fun ToolActionCard(
     title: String,
     icon: ImageVector,
+    summaryPrimary: String,
+    summarySecondary: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    summaryPrimaryColor: Color = TrensitToolsPureWhite,
+    summarySecondaryColor: Color = MutedText
 ) {
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 148.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 166.dp)
             .trensitToolGlassCard(shape = ToolsGlassCardShape)
             .shiftlyPressClickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 22.dp),
-        contentAlignment = Alignment.Center
+            .padding(16.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ShiftlyAnimatedIcon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = TrensitToolsPureWhite,
-                animateOnMount = false,
-                modifier = Modifier.size(36.dp)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ShiftlyAnimatedIcon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = TrensitToolsPureWhite,
+                    animateOnMount = false,
+                    modifier = Modifier.size(26.dp)
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = MutedText.copy(alpha = 0.75f),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    lineHeight = 22.sp
+                    fontSize = 16.sp,
+                    lineHeight = 20.sp
                 ),
                 color = TrensitToolsPureWhite,
-                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+
+            HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = summaryPrimary,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp
+                    ).tabular(),
+                    color = summaryPrimaryColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = summarySecondary,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    ).tabular(),
+                    color = summarySecondaryColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

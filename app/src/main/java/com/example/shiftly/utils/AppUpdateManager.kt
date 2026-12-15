@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.2.4",
+            versionName = "4.2.5",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Humanized Home empty and zero states with shift-aware copy, a quiet + Log shift action, and Starts / 0 of N paid labels for untouched loans.",
+                "Replaced default 12:00 AM timestamps under Duty Shift rows in Recent Activity with real shift metadata like Regular and duration.",
+                "Toned down Home card View links to a quiet muted gray label with a subtle chevron.",
+                "Upgraded the Tools grid into live summary cards and replaced the Loans piggy-bank icon with an outlined card icon.",
+                "Moved Feedback into the App section in Settings, scaled down the Notifications switch to compact native proportions, and improved bottom scroll clearance."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.2.4",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed nested inner boxes on Home cards and separated metrics and rows with clean 1px hairline dividers.",
                 "Unified accent colors to a single brand blue for navigation and CTAs, muted all Home section headers, and reserved green and red strictly for money movement.",

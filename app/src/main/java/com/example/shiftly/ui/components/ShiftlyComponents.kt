@@ -91,6 +91,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -781,7 +782,7 @@ fun ShiftlyTimePickerDialog(
 }
 
 /**
- * Native Material 3 Switch with Electric Blue checked track and zero border outline.
+ * Compact native Material 3 Switch with primary brand blue checked track and zero border outline.
  */
 @Composable
 fun ShiftlyIosSwitch(
@@ -804,7 +805,7 @@ fun ShiftlyIosSwitch(
             checkedThumbColor = PureWhite,
             checkedTrackColor = colors.azurePrimary,
             checkedBorderColor = Color.Transparent,
-            uncheckedThumbColor = PureWhite,
+            uncheckedThumbColor = PureWhite.copy(alpha = 0.88f),
             uncheckedTrackColor = colors.switchOffTrack,
             uncheckedBorderColor = Color.Transparent,
             disabledCheckedThumbColor = PureWhite.copy(alpha = 0.7f),
@@ -814,7 +815,9 @@ fun ShiftlyIosSwitch(
             disabledUncheckedTrackColor = colors.switchOffTrack.copy(alpha = 0.45f),
             disabledUncheckedBorderColor = Color.Transparent
         ),
-        modifier = modifier.heightIn(min = 48.dp)
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .scale(0.84f)
     )
 }
 

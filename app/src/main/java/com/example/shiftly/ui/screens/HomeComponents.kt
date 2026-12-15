@@ -43,6 +43,7 @@ import androidx.compose.material.icons.automirrored.outlined.CallSplit
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -776,7 +777,7 @@ private fun HomeCardViewPill(
 ) {
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
-    Box(
+    Row(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 28.dp)
             .shiftlyPressEffect(interaction)
@@ -788,22 +789,29 @@ private fun HomeCardViewPill(
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
-            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .padding(horizontal = 4.dp, vertical = 4.dp)
             .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.CenterEnd
+        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = "View",
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = SoraFontFamily,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 12.sp,
                 lineHeight = 15.sp,
-                letterSpacing = 0.3.sp
+                letterSpacing = 0.2.sp
             ),
-            color = SoftBlue,
+            color = MutedText,
             maxLines = 1,
             softWrap = false
+        )
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MutedText.copy(alpha = 0.8f),
+            modifier = Modifier.size(15.dp)
         )
     }
 }
@@ -839,6 +847,9 @@ fun HomeCashFlowHeroCard(
     modifier: Modifier = Modifier
 ) {
     val currency = state.currencySymbol
+    val hasGain = state.totalGain > 0.004
+    val hasLoss = state.totalLoss > 0.004
+    val hasAnyMovement = hasGain || hasLoss
 
     Box(
         modifier = modifier
@@ -859,125 +870,180 @@ fun HomeCashFlowHeroCard(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 HomeSectionHeaderLabel(text = "CASH FLOW")
 
-                val (trendIcon, trendTint) = when {
-                    state.netCashFlow > 0.004 -> Icons.AutoMirrored.Rounded.TrendingUp to EmeraldSuccess
-                    state.netCashFlow < -0.004 -> Icons.AutoMirrored.Rounded.TrendingDown to RoseAlert
-                    else -> Icons.AutoMirrored.Rounded.TrendingFlat to OledSecondaryFlat
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ShiftlyAnimatedCurrencyText(
-                        currencySymbol = currency,
-                        amount = state.netCashFlow,
-                        style = MaterialTheme.typography.displayMedium.copy(
+                if (!hasAnyMovement) {
+                    Text(
+                        text = "No cash flow yet",
+                        style = MaterialTheme.typography.titleLarge.copy(
                             fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 36.sp,
-                            lineHeight = 42.sp,
-                            letterSpacing = (-0.5).sp,
-                            fontFeatureSettings = "tnum"
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 20.sp,
+                            lineHeight = 26.sp
                         ),
                         color = OledPureWhite,
-                        styleHeroDecimals = true,
-                        decimalColor = MutedText,
                         maxLines = 1,
-                        softWrap = false
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Icon(
-                        imageVector = trendIcon,
-                        contentDescription = null,
-                        tint = trendTint,
-                        modifier = Modifier.size(24.dp)
+                    Text(
+                        text = "Log a shift or expense to start tracking",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = SoraFontFamily,
+                            fontSize = 13.sp
+                        ),
+                        color = MutedText,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
+                } else {
+                    val (trendIcon, trendTint) = when {
+                        state.netCashFlow > 0.004 -> Icons.AutoMirrored.Rounded.TrendingUp to EmeraldSuccess
+                        state.netCashFlow < -0.004 -> Icons.AutoMirrored.Rounded.TrendingDown to RoseAlert
+                        else -> Icons.AutoMirrored.Rounded.TrendingFlat to OledSecondaryFlat
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ShiftlyAnimatedCurrencyText(
+                            currencySymbol = currency,
+                            amount = state.netCashFlow,
+                            style = MaterialTheme.typography.displayMedium.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 36.sp,
+                                lineHeight = 42.sp,
+                                letterSpacing = (-0.5).sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = OledPureWhite,
+                            styleHeroDecimals = true,
+                            decimalColor = MutedText,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Icon(
+                            imageVector = trendIcon,
+                            contentDescription = null,
+                            tint = trendTint,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
 
-            HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+            if (hasAnyMovement) {
+                HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 14.dp, top = 2.dp, bottom = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "GAIN",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            lineHeight = 13.sp,
-                            letterSpacing = 0.5.sp
-                        ),
-                        color = MutedText,
-                        maxLines = 1
-                    )
-                    ShiftlyAnimatedCurrencyText(
-                        currencySymbol = currency,
-                        amount = state.totalGain.coerceAtLeast(0.0),
-                        showPlus = true,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            lineHeight = 20.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = EmeraldSuccess,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 14.dp, top = 2.dp, bottom = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "GAIN",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                lineHeight = 13.sp,
+                                letterSpacing = 0.5.sp
+                            ),
+                            color = MutedText,
+                            maxLines = 1
+                        )
+                        if (hasGain) {
+                            ShiftlyAnimatedCurrencyText(
+                                currencySymbol = currency,
+                                amount = state.totalGain.coerceAtLeast(0.0),
+                                showPlus = true,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    lineHeight = 20.sp,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = EmeraldSuccess,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            Text(
+                                text = "None yet",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp
+                                ),
+                                color = MutedText,
+                                maxLines = 1
+                            )
+                        }
+                    }
 
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .background(OledHairlineBorder)
-                )
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .fillMaxHeight()
+                            .background(OledHairlineBorder)
+                    )
 
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 14.dp, top = 2.dp, bottom = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "LOSS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            lineHeight = 13.sp,
-                            letterSpacing = 0.5.sp
-                        ),
-                        color = MutedText,
-                        maxLines = 1
-                    )
-                    ShiftlyAnimatedCurrencyText(
-                        currencySymbol = currency,
-                        amount = state.totalLoss.coerceAtLeast(0.0),
-                        showMinus = true,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            lineHeight = 20.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = RoseAlert,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 14.dp, top = 2.dp, bottom = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "LOSS",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                lineHeight = 13.sp,
+                                letterSpacing = 0.5.sp
+                            ),
+                            color = MutedText,
+                            maxLines = 1
+                        )
+                        if (hasLoss) {
+                            ShiftlyAnimatedCurrencyText(
+                                currencySymbol = currency,
+                                amount = state.totalLoss.coerceAtLeast(0.0),
+                                showMinus = true,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    lineHeight = 20.sp,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = RoseAlert,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            Text(
+                                text = "None yet",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp
+                                ),
+                                color = MutedText,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -985,14 +1051,15 @@ fun HomeCashFlowHeroCard(
 }
 
 /**
- * Single clean outer Estimated Pay container with muted uppercase header, accented View CTA,
- * tabular Hero cutoff earnings with muted decimals, and Work Days / Hours Worked separated by hairlines.
+ * Single clean outer Estimated Pay container with muted uppercase header, quiet View link,
+ * shift-aware empty state with a quiet + Log shift CTA, or tabular Hero cutoff earnings.
  */
 @Composable
 fun HomeShiftPayCard(
     cutoffSummary: CutoffShiftSummary,
     currencySymbol: String,
     onViewClick: () -> Unit = {},
+    onLogShiftClick: () -> Unit = onViewClick,
     modifier: Modifier = Modifier
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -1001,11 +1068,11 @@ fun HomeShiftPayCard(
     }
     val cutoffRangeLabel = remember(cutoffSummary.window.startDate, locale) {
         val ref = cutoffSummary.window.startDate
-        val monthName = ref.month.getDisplayName(TextStyle.FULL, locale)
+        val monthShort = ref.month.getDisplayName(TextStyle.SHORT, locale)
         if (ref.dayOfMonth <= 15) {
-            "$monthName 1 - 15"
+            "$monthShort 1–15"
         } else {
-            "$monthName 16 - ${ref.lengthOfMonth()}"
+            "$monthShort 16–${ref.lengthOfMonth()}"
         }
     }
     val daysCountLabel = if (cutoffSummary.shiftDaysCount == 1) {
@@ -1013,6 +1080,7 @@ fun HomeShiftPayCard(
     } else {
         "${cutoffSummary.shiftDaysCount} days"
     }
+    val hasCutoffShifts = cutoffSummary.shiftDaysCount > 0 || cutoffSummary.totalEarnings > 0.004
 
     Box(
         modifier = modifier
@@ -1066,104 +1134,155 @@ fun HomeShiftPayCard(
                     )
                 }
 
-                ShiftlyAnimatedCurrencyText(
-                    currencySymbol = currencySymbol,
-                    amount = cutoffSummary.totalEarnings,
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp,
-                        lineHeight = 32.sp,
-                        letterSpacing = (-0.4).sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = OledPureWhite,
-                    styleHeroDecimals = true,
-                    decimalColor = MutedText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (hasCutoffShifts) {
+                    ShiftlyAnimatedCurrencyText(
+                        currencySymbol = currencySymbol,
+                        amount = cutoffSummary.totalEarnings,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 26.sp,
+                            lineHeight = 32.sp,
+                            letterSpacing = (-0.4).sp,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = OledPureWhite,
+                        styleHeroDecimals = true,
+                        decimalColor = MutedText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "No shifts logged for $cutoffRangeLabel",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 14.sp
+                            ),
+                            color = OledSecondaryFlat,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+                                .clip(CircleShape)
+                                .background(NavActivePillFill, CircleShape)
+                                .shiftlyPressClickable(role = Role.Button, onClick = onLogShiftClick)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                tint = SoftBlue,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Log shift",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = SoftBlue,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
             }
 
-            HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+            if (hasCutoffShifts) {
+                HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 14.dp, top = 2.dp, bottom = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "WORK DAYS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            lineHeight = 13.sp,
-                            letterSpacing = 0.5.sp
-                        ),
-                        color = MutedText,
-                        maxLines = 1
-                    )
-                    ShiftlyRollingNumericText(
-                        text = daysCountLabel,
-                        numericOrderKey = cutoffSummary.shiftDaysCount.toDouble(),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = OledPureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 14.dp, top = 2.dp, bottom = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "WORK DAYS",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                lineHeight = 13.sp,
+                                letterSpacing = 0.5.sp
+                            ),
+                            color = MutedText,
+                            maxLines = 1
+                        )
+                        ShiftlyRollingNumericText(
+                            text = daysCountLabel,
+                            numericOrderKey = cutoffSummary.shiftDaysCount.toDouble(),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = OledPureWhite,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .background(OledHairlineBorder)
-                )
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .fillMaxHeight()
+                            .background(OledHairlineBorder)
+                    )
 
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 14.dp, top = 2.dp, bottom = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "HOURS WORKED",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            lineHeight = 13.sp,
-                            letterSpacing = 0.5.sp
-                        ),
-                        color = MutedText,
-                        maxLines = 1
-                    )
-                    ShiftlyRollingNumericText(
-                        text = hoursLabel,
-                        numericOrderKey = cutoffSummary.totalHours,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = OledPureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 14.dp, top = 2.dp, bottom = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "HOURS WORKED",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                lineHeight = 13.sp,
+                                letterSpacing = 0.5.sp
+                            ),
+                            color = MutedText,
+                            maxLines = 1
+                        )
+                        ShiftlyRollingNumericText(
+                            text = hoursLabel,
+                            numericOrderKey = cutoffSummary.totalHours,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = OledPureWhite,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
@@ -1304,8 +1423,11 @@ private fun HomeActiveLoanPreviewBlock(
         label = "homeLoanProgress"
     )
     val progressPercent = (clampedProgress * 100f).toInt().coerceIn(0, 100)
+    val isUntouched = !loan.hasPayments && loan.paidMonths == 0 && clampedProgress <= 0.0001f
     val progressText = if (loan.totalMonths > 0) {
-        "${loan.paidMonths} of ${loan.totalMonths} months paid"
+        "${loan.paidMonths} of ${loan.totalMonths} paid"
+    } else if (isUntouched) {
+        "No payments yet"
     } else {
         "$progressPercent% paid"
     }
@@ -1418,19 +1540,21 @@ private fun HomeActiveLoanPreviewBlock(
                 color = MutedText,
                 maxLines = 1
             )
-            ShiftlyRollingNumericText(
-                text = "$progressPercent%",
-                numericOrderKey = progressPercent.toDouble(),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = SoraFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
-                    fontFeatureSettings = "tnum"
-                ),
-                color = MutedText,
-                maxLines = 1
-            )
+            if (!isUntouched) {
+                ShiftlyRollingNumericText(
+                    text = "$progressPercent%",
+                    numericOrderKey = progressPercent.toDouble(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = MutedText,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
@@ -1444,9 +1568,9 @@ fun HomeRecentActivityCard(
     modifier: Modifier = Modifier
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val zone = remember { ZoneId.systemDefault() }
-    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
-    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("h:mm a", locale) }
+    val currentYear = remember { LocalDate.now().year }
+    val shortDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
+    val fullDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val recentThree = remember(timelineItems) { timelineItems.take(3) }
 
     Box(
@@ -1510,11 +1634,30 @@ fun HomeRecentActivityCard(
                             is TimelineActivityItem.ExpenseActivity -> item.amount
                             is TimelineActivityItem.LoanPaymentActivity -> item.amount
                         }
-                        val formattedDate = LocalDate.ofEpochDay(item.sortEpochDay).format(dateFormatter)
-                        val formattedTime = Instant.ofEpochMilli(item.sortTimestamp)
-                            .atZone(zone)
-                            .toLocalTime()
-                            .format(timeFormatter)
+                        val itemDate = LocalDate.ofEpochDay(item.sortEpochDay)
+                        val formattedDate = itemDate.format(
+                            if (itemDate.year == currentYear) shortDateFormatter else fullDateFormatter
+                        )
+                        val metadataLine = when (item) {
+                            is TimelineActivityItem.ShiftActivity -> {
+                                val parts = buildList {
+                                    add(formattedDate)
+                                    if (item.dayTypeLabel.isNotBlank()) add(item.dayTypeLabel)
+                                    if (item.durationLabel.isNotBlank()) add(item.durationLabel)
+                                }
+                                parts.joinToString(" · ")
+                            }
+                            is TimelineActivityItem.ExpenseActivity -> {
+                                if (item.category.isNotBlank()) {
+                                    "$formattedDate · ${item.category}"
+                                } else {
+                                    formattedDate
+                                }
+                            }
+                            is TimelineActivityItem.LoanPaymentActivity -> {
+                                "$formattedDate · Loan payment"
+                            }
+                        }
 
                         Row(
                             modifier = Modifier
@@ -1545,7 +1688,7 @@ fun HomeRecentActivityCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "$formattedDate · $formattedTime",
+                                    text = metadataLine,
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontFamily = SoraFontFamily,
                                         fontSize = 12.sp,

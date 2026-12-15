@@ -1,10 +1,19 @@
 package com.example.shiftly
 
+import com.example.shiftly.data.local.InstallmentLoanEntity
+import com.example.shiftly.data.local.InstallmentLoanWithPayments
+import com.example.shiftly.data.local.LoanPaymentEntity
+import com.example.shiftly.data.local.toUtcMillis
 import com.example.shiftly.ui.screens.formatNotificationTime
+import com.example.shiftly.ui.screens.toHomeActiveLoanItems
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeViewModelLogicTest {
@@ -58,5 +67,51 @@ class HomeViewModelLogicTest {
                 zoneId = zone
             )
         )
+    }
+
+    @Test
+    fun toHomeActiveLoanItems_usesStartsLabelForUntouchedUpcomingLoan_andDueLabelOncePaid() {
+        val today = LocalDate.of(2026, 12, 15)
+        val firstDue = LocalDate.of(2027, 1, 8)
+        val formatter = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
+
+        val untouchedLoan = InstallmentLoanWithPayments(
+            loan = InstallmentLoanEntity(
+                id = 1L,
+                gadgetName = "Phone",
+                cashPrice = 36_000.0,
+                downpayment = 0.0,
+                installmentPerMonth = 1_000.0,
+                termsInMonths = 36,
+                paidMonths = 0,
+                startDateMillis = today.toUtcMillis(),
+                monthlyDueDay = 8,
+                firstDueDateMillis = firstDue.toUtcMillis(),
+                interestRatePercent = 0.0,
+                isMonthlyInterestRate = true
+            ),
+            payments = emptyList()
+        )
+        val activePaidLoan = InstallmentLoanWithPayments(
+            loan = untouchedLoan.loan.copy(id = 2L, gadgetName = "Laptop", paidMonths = 1),
+            payments = listOf(
+                LoanPaymentEntity(
+                    id = 10L,
+                    loanId = 2L,
+                    monthNumber = 1,
+                    amountPaid = 1_000.0,
+                    datePaidMillis = today.toUtcMillis()
+                )
+            )
+        )
+
+        val items = listOf(untouchedLoan, activePaidLoan).toHomeActiveLoanItems(today, formatter)
+        val untouchedItem = items.first { it.id == 1L }
+        val paidItem = items.first { it.id == 2L }
+
+        assertEquals("Starts Jan 8", untouchedItem.nextDueDateLabel)
+        assertFalse(untouchedItem.hasPayments)
+        assertEquals("Due Feb 8", paidItem.nextDueDateLabel)
+        assertTrue(paidItem.hasPayments)
     }
 }

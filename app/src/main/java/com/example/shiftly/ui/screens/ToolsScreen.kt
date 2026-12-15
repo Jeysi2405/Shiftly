@@ -22,8 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.CallSplit
+import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -53,11 +54,17 @@ import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
+import com.example.shiftly.ui.theme.MutedText
+import com.example.shiftly.ui.theme.NegativeRed
 import com.example.shiftly.ui.theme.OledCanvasBlack
 import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
 import com.example.shiftly.ui.theme.OledHairlineBorder
+import com.example.shiftly.ui.theme.PositiveGreen
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.utils.ShiftlyFormatters
+import java.time.LocalDate
+import java.time.format.TextStyle
 
 @Composable
 fun ToolsScreen(
@@ -78,6 +85,7 @@ fun ToolsScreen(
     val onOpenInstallmentLoans = remember(onOpenLoans) { { onOpenLoans() } }
 
     ToolsScreenContent(
+        state = state,
         onOpenExpense = onOpenExpense,
         onOpenSplitBill = onOpenSplitBill,
         onOpenUtangTracker = onOpenUtangTracker,
@@ -150,6 +158,7 @@ fun ToolsScreen(
 
 @Composable
 fun ToolsScreenContent(
+    state: ToolsUiState = ToolsUiState(),
     onOpenExpense: () -> Unit,
     onOpenSplitBill: () -> Unit,
     onOpenUtangTracker: () -> Unit = {},
@@ -157,6 +166,59 @@ fun ToolsScreenContent(
     listState: LazyListState = rememberLazyListState()
 ) {
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val locale = LocalConfiguration.current.locales[0]
+    val monthShort = remember(locale) {
+        LocalDate.now().month.getDisplayName(TextStyle.SHORT, locale)
+    }
+    val currency = state.currencySymbol
+
+    val hasExpenses = state.currentMonthExpensesTotal > 0.004 || state.currentMonthExpensesCount > 0
+    val expensePrimary = if (hasExpenses) {
+        ShiftlyFormatters.formatCurrency(currency, state.currentMonthExpensesTotal)
+    } else {
+        "No spend yet"
+    }
+    val expenseSecondary = if (state.currentMonthExpensesCount > 0) {
+        "$monthShort · ${state.currentMonthExpensesCount} ${if (state.currentMonthExpensesCount == 1) "entry" else "entries"}"
+    } else {
+        "$monthShort spending"
+    }
+
+    val hasPendingSplit = state.pendingSplitAmount > 0.004 || state.pendingSplitBillCount > 0
+    val splitPrimary = if (state.pendingSplitAmount > 0.004) {
+        ShiftlyFormatters.formatCurrency(currency, state.pendingSplitAmount)
+    } else {
+        "All settled"
+    }
+    val splitSecondary = if (state.pendingSplitBillCount > 0) {
+        "${state.pendingSplitBillCount} pending ${if (state.pendingSplitBillCount == 1) "split" else "splits"}"
+    } else {
+        "Split group bills fast"
+    }
+
+    val hasUnpaidUtang = state.unpaidUtangCount > 0
+    val utangPrimary = if (hasUnpaidUtang) {
+        "${state.unpaidUtangCount} unpaid"
+    } else {
+        "All settled"
+    }
+    val utangSecondary = if (hasUnpaidUtang) {
+        "${ShiftlyFormatters.formatCurrency(currency, state.unpaidUtangTotal)} open"
+    } else {
+        "Pautang & Humiram"
+    }
+
+    val hasActiveLoans = state.activeLoansCount > 0
+    val loansPrimary = if (hasActiveLoans) {
+        ShiftlyFormatters.formatCurrency(currency, state.activeLoansTotalRemaining)
+    } else {
+        "No active loans"
+    }
+    val loansSecondary = when {
+        state.overdueLoansCount > 0 -> "${state.overdueLoansCount} overdue · ${state.activeLoansCount} active"
+        hasActiveLoans -> "${state.activeLoansCount} active ${if (state.activeLoansCount == 1) "plan" else "plans"}"
+        else -> "Track installments"
+    }
 
     Column(
         modifier = Modifier
@@ -194,15 +256,13 @@ fun ToolsScreenContent(
                 start = 16.dp,
                 top = 6.dp,
                 end = 16.dp,
-                bottom = navBarBottomPadding + 124.dp
+                bottom = navBarBottomPadding + 112.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "tools_trackers_group", contentType = "tool_group") {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillParentMaxHeight(),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
@@ -212,12 +272,18 @@ fun ToolsScreenContent(
                         ToolActionCard(
                             title = "Expenses",
                             icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                            summaryPrimary = expensePrimary,
+                            summarySecondary = expenseSecondary,
+                            summaryPrimaryColor = if (hasExpenses) NegativeRed else MutedText,
                             onClick = onOpenExpense,
                             modifier = Modifier.weight(1f)
                         )
                         ToolActionCard(
                             title = "Split Bill",
                             icon = Icons.AutoMirrored.Outlined.CallSplit,
+                            summaryPrimary = splitPrimary,
+                            summarySecondary = splitSecondary,
+                            summaryPrimaryColor = if (hasPendingSplit) PositiveGreen else MutedText,
                             onClick = onOpenSplitBill,
                             modifier = Modifier.weight(1f)
                         )
@@ -229,22 +295,23 @@ fun ToolsScreenContent(
                         ToolActionCard(
                             title = "Utang",
                             icon = Icons.Outlined.Payments,
+                            summaryPrimary = utangPrimary,
+                            summarySecondary = utangSecondary,
+                            summaryPrimaryColor = if (hasUnpaidUtang) TrensitToolsPureWhite else MutedText,
                             onClick = onOpenUtangTracker,
                             modifier = Modifier.weight(1f)
                         )
                         ToolActionCard(
                             title = "Loans",
-                            icon = Icons.Outlined.Savings,
+                            icon = Icons.Outlined.CreditCard,
+                            summaryPrimary = loansPrimary,
+                            summarySecondary = loansSecondary,
+                            summaryPrimaryColor = if (hasActiveLoans) TrensitToolsPureWhite else MutedText,
+                            summarySecondaryColor = if (state.overdueLoansCount > 0) NegativeRed else MutedText,
                             onClick = onOpenInstallmentLoans,
                             modifier = Modifier.weight(1f)
                         )
                     }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                    )
                 }
             }
         }
@@ -261,6 +328,17 @@ private fun ToolsScreenPreview() {
                 .background(OledCanvasBlack)
         ) {
             ToolsScreenContent(
+                state = ToolsUiState(
+                    currencySymbol = "₱",
+                    currentMonthExpensesTotal = 3450.50,
+                    currentMonthExpensesCount = 9,
+                    pendingSplitAmount = 620.0,
+                    pendingSplitBillCount = 2,
+                    unpaidUtangCount = 3,
+                    unpaidUtangTotal = 1250.0,
+                    activeLoansCount = 1,
+                    activeLoansTotalRemaining = 45000.0
+                ),
                 onOpenExpense = {},
                 onOpenSplitBill = {}
             )

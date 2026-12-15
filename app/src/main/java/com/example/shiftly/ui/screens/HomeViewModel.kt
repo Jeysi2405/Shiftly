@@ -22,6 +22,7 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.CutoffCalculator
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.CutoffWindow
+import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.SplitBillMath
 import java.time.Instant
 import java.time.LocalDate
@@ -49,7 +50,8 @@ data class HomeActiveLoanItem(
     val progressFraction: Float = 0f,
     val nextDueDateLabel: String,
     val nextDueEpochDay: Long,
-    val dueStatus: LoanDueStatus
+    val dueStatus: LoanDueStatus,
+    val hasPayments: Boolean = paidMonths > 0 || progressFraction > 0.0001f
 )
 
 internal fun List<InstallmentLoanWithPayments>.toHomeActiveLoanItems(
@@ -67,10 +69,12 @@ internal fun List<InstallmentLoanWithPayments>.toHomeActiveLoanItems(
             .takeIf { it > 0.0 } ?: remaining
         val nextDue = entry.loan.nextDueDate()
         val daysUntil = ChronoUnit.DAYS.between(today, nextDue)
+        val hasPayments = entry.payments.isNotEmpty() || entry.loan.paidMonthsClamped > 0
         val dueLabel = when {
             daysUntil < 0L -> "Overdue ${nextDue.format(monthDayFormatter)}"
             daysUntil == 0L -> "Due Today"
             daysUntil == 1L -> "Due Tomorrow"
+            !hasPayments -> "Starts ${nextDue.format(monthDayFormatter)}"
             else -> "Due ${nextDue.format(monthDayFormatter)}"
         }
         HomeActiveLoanItem(
@@ -84,7 +88,8 @@ internal fun List<InstallmentLoanWithPayments>.toHomeActiveLoanItems(
             progressFraction = entry.actualProgressFraction,
             nextDueDateLabel = dueLabel,
             nextDueEpochDay = nextDue.toEpochDay(),
-            dueStatus = entry.loan.dueStatus(today)
+            dueStatus = entry.loan.dueStatus(today),
+            hasPayments = hasPayments
         )
     }
 
@@ -102,7 +107,8 @@ sealed class TimelineActivityItem {
         val amount: Double,
         val epochDay: Long,
         val timestamp: Long,
-        val dateLabel: String = ""
+        val dateLabel: String = "",
+        val dayTypeLabel: String = "Regular"
     ) : TimelineActivityItem() {
         override val sortEpochDay: Long get() = epochDay
         override val sortTimestamp: Long get() = timestamp
@@ -247,15 +253,20 @@ class HomeViewModel(
             val hrs = shift.durationMinutes / 60
             val mins = shift.durationMinutes % 60
             val dur = if (hrs > 0 && mins > 0) "${hrs}h ${mins}m" else if (hrs > 0) "${hrs}h" else "${mins}m"
+            val dayTypeLabel = runCatching { DayType.valueOf(shift.dayType).shortLabel }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: "Regular"
             TimelineActivityItem.ShiftActivity(
                 id = shift.id,
-                title = shift.overtimeNote.ifBlank { "Duty Shift" },
+                title = shift.overtimeNote.trim().ifBlank { "Duty Shift" },
                 timeRange = "$startStr to $endStr",
                 durationLabel = dur,
                 amount = shift.totalEarned,
                 epochDay = shift.dateEpochDay,
                 timestamp = shift.timeInMillis,
-                dateLabel = dateLabel
+                dateLabel = dateLabel,
+                dayTypeLabel = dayTypeLabel
             )
         }
 

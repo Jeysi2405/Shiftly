@@ -546,6 +546,10 @@ private fun MainDashboardShell(
                                 onNavigateToExpense = onNavigateToExpense,
                                 onNavigateToSplitBill = onNavigateToSplitBill,
                                 onOpenLoans = { navController.navigate(Screen.ActiveLoans.route) },
+                                onLogShiftClick = {
+                                    selectedQuickTab = QuickActionTab.SHIFT
+                                    isQuickActionSheetOpen = true
+                                },
                                 onShowMessage = showMessage
                             )
                         }

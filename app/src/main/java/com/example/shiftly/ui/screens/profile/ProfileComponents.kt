@@ -159,7 +159,7 @@ fun ProfilePitchBlackSwitchRow(
             .background(OledFlatSheetSurface, boxShape)
             .border(1.dp, OledHairlineBorder, boxShape)
             .shiftlyPressClickable(role = Role.Button, onClick = onRowClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

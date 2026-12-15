@@ -439,7 +439,7 @@ private fun SettingsScreenContent(
                 start = 16.dp,
                 end = 16.dp,
                 top = 6.dp,
-                bottom = navBarBottomPadding + 124.dp
+                bottom = navBarBottomPadding + 112.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -527,6 +527,16 @@ private fun SettingsScreenContent(
                             title = "View Changelog",
                             onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
                         )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            thickness = 1.dp,
+                            color = OledHairlineBorder
+                        )
+                        ProfilePitchBlackRow(
+                            icon = Icons.Outlined.ChatBubbleOutline,
+                            title = "Feedback",
+                            onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
+                        )
                     }
                 }
             }
@@ -558,16 +568,6 @@ private fun SettingsScreenContent(
                             icon = Icons.Outlined.Lock,
                             title = "Privacy",
                             onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            thickness = 1.dp,
-                            color = OledHairlineBorder
-                        )
-                        ProfilePitchBlackRow(
-                            icon = Icons.Outlined.ChatBubbleOutline,
-                            title = "Feedback",
-                            onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
                         )
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 14.dp),
@@ -665,8 +665,8 @@ private fun SettingsScreenPreview() {
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),
-                installedVersion = "4.2.4",
-                updateState = UpdateState.UpToDate("4.2.4"),
+                installedVersion = "4.2.5",
+                updateState = UpdateState.UpToDate("4.2.5"),
                 onOpenSheet = {},
                 onToggleAllNotifications = {},
                 onCheckUpdates = {},

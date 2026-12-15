@@ -48,6 +48,7 @@ fun HomeScreen(
     onNavigateToExpense: () -> Unit = {},
     onNavigateToSplitBill: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
+    onLogShiftClick: () -> Unit = onNavigateToDuties,
     onShowMessage: (String) -> Unit = {},
 ) {
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repository))
@@ -92,6 +93,7 @@ fun HomeScreen(
         onNavigateToDuties = onNavigateToDuties,
         onNavigateToExpense = onNavigateToExpense,
         onOpenLoans = onOpenLoans,
+        onLogShiftClick = onLogShiftClick,
         onTimelineItemClick = { item ->
             when (item) {
                 is TimelineActivityItem.ShiftActivity -> onNavigateToDuties()
@@ -142,6 +144,7 @@ fun HomeScreenContent(
     onNavigateToDuties: () -> Unit = {},
     onNavigateToExpense: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
+    onLogShiftClick: () -> Unit = onNavigateToDuties,
     notificationReferenceTimeMillis: Long? = null,
     listState: LazyListState = rememberLazyListState()
 ) {
@@ -205,7 +208,8 @@ fun HomeScreenContent(
                 HomeShiftPayCard(
                     cutoffSummary = state.cutoffSummary,
                     currencySymbol = currency,
-                    onViewClick = onNavigateToDuties
+                    onViewClick = onNavigateToDuties,
+                    onLogShiftClick = onLogShiftClick
                 )
             }
 
