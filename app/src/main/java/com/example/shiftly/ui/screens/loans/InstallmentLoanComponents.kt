@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,10 +28,14 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -49,12 +55,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.shiftly.data.local.InstallmentLoanEntity
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
@@ -84,6 +94,7 @@ import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyFormSelectorField
 import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
@@ -274,26 +285,58 @@ private fun InstallmentLoanSummaryCard(
                 )
             }
 
+            val remainingAmountStyle = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = SoraFontFamily,
+                fontWeight = FontWeight.Bold
+            ).tabular()
+            val progressPct = (entry.actualProgressFraction * 100f).roundToInt().coerceIn(0, 100)
+            val paidCount = if (isCompleted) loan.termsInMonths else loan.paidMonthsClamped
+            val progressContext = "${paidCount} of ${loan.termsInMonths} paid · ${progressPct}%"
+            val nextDueLabel = if (isCompleted) {
+                "Paid off"
+            } else {
+                "Due ${loan.nextDueDate().format(remember { DateTimeFormatter.ofPattern("MMM d") })}"
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = if (isCompleted) {
-                        "Balance settled"
-                    } else {
-                        "${ShiftlyFormatters.formatCurrency(currencySymbol, remaining)} left"
-                    },
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ).tabular(),
-                    color = if (isCompleted) colors.mintInk else colors.textPrimary
-                )
+                if (isCompleted) {
+                    Text(
+                        text = "Balance settled",
+                        style = remainingAmountStyle,
+                        color = colors.mintInk
+                    )
+                } else {
+                    val remainingAnnotated = buildAnnotatedString {
+                        append(
+                            buildHeroCurrencyAnnotatedString(
+                                formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, remaining),
+                                style = remainingAmountStyle,
+                                decimalColor = MutedText
+                            )
+                        )
+                        withStyle(
+                            SpanStyle(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MutedText
+                            )
+                        ) {
+                            append(" left")
+                        }
+                    }
+                    Text(
+                        text = remainingAnnotated,
+                        style = remainingAmountStyle,
+                        color = colors.textPrimary
+                    )
+                }
 
                 Text(
-                    text = "${ShiftlyFormatters.formatCurrency(currencySymbol, loan.monthlyPay)} / mo",
+                    text = "${ShiftlyFormatters.formatCurrency(currencySymbol, loan.monthlyPay)}/mo",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Medium
@@ -308,6 +351,35 @@ private fun InstallmentLoanSummaryCard(
                 trackColor = colors.surface,
                 height = 6.dp
             )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = progressContext,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp
+                    ).tabular(),
+                    color = MutedText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Text(
+                    text = nextDueLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp
+                    ).tabular(),
+                    color = if (status == LoanDueStatus.OVERDUE) colors.coralInk else MutedText,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
@@ -676,7 +748,22 @@ fun AddEditInstallmentLoanSheet(
                     .imePadding()
                     .padding(horizontal = 24.dp, vertical = 20.dp)
             ) {
-                ShiftlySheetHeader(title = if (editingLoan == null) "Add Loan" else "Edit Loan")
+                ShiftlySheetHeader(
+                    title = if (editingLoan == null) "Add Loan" else "Edit Loan",
+                    trailingContent = {
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Close",
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -754,12 +841,15 @@ fun AddEditInstallmentLoanSheet(
                         verticalAlignment = Alignment.Bottom
                     ) {
                         ShiftlyFormSelectorField(
-                            label = "Avail Date",
+                            label = "Start Date",
                             value = startDate.format(dateFormatter),
                             onClick = { showStartDatePicker = true },
                             leadingIcon = Icons.Outlined.CalendarToday,
                             showTrailingIcon = false,
                             isTabular = true,
+                            horizontalPadding = 12.dp,
+                            iconSpacing = 8.dp,
+                            valueFontSize = 14.sp,
                             modifier = Modifier.weight(1f)
                         )
 
@@ -770,57 +860,44 @@ fun AddEditInstallmentLoanSheet(
                             leadingIcon = Icons.Outlined.CalendarToday,
                             showTrailingIcon = false,
                             isTabular = true,
+                            horizontalPadding = 12.dp,
+                            iconSpacing = 8.dp,
+                            valueFontSize = 14.sp,
                             modifier = Modifier.weight(1f)
                         )
                     }
 
                     if (parsedTotalPrice > 0.0) {
-                        val summaryItems = buildList {
-                            add(
-                                LoanBreakdownItem(
-                                    label = "Monthly Pay",
-                                    value = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyPay),
-                                    valueColor = Color.White
-                                )
+                        val hasInterest = totalInterest > 0.004
+                        val summaryItems = listOf(
+                            LoanBreakdownItem(
+                                label = "Monthly",
+                                value = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyPay),
+                                valueColor = colors.textPrimary
+                            ),
+                            LoanBreakdownItem(
+                                label = "Final Price",
+                                value = ShiftlyFormatters.formatCurrency(currencySymbol, finalPrice),
+                                valueColor = colors.textPrimary
+                            ),
+                            LoanBreakdownItem(
+                                label = "Total Interest",
+                                value = run {
+                                    val amt = ShiftlyFormatters.formatCurrency(currencySymbol, totalInterest)
+                                    if (hasInterest && interestPct != null) {
+                                        "$amt (${String.format(locale, "%.1f", interestPct)}%)"
+                                    } else {
+                                        amt
+                                    }
+                                },
+                                valueColor = if (hasInterest) colors.iosOrange else colors.textPrimary
+                            ),
+                            LoanBreakdownItem(
+                                label = "Remaining Balance",
+                                value = ShiftlyFormatters.formatCurrency(currencySymbol, remainingBalance),
+                                valueColor = colors.textPrimary
                             )
-                            add(
-                                LoanBreakdownItem(
-                                    label = "Final Price",
-                                    value = ShiftlyFormatters.formatCurrency(currencySymbol, finalPrice),
-                                    valueColor = Color.White
-                                )
-                            )
-                            add(
-                                LoanBreakdownItem(
-                                    label = "Total Interest",
-                                    value = run {
-                                        val amt = ShiftlyFormatters.formatCurrency(currencySymbol, totalInterest)
-                                        if (totalInterest > 0.0 && interestPct != null) {
-                                            "$amt (${String.format(locale, "%.1f", interestPct)}%)"
-                                        } else {
-                                            amt
-                                        }
-                                    },
-                                    valueColor = IosOrange
-                                )
-                            )
-                            add(
-                                LoanBreakdownItem(
-                                    label = "Remaining Balance",
-                                    value = ShiftlyFormatters.formatCurrency(currencySymbol, remainingBalance),
-                                    valueColor = Color.White
-                                )
-                            )
-                            if (parsedTerms > 0) {
-                                add(
-                                    LoanBreakdownItem(
-                                        label = "Estimated End Date",
-                                        value = previewLoan.contractEndDate().format(dateFormatter),
-                                        valueColor = Color.White
-                                    )
-                                )
-                            }
-                        }
+                        )
 
                         Surface(
                             shape = RoundedCornerShape(16.dp),
@@ -853,14 +930,40 @@ fun AddEditInstallmentLoanSheet(
                                             item = pair[0],
                                             modifier = Modifier.weight(1f)
                                         )
-                                        if (pair.size > 1) {
-                                            LoanSummaryGridCell(
-                                                item = pair[1],
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        } else {
-                                            Spacer(modifier = Modifier.weight(1f))
-                                        }
+                                        LoanSummaryGridCell(
+                                            item = pair[1],
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                                if (parsedTerms > 0) {
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = OledHairlineBorder
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Estimated End Date",
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFamily = SoraFontFamily,
+                                                fontWeight = FontWeight.Medium,
+                                                fontSize = 13.sp
+                                            ),
+                                            color = colors.textSecondary
+                                        )
+                                        Text(
+                                            text = previewLoan.contractEndDate().format(dateFormatter),
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = SoraFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 14.sp
+                                            ).tabular(),
+                                            color = colors.textPrimary
+                                        )
                                     }
                                 }
                             }
@@ -885,7 +988,7 @@ fun AddEditInstallmentLoanSheet(
 
     if (showStartDatePicker) {
         ShiftlyDatePickerDialog(
-            title = "Avail Date",
+            title = "Start Date",
             initialDate = startDate,
             onDismiss = { showStartDatePicker = false },
             onConfirm = { picked ->
@@ -974,6 +1077,15 @@ fun ActiveLoansScreen(
     val attentionLoans = remember(sortedLoans, today) {
         sortedLoans.filter { !it.actualIsCompleted && it.loan.needsDueAttention(today) }
     }
+    val activeLoans = remember(sortedLoans) {
+        sortedLoans.filter { !it.actualIsCompleted }
+    }
+    val totalRemaining = remember(activeLoans) {
+        activeLoans.sumOf { it.actualRemainingBalance }
+    }
+    val totalMonthlyCommitment = remember(activeLoans) {
+        activeLoans.sumOf { it.loan.monthlyPay }
+    }
 
     Column(
         modifier = Modifier
@@ -1007,6 +1119,69 @@ fun ActiveLoansScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            ShiftlyGlassCard(
+                cornerRadius = 20.dp,
+                contentPadding = PaddingValues(16.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Total Remaining",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            ),
+                            color = colors.textSecondary
+                        )
+                        Text(
+                            text = "${activeLoans.size} active",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ).tabular(),
+                            color = MutedText
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        val heroStyle = MaterialTheme.typography.displaySmall.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 30.sp
+                        ).tabular()
+                        Text(
+                            text = buildHeroCurrencyAnnotatedString(
+                                formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, totalRemaining),
+                                style = heroStyle,
+                                decimalColor = MutedText
+                            ),
+                            style = heroStyle,
+                            color = colors.textPrimary
+                        )
+
+                        Text(
+                            text = "${ShiftlyFormatters.formatCurrency(currencySymbol, totalMonthlyCommitment)}/mo",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ).tabular(),
+                            color = colors.textSecondary
+                        )
+                    }
+                }
+            }
+
             if (attentionLoans.isNotEmpty()) {
                 LoanDueReminderBanner(
                     attentionLoans = attentionLoans,

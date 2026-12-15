@@ -207,9 +207,8 @@ fun UtangSheetContent(
 
     val parsedAmount = remember(amountText) { amountText.toDoubleOrNull() ?: 0.0 }
     val hasValidNewEntry = personName.isNotBlank() && parsedAmount.isFinite() && parsedAmount > 0.0
-    val notePlaceholder = "Note"
+    val notePlaceholder = "What is this for? (optional)"
     val submitLabel = if (selectedType == UtangType.PAUTANG) "Save Pautang" else "Save Humiram"
-    val submitColor = ShiftlySaveBlue
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -233,9 +232,10 @@ fun UtangSheetContent(
             notePlaceholder = notePlaceholder
         )
 
-        ShiftlySheetBottomButtons(
-            onCancel = onDismiss,
-            onAction = {
+        ShiftlyBlueSaveButton(
+            text = submitLabel,
+            enabled = hasValidNewEntry,
+            onClick = {
                 if (hasValidNewEntry) {
                     val newEntry = IouEntrySetting(
                         id = UUID.randomUUID().toString(),
@@ -248,11 +248,7 @@ fun UtangSheetContent(
                     onSaveEntries(listOf(newEntry) + entries)
                     onDismiss()
                 }
-            },
-            cancelLabel = "Cancel",
-            actionLabel = submitLabel,
-            actionEnabled = hasValidNewEntry,
-            actionContainerColor = submitColor
+            }
         )
     }
 }
@@ -567,26 +563,24 @@ private fun UtangFormCard(
     onAmountTextChange: (String) -> Unit,
     noteText: String,
     onNoteTextChange: (String) -> Unit,
-    notePlaceholder: String = "Note"
+    notePlaceholder: String = "What is this for? (optional)"
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        ShiftlyHeroAmountField(
+            value = amountText,
+            onValueChange = { onAmountTextChange(ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)) },
+            currencySymbol = currencySymbol,
+            label = "Amount",
+            placeholder = "0.00"
+        )
         ShiftlyFormTextField(
             label = "Person Name",
             value = personName,
             onValueChange = onPersonNameChange,
             placeholder = "e.g., Juan"
-        )
-        ShiftlyFormTextField(
-            label = "Amount",
-            value = amountText,
-            onValueChange = { onAmountTextChange(ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)) },
-            placeholder = "0.00",
-            leadingPrefix = currencySymbol,
-            keyboardType = KeyboardType.Decimal,
-            isTabular = true
         )
         ShiftlyFormTextField(
             label = "Note",

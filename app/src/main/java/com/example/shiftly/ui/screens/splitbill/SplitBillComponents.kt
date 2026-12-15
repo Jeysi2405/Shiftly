@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -76,12 +77,14 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.GlassHairlineRim
 import com.example.shiftly.ui.theme.MutedText
+import com.example.shiftly.ui.theme.NavActivePillFill
 import com.example.shiftly.ui.theme.OledFlatSurface
 import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -118,77 +121,61 @@ fun SplitBillSummaryCard(
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ShiftlyGlassCard(
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(16.dp)
     ) {
-        Text(
-            text = "Pending",
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = SoraFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp
-            ),
-            color = colors.textSecondary,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-
-        ShiftlyGlassCard(
-            cornerRadius = 20.dp,
-            contentPadding = PaddingValues(14.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 32.sp
-                    ).tabular()
                     Text(
-                        text = buildHeroCurrencyAnnotatedString(
-                            formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, totalPendingAmount),
-                            style = heroStyle,
-                            decimalColor = MutedText
+                        text = "Pending",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
                         ),
+                        color = colors.textSecondary
+                    )
+
+                    Text(
+                        text = "$activeSplitBillCount active",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = MutedText
+                    )
+                }
+
+                val heroStyle = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp
+                ).tabular()
+                Text(
+                    text = buildHeroCurrencyAnnotatedString(
+                        formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, totalPendingAmount),
                         style = heroStyle,
-                        color = colors.textPrimary
-                    )
+                        decimalColor = MutedText
+                    ),
+                    style = heroStyle,
+                    color = colors.textPrimary
+                )
+            }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "Active Split Bill",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = SoraFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = MutedText
-                        )
-                        Text(
-                            text = activeSplitBillCount.toString(),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = SoraFontFamily,
-                                fontWeight = FontWeight.Bold
-                            ).tabular(),
-                            color = MutedText
-                        )
-                    }
-                }
-
-                if (totalPendingAmount > 0.0) {
-                    ShiftlyProgressBar(
-                        progress = paidFraction,
-                        color = colors.mintBright,
-                        trackColor = colors.cardElevated,
-                        height = 5.dp
-                    )
-                }
+            if (totalPendingAmount > 0.0) {
+                ShiftlyProgressBar(
+                    progress = paidFraction,
+                    color = colors.mintBright,
+                    trackColor = colors.cardElevated,
+                    height = 5.dp
+                )
             }
         }
     }
@@ -611,7 +598,9 @@ fun NewSplitBillSheetContent(
 }
 
 @Composable
-fun SplitBillEmptyCard() {
+fun SplitBillEmptyCard(
+    onNewSplitBill: () -> Unit = {}
+) {
     val colors = ShiftlyColors.current
     Surface(
         shape = ShiftlyShapes.Card,
@@ -620,12 +609,19 @@ fun SplitBillEmptyCard() {
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 28.dp),
-            contentAlignment = Alignment.Center
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
+                contentDescription = null,
+                tint = MutedText.copy(alpha = 0.72f),
+                modifier = Modifier.size(28.dp)
+            )
             Text(
                 text = "No split bill history yet.",
                 style = MaterialTheme.typography.titleMedium.copy(
@@ -635,6 +631,33 @@ fun SplitBillEmptyCard() {
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
+            Row(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+                    .clip(CircleShape)
+                    .background(NavActivePillFill, CircleShape)
+                    .shiftlyPressClickable(role = Role.Button, onClick = onNewSplitBill)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = SoftBlue,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "New Split Bill",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ),
+                    color = SoftBlue,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.2.6",
+            versionName = "4.2.7",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added + New to Expenses, standardized short month dropdowns across Expenses and Split Bill, moved summary labels inside cards with neutral ₱0 spending text, and upgraded empty states with quiet inline actions.",
+                "Added a Total Remaining summary strip to Active Loans, fixed /mo spacing, styled loan balances with muted tabular decimals, and added paid progress and next due date context.",
+                "Fixed Start Date clipping in Edit Loan, clarified Start Date and Monthly labels, balanced the 2x2 Summary grid with Estimated End Date below, added an X close button, and ensured keyboard-aware scrolling.",
+                "Added an X close button to Utang, emphasized Amount with larger tabular numerals and What is this for? (optional) note placeholder, and simplified the primary Save CTA.",
+                "Converted Terms, Privacy, and Disclaimer to clean full-screen views with top-left back navigation and open, readable typography."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.2.6",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Switched form inputs and pickers in bottom sheets to 14dp rounded rectangles while reserving full pills for segmented tabs and primary Save CTAs.",
                 "Moved Expense Amount to a full-width prominent tabular field at the top of the sheet and fixed the description placeholder to What's this for?.",

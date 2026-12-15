@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -58,11 +60,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.ui.components.ShiftlyIosSegmentedControl
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetCloseButton
 import com.example.shiftly.ui.components.ShiftlySheetHeader
+import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
@@ -493,85 +498,78 @@ private fun legalClausesFor(topic: LegalTopic): List<LegalClause> = when (topic)
     LegalTopic.DISCLAIMER -> disclaimerClauses()
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LegalInfoBottomSheet(
     topic: LegalTopic,
     onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val clauses = remember(topic) { legalClausesFor(topic) }
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.surface,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = null,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .fillMaxSize()
+                .background(OledCanvasBlack)
+                .statusBarsPadding()
         ) {
-            ShiftlySheetHeader(title = topic.sheetTitle)
+            ShiftlySubScreenTopBar(
+                title = topic.sheetTitle,
+                onBack = onDismiss
+            )
 
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    clauses.forEachIndexed { index, clause ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = clause.heading,
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = SoraFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp
-                                ),
-                                color = colors.textPrimary
-                            )
-                            Text(
-                                text = clause.body,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = SoraFontFamily,
-                                    lineHeight = 19.sp
-                                ),
-                                color = colors.textSecondary
-                            )
-                        }
-                        if (index < clauses.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                thickness = 1.dp,
-                                color = OledHairlineBorder
-                            )
-                        }
+                Spacer(modifier = Modifier.height(8.dp))
+
+                clauses.forEachIndexed { index, clause ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = clause.heading,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp,
+                                lineHeight = 22.sp
+                            ),
+                            color = colors.textPrimary
+                        )
+                        Text(
+                            text = clause.body,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = SoraFontFamily,
+                                fontSize = 14.sp,
+                                lineHeight = 22.sp
+                            ),
+                            color = colors.textSecondary
+                        )
+                    }
+                    if (index < clauses.lastIndex) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = OledHairlineBorder
+                        )
                     }
                 }
-            }
 
-            ShiftlySheetCloseButton(
-                label = "Close",
-                onClick = onDismiss,
-                modifier = Modifier.padding(top = 4.dp)
-            )
+                Spacer(modifier = Modifier.height(28.dp))
+            }
         }
     }
 }

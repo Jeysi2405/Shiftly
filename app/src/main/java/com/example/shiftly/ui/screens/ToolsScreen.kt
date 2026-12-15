@@ -24,8 +24,10 @@ import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.CallSplit
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,37 +100,53 @@ fun ToolsScreen(
             onDismiss = { showUtangSheet = false },
             trailingContent = {
                 Row(
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
-                        .oledFlatSurface(
-                            shape = CircleShape,
-                            backgroundColor = OledFlatSurfaceElevated,
-                            borderColor = OledHairlineBorder
-                        )
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            showUtangHistorySheet = true
-                        }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.History,
-                        contentDescription = null,
-                        tint = TrensitToolsPureWhite,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "History",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = TrensitToolsPureWhite,
-                        maxLines = 1
-                    )
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+                            .oledFlatSurface(
+                                shape = CircleShape,
+                                backgroundColor = OledFlatSurfaceElevated,
+                                borderColor = OledHairlineBorder
+                            )
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showUtangHistorySheet = true
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.History,
+                            contentDescription = null,
+                            tint = TrensitToolsPureWhite,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "History",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = TrensitToolsPureWhite,
+                            maxLines = 1
+                        )
+                    }
+                    IconButton(
+                        onClick = { showUtangSheet = false },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = com.example.shiftly.ui.theme.ShiftlyColors.current.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         ) {

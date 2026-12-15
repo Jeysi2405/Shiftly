@@ -126,6 +126,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -1481,9 +1482,9 @@ fun ShiftlyMonthYearFilterBar(
     var showYearPicker by remember { mutableStateOf(false) }
 
     val hasTrailing = !trailingSelectorLabel.isNullOrBlank() && onTrailingSelectorClick != null
-    val monthText = remember(selectedMonth, locale, hasTrailing) {
+    val monthText = remember(selectedMonth, locale) {
         selectedMonth.month.getDisplayName(
-            if (hasTrailing) TimeTextStyle.SHORT else TimeTextStyle.FULL,
+            TimeTextStyle.SHORT,
             locale
         )
     }
@@ -2224,12 +2225,16 @@ fun ShiftlyFormSelectorField(
     trailingIconTint: Color = ShiftlyColors.current.textSecondary,
     showTrailingIcon: Boolean = true,
     isTabular: Boolean = false,
-    containerColor: Color = OledInputGray
+    containerColor: Color = OledInputGray,
+    horizontalPadding: Dp = 16.dp,
+    iconSpacing: Dp = 10.dp,
+    valueFontSize: TextUnit = 16.sp
 ) {
     val colors = ShiftlyColors.current
     val valueStyle = MaterialTheme.typography.bodyLarge.copy(
         fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Medium,
+        fontSize = valueFontSize,
         color = colors.textPrimary,
         textAlign = TextAlign.Start,
         platformStyle = PlatformTextStyle(includeFontPadding = false)
@@ -2262,14 +2267,14 @@ fun ShiftlyFormSelectorField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = horizontalPadding, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(iconSpacing)
                 ) {
                     if (leadingIcon != null) {
                         ShiftlyAnimatedIcon(

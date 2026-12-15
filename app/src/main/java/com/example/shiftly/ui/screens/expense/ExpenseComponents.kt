@@ -35,9 +35,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.automirrored.rounded.CallSplit
 import androidx.compose.material.icons.rounded.Close
@@ -79,6 +81,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -114,12 +117,15 @@ import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.GlassHairlineRim
+import com.example.shiftly.ui.theme.MutedText
+import com.example.shiftly.ui.theme.NavActivePillFill
 import com.example.shiftly.ui.theme.OledInputGray
 import com.example.shiftly.ui.theme.OledInputGrayBorder
 import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.OledSecondaryGlass
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -153,6 +159,7 @@ fun categoryMaterialIcon(category: String): ImageVector {
 @Composable
 fun ExpenseSummaryCard(
     monthlyTotal: Double,
+    expenseCount: Int = 0,
     totalReceiptCount: Int,
     categoryBreakdown: List<CategorySpendSummary>,
     currencySymbol: String,
@@ -162,6 +169,13 @@ fun ExpenseSummaryCard(
     val locale = LocalConfiguration.current.locales[0]
     val periodLabel = remember(selectedMonth, locale) {
         selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+    }
+    val hasSpend = monthlyTotal > 0.004
+    val amountColor = if (hasSpend) colors.coralTextOnSurface else colors.textPrimary
+    val decimalColor = if (hasSpend) colors.coralTextOnSurface.copy(alpha = 0.62f) else MutedText
+    val countLabel = remember(expenseCount, totalReceiptCount) {
+        val base = if (expenseCount == 1) "1 expense" else "$expenseCount expenses"
+        if (totalReceiptCount > 0) "$base · $totalReceiptCount receipt${if (totalReceiptCount == 1) "" else "s"}" else base
     }
     val topLegendCategories = remember(categoryBreakdown) { categoryBreakdown.take(4) }
     val segmentPalette = remember(
@@ -180,56 +194,52 @@ fun ExpenseSummaryCard(
         )
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            text = periodLabel,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = SoraFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp
-            ),
-            color = colors.textSecondary,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-
-        ShiftlyGlassCard(contentPadding = PaddingValues(14.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    ShiftlyGlassCard(contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 34.sp
-                    ).tabular()
                     Text(
-                        text = buildHeroCurrencyAnnotatedString(
-                            formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotal),
-                            style = heroStyle,
-                            decimalColor = colors.coralTextOnSurface.copy(alpha = 0.62f)
+                        text = periodLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
                         ),
-                        style = heroStyle,
-                        color = colors.coralTextOnSurface
+                        color = colors.textSecondary
                     )
 
-                    if (totalReceiptCount > 0) {
-                        Text(
-                            text = "$totalReceiptCount receipt(s) saved",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = SoraFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ).tabular(),
-                            color = colors.textSecondary
-                        )
-                    }
+                    Text(
+                        text = countLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = MutedText
+                    )
                 }
 
-                if (categoryBreakdown.isNotEmpty()) {
+                val heroStyle = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp
+                ).tabular()
+                Text(
+                    text = buildHeroCurrencyAnnotatedString(
+                        formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotal),
+                        style = heroStyle,
+                        decimalColor = decimalColor
+                    ),
+                    style = heroStyle,
+                    color = amountColor
+                )
+            }
+
+            if (categoryBreakdown.isNotEmpty()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -276,7 +286,6 @@ fun ExpenseSummaryCard(
                                 )
                             }
                         }
-                    }
                 }
             }
         }
@@ -286,7 +295,8 @@ fun ExpenseSummaryCard(
 @Composable
 fun ExpenseEmptyCard(
     selectedCategory: String,
-    selectedMonth: YearMonth = YearMonth.now()
+    selectedMonth: YearMonth = YearMonth.now(),
+    onAddExpense: () -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
@@ -306,12 +316,19 @@ fun ExpenseEmptyCard(
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 28.dp),
-            contentAlignment = Alignment.Center
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
+                contentDescription = null,
+                tint = MutedText.copy(alpha = 0.72f),
+                modifier = Modifier.size(28.dp)
+            )
             Text(
                 text = emptyTitle,
                 style = MaterialTheme.typography.titleMedium.copy(
@@ -321,6 +338,33 @@ fun ExpenseEmptyCard(
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
+            Row(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+                    .clip(CircleShape)
+                    .background(NavActivePillFill, CircleShape)
+                    .shiftlyPressClickable(role = Role.Button, onClick = onAddExpense)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = SoftBlue,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "Log Expense",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ),
+                    color = SoftBlue,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

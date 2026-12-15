@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
@@ -42,11 +44,13 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyMonthYearFilterBar
+import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySectionHeader
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
+import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
@@ -74,6 +78,7 @@ fun ExpenseScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
 
+    var showAddExpenseSheet by remember { mutableStateOf(false) }
     var editingExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
     var viewingReceiptExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
     var pendingDeleteExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
@@ -81,6 +86,7 @@ fun ExpenseScreen(
     ExpenseScreenContent(
         state = state,
         onBack = onBack,
+        onOpenAddExpense = { showAddExpenseSheet = true },
         onEditExpense = { expense -> editingExpense = expense },
         onSelectMonth = { viewModel.selectMonth(it) },
         onSelectYear = { viewModel.selectYear(it) },
@@ -101,6 +107,31 @@ fun ExpenseScreen(
             }
         }
     )
+
+    if (showAddExpenseSheet) {
+        AddExpenseBottomSheet(
+            currencySymbol = state.currencySymbol,
+            availableCategories = state.availableCategories,
+            editingExpense = null,
+            onDismiss = { showAddExpenseSheet = false },
+            onSaveExpense = { title, amount, category, date, time, receiptPath ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                val createdMillis = date.atTime(time)
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli()
+                viewModel.addExpense(
+                    title = title,
+                    amount = amount,
+                    category = category,
+                    date = date,
+                    receiptImagePath = receiptPath,
+                    createdAtMillis = createdMillis
+                )
+                onShowMessage("Expense logged")
+            }
+        )
+    }
 
     editingExpense?.let { existing ->
         AddExpenseBottomSheet(
@@ -159,6 +190,7 @@ fun ExpenseScreenContent(
     onViewReceipt: (ExpenseEntity) -> Unit,
     onDeleteExpense: (ExpenseEntity) -> Unit,
     onEditExpense: (ExpenseEntity) -> Unit = {},
+    onOpenAddExpense: () -> Unit = {},
     onBack: () -> Unit = {},
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
@@ -183,7 +215,21 @@ fun ExpenseScreenContent(
     ) {
         ShiftlySubScreenTopBar(
             title = "Expenses",
-            onBack = onBack
+            onBack = onBack,
+            trailing = {
+                ShiftlySecondaryTextButton(
+                    text = "New",
+                    onClick = onOpenAddExpense,
+                    leadingIcon = {
+                        ShiftlyAnimatedIcon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            tint = colors.azureAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
+            }
         )
 
         LazyColumn(
@@ -211,6 +257,7 @@ fun ExpenseScreenContent(
                 Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     ExpenseSummaryCard(
                         monthlyTotal = state.monthlyTotal,
+                        expenseCount = state.filteredExpenses.size,
                         totalReceiptCount = state.totalReceiptCount,
                         categoryBreakdown = state.categoryBreakdown,
                         currencySymbol = state.currencySymbol,
@@ -236,7 +283,8 @@ fun ExpenseScreenContent(
                     ) {
                         ExpenseEmptyCard(
                             selectedCategory = state.selectedCategory,
-                            selectedMonth = state.selectedMonth
+                            selectedMonth = state.selectedMonth,
+                            onAddExpense = onOpenAddExpense
                         )
                     }
                 }

@@ -302,7 +302,7 @@ fun SplitBillScreenContent(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                     ) {
-                        SplitBillEmptyCard()
+                        SplitBillEmptyCard(onNewSplitBill = onOpenNewSplit)
                     }
                 }
             } else {
