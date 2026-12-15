@@ -94,3 +94,21 @@ interface SplitBillDao {
     @Delete
     suspend fun deleteBill(bill: SplitBillEntity)
 }
+
+@Dao
+interface RecurringBillDao {
+    @Query("SELECT * FROM recurring_bills ORDER BY dueDayOfMonth ASC, id DESC")
+    fun getAllRecurringBills(): Flow<List<RecurringBillEntity>>
+
+    @Query("SELECT * FROM recurring_bills ORDER BY dueDayOfMonth ASC, id DESC")
+    suspend fun getAllRecurringBillsOnce(): List<RecurringBillEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRecurringBill(bill: RecurringBillEntity): Long
+
+    @Update
+    suspend fun updateRecurringBill(bill: RecurringBillEntity)
+
+    @Delete
+    suspend fun deleteRecurringBill(bill: RecurringBillEntity)
+}

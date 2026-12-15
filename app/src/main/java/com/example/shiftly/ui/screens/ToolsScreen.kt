@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.CallSplit
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
@@ -74,6 +75,7 @@ fun ToolsScreen(
     onOpenExpense: () -> Unit,
     onOpenSplitBill: () -> Unit,
     onOpenLoans: () -> Unit = {},
+    onOpenRecurringBills: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val viewModel: ToolsViewModel = viewModel(factory = ToolsViewModel.Factory(repository))
@@ -91,7 +93,8 @@ fun ToolsScreen(
         onOpenExpense = onOpenExpense,
         onOpenSplitBill = onOpenSplitBill,
         onOpenUtangTracker = onOpenUtangTracker,
-        onOpenInstallmentLoans = onOpenInstallmentLoans
+        onOpenInstallmentLoans = onOpenInstallmentLoans,
+        onOpenRecurringBills = onOpenRecurringBills
     )
 
     if (showUtangSheet) {
@@ -181,6 +184,7 @@ fun ToolsScreenContent(
     onOpenSplitBill: () -> Unit,
     onOpenUtangTracker: () -> Unit = {},
     onOpenInstallmentLoans: () -> Unit = {},
+    onOpenRecurringBills: () -> Unit = {},
     listState: LazyListState = rememberLazyListState()
 ) {
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -236,6 +240,18 @@ fun ToolsScreenContent(
         state.overdueLoansCount > 0 -> "${state.overdueLoansCount} overdue · ${state.activeLoansCount} active"
         hasActiveLoans -> "${state.activeLoansCount} active ${if (state.activeLoansCount == 1) "plan" else "plans"}"
         else -> "Track installments"
+    }
+
+    val hasRecurring = state.recurringBillsCount > 0
+    val recurringPrimary = when {
+        state.recurringBillsUnpaidCount > 0 -> ShiftlyFormatters.formatCurrency(currency, state.recurringBillsUnpaidTotal)
+        hasRecurring -> "All paid"
+        else -> "No bills yet"
+    }
+    val recurringSecondary = when {
+        state.recurringBillsUnpaidCount > 0 -> "${state.recurringBillsUnpaidCount} due in $monthShort"
+        hasRecurring -> "${state.recurringBillsCount} monthly ${if (state.recurringBillsCount == 1) "bill" else "bills"}"
+        else -> "Monthly bills & rent"
     }
 
     Column(
@@ -330,6 +346,19 @@ fun ToolsScreenContent(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                    ToolActionCard(
+                        title = "Recurring Bills",
+                        icon = Icons.Outlined.EventRepeat,
+                        summaryPrimary = recurringPrimary,
+                        summarySecondary = recurringSecondary,
+                        summaryPrimaryColor = when {
+                            state.recurringBillsUnpaidCount > 0 -> NegativeRed
+                            hasRecurring -> PositiveGreen
+                            else -> MutedText
+                        },
+                        onClick = onOpenRecurringBills,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }

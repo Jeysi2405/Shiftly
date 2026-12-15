@@ -178,6 +178,7 @@ import com.example.shiftly.ui.screens.loans.EditLoanScreen
 import com.example.shiftly.ui.screens.loans.LoanDetailScreen
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.profile.ProfileScreen
+import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
 import com.example.shiftly.ui.screens.toHomeActiveLoanItems
@@ -318,6 +319,7 @@ private fun MainDashboardShell(
         currentRoute == Screen.RecentActivity.route ||
         currentRoute == Screen.SplitBill.route ||
         currentRoute == Screen.ActiveLoans.route ||
+        currentRoute == Screen.RecurringBills.route ||
         currentRoute?.startsWith("loan_detail") == true ||
         currentRoute?.startsWith("edit_loan") == true
 
@@ -580,6 +582,11 @@ private fun MainDashboardShell(
                                 onOpenExpense = onOpenExpense,
                                 onOpenSplitBill = onOpenSplitBill,
                                 onOpenLoans = { navController.navigate(Screen.ActiveLoans.route) },
+                                onOpenRecurringBills = {
+                                    navController.navigate(Screen.RecurringBills.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onShowMessage = showMessage
                             )
                         }
@@ -703,6 +710,15 @@ private fun MainDashboardShell(
                                 loanId = loanId,
                                 repository = repository,
                                 currencySymbol = currencySymbol,
+                                onBack = onPopBack,
+                                onShowMessage = showMessage
+                            )
+                        }
+                    }
+                    composable(Screen.RecurringBills.route) {
+                        Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
+                            RecurringBillsScreen(
+                                repository = repository,
                                 onBack = onPopBack,
                                 onShowMessage = showMessage
                             )

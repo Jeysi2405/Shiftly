@@ -665,8 +665,8 @@ private fun SettingsScreenPreview() {
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),
-                installedVersion = "4.3.4",
-                updateState = UpdateState.UpToDate("4.3.4"),
+                installedVersion = "4.3.5",
+                updateState = UpdateState.UpToDate("4.3.5"),
                 onOpenSheet = {},
                 onToggleAllNotifications = {},
                 onCheckUpdates = {},

@@ -5,6 +5,7 @@ import com.example.shiftly.data.local.InstallmentLoanEntity
 import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.local.LoanPaymentEntity
 import com.example.shiftly.data.local.PreferenceJsonCodec
+import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.SplitBillEntity
@@ -49,6 +50,7 @@ data class BackupPayload(
     val shifts: List<ShiftEntity> = emptyList(),
     val expenses: List<BackupExpenseRecord> = emptyList(),
     val splitBills: List<BackupSplitBill> = emptyList(),
+    val recurringBills: List<RecurringBillEntity> = emptyList(),
     val receiptFiles: Map<String, ByteArray> = emptyMap()
 ) {
     companion object {
@@ -214,6 +216,25 @@ object BackupCodec {
                                         }
                                     }
                                 )
+                            }
+                        )
+                    }
+                }
+            )
+
+            put(
+                "recurringBills",
+                JSONArray().apply {
+                    payload.recurringBills.forEach { rb ->
+                        put(
+                            JSONObject().apply {
+                                put("title", rb.title)
+                                put("amount", rb.amount)
+                                put("category", rb.category)
+                                put("dueDayOfMonth", rb.dueDayOfMonth)
+                                put("note", rb.note)
+                                put("lastPaidMonthKey", rb.lastPaidMonthKey)
+                                put("createdAtMillis", rb.createdAtMillis)
                             }
                         )
                     }
@@ -419,6 +440,28 @@ object BackupCodec {
             }
         }
 
+        val recurringBillsArray = root.optJSONArray("recurringBills") ?: JSONArray()
+        val recurringBills = buildList {
+            for (i in 0 until recurringBillsArray.length()) {
+                val obj = recurringBillsArray.optJSONObject(i) ?: continue
+                val title = obj.optString("title", "").trim()
+                val amount = obj.optDouble("amount", Double.NaN)
+                if (title.isEmpty() || !amount.isFinite() || amount <= 0.0) continue
+                add(
+                    RecurringBillEntity(
+                        id = 0L,
+                        title = title,
+                        amount = amount,
+                        category = obj.optString("category", "Bills").ifBlank { "Bills" },
+                        dueDayOfMonth = obj.optInt("dueDayOfMonth", 1).coerceIn(1, 31),
+                        note = obj.optString("note", ""),
+                        lastPaidMonthKey = obj.optString("lastPaidMonthKey", ""),
+                        createdAtMillis = obj.optLong("createdAtMillis", 0L)
+                    )
+                )
+            }
+        }
+
         return BackupPayload(
             version = version,
             exportedAtMillis = exportedAt,
@@ -430,7 +473,8 @@ object BackupCodec {
             installmentLoans = installmentLoans,
             shifts = shifts,
             expenses = expenses,
-            splitBills = splitBills
+            splitBills = splitBills,
+            recurringBills = recurringBills
         )
     }
 
@@ -543,4 +587,7 @@ object BackupCodec {
 
     fun installmentLoanSignature(l: InstallmentLoanEntity): String =
         "${l.gadgetName.trim().lowercase()}|${(l.cashPrice * 100.0).roundToLong()}|${(l.downpayment * 100.0).roundToLong()}|${(l.installmentPerMonth * 100.0).roundToLong()}|${l.termsInMonths}|${l.firstDueDateMillis}"
+
+    fun recurringBillSignature(b: RecurringBillEntity): String =
+        "${b.title.trim().lowercase()}|${(b.amount * 100.0).roundToLong()}|${b.dueDayOfMonth}|${b.category.trim().lowercase()}"
 }

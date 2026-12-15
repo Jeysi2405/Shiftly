@@ -17,6 +17,7 @@ import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.local.LoanPaymentEntity
 import com.example.shiftly.data.local.ReceiptStorageHelper
+import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlyDatabase
@@ -35,7 +36,9 @@ import com.example.shiftly.utils.RecurringEngine
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.SplitBillMath
 import java.io.File
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import kotlin.math.roundToLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +54,7 @@ class ShiftlyRepository(context: Context) {
     private val expenseDao = db.expenseDao()
     private val splitBillDao = db.splitBillDao()
     private val installmentLoanDao = db.installmentLoanDao()
+    private val recurringBillDao = db.recurringBillDao()
     private val prefs = UserPreferencesManager(appContext)
     private val notificationMutex = Mutex()
     private val installmentLoanMutex = Mutex()
@@ -379,6 +383,46 @@ class ShiftlyRepository(context: Context) {
         ReceiptStorageHelper.deleteReceiptFile(path)
     }
 
+    // Recurring Bills
+    val allRecurringBills: Flow<List<RecurringBillEntity>> = recurringBillDao.getAllRecurringBills()
+
+    suspend fun insertRecurringBill(bill: RecurringBillEntity): Long = withContext(Dispatchers.IO) {
+        recurringBillDao.insertRecurringBill(bill)
+    }
+
+    suspend fun updateRecurringBill(bill: RecurringBillEntity) = withContext(Dispatchers.IO) {
+        recurringBillDao.updateRecurringBill(bill)
+    }
+
+    suspend fun deleteRecurringBill(bill: RecurringBillEntity) = withContext(Dispatchers.IO) {
+        recurringBillDao.deleteRecurringBill(bill)
+    }
+
+    suspend fun markRecurringBillPaid(
+        bill: RecurringBillEntity,
+        today: LocalDate = LocalDate.now()
+    ) = withContext(Dispatchers.IO) {
+        val currentMonth = YearMonth.from(today)
+        val clampedDay = bill.dueDayOfMonth.coerceIn(1, currentMonth.lengthOfMonth())
+        val dueDate = currentMonth.atDay(clampedDay)
+        db.withTransaction {
+            expenseDao.insertExpense(
+                ExpenseEntity(
+                    title = bill.title,
+                    amount = bill.amount,
+                    category = bill.category,
+                    dateEpochDay = today.toEpochDay(),
+                    createdAtMillis = System.currentTimeMillis(),
+                    linkedRecurringBillId = bill.id,
+                    recurringOccurrenceEpochDay = dueDate.toEpochDay()
+                )
+            )
+            recurringBillDao.updateRecurringBill(
+                bill.copy(lastPaidMonthKey = currentMonth.toString())
+            )
+        }
+    }
+
     // Split Bills
     val allSplitBills: Flow<List<SplitBillWithParticipants>> = splitBillDao.getAllBillsWithParticipants()
 
@@ -446,6 +490,7 @@ class ShiftlyRepository(context: Context) {
         val expenses = expenseDao.getAllExpensesOnce()
         val bills = splitBillDao.getAllBillsWithParticipantsOnce()
         val loans = installmentLoanDao.getAllInstallmentLoansWithPaymentsOnce()
+        val recurringBills = recurringBillDao.getAllRecurringBillsOnce()
         val settings = settingsSnapshot.first()
         val ious = iouEntries.first()
         val currency = currencySymbol.first()
@@ -486,7 +531,8 @@ class ShiftlyRepository(context: Context) {
             installmentLoans = backupLoans,
             shifts = shifts,
             expenses = backupExpenses,
-            splitBills = backupBills
+            splitBills = backupBills,
+            recurringBills = recurringBills
         )
     }
 
@@ -603,6 +649,18 @@ class ShiftlyRepository(context: Context) {
                         )
                     )
                     restoredExpensesCount++
+                }
+            }
+
+            val existingRecurringSigs = recurringBillDao.getAllRecurringBillsOnce()
+                .asSequence()
+                .map { BackupCodec.recurringBillSignature(it) }
+                .toMutableSet()
+
+            payload.recurringBills.forEach { bill ->
+                val sig = BackupCodec.recurringBillSignature(bill)
+                if (existingRecurringSigs.add(sig)) {
+                    recurringBillDao.insertRecurringBill(bill.copy(id = 0L))
                 }
             }
         }

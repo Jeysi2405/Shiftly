@@ -3,6 +3,7 @@ package com.example.shiftly.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.CallSplit
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
@@ -79,6 +80,12 @@ sealed class Screen(
     ) {
         fun createRoute(loanId: Long) = "edit_loan/$loanId"
     }
+
+    data object RecurringBills : Screen(
+        route = "recurring_bills",
+        label = "Recurring Bills",
+        icon = Icons.Outlined.EventRepeat
+    )
 
     companion object {
         val bottomNavItems: List<Screen> by lazy {

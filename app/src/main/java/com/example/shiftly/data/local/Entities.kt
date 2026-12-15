@@ -86,3 +86,16 @@ data class SplitBillWithParticipants(
     )
     val participants: List<SplitParticipantEntity>
 )
+
+@Immutable
+@Entity(tableName = "recurring_bills")
+data class RecurringBillEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val amount: Double,
+    val category: String,
+    val dueDayOfMonth: Int = 1,
+    val note: String = "",
+    val lastPaidMonthKey: String = "",
+    val createdAtMillis: Long = 0L
+)

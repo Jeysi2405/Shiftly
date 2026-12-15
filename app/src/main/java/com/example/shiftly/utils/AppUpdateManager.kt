@@ -106,8 +106,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.3.4",
+            versionName = "4.3.5",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added Recurring Bills in Tools to track monthly bills like rent, Wi-Fi, electricity, and subscriptions with a Day-of-Month due picker.",
+                "Added one-tap Mark Paid on recurring bills to log payments directly into Expenses and Recent Activity.",
+                "Added full offline Room persistence and JSON backup/restore support for recurring bills."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.3.4",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Moved the Pay Loan button directly below the Financial Breakdown section in Loan Details.",
                 "Restyled all + New top-bar buttons with a subtle outline border and toned-down background fill.",
