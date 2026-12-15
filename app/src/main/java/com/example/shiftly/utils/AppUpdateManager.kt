@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.3.2",
+            versionName = "4.3.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Replaced the Loan Due Date calendar picker with a Day of Month picker (e.g. Every 15th) and ensured Avail Date displays without truncation.",
+                "Added End of Contract date display to the Loan Preview and Loan Details breakdown.",
+                "Separated Total Interest and Interest Rate onto clean non-colliding rows in the Loan Preview.",
+                "Improved Legal Agreements spacing and placed each View link on its own line below the summary text.",
+                "Added a subtle animated ambient dark-blue backdrop behind the onboarding setup sheets."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.3.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed manual interest rate entry in Add and Edit Loan and auto-calculated Total Payable, Total Interest, and derived monthly and total interest rates from Monthly Installment and Terms.",
                 "Added an optional multi-line Note field to loans with text selection and a one-tap Copy button in Loan Details.",

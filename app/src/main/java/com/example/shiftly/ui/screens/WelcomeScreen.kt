@@ -9,6 +9,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -104,6 +109,8 @@ import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
+import com.example.shiftly.ui.screens.loans.LoanDueDayPickerDialog
+import com.example.shiftly.ui.screens.loans.formatOrdinalDayOfMonth
 import com.example.shiftly.ui.screens.profile.LegalInfoBottomSheet
 import com.example.shiftly.ui.screens.profile.LegalTopic
 import com.example.shiftly.ui.theme.ElectricBlue
@@ -180,7 +187,7 @@ fun FirstLaunchFlowScreen(
     var loanMonthlyInstallment by rememberSaveable { mutableStateOf("") }
     var loanTerms by rememberSaveable { mutableStateOf("12") }
     var loanStartEpochDay by rememberSaveable { mutableStateOf(today.toEpochDay()) }
-    var loanDueEpochDay by rememberSaveable { mutableStateOf(today.plusMonths(1).toEpochDay()) }
+    var loanDueDayOfMonth by rememberSaveable { mutableIntStateOf(today.dayOfMonth) }
     var loanDueManuallyEdited by rememberSaveable { mutableStateOf(false) }
 
     // Step 3 state: Notifications
@@ -228,7 +235,9 @@ fun FirstLaunchFlowScreen(
         val totalRatePercent = if (principal > 0.0) (totalInterest / principal) * 100.0 else 0.0
         val monthlyRatePercent = if (terms > 0) totalRatePercent / terms else 0.0
         val startDate = LocalDate.ofEpochDay(loanStartEpochDay)
-        val firstDue = LocalDate.ofEpochDay(loanDueEpochDay)
+        val nextMonth = startDate.plusMonths(1)
+        val clampedDay = loanDueDayOfMonth.coerceIn(1, nextMonth.lengthOfMonth())
+        val firstDue = nextMonth.withDayOfMonth(clampedDay)
 
         return InstallmentLoanEntity(
             id = 0L,
@@ -239,7 +248,7 @@ fun FirstLaunchFlowScreen(
             termsInMonths = terms,
             paidMonths = 0,
             startDateMillis = startDate.toUtcMillis(),
-            monthlyDueDay = firstDue.dayOfMonth,
+            monthlyDueDay = loanDueDayOfMonth.coerceIn(1, 31),
             firstDueDateMillis = firstDue.toUtcMillis(),
             interestRatePercent = monthlyRatePercent,
             isMonthlyInterestRate = true
@@ -253,7 +262,7 @@ fun FirstLaunchFlowScreen(
         loanMonthlyInstallment = ""
         loanTerms = "12"
         loanStartEpochDay = today.toEpochDay()
-        loanDueEpochDay = today.plusMonths(1).toEpochDay()
+        loanDueDayOfMonth = today.dayOfMonth
         loanDueManuallyEdited = false
     }
 
@@ -381,7 +390,7 @@ fun FirstLaunchFlowScreen(
                                         termsText = loanTerms,
                                         onTermsChange = { loanTerms = it.filter { ch -> ch.isDigit() }.take(3) },
                                         startDate = LocalDate.ofEpochDay(loanStartEpochDay),
-                                        dueDate = LocalDate.ofEpochDay(loanDueEpochDay),
+                                        dueDayOfMonth = loanDueDayOfMonth,
                                         canAddCurrentLoan = draftLoan != null,
                                         onPickStartDate = { showLoanStartDatePicker = true },
                                         onPickDueDate = { showLoanDueDatePicker = true },
@@ -526,7 +535,7 @@ fun FirstLaunchFlowScreen(
             onConfirm = { picked ->
                 loanStartEpochDay = picked.toEpochDay()
                 if (!loanDueManuallyEdited) {
-                    loanDueEpochDay = picked.plusMonths(1).toEpochDay()
+                    loanDueDayOfMonth = picked.dayOfMonth
                 }
                 showLoanStartDatePicker = false
             }
@@ -534,11 +543,11 @@ fun FirstLaunchFlowScreen(
     }
 
     if (showLoanDueDatePicker) {
-        ShiftlyDatePickerDialog(
-            initialDate = LocalDate.ofEpochDay(loanDueEpochDay),
+        LoanDueDayPickerDialog(
+            selectedDay = loanDueDayOfMonth,
             onDismiss = { showLoanDueDatePicker = false },
-            onConfirm = { picked ->
-                loanDueEpochDay = picked.toEpochDay()
+            onSelectDay = { day ->
+                loanDueDayOfMonth = day
                 loanDueManuallyEdited = true
                 showLoanDueDatePicker = false
             }
@@ -715,7 +724,7 @@ private fun ActiveLoansStepContent(
     termsText: String,
     onTermsChange: (String) -> Unit,
     startDate: LocalDate,
-    dueDate: LocalDate,
+    dueDayOfMonth: Int,
     canAddCurrentLoan: Boolean,
     onPickStartDate: () -> Unit,
     onPickDueDate: () -> Unit,
@@ -735,6 +744,13 @@ private fun ActiveLoansStepContent(
     val totalInterest = (totalPayable - principal).coerceAtLeast(0.0)
     val totalRatePercent = if (principal > 0.0) (totalInterest / principal) * 100.0 else 0.0
     val monthlyRatePercent = if (parsedTerms > 0) totalRatePercent / parsedTerms else 0.0
+    val endOfContractDate = remember(startDate, dueDayOfMonth, parsedTerms) {
+        val nextMonth = startDate.plusMonths(1)
+        val firstDue = nextMonth.withDayOfMonth(dueDayOfMonth.coerceIn(1, nextMonth.lengthOfMonth()))
+        val monthsAfterFirst = (parsedTerms - 1).coerceAtLeast(0).toLong()
+        val shifted = firstDue.plusMonths(monthsAfterFirst)
+        shifted.withDayOfMonth(dueDayOfMonth.coerceIn(1, shifted.lengthOfMonth()))
+    }
 
     Column(
         modifier = Modifier
@@ -849,15 +865,21 @@ private fun ActiveLoansStepContent(
                 leadingIcon = Icons.Outlined.CalendarToday,
                 showTrailingIcon = false,
                 isTabular = true,
+                horizontalPadding = 12.dp,
+                iconSpacing = 8.dp,
+                valueFontSize = 14.sp,
                 modifier = Modifier.weight(1f)
             )
             ShiftlyFormSelectorField(
                 label = "Due Date",
-                value = dueDate.format(dateFormatter),
+                value = formatOrdinalDayOfMonth(dueDayOfMonth),
                 onClick = onPickDueDate,
                 leadingIcon = Icons.Outlined.CalendarToday,
                 showTrailingIcon = false,
                 isTabular = true,
+                horizontalPadding = 12.dp,
+                iconSpacing = 8.dp,
+                valueFontSize = 14.sp,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -910,13 +932,57 @@ private fun ActiveLoansStepContent(
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
                             color = OledSecondaryFlat
                         )
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "${ShiftlyFormatters.formatCurrency("₱", totalInterest)} ($rateSummary)",
+                            text = ShiftlyFormatters.formatCurrency("₱", totalInterest),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ).tabular(),
-                            color = OledPureWhite
+                            color = OledPureWhite,
+                            textAlign = TextAlign.End
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Interest Rate",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                            color = OledSecondaryFlat
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = rateSummary,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ).tabular(),
+                            color = OledSecondaryFlat,
+                            textAlign = TextAlign.End
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "End of Contract",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                            color = OledSecondaryFlat
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = endOfContractDate.format(dateFormatter),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ).tabular(),
+                            color = OledPureWhite,
+                            textAlign = TextAlign.End
                         )
                     }
                 }
@@ -1161,32 +1227,9 @@ private fun LegalPreviewBox(
     linkText: String,
     onLinkClick: () -> Unit
 ) {
-    val linkStyle = TextLinkStyles(
-        style = SpanStyle(
-            color = SoftBlue,
-            fontFamily = SoraFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            textDecoration = TextDecoration.Underline
-        )
-    )
-    val annotated = remember(previewSentence, linkText, onLinkClick) {
-        buildAnnotatedString {
-            append(previewSentence)
-            withLink(
-                LinkAnnotation.Clickable(
-                    tag = linkText,
-                    styles = linkStyle,
-                    linkInteractionListener = { onLinkClick() }
-                )
-            ) {
-                append(linkText)
-            }
-        }
-    }
-
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
             text = sectionLabel,
@@ -1206,16 +1249,36 @@ private fun LegalPreviewBox(
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                text = annotated,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = SoraFontFamily,
-                    fontSize = 12.5.sp,
-                    lineHeight = 18.sp
-                ),
-                color = OledSecondaryFlat,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = previewSentence.trim(),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = SoraFontFamily,
+                        fontSize = 12.5.sp,
+                        lineHeight = 19.sp
+                    ),
+                    color = OledSecondaryFlat
+                )
+                Text(
+                    text = linkText,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp,
+                        textDecoration = TextDecoration.Underline
+                    ),
+                    color = SoftBlue,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .shiftlyPressClickable(role = Role.Button, onClick = onLinkClick)
+                        .padding(vertical = 2.dp)
+                )
+            }
         }
     }
 }
@@ -1509,36 +1572,80 @@ private fun ShiftlyClockMorphWelcomeOverlay(
 @Composable
 private fun WelcomeDarkNavyBackdrop(modifier: Modifier = Modifier) {
     val primaryGlow = ShiftlyColors.current.azurePrimary
+    val infiniteTransition = rememberInfiniteTransition(label = "welcomeBackdrop")
+    val driftProgress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "orbDrift"
+    )
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.11f,
+        targetValue = 0.20f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "orbPulse"
+    )
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(ObsidianBackground)
+            .background(OledCanvasBlack)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val glowRadius = size.maxDimension * 0.65f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        primaryGlow.copy(alpha = 0.14f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.22f, size.height * 0.28f),
-                    radius = glowRadius
-                ),
-                radius = glowRadius,
-                center = Offset(size.width * 0.22f, size.height * 0.28f)
+            val glowRadius = size.maxDimension * 0.62f
+            val topOrbCenter = Offset(
+                x = size.width * lerp(0.18f, 0.42f, driftProgress),
+                y = size.height * lerp(0.16f, 0.26f, driftProgress)
             )
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        primaryGlow.copy(alpha = 0.08f),
+                        primaryGlow.copy(alpha = pulseAlpha),
                         Color.Transparent
                     ),
-                    center = Offset(size.width * 0.84f, size.height * 0.72f),
-                    radius = glowRadius * 0.8f
+                    center = topOrbCenter,
+                    radius = glowRadius
                 ),
-                radius = glowRadius * 0.8f,
-                center = Offset(size.width * 0.84f, size.height * 0.72f)
+                radius = glowRadius,
+                center = topOrbCenter
+            )
+
+            val secondaryOrbCenter = Offset(
+                x = size.width * lerp(0.86f, 0.66f, driftProgress),
+                y = size.height * lerp(0.24f, 0.14f, driftProgress)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        SoftBlue.copy(alpha = pulseAlpha * 0.55f),
+                        Color.Transparent
+                    ),
+                    center = secondaryOrbCenter,
+                    radius = glowRadius * 0.72f
+                ),
+                radius = glowRadius * 0.72f,
+                center = secondaryOrbCenter
+            )
+
+            val arcDiameter = size.width * 1.15f
+            val arcTopLeft = Offset(
+                x = (size.width - arcDiameter) / 2f,
+                y = size.height * lerp(-0.22f, -0.18f, driftProgress)
+            )
+            drawArc(
+                color = primaryGlow.copy(alpha = 0.08f),
+                startAngle = 15f,
+                sweepAngle = 150f,
+                useCenter = false,
+                topLeft = arcTopLeft,
+                size = Size(arcDiameter, arcDiameter),
+                style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
             )
         }
     }

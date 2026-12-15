@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -668,10 +669,21 @@ fun AddEditInstallmentLoanSheet(
     var startDate by remember(editingLoan) {
         mutableStateOf(editingLoan?.startDate ?: today)
     }
-    var firstDueDate by remember(editingLoan) {
-        mutableStateOf(editingLoan?.firstDueDate ?: today.plusMonths(1))
+    var dueDayOfMonth by remember(editingLoan) {
+        mutableStateOf((editingLoan?.monthlyDueDay ?: today.dayOfMonth).coerceIn(1, 31))
     }
-    var dueDateEditedManually by remember(editingLoan) { mutableStateOf(editingLoan != null) }
+    var dueDayEditedManually by remember(editingLoan) { mutableStateOf(editingLoan != null) }
+    val firstDueDate = remember(editingLoan, startDate, dueDayOfMonth) {
+        if (editingLoan != null &&
+            startDate == editingLoan.startDate &&
+            dueDayOfMonth == editingLoan.monthlyDueDay
+        ) {
+            editingLoan.firstDueDate
+        } else {
+            val nextMonth = startDate.plusMonths(1)
+            nextMonth.withDayOfMonth(dueDayOfMonth.coerceIn(1, nextMonth.lengthOfMonth()))
+        }
+    }
 
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showDueDatePicker by remember { mutableStateOf(false) }
@@ -744,7 +756,7 @@ fun AddEditInstallmentLoanSheet(
             termsInMonths = parsedTerms.coerceAtLeast(1),
             paidMonths = (editingLoan?.paidMonths ?: 0).coerceIn(0, parsedTerms.coerceAtLeast(1)),
             startDateMillis = startDate.toUtcMillis(),
-            monthlyDueDay = firstDueDate.dayOfMonth,
+            monthlyDueDay = dueDayOfMonth.coerceIn(1, 31),
             firstDueDateMillis = firstDueDate.toUtcMillis(),
             interestRatePercent = monthlyRatePercent,
             isMonthlyInterestRate = true,
@@ -889,7 +901,7 @@ fun AddEditInstallmentLoanSheet(
 
                         ShiftlyFormSelectorField(
                             label = "Due Date",
-                            value = firstDueDate.format(dateFormatter),
+                            value = formatOrdinalDayOfMonth(dueDayOfMonth),
                             onClick = { showDueDatePicker = true },
                             leadingIcon = Icons.Outlined.CalendarToday,
                             showTrailingIcon = false,
@@ -943,7 +955,7 @@ fun AddEditInstallmentLoanSheet(
                             } else if (endDateInGrid) {
                                 add(
                                     LoanBreakdownItem(
-                                        label = "Estimated End Date",
+                                        label = "End of Contract",
                                         value = previewLoan.contractEndDate().format(dateFormatter),
                                         valueColor = colors.textPrimary
                                     )
@@ -1005,7 +1017,7 @@ fun AddEditInstallmentLoanSheet(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "Estimated End Date",
+                                            text = "End of Contract",
                                             style = MaterialTheme.typography.bodyMedium.copy(
                                                 fontFamily = SoraFontFamily,
                                                 fontWeight = FontWeight.Medium,
@@ -1051,8 +1063,8 @@ fun AddEditInstallmentLoanSheet(
             onDismiss = { showStartDatePicker = false },
             onConfirm = { picked ->
                 startDate = picked
-                if (!dueDateEditedManually) {
-                    firstDueDate = picked.plusMonths(1)
+                if (!dueDayEditedManually) {
+                    dueDayOfMonth = picked.dayOfMonth
                 }
                 showStartDatePicker = false
             }
@@ -1060,13 +1072,12 @@ fun AddEditInstallmentLoanSheet(
     }
 
     if (showDueDatePicker) {
-        ShiftlyDatePickerDialog(
-            title = "Due Date",
-            initialDate = firstDueDate,
+        LoanDueDayPickerDialog(
+            selectedDay = dueDayOfMonth,
             onDismiss = { showDueDatePicker = false },
-            onConfirm = { picked ->
-                firstDueDate = picked
-                dueDateEditedManually = true
+            onSelectDay = { day ->
+                dueDayOfMonth = day
+                dueDayEditedManually = true
                 showDueDatePicker = false
             }
         )
@@ -1624,6 +1635,13 @@ fun LoanDetailScreen(
                             )
                             add(LoanBreakdownItem("Monthly Pay", ShiftlyFormatters.formatCurrency(currencySymbol, loan.monthlyPay), colors.textPrimary))
                             add(LoanBreakdownItem("Terms", "${loan.termsInMonths} months", colors.textPrimary))
+                            add(
+                                LoanBreakdownItem(
+                                    "End of Contract",
+                                    loan.contractEndDate().format(DateTimeFormatter.ofPattern("MMM d, yyyy")),
+                                    colors.textPrimary
+                                )
+                            )
                             add(LoanBreakdownItem("Final Price", ShiftlyFormatters.formatCurrency(currencySymbol, loan.finalPrice), colors.textPrimary))
                             add(
                                 LoanBreakdownItem(
@@ -1969,6 +1987,116 @@ private fun LoanDetailNoteSection(note: String) {
                         .fillMaxWidth()
                         .padding(16.dp)
                 )
+            }
+        }
+    }
+}
+
+internal fun formatOrdinalDayOfMonth(day: Int): String {
+    val d = day.coerceIn(1, 31)
+    val suffix = if (d in 11..13) {
+        "th"
+    } else {
+        when (d % 10) {
+            1 -> "st"
+            2 -> "nd"
+            3 -> "rd"
+            else -> "th"
+        }
+    }
+    return "Every $d$suffix"
+}
+
+@Composable
+internal fun LoanDueDayPickerDialog(
+    selectedDay: Int,
+    onDismiss: () -> Unit,
+    onSelectDay: (Int) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = colors.cardElevated,
+            border = BorderStroke(1.dp, OledHairlineBorder),
+            shadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Due Day of Month",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = colors.textPrimary,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                val rows = (1..31).toList().chunked(7)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rows.forEach { week ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            week.forEach { day ->
+                                val isSelected = day == selectedDay
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 40.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isSelected) colors.azureAccent else Color.Transparent)
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (isSelected) colors.azureAccent else OledHairlineBorder,
+                                            shape = CircleShape
+                                        )
+                                        .shiftlyPressClickable { onSelectDay(day) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = day.toString(),
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontFamily = SoraFontFamily,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        ).tabular(),
+                                        color = if (isSelected) Color.White else colors.textPrimary
+                                    )
+                                }
+                            }
+                            repeat(7 - week.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
             }
         }
     }
