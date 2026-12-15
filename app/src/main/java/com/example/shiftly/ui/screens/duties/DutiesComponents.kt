@@ -61,6 +61,7 @@ import com.example.shiftly.ui.components.ShiftlyMonthYearFilterBar
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
+import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
@@ -162,13 +163,18 @@ fun TimeBreakdownCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val heroStyle = MaterialTheme.typography.displaySmall.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 38.sp
+                    ).tabular()
                     Text(
-                        text = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotalEarnings),
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 38.sp
-                        ).tabular(),
+                        text = buildHeroCurrencyAnnotatedString(
+                            formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotalEarnings),
+                            style = heroStyle,
+                            decimalColor = WorkShiftGreen.copy(alpha = 0.62f)
+                        ),
+                        style = heroStyle,
                         color = WorkShiftGreen,
                         modifier = Modifier.weight(1f)
                     )
@@ -287,7 +293,7 @@ fun EditHourlyRateBottomSheet(
                 ShiftlyFormTextField(
                     label = "Hourly Rate",
                     value = rateInput,
-                    onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it) },
+                    onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
                     placeholder = "0.00",
                     leadingPrefix = currencySymbol,
                     trailingSuffix = "/hr",
@@ -679,7 +685,7 @@ fun ShiftHistoryItemCard(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "+${ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned)}",
+                            text = ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned, showPlus = true),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Bold,

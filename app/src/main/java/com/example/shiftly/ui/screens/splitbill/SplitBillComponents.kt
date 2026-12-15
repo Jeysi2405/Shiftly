@@ -70,6 +70,7 @@ import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySheetHeader
+import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
@@ -142,13 +143,18 @@ fun SplitBillSummaryCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top
                 ) {
+                    val heroStyle = MaterialTheme.typography.displaySmall.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 32.sp
+                    ).tabular()
                     Text(
-                        text = ShiftlyFormatters.formatCurrency(currencySymbol, totalPendingAmount),
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 32.sp
-                        ).tabular(),
+                        text = buildHeroCurrencyAnnotatedString(
+                            formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, totalPendingAmount),
+                            style = heroStyle,
+                            decimalColor = MutedText
+                        ),
+                        style = heroStyle,
                         color = colors.textPrimary
                     )
 
@@ -310,7 +316,7 @@ fun NewSplitBillSheetContent(
                 ShiftlyFormTextField(
                     label = "Total Amount",
                     value = amountInput,
-                    onValueChange = { amountInput = ShiftlyFormatters.filterDecimalInput(it) },
+                    onValueChange = { amountInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
                     placeholder = "0.00",
                     leadingPrefix = currencySymbol,
                     prefixColor = colors.azureAccent,

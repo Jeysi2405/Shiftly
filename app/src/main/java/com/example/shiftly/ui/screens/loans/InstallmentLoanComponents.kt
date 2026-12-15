@@ -92,6 +92,7 @@ import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
+import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
@@ -493,7 +494,7 @@ private fun LoanPaymentEditorBottomSheet(
                 ShiftlyBoldTextField(
                     label = "Amount",
                     value = amountText,
-                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it) },
+                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
                     placeholder = "0.00",
                     leadingPrefix = currencySymbol,
                     keyboardType = KeyboardType.Decimal,
@@ -729,7 +730,7 @@ fun AddEditInstallmentLoanSheet(
                         ShiftlyFormTextField(
                             label = "Total Price",
                             value = totalPriceText,
-                            onValueChange = { totalPriceText = ShiftlyFormatters.filterDecimalInput(it) },
+                            onValueChange = { totalPriceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
                             placeholder = "0.00",
                             leadingPrefix = currencySymbol,
                             keyboardType = KeyboardType.Decimal,
@@ -740,7 +741,7 @@ fun AddEditInstallmentLoanSheet(
                         ShiftlyFormTextField(
                             label = "Down Payment",
                             value = downpaymentText,
-                            onValueChange = { downpaymentText = ShiftlyFormatters.filterDecimalInput(it) },
+                            onValueChange = { downpaymentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
                             placeholder = "0.00",
                             leadingPrefix = currencySymbol,
                             keyboardType = KeyboardType.Decimal,
@@ -1301,14 +1302,20 @@ fun LoanDetailScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val heroStyle = MaterialTheme.typography.headlineLarge.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 32.sp
+                        ).tabular()
+                        val heroColor = if (isCompleted) colors.mintInk else colors.textPrimary
                         Text(
-                            text = ShiftlyFormatters.formatCurrency(currencySymbol, remaining),
-                            style = MaterialTheme.typography.headlineLarge.copy(
-                                fontFamily = SoraFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 32.sp
-                            ).tabular(),
-                            color = if (isCompleted) colors.mintInk else colors.textPrimary
+                            text = buildHeroCurrencyAnnotatedString(
+                                formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, remaining),
+                                style = heroStyle,
+                                decimalColor = if (isCompleted) colors.mintInk.copy(alpha = 0.62f) else MutedText
+                            ),
+                            style = heroStyle,
+                            color = heroColor
                         )
                         LoanStatusBadge(
                             loan = loan,

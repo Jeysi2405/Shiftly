@@ -172,6 +172,8 @@ import com.example.shiftly.ui.screens.profile.ProfileScreen
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
 import com.example.shiftly.ui.screens.toHomeActiveLoanItems
+import com.example.shiftly.ui.theme.MutedText
+import com.example.shiftly.ui.theme.NavActivePillFill
 import com.example.shiftly.ui.theme.OledCanvasBlack
 import com.example.shiftly.ui.theme.OledFlatSurface
 import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
@@ -187,6 +189,7 @@ import com.example.shiftly.ui.theme.RoseAlert
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
@@ -447,7 +450,7 @@ private fun MainDashboardShell(
                             ) {
                                 ShiftlyIosIconTile(
                                     imageVector = Icons.Outlined.CheckCircle,
-                                    backgroundColor = colors.mintBright,
+                                    backgroundColor = colors.azureAccent,
                                     size = 24.dp,
                                     iconSize = 20.dp,
                                     triggerKey = data.visuals.message,
@@ -1036,8 +1039,7 @@ private fun QuickExpenseFormContent(
                 label = "Amount",
                 value = amountText,
                 onValueChange = { input ->
-                    val filtered = input.filter { it.isDigit() || it == '.' }
-                    if (filtered.count { it == '.' } <= 1) amountText = filtered
+                    amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
                 },
                 placeholder = "0.00",
                 leadingPrefix = currencySymbol,
@@ -1922,8 +1924,8 @@ private fun Modifier.flatBlueFab(): Modifier = this
     )
 
 /**
- * Split floating 66dp OLED Monochrome navigation bar with a spring-sliding solid #FFFFFF
- * active pill indicator on the left and a flat blue circular Quick Add (+) FAB on the right.
+ * Split floating 66dp OLED navigation bar with a subtle translucent primary-accent active pill
+ * indicator on the left and a flat blue circular Quick Add (+) FAB on the right.
  */
 @Composable
 fun FloatingPillBottomBar(
@@ -1948,7 +1950,7 @@ fun FloatingPillBottomBar(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left Floating 66dp Flat OLED Capsule Nav Bar with sliding solid #FFFFFF active indicator
+        // Left Floating 66dp Flat OLED Capsule Nav Bar with translucent tinted active pill
         BoxWithConstraints(
             modifier = Modifier
                 .width(228.dp)
@@ -1974,7 +1976,7 @@ fun FloatingPillBottomBar(
                     .width(slotWidth)
                     .fillMaxHeight()
                     .clip(FloatingGlassNavIndicatorShape)
-                    .background(OledPureWhite, FloatingGlassNavIndicatorShape)
+                    .background(NavActivePillFill, FloatingGlassNavIndicatorShape)
             )
 
             Row(
@@ -2071,7 +2073,7 @@ private fun BottomNavItemSlot(
         label = "navItemSlotScale"
     )
     val itemTint by animateColorAsState(
-        targetValue = if (selected) OledCanvasBlack else OledSecondaryGlass,
+        targetValue = if (selected) SoftBlue else MutedText,
         animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
         label = "navItemContentTint"
     )

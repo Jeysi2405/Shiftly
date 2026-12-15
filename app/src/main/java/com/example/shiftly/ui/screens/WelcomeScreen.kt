@@ -748,8 +748,8 @@ private fun ActiveLoansStepContent(
             if (addedLoansCount > 0) {
                 Surface(
                     shape = CircleShape,
-                    color = ShiftlyActionGreen.copy(alpha = 0.2f),
-                    border = BorderStroke(1.dp, ShiftlyActionGreen.copy(alpha = 0.55f))
+                    color = SoftBlue.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, SoftBlue.copy(alpha = 0.35f))
                 ) {
                     Text(
                         text = "$addedLoansCount added",
@@ -757,7 +757,7 @@ private fun ActiveLoansStepContent(
                             fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ).tabular(),
-                        color = EmeraldSuccess,
+                        color = SoftBlue,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }

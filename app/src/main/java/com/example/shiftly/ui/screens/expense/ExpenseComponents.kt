@@ -98,6 +98,7 @@ import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
+import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
@@ -199,13 +200,18 @@ fun ExpenseSummaryCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val heroStyle = MaterialTheme.typography.displaySmall.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 34.sp
+                    ).tabular()
                     Text(
-                        text = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotal),
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 34.sp
-                        ).tabular(),
+                        text = buildHeroCurrencyAnnotatedString(
+                            formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotal),
+                            style = heroStyle,
+                            decimalColor = colors.coralTextOnSurface.copy(alpha = 0.62f)
+                        ),
+                        style = heroStyle,
                         color = colors.coralTextOnSurface
                     )
 
@@ -749,7 +755,7 @@ fun AddExpenseSheetContent(
             ShiftlyBoldTextField(
                 label = "Amount",
                 value = amountText,
-                onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it) },
+                onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
                 placeholder = "0.00",
                 leadingPrefix = currencySymbol,
                 prefixColor = OledPureWhite,

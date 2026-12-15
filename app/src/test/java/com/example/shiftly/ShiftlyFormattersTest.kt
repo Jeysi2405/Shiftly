@@ -20,7 +20,33 @@ class ShiftlyFormattersTest {
         assertEquals("₱96.38", ShiftlyFormatters.formatCurrency("₱", 96.38))
         assertEquals("₱12.50", ShiftlyFormatters.formatCurrency("₱", 12.5))
         assertEquals("₱1,250.05", ShiftlyFormatters.formatCurrency("₱", 1250.05))
+        assertEquals("₱1,388.89", ShiftlyFormatters.formatCurrency("₱", 1388.89))
+        assertEquals("₱1,388.89", ShiftlyFormatters.formatCurrency("₱ ", 1388.89))
         assertEquals("-₱99.99", ShiftlyFormatters.formatCurrency("₱", -99.99))
+    }
+
+    @Test
+    fun formatDecimalGrouping_insertsThousandsCommasAndMapsOffsetsAccurately() {
+        assertEquals("", ShiftlyFormatters.formatDecimalGrouping(""))
+        assertEquals(".", ShiftlyFormatters.formatDecimalGrouping("."))
+        assertEquals("999", ShiftlyFormatters.formatDecimalGrouping("999"))
+        assertEquals("1,000", ShiftlyFormatters.formatDecimalGrouping("1000"))
+        assertEquals("1,388.89", ShiftlyFormatters.formatDecimalGrouping("1388.89"))
+        assertEquals("45,000", ShiftlyFormatters.formatDecimalGrouping("45000"))
+        assertEquals("1,234,567.50", ShiftlyFormatters.formatDecimalGrouping("1234567.50"))
+        assertEquals("1,000.", ShiftlyFormatters.formatDecimalGrouping("1000."))
+
+        val grouped = ShiftlyFormatters.formatDecimalGroupingWithOffsets("1388.89")
+        assertEquals("1,388.89", grouped.text)
+        assertEquals(0, grouped.originalToTransformed[0])
+        assertEquals(2, grouped.originalToTransformed[1])
+        assertEquals(5, grouped.originalToTransformed[4])
+        assertEquals(8, grouped.originalToTransformed[7])
+        assertEquals(0, grouped.transformedToOriginal[0])
+        assertEquals(1, grouped.transformedToOriginal[1])
+        assertEquals(1, grouped.transformedToOriginal[2])
+        assertEquals(4, grouped.transformedToOriginal[5])
+        assertEquals(7, grouped.transformedToOriginal[8])
     }
 
     @Test

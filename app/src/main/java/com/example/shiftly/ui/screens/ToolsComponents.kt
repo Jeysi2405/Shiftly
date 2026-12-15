@@ -398,7 +398,12 @@ fun UtangHistoryBottomSheet(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Text(
-                                                text = "${if (entry.isLent) "+" else "-"}${ShiftlyFormatters.formatCurrency(currencySymbol, entry.amount)}",
+                                                text = ShiftlyFormatters.formatCurrency(
+                                                    symbol = currencySymbol,
+                                                    amount = entry.amount,
+                                                    showPlus = entry.isLent,
+                                                    showMinus = !entry.isLent
+                                                ),
                                                 style = MaterialTheme.typography.titleMedium.copy(
                                                     fontFamily = SoraFontFamily,
                                                     fontWeight = FontWeight.Bold
@@ -530,7 +535,7 @@ private fun UtangFormCard(
         ShiftlyFormTextField(
             label = "Amount",
             value = amountText,
-            onValueChange = { onAmountTextChange(ShiftlyFormatters.filterDecimalInput(it)) },
+            onValueChange = { onAmountTextChange(ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)) },
             placeholder = "0.00",
             leadingPrefix = currencySymbol,
             keyboardType = KeyboardType.Decimal,

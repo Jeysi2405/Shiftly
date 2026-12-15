@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.2.3",
+            versionName = "4.2.4",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed nested inner boxes on Home cards and separated metrics and rows with clean 1px hairline dividers.",
+                "Unified accent colors to a single brand blue for navigation and CTAs, muted all Home section headers, and reserved green and red strictly for money movement.",
+                "Softened the active bottom navigation pill to a translucent blue tint with crisp accented icon and label.",
+                "Standardized Home section header casing and enforced consistent thousands commas on all peso values across screens and bottom sheets.",
+                "Applied tabular numerals across currency figures and styled Hero balance decimals smaller and muted."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.2.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Unified the dark OLED color palette with deeper, consistent surfaces and accents across all screens.",
                 "Made the Quick Add + button flat like the navigation bar and kept the navigation bar fixed on all top-level screens.",

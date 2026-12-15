@@ -109,12 +109,19 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -127,6 +134,7 @@ import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.GlassHairlineRim
+import com.example.shiftly.ui.theme.MutedText
 import com.example.shiftly.ui.theme.OledCanvasBlack
 import com.example.shiftly.ui.theme.OledFlatSurface
 import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
@@ -135,10 +143,12 @@ import com.example.shiftly.ui.theme.OledInputGray
 import com.example.shiftly.ui.theme.OledInputGrayBorder
 import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.OledSecondaryFlat
+import com.example.shiftly.ui.theme.PrimaryBlue
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -372,7 +382,7 @@ fun <T> ShiftlySegmentedToggle(
                 .width(slotWidth)
                 .fillMaxHeight()
                 .clip(CircleShape)
-                .background(OledPureWhite, CircleShape)
+                .background(PrimaryBlue, CircleShape)
         )
 
         Row(
@@ -385,7 +395,7 @@ fun <T> ShiftlySegmentedToggle(
                 val iconVector = optionIconVector?.invoke(option)
                 val interactionSource = remember { MutableInteractionSource() }
                 val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) OledCanvasBlack else OledSecondaryFlat,
+                    targetValue = if (isSelected) OledPureWhite else OledSecondaryFlat,
                     animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
                     label = "shiftlySegmentedContentColor"
                 )
@@ -656,7 +666,7 @@ fun ShiftlyDatePickerDialog(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
-                    color = OledPureWhite
+                    color = SoftBlue
                 )
             }
         },
@@ -705,14 +715,14 @@ fun ShiftlyDatePickerDialog(
                 subheadContentColor = OledSecondaryFlat,
                 yearContentColor = OledPureWhite,
                 currentYearContentColor = OledPureWhite,
-                selectedYearContentColor = OledCanvasBlack,
-                selectedYearContainerColor = OledPureWhite,
+                selectedYearContentColor = OledPureWhite,
+                selectedYearContainerColor = PrimaryBlue,
                 dayContentColor = OledPureWhite,
                 disabledDayContentColor = OledSecondaryFlat.copy(alpha = 0.45f),
-                selectedDayContentColor = OledCanvasBlack,
-                selectedDayContainerColor = OledPureWhite,
-                todayContentColor = OledPureWhite,
-                todayDateBorderColor = OledHairlineBorder
+                selectedDayContentColor = OledPureWhite,
+                selectedDayContainerColor = PrimaryBlue,
+                todayContentColor = SoftBlue,
+                todayDateBorderColor = SoftBlue.copy(alpha = 0.55f)
             )
         )
     }
@@ -751,18 +761,18 @@ fun ShiftlyTimePickerDialog(
                 state = timePickerState,
                 colors = TimePickerDefaults.colors(
                     clockDialColor = OledFlatSurfaceElevated,
-                    clockDialSelectedContentColor = OledCanvasBlack,
+                    clockDialSelectedContentColor = OledPureWhite,
                     clockDialUnselectedContentColor = OledSecondaryFlat,
-                    selectorColor = OledPureWhite,
+                    selectorColor = PrimaryBlue,
                     containerColor = OledFlatSurface,
                     periodSelectorBorderColor = OledHairlineBorder,
-                    periodSelectorSelectedContainerColor = OledPureWhite,
+                    periodSelectorSelectedContainerColor = PrimaryBlue,
                     periodSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-                    periodSelectorSelectedContentColor = OledCanvasBlack,
+                    periodSelectorSelectedContentColor = OledPureWhite,
                     periodSelectorUnselectedContentColor = OledPureWhite,
-                    timeSelectorSelectedContainerColor = OledPureWhite,
+                    timeSelectorSelectedContainerColor = PrimaryBlue,
                     timeSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-                    timeSelectorSelectedContentColor = OledCanvasBlack,
+                    timeSelectorSelectedContentColor = OledPureWhite,
                     timeSelectorUnselectedContentColor = OledPureWhite
                 )
             )
@@ -998,7 +1008,63 @@ fun ShiftlyProgressBar(
 }
 
 /**
+ * VisualTransformation that displays live thousands commas (e.g. `1,388.89`) while keeping
+ * raw numeric state untouched for parsing.
+ */
+object ShiftlyThousandsVisualTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val result = ShiftlyFormatters.formatDecimalGroupingWithOffsets(text.text)
+        val origMax = text.text.length
+        val transMax = result.text.length
+        val mapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int {
+                val safe = offset.coerceIn(0, origMax)
+                return result.originalToTransformed[safe].coerceIn(0, transMax)
+            }
+
+            override fun transformedToOriginal(offset: Int): Int {
+                val safe = offset.coerceIn(0, transMax)
+                return result.transformedToOriginal[safe].coerceIn(0, origMax)
+            }
+        }
+        return TransformedText(AnnotatedString(result.text), mapping)
+    }
+}
+
+/**
+ * Styles primary Hero currency balances with bold whole digits and slightly smaller, muted
+ * decimal digits (e.g., bold `₱6,359` + smaller muted `.25`).
+ */
+fun buildHeroCurrencyAnnotatedString(
+    formattedAmount: String,
+    style: TextStyle,
+    decimalColor: Color = MutedText,
+    decimalScale: Float = 0.68f
+): AnnotatedString {
+    val dotIndex = formattedAmount.lastIndexOf('.')
+    if (dotIndex <= 0 || dotIndex >= formattedAmount.lastIndex) {
+        return AnnotatedString(formattedAmount)
+    }
+    val wholePart = formattedAmount.substring(0, dotIndex)
+    val decimalPart = formattedAmount.substring(dotIndex)
+    val baseSize = style.fontSize
+    return buildAnnotatedString {
+        append(wholePart)
+        withStyle(
+            SpanStyle(
+                fontSize = if (baseSize.isSp) baseSize * decimalScale else baseSize,
+                fontWeight = FontWeight.SemiBold,
+                color = decimalColor
+            )
+        ) {
+            append(decimalPart)
+        }
+    }
+}
+
+/**
  * Tabular currency text with snappy rolling vertical numeric transitions.
+ * Set [styleHeroDecimals] to true on primary Hero balances to render `.xx` smaller and muted.
  */
 @Composable
 fun ShiftlyAnimatedCurrencyText(
@@ -1009,6 +1075,8 @@ fun ShiftlyAnimatedCurrencyText(
     modifier: Modifier = Modifier,
     showPlus: Boolean = false,
     showMinus: Boolean = false,
+    styleHeroDecimals: Boolean = false,
+    decimalColor: Color = MutedText,
     maxLines: Int = 1,
     softWrap: Boolean = true,
     overflow: TextOverflow = TextOverflow.Ellipsis
@@ -1027,6 +1095,8 @@ fun ShiftlyAnimatedCurrencyText(
         style = style,
         color = color,
         modifier = modifier,
+        styleHeroDecimals = styleHeroDecimals,
+        decimalColor = decimalColor,
         maxLines = maxLines,
         softWrap = softWrap,
         overflow = overflow
@@ -1043,6 +1113,8 @@ fun ShiftlyRollingNumericText(
     style: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
+    styleHeroDecimals: Boolean = false,
+    decimalColor: Color = MutedText,
     maxLines: Int = 1,
     softWrap: Boolean = true,
     overflow: TextOverflow = TextOverflow.Ellipsis
@@ -1075,14 +1147,30 @@ fun ShiftlyRollingNumericText(
         modifier = modifier,
         label = "shiftlyRollingNumericText"
     ) { (displayText, _) ->
-        Text(
-            text = displayText,
-            style = style.tabular(),
-            color = color,
-            maxLines = maxLines,
-            softWrap = softWrap,
-            overflow = overflow
-        )
+        val tabularStyle = style.tabular()
+        if (styleHeroDecimals && displayText.contains('.')) {
+            Text(
+                text = buildHeroCurrencyAnnotatedString(
+                    formattedAmount = displayText,
+                    style = tabularStyle,
+                    decimalColor = decimalColor
+                ),
+                style = tabularStyle,
+                color = color,
+                maxLines = maxLines,
+                softWrap = softWrap,
+                overflow = overflow
+            )
+        } else {
+            Text(
+                text = displayText,
+                style = tabularStyle,
+                color = color,
+                maxLines = maxLines,
+                softWrap = softWrap,
+                overflow = overflow
+            )
+        }
     }
 }
 
@@ -1957,6 +2045,7 @@ fun ShiftlyFormTextField(
     trailingSuffix: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     isTabular: Boolean = keyboardType != KeyboardType.Text,
+    formatThousands: Boolean = (keyboardType == KeyboardType.Decimal && !leadingPrefix.isNullOrEmpty()),
     cursorColor: Color = ShiftlyColors.current.azureAccent,
     containerColor: Color = OledInputGray,
     focusRequester: FocusRequester? = null
@@ -1973,6 +2062,12 @@ fun ShiftlyFormTextField(
         baseStyle.copy(fontFeatureSettings = "tnum")
     } else {
         baseStyle
+    }
+    val prefixSpacing = if (formatThousands) 1.dp else 6.dp
+    val visualTransformation = if (formatThousands) {
+        ShiftlyThousandsVisualTransformation
+    } else {
+        VisualTransformation.None
     }
 
     Column(
@@ -2001,23 +2096,24 @@ fun ShiftlyFormTextField(
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 if (leadingPrefix != null) {
                     Text(
-                        text = leadingPrefix,
+                        text = leadingPrefix.trim(),
                         style = resolvedStyle.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = prefixColor
                         )
                     )
+                    Spacer(modifier = Modifier.width(prefixSpacing))
                 }
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                    visualTransformation = visualTransformation,
                     cursorBrush = SolidColor(cursorColor),
                     textStyle = resolvedStyle,
                     decorationBox = { inner ->
@@ -2037,6 +2133,7 @@ fun ShiftlyFormTextField(
                         .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 )
                 if (trailingSuffix != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = trailingSuffix,
                         style = resolvedStyle.copy(
@@ -2218,7 +2315,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                                 ShiftlyAnimatedIcon(
                                     imageVector = icon,
                                     contentDescription = null,
-                                    tint = if (isSelected) ShiftlySaveBlue else colors.textPrimary,
+                                    tint = if (isSelected) colors.azureAccent else colors.textPrimary,
                                     animateOnMount = false,
                                     modifier = Modifier.size(19.dp)
                                 )
@@ -2231,7 +2328,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 15.sp
                                     ),
-                                    color = if (isSelected) ShiftlySaveBlue else colors.textPrimary
+                                    color = if (isSelected) colors.azureAccent else colors.textPrimary
                                 )
                                 if (!subtitle.isNullOrBlank()) {
                                     Text(
@@ -2249,7 +2346,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                             ShiftlyAnimatedIcon(
                                 imageVector = Icons.Outlined.Check,
                                 contentDescription = "Selected",
-                                tint = ShiftlySaveBlue,
+                                tint = colors.azureAccent,
                                 animateOnMount = false,
                                 modifier = Modifier.size(20.dp)
                             )

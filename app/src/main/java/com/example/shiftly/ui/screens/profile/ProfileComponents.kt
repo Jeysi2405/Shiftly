@@ -37,8 +37,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -72,42 +70,17 @@ import com.example.shiftly.ui.theme.MutedText
 import com.example.shiftly.ui.theme.NegativeRed
 import com.example.shiftly.ui.theme.OledCanvasBlack
 import com.example.shiftly.ui.theme.OledFlatSheetSurface
-import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
 import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.OledPureWhite
-import com.example.shiftly.ui.theme.PositiveGreen
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoraFontFamily
 import java.io.File
 import java.util.Locale
 
-private val TrensitProfilePitchBlack = OledCanvasBlack
-private val TrensitProfileCardBorder = OledHairlineBorder
-private val TrensitProfileBadgeSurface = OledFlatSurfaceElevated
 private val TrensitProfileMutedGray = MutedText
 private val TrensitProfilePureWhite = OledPureWhite
-private val TrensitProfileGainGreen = PositiveGreen
 private val TrensitProfileLossCoral = NegativeRed
-
-@Composable
-private fun TrensitMonochromeSwitch(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = TrensitProfilePitchBlack,
-            checkedTrackColor = TrensitProfilePureWhite,
-            checkedBorderColor = TrensitProfilePureWhite,
-            uncheckedThumbColor = TrensitProfileMutedGray,
-            uncheckedTrackColor = TrensitProfileBadgeSurface,
-            uncheckedBorderColor = TrensitProfileCardBorder
-        )
-    )
-}
 
 @Composable
 fun SettingsOutlinedGroupBox(
@@ -209,7 +182,7 @@ fun ProfilePitchBlackSwitchRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        TrensitMonochromeSwitch(
+        ShiftlyIosSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange
         )
@@ -284,8 +257,7 @@ fun SettingsInlineUpdateSection(
                     is UpdateState.Error -> state.message
                 }
                 val statusColor = when (state) {
-                    is UpdateState.UpToDate, is UpdateState.ReadyToInstall -> TrensitProfileGainGreen
-                    is UpdateState.Available -> colors.azureAccent
+                    is UpdateState.Available, is UpdateState.ReadyToInstall -> colors.azureAccent
                     is UpdateState.Error -> TrensitProfileLossCoral
                     else -> TrensitProfileMutedGray
                 }
@@ -954,7 +926,7 @@ fun AppUpdateBottomSheet(
                         ShiftlyAnimatedIcon(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = colors.mintBright,
+                            tint = colors.azureAccent,
                             animateOnMount = false,
                             modifier = Modifier.size(32.dp)
                         )
@@ -1190,7 +1162,7 @@ fun AppUpdateBottomSheet(
                         ShiftlyAnimatedIcon(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = colors.mintBright,
+                            tint = colors.azureAccent,
                             animateOnMount = false,
                             modifier = Modifier.size(32.dp)
                         )

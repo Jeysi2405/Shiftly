@@ -48,7 +48,8 @@ val TextSecondary = MutedText
 
 // System Accents
 val ElectricBlue = PrimaryBlue
-val SoftBlue = Color(0xFF4F83E8)
+val SoftBlue = Color(0xFF5A8DF0)
+val NavActivePillFill = SoftBlue.copy(alpha = 0.14f)
 val AzureDarkContainer = Color(0xFF0F1B30)
 
 // Core Neutrals
@@ -120,7 +121,7 @@ val DarkShiftlyColors = ShiftlyColors(
     textSecondary = MutedText,
     textMuted = MutedText,
     azurePrimary = PrimaryBlue,
-    azureAccent = PrimaryBlue,
+    azureAccent = SoftBlue,
     azureInk = SoftBlue,
     azureContainer = AzureDarkContainer,
     mintBright = PositiveGreen,

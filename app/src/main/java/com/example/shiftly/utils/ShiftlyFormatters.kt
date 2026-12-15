@@ -78,6 +78,66 @@ object ShiftlyFormatters {
         ((currentYear - 5)..(currentYear + 1)).toList().reversed()
 
     /**
+     * Inserts thousands commas into a raw numeric input string (e.g. `"1388.89"` -> `"1,388.89"`,
+     * `"45000"` -> `"45,000"`, `"1000."` -> `"1,000."`) alongside exact cursor offset mappings.
+     */
+    data class GroupedInputResult(
+        val text: String,
+        val originalToTransformed: IntArray,
+        val transformedToOriginal: IntArray
+    )
+
+    fun formatDecimalGroupingWithOffsets(raw: String): GroupedInputResult {
+        if (raw.isEmpty()) {
+            return GroupedInputResult(
+                text = "",
+                originalToTransformed = intArrayOf(0),
+                transformedToOriginal = intArrayOf(0)
+            )
+        }
+        val dotIndex = raw.indexOf('.')
+        val intEnd = if (dotIndex >= 0) dotIndex else raw.length
+        val intPartIsDigits = intEnd > 3 && (0 until intEnd).all { raw[it].isDigit() }
+        if (!intPartIsDigits) {
+            val identity = IntArray(raw.length + 1) { it }
+            return GroupedInputResult(
+                text = raw,
+                originalToTransformed = identity,
+                transformedToOriginal = identity.copyOf()
+            )
+        }
+
+        val sb = StringBuilder(raw.length + intEnd / 3)
+        val origToTrans = IntArray(raw.length + 1)
+        val transToOrigList = ArrayList<Int>(raw.length + intEnd / 3 + 1)
+        var transIdx = 0
+
+        for (i in raw.indices) {
+            if (i in 1 until intEnd && (intEnd - i) % 3 == 0) {
+                sb.append(',')
+                transToOrigList.add(i)
+                transIdx++
+            }
+            origToTrans[i] = transIdx
+            sb.append(raw[i])
+            transToOrigList.add(i)
+            transIdx++
+        }
+        origToTrans[raw.length] = transIdx
+        transToOrigList.add(raw.length)
+
+        val transToOrig = IntArray(transToOrigList.size) { transToOrigList[it] }
+        return GroupedInputResult(
+            text = sb.toString(),
+            originalToTransformed = origToTrans,
+            transformedToOriginal = transToOrig
+        )
+    }
+
+    /** Formats a raw decimal input string with thousands commas for display (e.g. `1,388.89`). */
+    fun formatDecimalGrouping(raw: String): String = formatDecimalGroupingWithOffsets(raw).text
+
+    /**
      * Formats currency cleanly: omits `.00` on whole amounts (e.g. `₱0`, `₱3,000`)
      * and shows 2 decimals only when cents are `01..99` (e.g. `₱96.38`, `₱12.50`).
      */
@@ -87,6 +147,7 @@ object ShiftlyFormatters {
         showPlus: Boolean = false,
         showMinus: Boolean = false
     ): String {
+        val cleanSymbol = symbol.trim()
         val safe = if (amount.isFinite()) amount else 0.0
         val totalCents = (abs(safe) * 100.0).roundToLong()
         val whole = totalCents / 100L
@@ -102,7 +163,7 @@ object ShiftlyFormatters {
         } else {
             decimalFormat("#,##0.00").format(totalCents / 100.0)
         }
-        return "$prefix$symbol$formattedNumber"
+        return "$prefix$cleanSymbol$formattedNumber"
     }
 
     /**
