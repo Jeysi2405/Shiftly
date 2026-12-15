@@ -81,6 +81,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -147,10 +148,13 @@ import com.example.shiftly.ui.theme.OledSecondaryFlat
 import com.example.shiftly.ui.theme.PrimaryBlue
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.Instant
@@ -163,31 +167,32 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-private val ControlBoxShape = CircleShape
+private val ControlBoxShape = ShiftlyShapes.Control
 private val PrimaryButtonShape = CircleShape
 private val DialogCardShape = ShiftlyShapes.Dialog
 
 /**
- * Tactile spring press micro-interaction: crisp 0.96x scale bounce and subtle opacity feedback
- * with snappy spring restore.
+ * Tactile spring press micro-interaction: subtle 0.97x scale bounce and opacity feedback
+ * respecting system Reduce Motion settings.
  */
 @Composable
 fun Modifier.shiftlyPressEffect(
     interactionSource: InteractionSource,
     enabled: Boolean = true
 ): Modifier {
+    val reduceMotion = rememberReduceMotionEnabled()
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (enabled && isPressed) 0.96f else 1f,
+        targetValue = if (!reduceMotion && enabled && isPressed) ShiftlyMotion.PRESS_SCALE else 1f,
         animationSpec = spring(
-            dampingRatio = 0.65f,
-            stiffness = 550f
+            dampingRatio = 0.72f,
+            stiffness = 620f
         ),
         label = "shiftlyPressScale"
     )
     val alpha by animateFloatAsState(
-        targetValue = if (enabled && isPressed) 0.90f else 1f,
-        animationSpec = tween(durationMillis = 80, easing = FastOutSlowInEasing),
+        targetValue = if (enabled && isPressed) 0.92f else 1f,
+        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 80, easing = FastOutSlowInEasing),
         label = "shiftlyPressAlpha"
     )
     return this.graphicsLayer {
@@ -198,7 +203,44 @@ fun Modifier.shiftlyPressEffect(
 }
 
 /**
- * Ripple-free clickable with shared tactile spring press and subtle haptic feedback.
+ * Subtle spring entrance modifier for modal bottom sheet content, bypassed when Reduce Motion is enabled.
+ */
+@Composable
+fun Modifier.shiftlySheetEntrance(): Modifier {
+    val reduceMotion = rememberReduceMotionEnabled()
+    val density = LocalDensity.current
+    val initialOffsetPx = remember(density) { with(density) { 20.dp.toPx() } }
+    val offsetY = remember { Animatable(if (reduceMotion) 0f else initialOffsetPx) }
+    val alpha = remember { Animatable(if (reduceMotion) 1f else 0.90f) }
+
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            offsetY.snapTo(0f)
+            alpha.snapTo(1f)
+        } else {
+            launch {
+                offsetY.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 540f)
+                )
+            }
+            launch {
+                alpha.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = ShiftlyMotion.SHEET_ENTER_ALPHA_MS, easing = FastOutSlowInEasing)
+                )
+            }
+        }
+    }
+
+    return this.graphicsLayer {
+        translationY = offsetY.value
+        this.alpha = alpha.value
+    }
+}
+
+/**
+ * Ripple-free clickable with shared tactile spring press and light system-respecting haptic tick.
  */
 @Composable
 fun Modifier.shiftlyPressClickable(
@@ -208,7 +250,7 @@ fun Modifier.shiftlyPressClickable(
     onClick: () -> Unit
 ): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
     return this
         .shiftlyPressEffect(interactionSource = interactionSource, enabled = enabled)
         .clickable(
@@ -218,7 +260,7 @@ fun Modifier.shiftlyPressClickable(
             onClickLabel = onClickLabel,
             role = role,
             onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptics.lightTick()
                 onClick()
             }
         )
@@ -318,6 +360,7 @@ fun ShiftlyToolSheetContainer(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(
@@ -352,7 +395,8 @@ fun <T> ShiftlySegmentedToggle(
     optionIconVector: ((T) -> ImageVector?)? = null
 ) {
     if (options.isEmpty()) return
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
     val selectedIndex = options.indexOf(selectedOption).coerceAtLeast(0)
 
     BoxWithConstraints(
@@ -370,9 +414,9 @@ fun <T> ShiftlySegmentedToggle(
         val slotWidth = maxWidth / options.size
         val thumbOffsetX by animateDpAsState(
             targetValue = slotWidth * selectedIndex,
-            animationSpec = spring(
-                dampingRatio = 0.78f,
-                stiffness = 540f
+            animationSpec = tween(
+                durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
+                easing = FastOutSlowInEasing
             ),
             label = "shiftlySegmentedThumbOffset"
         )
@@ -397,7 +441,10 @@ fun <T> ShiftlySegmentedToggle(
                 val interactionSource = remember { MutableInteractionSource() }
                 val contentColor by animateColorAsState(
                     targetValue = if (isSelected) OledPureWhite else OledSecondaryFlat,
-                    animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                    animationSpec = tween(
+                        durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
+                        easing = FastOutSlowInEasing
+                    ),
                     label = "shiftlySegmentedContentColor"
                 )
 
@@ -413,7 +460,7 @@ fun <T> ShiftlySegmentedToggle(
                             role = Role.Tab
                         ) {
                             if (!isSelected) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                haptics.lightTick()
                                 onSelect(option)
                             }
                         }
@@ -467,6 +514,7 @@ fun ShiftlySheetBottomButtons(
     actionContainerColor: Color = ShiftlySaveBlue,
     modifier: Modifier = Modifier
 ) {
+    val haptics = rememberShiftlyHaptics()
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -495,6 +543,7 @@ fun ShiftlySheetBottomButtons(
             }
         }
 
+        val actionInteraction = remember { MutableInteractionSource() }
         Surface(
             shape = PrimaryButtonShape,
             color = if (actionEnabled) actionContainerColor else actionContainerColor.copy(alpha = 0.35f),
@@ -503,7 +552,16 @@ fun ShiftlySheetBottomButtons(
                 .weight(1f)
                 .height(52.dp)
                 .clip(PrimaryButtonShape)
-                .shiftlyPressClickable(enabled = actionEnabled, role = Role.Button, onClick = onAction)
+                .shiftlyPressEffect(interactionSource = actionInteraction, enabled = actionEnabled)
+                .clickable(
+                    interactionSource = actionInteraction,
+                    indication = null,
+                    enabled = actionEnabled,
+                    role = Role.Button
+                ) {
+                    haptics.confirm()
+                    onAction()
+                }
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
@@ -792,12 +850,12 @@ fun ShiftlyIosSwitch(
     enabled: Boolean = true
 ) {
     val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
 
     Switch(
         checked = checked,
         onCheckedChange = { next ->
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            haptics.lightTick()
             onCheckedChange(next)
         },
         enabled = enabled,
@@ -1189,12 +1247,12 @@ fun ShiftlyPrimaryPillButton(
     leadingIcon: (@Composable () -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
     val interactionSource = remember { MutableInteractionSource() }
 
     Button(
         onClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            haptics.confirm()
             onClick()
         },
         enabled = enabled,

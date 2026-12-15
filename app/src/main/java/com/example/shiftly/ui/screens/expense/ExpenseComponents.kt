@@ -102,11 +102,13 @@ import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
+import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
+import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
 import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.oledFlatSurface
@@ -543,6 +545,7 @@ fun AddExpenseBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             AddExpenseSheetContent(
@@ -747,34 +750,24 @@ fun AddExpenseSheetContent(
 
         ShiftlySheetHeader(title = if (isEditing) "Edit Expense" else "Add Expense")
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            ShiftlyBoldTextField(
-                label = "Amount",
-                value = amountText,
-                onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                placeholder = "0.00",
-                leadingPrefix = currencySymbol,
-                prefixColor = OledPureWhite,
-                keyboardType = KeyboardType.Decimal,
-                isTabular = true,
-                modifier = Modifier.weight(1f)
-            )
+        ShiftlyHeroAmountField(
+            label = "Amount",
+            value = amountText,
+            onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+            currencySymbol = currencySymbol,
+            placeholder = "0.00"
+        )
 
-            ShiftlyBoldSelectorField(
-                label = "Category",
-                value = selectedCategory,
-                onClick = { showCategoryPrompt = true },
-                leadingIconVector = categoryMaterialIcon(selectedCategory),
-                leadingIconTint = OledPureWhite,
-                showChevron = false,
-                centerContent = true,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        ShiftlyBoldSelectorField(
+            label = "Category",
+            value = selectedCategory,
+            onClick = { showCategoryPrompt = true },
+            leadingIconVector = categoryMaterialIcon(selectedCategory),
+            leadingIconTint = OledPureWhite,
+            showChevron = true,
+            centerContent = false,
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -805,6 +798,14 @@ fun AddExpenseSheetContent(
                 modifier = Modifier.weight(1f)
             )
         }
+
+        ShiftlyBoldTextField(
+            label = "Description",
+            value = title,
+            onValueChange = { title = it },
+            placeholder = "What's this for?",
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -886,7 +887,7 @@ fun AddExpenseSheetContent(
                         },
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = galleryInteraction,
-                        shape = CircleShape,
+                        shape = ShiftlyShapes.Control,
                         border = BorderStroke(1.dp, OledInputGrayBorder),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = OledInputGray,
@@ -937,7 +938,7 @@ fun AddExpenseSheetContent(
                         },
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = cameraInteraction,
-                        shape = CircleShape,
+                        shape = ShiftlyShapes.Control,
                         border = BorderStroke(1.dp, OledInputGrayBorder),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = OledInputGray,
@@ -969,14 +970,6 @@ fun AddExpenseSheetContent(
             }
         }
 
-        ShiftlyBoldTextField(
-            label = "Description",
-            value = title,
-            onValueChange = { title = it },
-            placeholder = "What your expenses for?",
-            modifier = Modifier.fillMaxWidth()
-        )
-
         Spacer(modifier = Modifier.height(4.dp))
 
         AnimatedContent(
@@ -998,7 +991,6 @@ fun AddExpenseSheetContent(
                     enabled = canSubmit,
                     onClick = {
                         if (canSubmit) {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             onSaveExpense(
                                 title.trim(),
                                 parsedAmount,

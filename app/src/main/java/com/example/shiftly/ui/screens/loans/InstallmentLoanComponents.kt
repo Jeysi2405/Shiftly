@@ -95,10 +95,12 @@ import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
+import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.IosOrange
@@ -426,7 +428,7 @@ private fun LoanBreakdownCell(
 @Composable
 private fun LoanPaymentEditorBottomSheet(
     title: String,
-    actionLabel: String = "Pay Loan",
+    actionLabel: String = "Log Payment",
     currencySymbol: String,
     initialAmount: Double,
     initialDateTimeMillis: Long,
@@ -436,7 +438,6 @@ private fun LoanPaymentEditorBottomSheet(
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
-    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val zone = remember { ZoneId.systemDefault() }
@@ -448,10 +449,9 @@ private fun LoanPaymentEditorBottomSheet(
         mutableStateOf(ShiftlyFormatters.formatEditableDecimal(initialAmount))
     }
     var selectedDate by remember { mutableStateOf(initialZoned.toLocalDate()) }
-    var selectedTime by remember { mutableStateOf(initialZoned.toLocalTime()) }
+    val preservedTime = remember(initialDateTimeMillis) { initialZoned.toLocalTime() }
 
     var showDatePicker by remember { mutableStateOf(false) }
-    var showTimePicker by remember { mutableStateOf(false) }
 
     val parsedAmount = remember(amountText) { amountText.toDoubleOrNull() }
     val isAmountValid = parsedAmount != null && parsedAmount.isFinite() && parsedAmount > 0.0
@@ -468,6 +468,7 @@ private fun LoanPaymentEditorBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(
@@ -491,42 +492,24 @@ private fun LoanPaymentEditorBottomSheet(
                     modifier = Modifier.semantics { heading() }
                 )
 
-                ShiftlyBoldTextField(
-                    label = "Amount",
+                ShiftlyHeroAmountField(
+                    label = "Payment Amount",
                     value = amountText,
                     onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                    placeholder = "0.00",
-                    leadingPrefix = currencySymbol,
-                    keyboardType = KeyboardType.Decimal,
-                    isTabular = true
+                    currencySymbol = currencySymbol,
+                    placeholder = "0.00"
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    ShiftlyBoldSelectorField(
-                        label = "Payment Date",
-                        value = selectedDate.format(dateFormatter),
-                        onClick = { showDatePicker = true },
-                        leadingIconVector = Icons.Rounded.CalendarToday,
-                        leadingIconTint = OledPureWhite,
-                        isTabular = true,
-                        showChevron = false,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ShiftlyBoldSelectorField(
-                        label = "Payment Time",
-                        value = selectedTime.format(timeFormatter),
-                        onClick = { showTimePicker = true },
-                        leadingIconVector = Icons.Rounded.AccessTime,
-                        leadingIconTint = OledPureWhite,
-                        isTabular = true,
-                        showChevron = false,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                ShiftlyBoldSelectorField(
+                    label = "Payment Date",
+                    value = selectedDate.format(dateFormatter),
+                    onClick = { showDatePicker = true },
+                    leadingIconVector = Icons.Rounded.CalendarToday,
+                    leadingIconTint = OledPureWhite,
+                    isTabular = true,
+                    showChevron = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 Spacer(modifier = Modifier.height(2.dp))
 
@@ -534,7 +517,7 @@ private fun LoanPaymentEditorBottomSheet(
                     onCancel = onDismiss,
                     onAction = {
                         val amount = parsedAmount ?: return@ShiftlySheetBottomButtons
-                        val newZoned = ZonedDateTime.of(selectedDate, selectedTime, zone)
+                        val newZoned = ZonedDateTime.of(selectedDate, preservedTime, zone)
                         onSave(amount, newZoned.toInstant().toEpochMilli())
                     },
                     cancelLabel = "Cancel",
@@ -553,18 +536,6 @@ private fun LoanPaymentEditorBottomSheet(
             onConfirm = { pickedDate ->
                 selectedDate = pickedDate
                 showDatePicker = false
-            }
-        )
-    }
-
-    if (showTimePicker) {
-        ShiftlyTimePickerDialog(
-            initialHour = selectedTime.hour,
-            initialMinute = selectedTime.minute,
-            onDismiss = { showTimePicker = false },
-            onConfirm = { h, m ->
-                selectedTime = LocalTime.of(h, m)
-                showTimePicker = false
             }
         )
     }
@@ -695,6 +666,7 @@ fun AddEditInstallmentLoanSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(
@@ -1511,8 +1483,8 @@ fun LoanDetailScreen(
     if (showPayLoanSheet) {
         val suggestedAmount = minOf(loan.monthlyPay, remaining).takeIf { it > 0.0 } ?: loan.monthlyPay
         LoanPaymentEditorBottomSheet(
-            title = "Pay Loan for ${loan.gadgetName}",
-            actionLabel = "Pay Loan",
+            title = "Log Payment · ${loan.gadgetName}",
+            actionLabel = "Log Payment",
             currencySymbol = currencySymbol,
             initialAmount = suggestedAmount,
             initialDateTimeMillis = System.currentTimeMillis(),

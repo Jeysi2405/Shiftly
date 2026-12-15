@@ -75,6 +75,7 @@ import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
+import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
@@ -96,7 +97,9 @@ import com.example.shiftly.ui.theme.OledSecondaryGlass
 import com.example.shiftly.ui.theme.PrimaryBlue
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -161,6 +164,7 @@ fun ManualTimeEntryBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(
@@ -284,7 +288,7 @@ private fun CompactShiftScheduleGrid(
     onPresetTimeClick: () -> Unit,
     onShiftNoteChange: (String) -> Unit
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
 
@@ -309,11 +313,15 @@ private fun CompactShiftScheduleGrid(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                ShiftlyBoldTextField(
-                    label = "Shift Note",
-                    value = shiftNote,
-                    onValueChange = onShiftNoteChange,
-                    placeholder = "Optional note",
+                ShiftlyBoldSelectorField(
+                    label = "Date",
+                    value = date.format(dateFormatter),
+                    onClick = { showDatePicker = true },
+                    leadingIconVector = Icons.Rounded.CalendarToday,
+                    leadingIconTint = OledPureWhite,
+                    isTabular = true,
+                    showChevron = false,
+                    centerContent = true,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -331,23 +339,41 @@ private fun CompactShiftScheduleGrid(
                 )
             }
         } else {
-            ShiftlyBoldTextField(
-                label = "Shift Note",
-                value = shiftNote,
-                onValueChange = onShiftNoteChange,
-                placeholder = "Optional note",
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                ShiftlyBoldSelectorField(
+                    label = "Date",
+                    value = date.format(dateFormatter),
+                    onClick = { showDatePicker = true },
+                    leadingIconVector = Icons.Rounded.CalendarToday,
+                    leadingIconTint = OledPureWhite,
+                    isTabular = true,
+                    showChevron = false,
+                    centerContent = true,
+                    modifier = Modifier.weight(1f)
+                )
+
+                ShiftlyBoldSelectorField(
+                    label = "Day Type",
+                    value = dayTypeLabel,
+                    onClick = onDayTypeClick,
+                    showChevron = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
         val manualInteraction = remember { MutableInteractionSource() }
         Button(
             onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptics.lightTick()
                 showManualTimeSheet = true
             },
             interactionSource = manualInteraction,
-            shape = CircleShape,
+            shape = ShiftlyShapes.Control,
             border = BorderStroke(1.dp, OledInputGrayBorder),
             colors = ButtonDefaults.buttonColors(
                 containerColor = OledInputGray,
@@ -384,29 +410,23 @@ private fun CompactShiftScheduleGrid(
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
+        if (showPresets) {
             ShiftlyBoldSelectorField(
                 label = "Day Type",
                 value = dayTypeLabel,
                 onClick = onDayTypeClick,
-                modifier = Modifier.weight(1f)
-            )
-
-            ShiftlyBoldSelectorField(
-                label = "Date",
-                value = date.format(dateFormatter),
-                onClick = { showDatePicker = true },
-                leadingIconVector = Icons.Rounded.CalendarToday,
-                leadingIconTint = OledPureWhite,
-                isTabular = true,
-                showChevron = false,
-                modifier = Modifier.weight(1f)
+                showChevron = true,
+                modifier = Modifier.fillMaxWidth()
             )
         }
+
+        ShiftlyBoldTextField(
+            label = "Shift Note",
+            value = shiftNote,
+            onValueChange = onShiftNoteChange,
+            placeholder = "Optional note",
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 
     if (showDatePicker) {
@@ -591,6 +611,7 @@ fun ScheduledTimePickerBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(
@@ -803,6 +824,7 @@ fun AddScheduledTimeBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(
@@ -935,6 +957,7 @@ fun ManualShiftBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             ManualShiftSheetContent(
@@ -1280,6 +1303,7 @@ fun ShiftDayPreviewBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(

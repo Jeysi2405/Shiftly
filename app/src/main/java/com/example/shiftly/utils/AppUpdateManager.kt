@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.2.5",
+            versionName = "4.2.6",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Switched form inputs and pickers in bottom sheets to 14dp rounded rectangles while reserving full pills for segmented tabs and primary Save CTAs.",
+                "Moved Expense Amount to a full-width prominent tabular field at the top of the sheet and fixed the description placeholder to What's this for?.",
+                "Reordered the Shift sheet by priority with Date and Scheduled Time at the top, followed by Day Type and Shift Note at the bottom.",
+                "Clarified the Loan payment sheet with Log Payment labeling, a Loan dropdown selector for multiple loans, and removed the unused Payment Time field.",
+                "Added snappy 180ms tab transitions, bottom sheet entrance springs, subtle 0.97x press feedback, and system-respecting light haptics."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.2.5",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Humanized Home empty and zero states with shift-aware copy, a quiet + Log shift action, and Starts / 0 of N paid labels for untouched loans.",
                 "Replaced default 12:00 AM timestamps under Duty Shift rows in Recent Activity with real shift metadata like Regular and duration.",

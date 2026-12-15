@@ -5,6 +5,9 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -58,6 +61,7 @@ import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
@@ -113,6 +117,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -142,6 +147,7 @@ import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressEffect
+import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.FirstLaunchFlowScreen
 import com.example.shiftly.ui.screens.HomeActiveLoanItem
@@ -151,6 +157,7 @@ import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
+import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
 import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.ToolsScreen
@@ -187,10 +194,13 @@ import com.example.shiftly.ui.theme.PrimaryBlue
 import com.example.shiftly.ui.theme.PrimaryBlueBorder
 import com.example.shiftly.ui.theme.RoseAlert
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -697,6 +707,8 @@ private fun UnifiedQuickActionBottomSheet(
     val allLoans by repository.allInstallmentLoans.collectAsStateWithLifecycle(initialValue = emptyList())
     val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
 
+    val reduceMotion = rememberReduceMotionEnabled()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -709,6 +721,7 @@ private fun UnifiedQuickActionBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = QuickActionSheetShape)
         ) {
             Column(
@@ -741,8 +754,27 @@ private fun UnifiedQuickActionBottomSheet(
                 AnimatedContent(
                     targetState = selectedTab,
                     transitionSpec = {
-                        fadeIn(tween(180, easing = FastOutSlowInEasing)) togetherWith
-                            fadeOut(tween(120, easing = FastOutSlowInEasing))
+                        if (reduceMotion) {
+                            (EnterTransition.None togetherWith ExitTransition.None)
+                                .using(SizeTransform(clip = false))
+                        } else {
+                            val movingForward = targetState.ordinal >= initialState.ordinal
+                            val slideSpec = tween<IntOffset>(
+                                durationMillis = ShiftlyMotion.TAB_SWITCH_DURATION_MS,
+                                easing = FastOutSlowInEasing
+                            )
+                            val enter = fadeIn(
+                                tween(ShiftlyMotion.TAB_SWITCH_DURATION_MS, easing = FastOutSlowInEasing)
+                            ) + slideInHorizontally(slideSpec) { fullWidth ->
+                                if (movingForward) fullWidth / 14 else -fullWidth / 14
+                            }
+                            val exit = fadeOut(
+                                tween(ShiftlyMotion.TAB_EXIT_DURATION_MS, easing = FastOutSlowInEasing)
+                            ) + slideOutHorizontally(slideSpec) { fullWidth ->
+                                if (movingForward) -fullWidth / 18 else fullWidth / 18
+                            }
+                            (enter togetherWith exit).using(SizeTransform(clip = false))
+                        }
                     },
                     label = "quickActionTabContent"
                 ) { tab ->
@@ -829,7 +861,8 @@ private fun QuickActionSegmentedSwitcher(
     onSelect: (QuickActionTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
     val tabs = QuickActionTab.entries
     val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
 
@@ -848,9 +881,9 @@ private fun QuickActionSegmentedSwitcher(
         val slotWidth = maxWidth / tabs.size
         val thumbOffsetX by animateDpAsState(
             targetValue = slotWidth * selectedIndex,
-            animationSpec = spring(
-                dampingRatio = 0.78f,
-                stiffness = 540f
+            animationSpec = tween(
+                durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
+                easing = FastOutSlowInEasing
             ),
             label = "quickSegmentedThumbOffset"
         )
@@ -874,7 +907,10 @@ private fun QuickActionSegmentedSwitcher(
                 val interactionSource = remember { MutableInteractionSource() }
                 val contentColor by animateColorAsState(
                     targetValue = if (isSelected) OledPureWhite else OledSecondaryFlat,
-                    animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                    animationSpec = tween(
+                        durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
+                        easing = FastOutSlowInEasing
+                    ),
                     label = "quickSwitcherContent"
                 )
 
@@ -890,7 +926,7 @@ private fun QuickActionSegmentedSwitcher(
                             role = Role.Tab
                         ) {
                             if (!isSelected) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                haptics.lightTick()
                                 onSelect(tab)
                             }
                         }
@@ -1034,36 +1070,26 @@ private fun QuickExpenseFormContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            ShiftlyBoldTextField(
-                label = "Amount",
-                value = amountText,
-                onValueChange = { input ->
-                    amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
-                },
-                placeholder = "0.00",
-                leadingPrefix = currencySymbol,
-                prefixColor = OledPureWhite,
-                keyboardType = KeyboardType.Decimal,
-                isTabular = true,
-                modifier = Modifier.weight(1f)
-            )
+        ShiftlyHeroAmountField(
+            label = "Amount",
+            value = amountText,
+            onValueChange = { input ->
+                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
+            },
+            currencySymbol = currencySymbol,
+            placeholder = "0.00"
+        )
 
-            ShiftlyBoldSelectorField(
-                label = "Category",
-                value = selectedCategory,
-                onClick = { showCategoryPrompt = true },
-                leadingIconVector = categoryMaterialIcon(selectedCategory),
-                leadingIconTint = OledPureWhite,
-                showChevron = false,
-                centerContent = true,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        ShiftlyBoldSelectorField(
+            label = "Category",
+            value = selectedCategory,
+            onClick = { showCategoryPrompt = true },
+            leadingIconVector = categoryMaterialIcon(selectedCategory),
+            leadingIconTint = OledPureWhite,
+            showChevron = true,
+            centerContent = false,
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1094,6 +1120,14 @@ private fun QuickExpenseFormContent(
                 modifier = Modifier.weight(1f)
             )
         }
+
+        ShiftlyBoldTextField(
+            label = "Description",
+            value = description,
+            onValueChange = { description = it },
+            placeholder = "What's this for?",
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -1175,7 +1209,7 @@ private fun QuickExpenseFormContent(
                         },
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = galleryInteraction,
-                        shape = CircleShape,
+                        shape = ShiftlyShapes.Control,
                         border = BorderStroke(1.dp, OledInputGrayBorder),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = OledInputGray,
@@ -1226,7 +1260,7 @@ private fun QuickExpenseFormContent(
                         },
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = cameraInteraction,
-                        shape = CircleShape,
+                        shape = ShiftlyShapes.Control,
                         border = BorderStroke(1.dp, OledInputGrayBorder),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = OledInputGray,
@@ -1258,14 +1292,6 @@ private fun QuickExpenseFormContent(
             }
         }
 
-        ShiftlyBoldTextField(
-            label = "Description",
-            value = description,
-            onValueChange = { description = it },
-            placeholder = "What your expenses for?",
-            modifier = Modifier.fillMaxWidth()
-        )
-
         Spacer(modifier = Modifier.height(4.dp))
 
         ShiftlyBlueSaveButton(
@@ -1273,7 +1299,6 @@ private fun QuickExpenseFormContent(
             enabled = canSubmit,
             onClick = {
                 if (canSubmit) {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     val timestampMillis = ZonedDateTime.of(selectedDate, selectedTime, zone)
                         .toInstant()
                         .toEpochMilli()
@@ -1418,11 +1443,15 @@ private fun QuickShiftFormContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
-            ShiftlyBoldTextField(
-                label = "Shift Note",
-                value = shiftNote,
-                onValueChange = { shiftNote = it },
-                placeholder = "Optional note",
+            ShiftlyBoldSelectorField(
+                label = "Date",
+                value = selectedDate.format(dateFormatter),
+                onClick = { showDatePicker = true },
+                leadingIconVector = Icons.Rounded.CalendarToday,
+                leadingIconTint = OledPureWhite,
+                isTabular = true,
+                showChevron = false,
+                centerContent = true,
                 modifier = Modifier.weight(1f)
             )
 
@@ -1451,13 +1480,14 @@ private fun QuickShiftFormContent(
         }
 
         val manualTimeInteraction = remember { MutableInteractionSource() }
+        val shiftHaptics = rememberShiftlyHaptics()
         Button(
             onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                shiftHaptics.lightTick()
                 showManualTimeSheet = true
             },
             interactionSource = manualTimeInteraction,
-            shape = CircleShape,
+            shape = ShiftlyShapes.Control,
             border = BorderStroke(1.dp, OledInputGrayBorder),
             colors = ButtonDefaults.buttonColors(
                 containerColor = OledInputGray,
@@ -1492,31 +1522,22 @@ private fun QuickShiftFormContent(
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            ShiftlyBoldSelectorField(
-                label = "Day Type",
-                value = dayTypeLabel,
-                onClick = { showDayTypePicker = true },
-                showChevron = false,
-                centerContent = true,
-                modifier = Modifier.weight(1f)
-            )
-            ShiftlyBoldSelectorField(
-                label = "Date",
-                value = selectedDate.format(dateFormatter),
-                onClick = { showDatePicker = true },
-                leadingIconVector = Icons.Rounded.CalendarToday,
-                leadingIconTint = OledPureWhite,
-                isTabular = true,
-                showChevron = false,
-                centerContent = true,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        ShiftlyBoldSelectorField(
+            label = "Day Type",
+            value = dayTypeLabel,
+            onClick = { showDayTypePicker = true },
+            showChevron = true,
+            centerContent = false,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        ShiftlyBoldTextField(
+            label = "Shift Note",
+            value = shiftNote,
+            onValueChange = { shiftNote = it },
+            placeholder = "Optional note",
+            modifier = Modifier.fillMaxWidth()
+        )
 
         AnimatedVisibility(
             visible = hasChosenTime,
@@ -1531,11 +1552,10 @@ private fun QuickShiftFormContent(
         }
 
         ShiftlyBlueSaveButton(
-            text = "Save",
+            text = "Save Shift",
             enabled = canSaveShift,
             onClick = {
                 if (canSaveShift) {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onSave(
                         selectedDate,
                         startHour,
@@ -1688,10 +1708,10 @@ private fun QuickLoanFormContent(
         }
     } else {
         var selectedLoanId by remember(activeLoans) {
-            mutableStateOf<Long?>(if (activeLoans.size == 1) activeLoans.first().id else null)
+            mutableStateOf<Long?>(activeLoans.firstOrNull()?.id)
         }
         val selectedLoan = remember(activeLoans, selectedLoanId) {
-            selectedLoanId?.let { id -> activeLoans.firstOrNull { it.id == id } }
+            selectedLoanId?.let { id -> activeLoans.firstOrNull { it.id == id } } ?: activeLoans.firstOrNull()
         }
         var showLoanPicker by remember { mutableStateOf(false) }
 
@@ -1699,9 +1719,22 @@ private fun QuickLoanFormContent(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Text(
+                text = "LOG LOAN PAYMENT",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                    letterSpacing = 0.6.sp
+                ),
+                color = MutedText,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+
             if (activeLoans.size > 1) {
                 ShiftlyBoldSelectorField(
-                    label = "Select Loan",
+                    label = "Loan",
                     value = if (selectedLoan != null) {
                         "${selectedLoan.name} · ${ShiftlyFormatters.formatCurrency(currencySymbol, selectedLoan.remainingBalance)}"
                     } else {
@@ -1711,6 +1744,8 @@ private fun QuickLoanFormContent(
                     onClick = { showLoanPicker = true },
                     leadingIconVector = Icons.Rounded.AccountBalanceWallet,
                     leadingIconTint = OledPureWhite,
+                    trailingIconVector = Icons.Rounded.KeyboardArrowDown,
+                    showChevron = true,
                     isTabular = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1720,7 +1755,7 @@ private fun QuickLoanFormContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                        .padding(horizontal = 2.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1770,9 +1805,9 @@ private fun QuickLoanFormContent(
                 loan = selectedLoan,
                 currencySymbol = currencySymbol,
                 showLoanHeader = false,
+                submitLabel = "Log Payment",
                 onSave = { amountPaid, datePaidMillis ->
                     val targetLoan = selectedLoan ?: return@HomeLoanPaymentFormContent
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     scope.launch {
                         val saved = repository.recordLoanPayment(
                             loanId = targetLoan.id,
@@ -1790,6 +1825,7 @@ private fun QuickLoanFormContent(
         if (showLoanPicker) {
             SelectLoanGridBottomSheet(
                 loans = activeLoans,
+                currencySymbol = currencySymbol,
                 selectedLoanId = selectedLoan?.id,
                 onSelect = { loan ->
                     selectedLoanId = loan.id
@@ -1805,11 +1841,12 @@ private fun QuickLoanFormContent(
 @Composable
 private fun SelectLoanGridBottomSheet(
     loans: List<HomeActiveLoanItem>,
+    currencySymbol: String,
     selectedLoanId: Long?,
     onSelect: (HomeActiveLoanItem) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -1824,6 +1861,7 @@ private fun SelectLoanGridBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = QuickActionSheetShape)
         ) {
             Column(
@@ -1860,11 +1898,11 @@ private fun SelectLoanGridBottomSheet(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .defaultMinSize(minHeight = 60.dp)
+                                        .defaultMinSize(minHeight = 68.dp)
                                         .oledFlatSurface(
                                             shape = RoundedCornerShape(14.dp),
-                                            backgroundColor = if (isSelected) OledFlatSurfaceElevated else OledInputGray,
-                                            borderColor = OledHairlineBorder
+                                            backgroundColor = if (isSelected) NavActivePillFill else OledInputGray,
+                                            borderColor = if (isSelected) SoftBlue.copy(alpha = 0.45f) else OledHairlineBorder
                                         )
                                         .shiftlyPressEffect(cardInteraction)
                                         .clickable(
@@ -1872,24 +1910,39 @@ private fun SelectLoanGridBottomSheet(
                                             indication = null,
                                             role = Role.Button
                                         ) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            haptics.lightTick()
                                             onSelect(loan)
                                         }
                                         .padding(horizontal = 12.dp, vertical = 14.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = loan.name,
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = SoraFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 14.sp
-                                        ),
-                                        color = OledPureWhite,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Text(
+                                            text = loan.name,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = SoraFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 14.sp
+                                            ),
+                                            color = if (isSelected) SoftBlue else OledPureWhite,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = SoraFontFamily,
+                                                fontWeight = FontWeight.Medium,
+                                                fontSize = 11.sp
+                                            ).tabular(),
+                                            color = MutedText,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                             if (pair.size == 1) {
@@ -1942,7 +1995,8 @@ fun FloatingPillBottomBar(
     onFabBoundsChanged: (Rect) -> Unit = {},
     onFabClick: () -> Unit = {}
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
     val selectedIndex = items.indexOfFirst { isSelected(it) }.coerceAtLeast(0)
 
     Row(
@@ -1967,10 +2021,11 @@ fun FloatingPillBottomBar(
             val slotWidth = maxWidth / itemCount
             val indicatorOffsetX by animateDpAsState(
                 targetValue = slotWidth * selectedIndex,
-                animationSpec = spring(
-                    dampingRatio = 0.78f,
-                    stiffness = 540f
-                ),
+                animationSpec = if (reduceMotion) {
+                    tween(durationMillis = 0)
+                } else {
+                    tween(durationMillis = ShiftlyMotion.TAB_SWITCH_DURATION_MS, easing = FastOutSlowInEasing)
+                },
                 label = "floatingNavIndicatorSlide"
             )
 
@@ -2001,23 +2056,27 @@ fun FloatingPillBottomBar(
             }
         }
 
-        // Right Floating Flat Blue 66dp + FAB with snappy 0.96x spring press bounce
+        // Right Floating Flat Blue 66dp + FAB with subtle 0.97x spring press bounce
         val fabInteraction = remember { MutableInteractionSource() }
         val fabPressed by fabInteraction.collectIsPressedAsState()
         val fabScale by animateFloatAsState(
-            targetValue = if (fabPressed) 0.96f else 1f,
+            targetValue = if (!reduceMotion && fabPressed) ShiftlyMotion.PRESS_SCALE else 1f,
             animationSpec = spring(
-                dampingRatio = 0.65f,
-                stiffness = 550f
+                dampingRatio = 0.72f,
+                stiffness = 620f
             ),
             label = "flatBlueFabScale"
         )
         val fabRotation by animateFloatAsState(
             targetValue = if (isFabActive) 45f else 0f,
-            animationSpec = spring(
-                dampingRatio = 0.72f,
-                stiffness = 520f
-            ),
+            animationSpec = if (reduceMotion) {
+                tween(durationMillis = 0)
+            } else {
+                spring(
+                    dampingRatio = 0.72f,
+                    stiffness = 520f
+                )
+            },
             label = "flatBlueFabRotate"
         )
 
@@ -2037,7 +2096,7 @@ fun FloatingPillBottomBar(
                     indication = null,
                     role = Role.Button
                 ) {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    haptics.lightTick()
                     onFabClick()
                 }
                 .semantics(mergeDescendants = true) {
@@ -2065,20 +2124,24 @@ private fun BottomNavItemSlot(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val slotScale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
+        targetValue = if (!reduceMotion && pressed) ShiftlyMotion.PRESS_SCALE else 1f,
         animationSpec = spring(
-            dampingRatio = 0.65f,
-            stiffness = 550f
+            dampingRatio = 0.72f,
+            stiffness = 620f
         ),
         label = "navItemSlotScale"
     )
     val itemTint by animateColorAsState(
         targetValue = if (selected) SoftBlue else MutedText,
-        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+        animationSpec = tween(
+            durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
+            easing = FastOutSlowInEasing
+        ),
         label = "navItemContentTint"
     )
 
@@ -2096,7 +2159,7 @@ private fun BottomNavItemSlot(
                 indication = null,
                 role = Role.Tab
             ) {
-                if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if (!selected) haptics.lightTick()
                 onClick()
             }
             .semantics(mergeDescendants = true) {

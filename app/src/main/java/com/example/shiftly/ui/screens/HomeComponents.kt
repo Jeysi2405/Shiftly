@@ -103,6 +103,7 @@ import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
+import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.EmeraldSuccess
 import com.example.shiftly.ui.theme.InputSurface
@@ -119,9 +120,12 @@ import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.OledSecondaryFlat
 import com.example.shiftly.ui.theme.OledSecondaryGlass
 import com.example.shiftly.ui.theme.RoseAlert
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -142,7 +146,7 @@ private val CashFlowHeroShape = RoundedCornerShape(24.dp)
 private val GlassCardShape = RoundedCornerShape(24.dp)
 private val CompactGlassCardShape = RoundedCornerShape(20.dp)
 private val GlassSubMetricShape = RoundedCornerShape(16.dp)
-private val HomeInputBoxShape = CircleShape
+private val HomeInputBoxShape = RoundedCornerShape(14.dp)
 private val HeadsUpBannerShape = RoundedCornerShape(20.dp)
 internal val SmokedSheetTopShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 private const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
@@ -180,10 +184,10 @@ fun ShiftlyBlueSaveButton(
     modifier: Modifier = Modifier
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
     Button(
         onClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            haptics.confirm()
             onClick()
         },
         enabled = enabled,
@@ -228,10 +232,10 @@ fun ShiftlyRedCloseButton(
     modifier: Modifier = Modifier
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
     Button(
         onClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            haptics.lightTick()
             onClick()
         },
         interactionSource = interaction,
@@ -277,6 +281,7 @@ fun ShiftlyBoldSelectorField(
     valueColor: Color = OledPureWhite,
     isTabular: Boolean = false,
     showChevron: Boolean = true,
+    trailingIconVector: ImageVector = Icons.Rounded.ChevronRight,
     centerContent: Boolean = false
 ) {
     Column(
@@ -349,7 +354,7 @@ fun ShiftlyBoldSelectorField(
                 if (showChevron) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
+                        imageVector = trailingIconVector,
                         contentDescription = "Select $label",
                         tint = OledSecondaryFlat,
                         modifier = Modifier.size(18.dp)
@@ -467,6 +472,108 @@ fun ShiftlyBoldTextField(
     }
 }
 
+/**
+ * Full-width prominent Amount input in a 14dp rounded rectangle with large, high-contrast
+ * tabular numerals, live thousands commas, and numeric decimal keypad.
+ */
+@Composable
+fun ShiftlyHeroAmountField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    currencySymbol: String,
+    modifier: Modifier = Modifier,
+    label: String = "Amount",
+    placeholder: String = "0.00",
+    labelColor: Color = OledSecondaryGlass,
+    valueColor: Color = OledPureWhite
+) {
+    val amountTextStyle = MaterialTheme.typography.headlineMedium.copy(
+        fontFamily = SoraFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.4).sp,
+        color = valueColor,
+        textAlign = TextAlign.Start,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        fontFeatureSettings = "tnum"
+    )
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = label.uppercase(Locale.ENGLISH),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = SoraFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
+                letterSpacing = 0.5.sp
+            ),
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 68.dp)
+                .oledFlatSurface(
+                    shape = HomeInputBoxShape,
+                    backgroundColor = OledInputGray,
+                    borderColor = OledInputGrayBorder
+                ),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 68.dp)
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = currencySymbol.trim(),
+                    style = amountTextStyle.copy(
+                        fontSize = 24.sp,
+                        lineHeight = 30.sp,
+                        color = if (value.isEmpty()) OledSecondaryFlat else valueColor
+                    )
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    visualTransformation = ShiftlyThousandsVisualTransformation,
+                    cursorBrush = SolidColor(SoftBlue),
+                    textStyle = amountTextStyle,
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (value.isEmpty()) {
+                                Text(
+                                    text = placeholder,
+                                    style = amountTextStyle.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = OledSecondaryFlat
+                                    ),
+                                    textAlign = TextAlign.Start,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> ShiftlyBoldOptionPickerSheet(
@@ -495,6 +602,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(
@@ -631,12 +739,13 @@ fun <T> ShiftlyBoldOptionPickerSheet(
 
 @Composable
 private fun Modifier.iconTapScale(interactionSource: MutableInteractionSource): Modifier {
+    val reduceMotion = rememberReduceMotionEnabled()
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
+        targetValue = if (!reduceMotion && pressed) ShiftlyMotion.PRESS_SCALE else 1f,
         animationSpec = spring(
-            dampingRatio = 0.65f,
-            stiffness = 550f
+            dampingRatio = 0.72f,
+            stiffness = 620f
         ),
         label = "iconTapScale"
     )
@@ -1755,6 +1864,7 @@ fun NotificationInboxBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(
@@ -2168,8 +2278,8 @@ private fun parseDecimalAmountInput(text: String): Double? {
 }
 
 /**
- * Reusable loan payment form content with pitch-black bold-outline Amount box,
- * side-by-side Payment Date and Payment Time selectors, and a blue Save button.
+ * Reusable loan payment form content with prominent full-width Amount input,
+ * full-width Payment Date selector, and a clear Log Payment CTA.
  */
 @Composable
 fun HomeLoanPaymentFormContent(
@@ -2177,11 +2287,11 @@ fun HomeLoanPaymentFormContent(
     currencySymbol: String,
     onSave: (amountPaid: Double, datePaidMillis: Long) -> Unit,
     showLoanHeader: Boolean = true,
+    submitLabel: String = "Log Payment",
     modifier: Modifier = Modifier
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
-    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
     val zone = remember { ZoneId.systemDefault() }
 
     var amountText by remember(loan?.id) {
@@ -2190,10 +2300,7 @@ fun HomeLoanPaymentFormContent(
         )
     }
     var selectedDate by remember(loan?.id) { mutableStateOf(LocalDate.now()) }
-    var selectedTime by remember(loan?.id) { mutableStateOf(LocalTime.now()) }
-
     var showDatePicker by remember { mutableStateOf(false) }
-    var showTimePicker by remember { mutableStateOf(false) }
 
     val parsedAmount = remember(amountText) { parseDecimalAmountInput(amountText) }
     val isOverRemaining = loan != null && parsedAmount != null && parsedAmount > loan.remainingBalance + 0.009
@@ -2208,6 +2315,18 @@ fun HomeLoanPaymentFormContent(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                Text(
+                    text = "LOG LOAN PAYMENT",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        letterSpacing = 0.6.sp
+                    ),
+                    color = MutedText,
+                    maxLines = 1
+                )
                 Text(
                     text = loan.name,
                     style = MaterialTheme.typography.titleLarge.copy(
@@ -2233,59 +2352,39 @@ fun HomeLoanPaymentFormContent(
             }
         }
 
-        ShiftlyBoldTextField(
-            label = "Amount",
+        ShiftlyHeroAmountField(
+            label = "Payment Amount",
             value = amountText,
             onValueChange = { input ->
                 amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
             },
+            currencySymbol = currencySymbol,
             placeholder = "0.00",
-            leadingPrefix = currencySymbol,
-            prefixColor = OledPureWhite,
-            labelColor = if (isOverRemaining) OledPureWhite else OledSecondaryGlass,
-            valueColor = if (isOverRemaining) OledSecondaryGlass else OledPureWhite,
-            keyboardType = KeyboardType.Decimal,
-            isTabular = true
+            labelColor = if (isOverRemaining) RoseAlert else OledSecondaryGlass,
+            valueColor = if (isOverRemaining) RoseAlert else OledPureWhite
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            ShiftlyBoldSelectorField(
-                label = "Payment Date",
-                value = selectedDate.format(dateFormatter),
-                onClick = { showDatePicker = true },
-                leadingIconVector = Icons.Rounded.CalendarToday,
-                leadingIconTint = OledPureWhite,
-                isTabular = true,
-                showChevron = false,
-                centerContent = true,
-                modifier = Modifier.weight(1f)
-            )
-            ShiftlyBoldSelectorField(
-                label = "Payment Time",
-                value = selectedTime.format(timeFormatter),
-                onClick = { showTimePicker = true },
-                leadingIconVector = Icons.Rounded.AccessTime,
-                leadingIconTint = OledPureWhite,
-                isTabular = true,
-                showChevron = false,
-                centerContent = true,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        ShiftlyBoldSelectorField(
+            label = "Payment Date",
+            value = selectedDate.format(dateFormatter),
+            onClick = { showDatePicker = true },
+            leadingIconVector = Icons.Rounded.CalendarToday,
+            leadingIconTint = OledPureWhite,
+            isTabular = true,
+            showChevron = true,
+            centerContent = false,
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Spacer(modifier = Modifier.height(4.dp))
 
         ShiftlyBlueSaveButton(
-            text = "Save",
+            text = submitLabel,
             enabled = isValid,
             onClick = {
                 val amount = parsedAmount ?: return@ShiftlyBlueSaveButton
                 if (loan == null) return@ShiftlyBlueSaveButton
-                val paymentMillis = ZonedDateTime.of(selectedDate, selectedTime, zone)
+                val paymentMillis = ZonedDateTime.of(selectedDate, LocalTime.now(), zone)
                     .toInstant()
                     .toEpochMilli()
                 onSave(amount, paymentMillis)
@@ -2300,19 +2399,6 @@ fun HomeLoanPaymentFormContent(
             onConfirm = { picked ->
                 selectedDate = picked
                 showDatePicker = false
-            }
-        )
-    }
-
-    if (showTimePicker) {
-        ShiftlyTimePickerDialog(
-            title = "Payment Time",
-            initialHour = selectedTime.hour,
-            initialMinute = selectedTime.minute,
-            onDismiss = { showTimePicker = false },
-            onConfirm = { h, m ->
-                selectedTime = LocalTime.of(h, m)
-                showTimePicker = false
             }
         )
     }
@@ -2343,6 +2429,7 @@ fun HomeLoanPaymentBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(
