@@ -47,11 +47,13 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -585,7 +587,8 @@ fun <T> ShiftlyBoldOptionPickerSheet(
     onDismiss: () -> Unit,
     optionSubtitle: ((T) -> String?)? = null,
     optionIconVector: ((T) -> ImageVector)? = null,
-    equalsPredicate: (T, T) -> Boolean = { a, b -> a == b }
+    equalsPredicate: (T, T) -> Boolean = { a, b -> a == b },
+    showSubtitleAsPill: Boolean = false
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
@@ -625,23 +628,43 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                     )
                 }
 
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        lineHeight = 26.sp
-                    ),
-                    color = OledPureWhite,
-                    modifier = Modifier.semantics { heading() }
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            lineHeight = 26.sp
+                        ),
+                        color = OledPureWhite,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = OledSecondaryFlat,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 380.dp)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     options.forEach { option ->
                         val isSelected = selectedOption != null && equalsPredicate(option, selectedOption)
@@ -654,12 +677,17 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                 .fillMaxWidth()
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
                                 .heightIn(min = 52.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    color = if (isSelected) SoftBlue.copy(alpha = 0.12f) else Color.Transparent,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
                                 .shiftlyPressClickable(role = Role.RadioButton) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onSelect(option)
                                     onDismiss()
                                 }
-                                .padding(horizontal = 4.dp, vertical = 13.dp)
+                                .padding(horizontal = 12.dp, vertical = 12.dp)
                                 .semantics(mergeDescendants = true) {
                                     selected = isSelected
                                     contentDescription = label
@@ -696,7 +724,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    if (!subtitle.isNullOrBlank()) {
+                                    if (!showSubtitleAsPill && !subtitle.isNullOrBlank()) {
                                         Text(
                                             text = subtitle,
                                             style = MaterialTheme.typography.labelSmall.copy(
@@ -713,25 +741,46 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                     }
                                 }
                             }
-                            if (isSelected) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = "Selected",
-                                    tint = SoftBlue,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (showSubtitleAsPill && !subtitle.isNullOrBlank()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(
+                                                color = if (isSelected) SoftBlue.copy(alpha = 0.16f) else OledInputGray,
+                                                shape = CircleShape
+                                            )
+                                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = subtitle,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = SoraFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 11.sp,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            color = if (isSelected) SoftBlue else OledSecondaryFlat,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Selected",
+                                        tint = SoftBlue,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                ShiftlyRedCloseButton(
-                    text = "Close",
-                    onClick = onDismiss
-                )
             }
         }
     }

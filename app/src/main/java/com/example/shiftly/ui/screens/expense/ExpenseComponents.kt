@@ -5,12 +5,15 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -35,22 +38,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.CallSplit
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.automirrored.rounded.CallSplit
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Receipt
-import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,8 +77,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -84,12 +89,17 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.size.Scale
@@ -119,6 +129,8 @@ import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.GlassHairlineRim
 import com.example.shiftly.ui.theme.MutedText
 import com.example.shiftly.ui.theme.NavActivePillFill
+import com.example.shiftly.ui.theme.OledFlatSurface
+import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.OledInputGray
 import com.example.shiftly.ui.theme.OledInputGrayBorder
 import com.example.shiftly.ui.theme.OledPureWhite
@@ -147,13 +159,25 @@ private val ExpenseChipShape = RoundedCornerShape(14.dp)
 
 fun categoryMaterialIcon(category: String): ImageVector {
     return when (category.lowercase()) {
-        "food" -> Icons.Rounded.Restaurant
-        "transport" -> Icons.Rounded.DirectionsCar
-        "bills" -> Icons.Rounded.Receipt
-        "supplies" -> Icons.Rounded.Inventory2
-        "savings" -> Icons.Rounded.Savings
-        "split bill" -> Icons.AutoMirrored.Rounded.CallSplit
-        else -> Icons.Rounded.ShoppingBag
+        "food" -> Icons.Outlined.Restaurant
+        "transport" -> Icons.Outlined.DirectionsCar
+        "bills" -> Icons.Outlined.Receipt
+        "supplies" -> Icons.Outlined.Inventory2
+        "savings" -> Icons.Outlined.Savings
+        "split bill" -> Icons.AutoMirrored.Outlined.CallSplit
+        else -> Icons.Outlined.ShoppingBag
+    }
+}
+
+private fun categoryAccentColor(category: String, colors: ShiftlyColors): Color {
+    return when (category.lowercase()) {
+        "food" -> colors.iosOrange
+        "transport" -> colors.azureAccent
+        "bills" -> colors.nightDiffPurple
+        "supplies" -> SoftBlue
+        "savings" -> colors.mintBright
+        "split bill" -> colors.azurePrimary
+        else -> colors.coralBright
     }
 }
 
@@ -249,14 +273,14 @@ fun ExpenseSummaryCard(
                             .background(colors.cardElevated),
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        categoryBreakdown.forEachIndexed { index, item ->
+                        categoryBreakdown.forEachIndexed { _, item ->
                             if (item.fraction > 0f) {
                                 Box(
                                     modifier = Modifier
                                         .weight(item.fraction.coerceAtLeast(0.05f))
                                         .fillMaxHeight()
                                         .clip(ExpensePillShape)
-                                        .background(segmentPalette[index % segmentPalette.size])
+                                        .background(categoryAccentColor(item.category, colors))
                                 )
                             }
                         }
@@ -268,14 +292,15 @@ fun ExpenseSummaryCard(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        topLegendCategories.forEachIndexed { index, item ->
+                        topLegendCategories.forEach { item ->
                             val pct = (item.fraction * 100f).roundToInt().coerceIn(0, 100)
+                            val dotColor = categoryAccentColor(item.category, colors)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
                                         .size(8.dp)
                                         .clip(CircleShape)
-                                        .background(segmentPalette[index % segmentPalette.size])
+                                        .background(dotColor)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
@@ -413,14 +438,7 @@ fun ExpenseItemCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val iconTileBg = when (expense.category.lowercase()) {
-                "savings" -> colors.mintBright
-                "split bill" -> colors.azurePrimary
-                "food" -> colors.iosOrange
-                "transport" -> colors.azureAccent
-                "bills" -> colors.nightDiffPurple
-                else -> colors.cardElevated
-            }
+            val iconTileBg = categoryAccentColor(expense.category, colors)
             ShiftlyIosIconTile(
                 imageVector = categoryMaterialIcon(expense.category),
                 backgroundColor = iconTileBg,
@@ -441,50 +459,46 @@ fun ExpenseItemCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "${expense.category}  •  $dateLabel",
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
-                    color = colors.textSecondary
-                )
-
-                if (hasReceipt) {
-                    Box(
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .clip(ExpenseChipShape)
-                            .shiftlyPressClickable(onClickLabel = "View receipt for ${expense.title}") {
-                                onViewReceipt(expense)
-                            }
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = "View receipt for ${expense.title}"
-                            },
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Surface(
-                            shape = ExpensePillShape,
-                            color = colors.azureContainer,
-                            shadowElevation = 0.dp
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "${expense.category} · $dateLabel",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (hasReceipt) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .shiftlyPressClickable(onClickLabel = "View receipt for ${expense.title}") {
+                                    onViewReceipt(expense)
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = "View receipt for ${expense.title}"
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                ShiftlyAnimatedIcon(
-                                    imageVector = Icons.Outlined.AttachFile,
-                                    contentDescription = null,
-                                    tint = colors.azureInk,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Receipt",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = SoraFontFamily,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = colors.azureInk
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.AttachFile,
+                                contentDescription = null,
+                                tint = colors.azureInk,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = "Receipt",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp
+                                ),
+                                color = colors.azureInk
+                            )
                         }
                     }
                 }
@@ -754,6 +768,13 @@ fun AddExpenseSheetContent(
         }
     }
 
+    val anyChildPickerOpen = showCategoryPrompt || showTimePicker || showDatePicker
+    val dragHandleAlpha by animateFloatAsState(
+        targetValue = if (anyChildPickerOpen) 0f else 1f,
+        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
+        label = "expenseDragHandleAlpha"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -772,7 +793,7 @@ fun AddExpenseSheetContent(
                 modifier = Modifier
                     .size(width = 36.dp, height = 4.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.28f))
+                    .background(Color.White.copy(alpha = 0.28f * dragHandleAlpha))
             )
         }
 
@@ -1128,35 +1149,142 @@ fun ReceiptViewerDialog(
             .build()
     }
 
-    ShiftlyDialogShell(
-        title = expense.title,
-        onDismiss = onDismiss,
-        actionLabel = "Done",
-        onAction = onDismiss,
-        maxWidth = 420.dp,
-        horizontalOuterPadding = 16.dp,
-        contentHorizontalPadding = 16.dp
-    ) {
-        Text(
-            text = "${ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount)}  •  $dateLabel",
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily).tabular(),
-            color = colors.coralTextOnSurface
-        )
+    var targetZoom by remember { mutableStateOf(1f) }
+    val animatedZoom by animateFloatAsState(
+        targetValue = targetZoom,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "receiptZoom"
+    )
+    var panOffsetX by remember { mutableStateOf(0f) }
+    var panOffsetY by remember { mutableStateOf(0f) }
 
-        Box(
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = ShiftlyShapes.Dialog,
+            color = OledFlatSurface,
+            border = BorderStroke(1.dp, OledHairlineBorder),
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 260.dp, max = 460.dp)
-                .clip(ExpenseItemShape)
-                .background(colors.cardElevated),
-            contentAlignment = Alignment.Center
+                .padding(horizontal = 16.dp)
         ) {
-            AsyncImage(
-                model = receiptRequest,
-                contentDescription = "Receipt Proof",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize()
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = expense.title,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        val subtitleAnnotated = buildAnnotatedString {
+                            withStyle(
+                                SpanStyle(
+                                    color = colors.coralTextOnSurface,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            ) {
+                                append(ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount))
+                            }
+                            withStyle(SpanStyle(color = MutedText)) {
+                                append(" · $dateLabel")
+                            }
+                        }
+                        Text(
+                            text = subtitleAnnotated,
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily).tabular()
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 480.dp)
+                        .clip(ExpenseItemShape)
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onDoubleTap = {
+                                    if (targetZoom > 1.05f) {
+                                        targetZoom = 1f
+                                        panOffsetX = 0f
+                                        panOffsetY = 0f
+                                    } else {
+                                        targetZoom = 2.2f
+                                    }
+                                },
+                                onTap = {
+                                    if (targetZoom > 1.05f) {
+                                        targetZoom = 1f
+                                        panOffsetX = 0f
+                                        panOffsetY = 0f
+                                    } else {
+                                        targetZoom = 1.8f
+                                    }
+                                }
+                            )
+                        }
+                        .pointerInput(Unit) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                val nextScale = (targetZoom * zoom).coerceIn(1f, 4f)
+                                targetZoom = nextScale
+                                if (nextScale <= 1.02f) {
+                                    panOffsetX = 0f
+                                    panOffsetY = 0f
+                                } else {
+                                    panOffsetX += pan.x
+                                    panOffsetY += pan.y
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    AsyncImage(
+                        model = receiptRequest,
+                        contentDescription = "Receipt Proof",
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = animatedZoom
+                                scaleY = animatedZoom
+                                translationX = panOffsetX
+                                translationY = panOffsetY
+                            }
+                    )
+                }
+            }
         }
     }
 }

@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.2.8",
+            versionName = "4.2.9",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Unified category colors across the Expenses summary bar, legend, and list rows, switched separators to middle dots, and moved receipt tags inline.",
+                "Upgraded the Receipt Preview dialog with a top-right close button, muted date styling, clean framing, and pinch or tap-to-zoom support.",
+                "Replaced bottom Close pills on Select Category and Day Type with top-right close icons, subtle active row highlights, outlined category icons, and clear pay multiplier pills.",
+                "Flattened manual shift time entry inline inside the Shift sheet with live duration readout and hid background drag handles when pickers open.",
+                "Unified Date and Time picker dialogs with matching headers, quiet Cancel and Done actions, Today quick-jump, today ring indicator, and keyboard time input."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.2.8",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Fixed changelog formatting and sentence truncation, added a Latest badge, and updated the header to match other sub-screens.",
                 "Streamlined Send Feedback with a shorter intro, inline type chips, and a single full-width Send Feedback button.",

@@ -58,16 +58,19 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -75,12 +78,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -138,6 +142,7 @@ import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.GlassHairlineRim
 import com.example.shiftly.ui.theme.MutedText
+import com.example.shiftly.ui.theme.NavActivePillFill
 import com.example.shiftly.ui.theme.OledCanvasBlack
 import com.example.shiftly.ui.theme.OledFlatSurface
 import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
@@ -158,11 +163,13 @@ import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as TimeTextStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -692,9 +699,130 @@ fun ShiftlyDialogShell(
 }
 
 /**
- * Unified OLED Material 3 DatePickerDialog shared across all screens and sheets.
+ * Shared OLED picker dialog shell used by Date and Time pickers:
+ * consistent card surface, 1px hairline border, header with X close button,
+ * and quiet Cancel text + primary Done pill footer.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShiftlyPickerDialogShell(
+    title: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    confirmLabel: String = "Done",
+    headerExtra: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = ShiftlyShapes.Dialog,
+            color = OledFlatSurface,
+            border = BorderStroke(1.dp, OledHairlineBorder),
+            shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 380.dp)
+                .padding(horizontal = 20.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        ),
+                        color = OledPureWhite,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        headerExtra?.invoke(this)
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Close",
+                                tint = OledSecondaryFlat,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+
+                content()
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
+                    ) {
+                        Text(
+                            text = "Cancel",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 14.sp
+                            ),
+                            color = OledSecondaryFlat
+                        )
+                    }
+
+                    Button(
+                        onClick = onConfirm,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PrimaryBlue,
+                            contentColor = OledPureWhite
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp
+                        ),
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
+                        modifier = Modifier.defaultMinSize(minWidth = 84.dp, minHeight = 44.dp)
+                    ) {
+                        Text(
+                            text = confirmLabel,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Unified OLED DatePickerDialog shared across all screens and sheets.
+ */
 @Composable
 fun ShiftlyDatePickerDialog(
     initialDate: LocalDate,
@@ -702,89 +830,251 @@ fun ShiftlyDatePickerDialog(
     onConfirm: (LocalDate) -> Unit,
     title: String? = null
 ) {
-    val initialMillis = remember(initialDate) {
-        initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    }
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+    val locale = LocalConfiguration.current.locales[0]
+    val today = remember { LocalDate.now() }
+    var selectedDate by remember(initialDate) { mutableStateOf(initialDate) }
+    var displayedMonth by remember(initialDate) { mutableStateOf(YearMonth.from(initialDate)) }
+    var showYearSelector by remember { mutableStateOf(false) }
 
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val picked = datePickerState.selectedDateMillis?.let { millis ->
-                        Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                    } ?: initialDate
-                    onConfirm(picked)
-                },
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Text(
-                    text = "Done",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    ),
-                    color = SoftBlue
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Text(
-                    text = "Cancel",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp
-                    ),
-                    color = OledSecondaryFlat
-                )
-            }
-        },
-        shape = ShiftlyShapes.Dialog,
-        tonalElevation = 0.dp,
-        colors = DatePickerDefaults.colors(containerColor = OledFlatSurface)
-    ) {
-        DatePicker(
-            state = datePickerState,
-            title = title?.let { label ->
-                {
+    val monthYearLabel = remember(displayedMonth, locale) {
+        displayedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+    }
+    val weekdayLabels = remember {
+        listOf("S", "M", "T", "W", "T", "F", "S")
+    }
+    val yearOptions = remember(today, displayedMonth) {
+        val minY = minOf(today.year - 10, displayedMonth.year - 5)
+        val maxY = maxOf(today.year + 10, displayedMonth.year + 5)
+        (minY..maxY).toList()
+    }
+
+    ShiftlyPickerDialogShell(
+        title = title ?: "Select Date",
+        onDismiss = onDismiss,
+        onConfirm = { onConfirm(selectedDate) },
+        headerExtra = {
+            if (selectedDate != today || displayedMonth != YearMonth.from(today)) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(NavActivePillFill, CircleShape)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            selectedDate = today
+                            displayedMonth = YearMonth.from(today)
+                            showYearSelector = false
+                        }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        text = "Today",
+                        style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp
                         ),
-                        color = OledPureWhite,
-                        modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
+                        color = SoftBlue
                     )
                 }
-            },
-            headline = null,
-            showModeToggle = false,
-            colors = DatePickerDefaults.colors(
-                containerColor = OledFlatSurface,
-                titleContentColor = OledPureWhite,
-                headlineContentColor = OledPureWhite,
-                weekdayContentColor = OledSecondaryFlat,
-                subheadContentColor = OledSecondaryFlat,
-                yearContentColor = OledPureWhite,
-                currentYearContentColor = OledPureWhite,
-                selectedYearContentColor = OledPureWhite,
-                selectedYearContainerColor = PrimaryBlue,
-                dayContentColor = OledPureWhite,
-                disabledDayContentColor = OledSecondaryFlat.copy(alpha = 0.45f),
-                selectedDayContentColor = OledPureWhite,
-                selectedDayContainerColor = PrimaryBlue,
-                todayContentColor = SoftBlue,
-                todayDateBorderColor = SoftBlue.copy(alpha = 0.55f)
-            )
-        )
+            }
+        }
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .shiftlyPressClickable(role = Role.Button) {
+                        showYearSelector = !showYearSelector
+                    }
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = monthYearLabel,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ).tabular(),
+                    color = OledPureWhite
+                )
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = "Select year",
+                    tint = OledSecondaryFlat,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            if (!showYearSelector) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = { displayedMonth = displayedMonth.minusMonths(1) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronLeft,
+                            contentDescription = "Previous month",
+                            tint = OledPureWhite,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { displayedMonth = displayedMonth.plusMonths(1) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = "Next month",
+                            tint = OledPureWhite,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showYearSelector) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 260.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                yearOptions.chunked(3).forEach { rowYears ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowYears.forEach { year ->
+                            val isSelectedYear = year == displayedMonth.year
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 40.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        color = if (isSelectedYear) PrimaryBlue else OledFlatSurfaceElevated,
+                                        shape = CircleShape
+                                    )
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        displayedMonth = displayedMonth.withYear(year)
+                                        showYearSelector = false
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = year.toString(),
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = SoraFontFamily,
+                                        fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 13.sp
+                                    ).tabular(),
+                                    color = OledPureWhite
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    weekdayLabels.forEach { dayLabel ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(vertical = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = dayLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp
+                                ),
+                                color = OledSecondaryFlat
+                            )
+                        }
+                    }
+                }
+
+                val firstOfMonth = displayedMonth.atDay(1)
+                val leadingEmpty = firstOfMonth.dayOfWeek.value % 7 // Sun = 0 .. Sat = 6
+                val daysInMonth = displayedMonth.lengthOfMonth()
+                val totalCells = leadingEmpty + daysInMonth
+                val rowCount = (totalCells + 6) / 7
+
+                for (row in 0 until rowCount) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        for (col in 0 until 7) {
+                            val cellIndex = row * 7 + col
+                            val dayNum = cellIndex - leadingEmpty + 1
+                            if (dayNum in 1..daysInMonth) {
+                                val cellDate = displayedMonth.atDay(dayNum)
+                                val isSelected = cellDate == selectedDate
+                                val isToday = cellDate == today
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(2.dp)
+                                        .heightIn(min = 38.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            color = if (isSelected) PrimaryBlue else Color.Transparent,
+                                            shape = CircleShape
+                                        )
+                                        .then(
+                                            if (isToday && !isSelected) {
+                                                Modifier.border(
+                                                    width = 1.dp,
+                                                    color = SoftBlue.copy(alpha = 0.7f),
+                                                    shape = CircleShape
+                                                )
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
+                                        .shiftlyPressClickable(role = Role.Button) {
+                                            selectedDate = cellDate
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = dayNum.toString(),
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = SoraFontFamily,
+                                            fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 13.sp
+                                        ).tabular(),
+                                        color = when {
+                                            isSelected -> OledPureWhite
+                                            isToday -> SoftBlue
+                                            else -> OledPureWhite
+                                        }
+                                    )
+                                }
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -805,37 +1095,64 @@ fun ShiftlyTimePickerDialog(
         initialMinute = initialMinute.coerceIn(0, 59),
         is24Hour = false
     )
-    ShiftlyDialogShell(
+    var useKeyboardInput by remember { mutableStateOf(false) }
+
+    val pickerColors = TimePickerDefaults.colors(
+        clockDialColor = OledFlatSurfaceElevated,
+        clockDialSelectedContentColor = OledPureWhite,
+        clockDialUnselectedContentColor = OledSecondaryFlat,
+        selectorColor = PrimaryBlue,
+        containerColor = OledFlatSurface,
+        periodSelectorBorderColor = Color.Transparent,
+        periodSelectorSelectedContainerColor = PrimaryBlue,
+        periodSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
+        periodSelectorSelectedContentColor = OledPureWhite,
+        periodSelectorUnselectedContentColor = OledSecondaryFlat,
+        timeSelectorSelectedContainerColor = PrimaryBlue,
+        timeSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
+        timeSelectorSelectedContentColor = OledPureWhite,
+        timeSelectorUnselectedContentColor = OledPureWhite
+    )
+
+    ShiftlyPickerDialogShell(
         title = title,
         onDismiss = onDismiss,
-        actionLabel = "Done",
-        onAction = { onConfirm(timePickerState.hour, timePickerState.minute) }
+        onConfirm = { onConfirm(timePickerState.hour, timePickerState.minute) },
+        headerExtra = {
+            IconButton(
+                onClick = { useKeyboardInput = !useKeyboardInput },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    imageVector = if (useKeyboardInput) Icons.Rounded.Schedule else Icons.Outlined.Keyboard,
+                    contentDescription = if (useKeyboardInput) "Switch to clock" else "Type time",
+                    tint = SoftBlue,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
     ) {
         Box(
             modifier = Modifier
-                .padding(vertical = 8.dp)
+                .padding(vertical = 4.dp)
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
-            TimePicker(
-                state = timePickerState,
-                colors = TimePickerDefaults.colors(
-                    clockDialColor = OledFlatSurfaceElevated,
-                    clockDialSelectedContentColor = OledPureWhite,
-                    clockDialUnselectedContentColor = OledSecondaryFlat,
-                    selectorColor = PrimaryBlue,
-                    containerColor = OledFlatSurface,
-                    periodSelectorBorderColor = OledHairlineBorder,
-                    periodSelectorSelectedContainerColor = PrimaryBlue,
-                    periodSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-                    periodSelectorSelectedContentColor = OledPureWhite,
-                    periodSelectorUnselectedContentColor = OledPureWhite,
-                    timeSelectorSelectedContainerColor = PrimaryBlue,
-                    timeSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-                    timeSelectorSelectedContentColor = OledPureWhite,
-                    timeSelectorUnselectedContentColor = OledPureWhite
-                )
-            )
+            CompositionLocalProvider(
+                LocalTextStyle provides LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+            ) {
+                if (useKeyboardInput) {
+                    TimeInput(
+                        state = timePickerState,
+                        colors = pickerColors
+                    )
+                } else {
+                    TimePicker(
+                        state = timePickerState,
+                        colors = pickerColors
+                    )
+                }
+            }
         }
     }
 }

@@ -724,6 +724,15 @@ private fun UnifiedQuickActionBottomSheet(
                 .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = QuickActionSheetShape)
         ) {
+            var hasChildPickerOpen by remember { mutableStateOf(false) }
+            LaunchedEffect(selectedTab) {
+                hasChildPickerOpen = false
+            }
+            val dragHandleAlpha by animateFloatAsState(
+                targetValue = if (hasChildPickerOpen) 0f else 1f,
+                animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
+                label = "quickActionDragHandleAlpha"
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -742,7 +751,7 @@ private fun UnifiedQuickActionBottomSheet(
                         modifier = Modifier
                             .size(width = 36.dp, height = 4.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.28f))
+                            .background(Color.White.copy(alpha = 0.28f * dragHandleAlpha))
                     )
                 }
 
@@ -783,6 +792,7 @@ private fun UnifiedQuickActionBottomSheet(
                             QuickExpenseFormContent(
                                 currencySymbol = expenseState.currencySymbol,
                                 availableCategories = expenseState.availableCategories,
+                                onChildPickerVisibleChange = { hasChildPickerOpen = it },
                                 onSave = { title, amount, category, date, timestampMillis, receiptPath ->
                                     expenseViewModel.addExpense(
                                         title = title,
@@ -804,6 +814,7 @@ private fun UnifiedQuickActionBottomSheet(
                                 hourlyRate = dutiesState.defaultHourlyRate,
                                 currencySymbol = dutiesState.currencySymbol,
                                 savedPresets = dutiesState.shiftTimePresets,
+                                onChildPickerVisibleChange = { hasChildPickerOpen = it },
                                 onSavePreset = { startH, startM, endH, endM ->
                                     dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM)
                                     onShowMessage("Scheduled time saved")
@@ -969,6 +980,7 @@ private fun QuickActionSegmentedSwitcher(
 private fun QuickExpenseFormContent(
     currencySymbol: String,
     availableCategories: List<String>,
+    onChildPickerVisibleChange: (Boolean) -> Unit = {},
     onSave: (title: String, amount: Double, category: String, date: LocalDate, timestampMillis: Long, receiptPath: String?) -> Unit
 ) {
     val context = LocalContext.current
@@ -1058,6 +1070,11 @@ private fun QuickExpenseFormContent(
                 .crossfade(true)
                 .build()
         }
+    }
+
+    val anyPickerOpen = showCategoryPrompt || showDatePicker || showTimePicker
+    LaunchedEffect(anyPickerOpen) {
+        onChildPickerVisibleChange(anyPickerOpen)
     }
 
     val parsedAmount = remember(amountText) { amountText.toDoubleOrNull() ?: 0.0 }
@@ -1349,6 +1366,7 @@ private fun QuickShiftFormContent(
     hourlyRate: Double,
     currencySymbol: String,
     savedPresets: List<ShiftTimePreset>,
+    onChildPickerVisibleChange: (Boolean) -> Unit = {},
     onSavePreset: (startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _ -> },
     onDeletePreset: (String) -> Unit = {},
     onSave: (
@@ -1376,10 +1394,18 @@ private fun QuickShiftFormContent(
     var shiftNote by remember { mutableStateOf("") }
 
     var showDatePicker by remember { mutableStateOf(false) }
-    var showManualTimeSheet by remember { mutableStateOf(false) }
+    var showManualTimeFields by remember { mutableStateOf(false) }
+    var showStartTimePicker by remember { mutableStateOf(false) }
+    var showEndTimePicker by remember { mutableStateOf(false) }
     var showDayTypePicker by remember { mutableStateOf(false) }
     var showPresetTimePicker by remember { mutableStateOf(false) }
     var showAddPresetSheet by remember { mutableStateOf(false) }
+
+    val anyChildPickerOpen = showDatePicker || showStartTimePicker || showEndTimePicker ||
+        showDayTypePicker || showPresetTimePicker || showAddPresetSheet
+    LaunchedEffect(anyChildPickerOpen) {
+        onChildPickerVisibleChange(anyChildPickerOpen)
+    }
 
     var hasSelectedPreset by remember { mutableStateOf(false) }
     var hasPickedTime by remember { mutableStateOf(false) }
@@ -1481,16 +1507,25 @@ private fun QuickShiftFormContent(
 
         val manualTimeInteraction = remember { MutableInteractionSource() }
         val shiftHaptics = rememberShiftlyHaptics()
+        val durationLabel = remember(computedShiftPreview.first) {
+            ShiftlyFormatters.formatHours(computedShiftPreview.first / 60.0, compact = true)
+        }
         Button(
             onClick = {
                 shiftHaptics.lightTick()
-                showManualTimeSheet = true
+                showManualTimeFields = !showManualTimeFields
+                if (showManualTimeFields && !hasChosenTime) {
+                    hasPickedTime = true
+                }
             },
             interactionSource = manualTimeInteraction,
             shape = ShiftlyShapes.Control,
-            border = BorderStroke(1.dp, OledInputGrayBorder),
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (showManualTimeFields) com.example.shiftly.ui.theme.SoftBlue.copy(alpha = 0.55f) else OledInputGrayBorder
+            ),
             colors = ButtonDefaults.buttonColors(
-                containerColor = OledInputGray,
+                containerColor = if (showManualTimeFields) com.example.shiftly.ui.theme.NavActivePillFill else OledInputGray,
                 contentColor = OledPureWhite
             ),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
@@ -1502,13 +1537,13 @@ private fun QuickShiftFormContent(
             Icon(
                 imageVector = Icons.Rounded.AccessTime,
                 contentDescription = null,
-                tint = OledPureWhite,
+                tint = if (showManualTimeFields) com.example.shiftly.ui.theme.SoftBlue else OledPureWhite,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = if (hasManualTime) {
-                    "Enter Manually · ${startLocal.format(timeFormatter)} – ${endLocal.format(timeFormatter)}"
+                text = if (hasManualTime || showManualTimeFields) {
+                    "Manual · ${startLocal.format(timeFormatter)} – ${endLocal.format(timeFormatter)} ($durationLabel)"
                 } else {
                     "Enter Manually"
                 },
@@ -1517,9 +1552,41 @@ private fun QuickShiftFormContent(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ).tabular(),
+                color = if (showManualTimeFields) com.example.shiftly.ui.theme.SoftBlue else OledPureWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+
+        AnimatedVisibility(
+            visible = showManualTimeFields,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                ShiftlyBoldSelectorField(
+                    label = "Start Time",
+                    value = startLocal.format(timeFormatter),
+                    onClick = { showStartTimePicker = true },
+                    isTabular = true,
+                    showChevron = false,
+                    centerContent = true,
+                    modifier = Modifier.weight(1f)
+                )
+                ShiftlyBoldSelectorField(
+                    label = "End Time",
+                    value = endLocal.format(timeFormatter),
+                    onClick = { showEndTimePicker = true },
+                    isTabular = true,
+                    showChevron = false,
+                    centerContent = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
         ShiftlyBoldSelectorField(
@@ -1581,20 +1648,32 @@ private fun QuickShiftFormContent(
         )
     }
 
-    if (showManualTimeSheet) {
-        ManualTimeEntryBottomSheet(
-            initialStartHour = startHour,
-            initialStartMinute = startMinute,
-            initialEndHour = endHour,
-            initialEndMinute = endMinute,
-            onDismiss = { showManualTimeSheet = false },
-            onConfirm = { sH, sM, eH, eM ->
-                startHour = sH
-                startMinute = sM
-                endHour = eH
-                endMinute = eM
+    if (showStartTimePicker) {
+        ShiftlyTimePickerDialog(
+            initialHour = startHour,
+            initialMinute = startMinute,
+            title = "Start Time",
+            onDismiss = { showStartTimePicker = false },
+            onConfirm = { h, m ->
+                startHour = h
+                startMinute = m
                 hasPickedTime = true
-                showManualTimeSheet = false
+                showStartTimePicker = false
+            }
+        )
+    }
+
+    if (showEndTimePicker) {
+        ShiftlyTimePickerDialog(
+            initialHour = endHour,
+            initialMinute = endMinute,
+            title = "End Time",
+            onDismiss = { showEndTimePicker = false },
+            onConfirm = { h, m ->
+                endHour = h
+                endMinute = m
+                hasPickedTime = true
+                showEndTimePicker = false
             }
         )
     }
@@ -1606,6 +1685,7 @@ private fun QuickShiftFormContent(
             selectedOption = selectedDayType,
             optionLabel = { option -> option.label },
             optionSubtitle = { option -> option.holidayBadge },
+            showSubtitleAsPill = true,
             onSelect = { selectedDayType = it },
             onDismiss = { showDayTypePicker = false }
         )
@@ -1625,6 +1705,7 @@ private fun QuickShiftFormContent(
                 endHour = preset.endHour24
                 endMinute = preset.endMinute
                 hasSelectedPreset = true
+                showManualTimeFields = false
             },
             onAddPreset = { sH, sM, eH, eM ->
                 onSavePreset(sH, sM, eH, eM)
@@ -1633,6 +1714,7 @@ private fun QuickShiftFormContent(
                 endHour = eH
                 endMinute = eM
                 hasSelectedPreset = true
+                showManualTimeFields = false
             },
             onDeletePreset = onDeletePreset,
             onDismiss = { showPresetTimePicker = false }

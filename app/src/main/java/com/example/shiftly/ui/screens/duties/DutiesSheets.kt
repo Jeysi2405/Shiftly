@@ -1207,6 +1207,7 @@ fun ManualShiftSheetContent(
             selectedOption = selectedDayType,
             optionLabel = { it.label },
             optionSubtitle = { it.holidayBadge },
+            showSubtitleAsPill = true,
             onSelect = { selectedDayType = it },
             onDismiss = { showDayTypeSheet = false }
         )
