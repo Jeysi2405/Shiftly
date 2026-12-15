@@ -1,20 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="64dp"
     android:height="64dp"
     android:viewportWidth="64"
     android:viewportHeight="64">
+    <!-- Upper half: Pure White architectural S-beak -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M54.80,29.00 A23,23 0 1,1 46.00,13.75"
-        android:strokeColor="#FF3B82F6"
-        android:strokeLineCap="round"
-        android:strokeWidth="5.2" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M20.3,5.9 H52.7 L42.8,15.8 H24.35 L21.875,18.275 L31.1,27.5 L23.9,34.7 L7.7,18.5 Z" />
+    <!-- Lower half: Symmetrical Cobalt accent (#1D4ED8 -> #5A8DF0) -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M22.0,26.25 L32,32 L52.8,20.0"
-        android:strokeColor="#FFF8FAFC"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="4.6" />
+        android:pathData="M43.7,58.1 H11.3 L21.2,48.2 H39.65 L42.125,45.725 L32.9,36.5 L40.1,29.3 L56.3,45.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="56.3"
+                android:endY="29.3"
+                android:startX="11.3"
+                android:startY="58.1"
+                android:type="linear">
+                <item
+                    android:color="#FF1D4ED8"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FF5A8DF0"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>
