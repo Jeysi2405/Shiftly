@@ -46,6 +46,7 @@ fun HomeScreen(
     repository: ShiftlyRepository,
     onNavigateToDuties: () -> Unit = {},
     onNavigateToExpense: () -> Unit = {},
+    onNavigateToRecentActivity: () -> Unit = {},
     onNavigateToSplitBill: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
     onLogShiftClick: () -> Unit = onNavigateToDuties,
@@ -92,6 +93,7 @@ fun HomeScreen(
         onOpenPendingSplits = onNavigateToSplitBill,
         onNavigateToDuties = onNavigateToDuties,
         onNavigateToExpense = onNavigateToExpense,
+        onNavigateToRecentActivity = onNavigateToRecentActivity,
         onOpenLoans = onOpenLoans,
         onLogShiftClick = onLogShiftClick,
         onTimelineItemClick = { item ->
@@ -143,6 +145,7 @@ fun HomeScreenContent(
     onTimelineItemClick: (TimelineActivityItem) -> Unit = {},
     onNavigateToDuties: () -> Unit = {},
     onNavigateToExpense: () -> Unit = {},
+    onNavigateToRecentActivity: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
     onLogShiftClick: () -> Unit = onNavigateToDuties,
     notificationReferenceTimeMillis: Long? = null,
@@ -225,7 +228,7 @@ fun HomeScreenContent(
                 HomeRecentActivityCard(
                     timelineItems = state.timelineItems,
                     currencySymbol = currency,
-                    onViewClick = onNavigateToExpense,
+                    onViewClick = onNavigateToRecentActivity,
                     onItemClick = onTimelineItemClick
                 )
             }

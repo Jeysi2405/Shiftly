@@ -567,7 +567,7 @@ private fun LoanPaymentEditorBottomSheet(
                 ShiftlyHeroAmountField(
                     label = "Payment Amount",
                     value = amountText,
-                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                     currencySymbol = currencySymbol,
                     placeholder = "0.00"
                 )
@@ -789,7 +789,7 @@ fun AddEditInstallmentLoanSheet(
                         ShiftlyFormTextField(
                             label = "Total Price",
                             value = totalPriceText,
-                            onValueChange = { totalPriceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                            onValueChange = { totalPriceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                             placeholder = "0.00",
                             leadingPrefix = currencySymbol,
                             keyboardType = KeyboardType.Decimal,
@@ -800,7 +800,7 @@ fun AddEditInstallmentLoanSheet(
                         ShiftlyFormTextField(
                             label = "Down Payment",
                             value = downpaymentText,
-                            onValueChange = { downpaymentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                            onValueChange = { downpaymentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                             placeholder = "0.00",
                             leadingPrefix = currencySymbol,
                             keyboardType = KeyboardType.Decimal,
@@ -892,7 +892,7 @@ fun AddEditInstallmentLoanSheet(
                                     value = run {
                                         val amt = ShiftlyFormatters.formatCurrency(currencySymbol, totalInterest)
                                         if (hasInterest && interestPct != null) {
-                                            "$amt (${String.format(locale, "%.1f", interestPct)}%)"
+                                            "$amt (${ShiftlyFormatters.formatEditableDecimal(interestPct)}%)"
                                         } else {
                                             amt
                                         }

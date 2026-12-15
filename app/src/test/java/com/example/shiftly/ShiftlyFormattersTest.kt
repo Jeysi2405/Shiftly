@@ -16,13 +16,19 @@ class ShiftlyFormattersTest {
     }
 
     @Test
-    fun formatCurrency_showsDecimalsWhenCentsPresent() {
+    fun formatCurrency_showsUpToThreeTruncatedDecimals_andStripsTrailingZeros() {
         assertEquals("₱96.38", ShiftlyFormatters.formatCurrency("₱", 96.38))
-        assertEquals("₱12.50", ShiftlyFormatters.formatCurrency("₱", 12.5))
+        assertEquals("₱12.5", ShiftlyFormatters.formatCurrency("₱", 12.5))
         assertEquals("₱1,250.05", ShiftlyFormatters.formatCurrency("₱", 1250.05))
         assertEquals("₱1,388.89", ShiftlyFormatters.formatCurrency("₱", 1388.89))
+        assertEquals("₱1,388.889", ShiftlyFormatters.formatCurrency("₱", 1388.8899))
+        assertEquals("₱10.999", ShiftlyFormatters.formatCurrency("₱", 10.9999))
+        assertEquals("₱12.345", ShiftlyFormatters.formatCurrency("₱", 12.3456))
+        assertEquals("₱12.345", ShiftlyFormatters.formatCurrency("₱", 12.345))
         assertEquals("₱1,388.89", ShiftlyFormatters.formatCurrency("₱ ", 1388.89))
         assertEquals("-₱99.99", ShiftlyFormatters.formatCurrency("₱", -99.99))
+        assertEquals("-₱99.999", ShiftlyFormatters.formatCurrency("₱", -99.9999))
+        assertEquals("₱0", ShiftlyFormatters.formatCurrency("₱", 0.0009, showPlus = true))
     }
 
     @Test
@@ -68,10 +74,13 @@ class ShiftlyFormattersTest {
 
         assertEquals("123.45", ShiftlyFormatters.filterDecimalInput("a12b3.4.5c"))
         assertEquals("12.34", ShiftlyFormatters.filterDecimalInput("12.3456", maxDecimalPlaces = 2))
+        assertEquals("12.345", ShiftlyFormatters.filterDecimalInput("12.3456", maxDecimalPlaces = 3))
 
         assertEquals("", ShiftlyFormatters.formatEditableDecimal(0.0))
         assertEquals("150", ShiftlyFormatters.formatEditableDecimal(150.0))
         assertEquals("96.38", ShiftlyFormatters.formatEditableDecimal(96.38))
+        assertEquals("12.345", ShiftlyFormatters.formatEditableDecimal(12.3456))
+        assertEquals("12.5", ShiftlyFormatters.formatEditableDecimal(12.5))
 
         assertEquals("12 AM", ShiftlyFormatters.formatCompact12h(0, 0))
         assertEquals("9 AM", ShiftlyFormatters.formatCompact12h(9, 0))

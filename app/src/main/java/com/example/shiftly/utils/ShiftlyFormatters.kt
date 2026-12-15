@@ -1,10 +1,11 @@
 package com.example.shiftly.utils
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToLong
 
 object ShiftlyFormatters {
@@ -12,6 +13,12 @@ object ShiftlyFormatters {
     private fun decimalFormat(pattern: String): DecimalFormat {
         val symbols = DecimalFormatSymbols(Locale.US)
         return DecimalFormat(pattern, symbols)
+    }
+
+    /** Truncates a finite value to 3 decimal places without rounding up (returns 0 for NaN/Infinity). */
+    fun truncate3(value: Double): BigDecimal {
+        if (!value.isFinite()) return BigDecimal.ZERO
+        return BigDecimal.valueOf(value).setScale(3, RoundingMode.DOWN)
     }
 
     /** Rounds a finite value to 2 decimal places (returns 0.0 for NaN/Infinity). */
@@ -36,14 +43,16 @@ object ShiftlyFormatters {
         return sb.toString()
     }
 
-    /** Formats a positive double for text fields, omitting trailing `.00` on whole numbers. */
+    /** Formats a positive double for text fields up to 3 decimal places without rounding up, omitting trailing zeros. */
     fun formatEditableDecimal(value: Double): String {
         if (!value.isFinite() || value <= 0.0) return ""
-        val rounded = round2(value)
-        return if (rounded % 1.0 == 0.0) {
-            rounded.toLong().toString()
+        val truncated = truncate3(value)
+        if (truncated.compareTo(BigDecimal.ZERO) <= 0) return ""
+        val stripped = truncated.stripTrailingZeros()
+        return if (stripped.scale() <= 0) {
+            stripped.toBigInteger().toString()
         } else {
-            String.format(Locale.US, "%.2f", rounded)
+            stripped.toPlainString()
         }
     }
 
@@ -138,8 +147,9 @@ object ShiftlyFormatters {
     fun formatDecimalGrouping(raw: String): String = formatDecimalGroupingWithOffsets(raw).text
 
     /**
-     * Formats currency cleanly: omits `.00` on whole amounts (e.g. `₱0`, `₱3,000`)
-     * and shows 2 decimals only when cents are `01..99` (e.g. `₱96.38`, `₱12.50`).
+     * Formats currency cleanly without rounding up: truncates to 3 decimal places,
+     * omits `.000` on whole amounts (e.g. `₱0`, `₱1,250`), and strips trailing zeros
+     * while preserving up to 3 decimal digits (e.g. `₱1,388.89`, `₱1,388.889`).
      */
     fun formatCurrency(
         symbol: String,
@@ -148,21 +158,20 @@ object ShiftlyFormatters {
         showMinus: Boolean = false
     ): String {
         val cleanSymbol = symbol.trim()
-        val safe = if (amount.isFinite()) amount else 0.0
-        val totalCents = (abs(safe) * 100.0).roundToLong()
-        val whole = totalCents / 100L
-        val cents = totalCents % 100L
+        val truncated = truncate3(amount)
+        val absTruncated = truncated.abs()
+        val isPositive = truncated.compareTo(BigDecimal.ZERO) > 0
+        val isNegative = truncated.compareTo(BigDecimal.ZERO) < 0
         val prefix = when {
-            safe < -0.004 -> "-"
-            showMinus && totalCents > 0L -> "-"
-            showPlus && totalCents > 0L -> "+"
+            isNegative -> "-"
+            showMinus && isPositive -> "-"
+            showPlus && isPositive -> "+"
             else -> ""
         }
-        val formattedNumber = if (cents == 0L) {
-            decimalFormat("#,##0").format(whole)
-        } else {
-            decimalFormat("#,##0.00").format(totalCents / 100.0)
+        val formatter = decimalFormat("#,##0.###").apply {
+            roundingMode = RoundingMode.DOWN
         }
+        val formattedNumber = formatter.format(absTruncated)
         return "$prefix$cleanSymbol$formattedNumber"
     }
 

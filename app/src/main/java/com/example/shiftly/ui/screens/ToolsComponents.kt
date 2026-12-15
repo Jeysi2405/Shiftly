@@ -571,7 +571,7 @@ private fun UtangFormCard(
     ) {
         ShiftlyHeroAmountField(
             value = amountText,
-            onValueChange = { onAmountTextChange(ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)) },
+            onValueChange = { onAmountTextChange(ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)) },
             currencySymbol = currencySymbol,
             label = "Amount",
             placeholder = "0.00"

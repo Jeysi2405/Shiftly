@@ -153,6 +153,7 @@ import com.example.shiftly.ui.screens.FirstLaunchFlowScreen
 import com.example.shiftly.ui.screens.HomeActiveLoanItem
 import com.example.shiftly.ui.screens.HomeLoanPaymentFormContent
 import com.example.shiftly.ui.screens.HomeScreen
+import com.example.shiftly.ui.screens.activity.RecentActivityScreen
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
@@ -313,6 +314,7 @@ private fun MainDashboardShell(
     val currentRoute = currentDestination?.route
     val isSubScreen = currentRoute == Screen.Duties.route ||
         currentRoute == Screen.Expense.route ||
+        currentRoute == Screen.RecentActivity.route ||
         currentRoute == Screen.SplitBill.route ||
         currentRoute == Screen.ActiveLoans.route ||
         currentRoute?.startsWith("loan_detail") == true
@@ -554,6 +556,11 @@ private fun MainDashboardShell(
                                 repository = repository,
                                 onNavigateToDuties = onNavigateToDuties,
                                 onNavigateToExpense = onNavigateToExpense,
+                                onNavigateToRecentActivity = {
+                                    navController.navigate(Screen.RecentActivity.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onNavigateToSplitBill = onNavigateToSplitBill,
                                 onOpenLoans = { navController.navigate(Screen.ActiveLoans.route) },
                                 onLogShiftClick = {
@@ -591,6 +598,45 @@ private fun MainDashboardShell(
                                 onBack = onPopBack,
                                 onShowMessage = showMessage,
                                 onShowUndoMessage = showUndoMessage
+                            )
+                        }
+                    }
+                    composable(
+                        route = Screen.RecentActivity.route,
+                        enterTransition = {
+                            fadeIn(tween(180, easing = FastOutSlowInEasing)) +
+                                slideInHorizontally(tween(180, easing = FastOutSlowInEasing)) { it / 16 }
+                        },
+                        exitTransition = {
+                            fadeOut(tween(150, easing = FastOutSlowInEasing)) +
+                                slideOutHorizontally(tween(150, easing = FastOutSlowInEasing)) { -it / 24 }
+                        },
+                        popEnterTransition = {
+                            fadeIn(tween(180, easing = FastOutSlowInEasing)) +
+                                slideInHorizontally(tween(180, easing = FastOutSlowInEasing)) { -it / 16 }
+                        },
+                        popExitTransition = {
+                            fadeOut(tween(150, easing = FastOutSlowInEasing)) +
+                                slideOutHorizontally(tween(150, easing = FastOutSlowInEasing)) { it / 24 }
+                        }
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
+                            RecentActivityScreen(
+                                repository = repository,
+                                onBack = onPopBack,
+                                onOpenQuickAdd = {
+                                    selectedQuickTab = QuickActionTab.EXPENSE
+                                    isQuickActionSheetOpen = true
+                                },
+                                onLogShiftClick = {
+                                    selectedQuickTab = QuickActionTab.SHIFT
+                                    isQuickActionSheetOpen = true
+                                },
+                                onAddExpenseClick = {
+                                    selectedQuickTab = QuickActionTab.EXPENSE
+                                    isQuickActionSheetOpen = true
+                                },
+                                onShowMessage = showMessage
                             )
                         }
                     }
@@ -1091,7 +1137,7 @@ private fun QuickExpenseFormContent(
             label = "Amount",
             value = amountText,
             onValueChange = { input ->
-                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
+                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 3)
             },
             currencySymbol = currencySymbol,
             placeholder = "0.00"

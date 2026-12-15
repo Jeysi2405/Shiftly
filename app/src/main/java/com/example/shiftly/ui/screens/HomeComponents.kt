@@ -1756,7 +1756,7 @@ fun HomeRecentActivityCard(
 
                 HomeCardViewPill(
                     onClick = onViewClick,
-                    contentDescription = "View Expenses"
+                    contentDescription = "View Recent Activity"
                 )
             }
 
@@ -2405,7 +2405,7 @@ fun HomeLoanPaymentFormContent(
             label = "Payment Amount",
             value = amountText,
             onValueChange = { input ->
-                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
+                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 3)
             },
             currencySymbol = currencySymbol,
             placeholder = "0.00",

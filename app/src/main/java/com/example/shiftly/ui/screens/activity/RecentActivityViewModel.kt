@@ -1,0 +1,316 @@
+package com.example.shiftly.ui.screens.activity
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.example.shiftly.data.local.ExpenseEntity
+import com.example.shiftly.data.local.InstallmentLoanEntity
+import com.example.shiftly.data.local.LoanPaymentEntity
+import com.example.shiftly.data.local.ShiftEntity
+import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.utils.DayType
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+enum class ActivityFilterType(val label: String) {
+    ALL("All"),
+    SHIFTS("Shifts"),
+    EXPENSES("Expenses"),
+    LOANS("Loans")
+}
+
+@Immutable
+sealed class RecentActivityItem {
+    abstract val uniqueKey: String
+    abstract val title: String
+    abstract val amount: Double
+    abstract val isInflow: Boolean
+    abstract val sortEpochDay: Long
+    abstract val sortTimestamp: Long
+    abstract val dateLabel: String
+    abstract val monthGroupKey: YearMonth
+    abstract val monthGroupLabel: String
+    abstract val metadataLine: String
+    abstract val searchBlob: String
+
+    @Immutable
+    data class Shift(
+        val entity: ShiftEntity,
+        override val title: String,
+        val timeRange: String,
+        val durationLabel: String,
+        val dayTypeLabel: String,
+        override val amount: Double,
+        override val sortEpochDay: Long,
+        override val sortTimestamp: Long,
+        override val dateLabel: String,
+        override val monthGroupKey: YearMonth,
+        override val monthGroupLabel: String,
+        override val metadataLine: String,
+        override val searchBlob: String
+    ) : RecentActivityItem() {
+        override val uniqueKey: String get() = "shift_${entity.id}"
+        override val isInflow: Boolean get() = true
+    }
+
+    @Immutable
+    data class Expense(
+        val entity: ExpenseEntity,
+        override val title: String,
+        val category: String,
+        val timeLabel: String,
+        override val amount: Double,
+        override val sortEpochDay: Long,
+        override val sortTimestamp: Long,
+        override val dateLabel: String,
+        override val monthGroupKey: YearMonth,
+        override val monthGroupLabel: String,
+        override val metadataLine: String,
+        override val searchBlob: String
+    ) : RecentActivityItem() {
+        override val uniqueKey: String get() = "expense_${entity.id}"
+        override val isInflow: Boolean get() = false
+    }
+
+    @Immutable
+    data class LoanPayment(
+        val loan: InstallmentLoanEntity,
+        val payment: LoanPaymentEntity,
+        override val title: String,
+        val timeLabel: String,
+        override val amount: Double,
+        override val sortEpochDay: Long,
+        override val sortTimestamp: Long,
+        override val dateLabel: String,
+        override val monthGroupKey: YearMonth,
+        override val monthGroupLabel: String,
+        override val metadataLine: String,
+        override val searchBlob: String
+    ) : RecentActivityItem() {
+        override val uniqueKey: String get() = "loan_${payment.id}"
+        override val isInflow: Boolean get() = false
+    }
+}
+
+@Immutable
+data class RecentActivityGroup(
+    val monthKey: YearMonth,
+    val headerLabel: String,
+    val items: List<RecentActivityItem>
+)
+
+@Immutable
+data class RecentActivityUiState(
+    val currencySymbol: String = "₱",
+    val searchQuery: String = "",
+    val selectedFilter: ActivityFilterType = ActivityFilterType.ALL,
+    val totalCount: Int = 0,
+    val groups: List<RecentActivityGroup> = emptyList()
+)
+
+class RecentActivityViewModel(
+    private val repository: ShiftlyRepository
+) : ViewModel() {
+
+    private val searchQueryFlow = MutableStateFlow("")
+    private val selectedFilterFlow = MutableStateFlow(ActivityFilterType.ALL)
+
+    private val allItemsFlow = combine(
+        repository.allShifts,
+        repository.allExpenses,
+        repository.allInstallmentLoans
+    ) { shifts, expenses, installmentLoans ->
+        val locale = Locale.getDefault()
+        val zone = ZoneId.systemDefault()
+        val currentYear = LocalDate.now().year
+        val shortDateFormatter = DateTimeFormatter.ofPattern("MMM d", locale)
+        val fullDateFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", locale)
+        val timeFormatter = DateTimeFormatter.ofPattern("h:mm a", locale)
+        val monthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+
+        val shiftItems = shifts.map { shift ->
+            val localDate = LocalDate.ofEpochDay(shift.dateEpochDay)
+            val dateLabel = localDate.format(
+                if (localDate.year == currentYear) shortDateFormatter else fullDateFormatter
+            )
+            val startStr = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime().format(timeFormatter)
+            val endStr = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime().format(timeFormatter)
+            val hrs = shift.durationMinutes / 60
+            val mins = shift.durationMinutes % 60
+            val dur = if (hrs > 0 && mins > 0) "${hrs}h ${mins}m" else if (hrs > 0) "${hrs}h" else "${mins}m"
+            val dayTypeLabel = runCatching { DayType.valueOf(shift.dayType).shortLabel }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: "Regular"
+            val title = shift.overtimeNote.trim().ifBlank { "Duty Shift" }
+            val meta = listOf("Shift", dateLabel, dayTypeLabel, dur)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+            val ym = YearMonth.from(localDate)
+            RecentActivityItem.Shift(
+                entity = shift,
+                title = title,
+                timeRange = "$startStr to $endStr",
+                durationLabel = dur,
+                dayTypeLabel = dayTypeLabel,
+                amount = shift.totalEarned,
+                sortEpochDay = shift.dateEpochDay,
+                sortTimestamp = shift.timeInMillis,
+                dateLabel = dateLabel,
+                monthGroupKey = ym,
+                monthGroupLabel = ym.format(monthYearFormatter),
+                metadataLine = meta,
+                searchBlob = "$title shift $dayTypeLabel $dateLabel $dur".lowercase(locale)
+            )
+        }
+
+        val expenseItems = expenses.map { exp ->
+            val localDate = LocalDate.ofEpochDay(exp.dateEpochDay)
+            val dateLabel = localDate.format(
+                if (localDate.year == currentYear) shortDateFormatter else fullDateFormatter
+            )
+            val createdMillis = exp.createdAtMillis.takeIf { it > 0L }
+                ?: (exp.dateEpochDay * 86_400_000L + exp.id)
+            val timeLabel = Instant.ofEpochMilli(createdMillis).atZone(zone).toLocalTime().format(timeFormatter)
+            val category = exp.category.trim().ifBlank { "Expense" }
+            val meta = "$category · $dateLabel"
+            val ym = YearMonth.from(localDate)
+            RecentActivityItem.Expense(
+                entity = exp,
+                title = exp.title,
+                category = category,
+                timeLabel = timeLabel,
+                amount = exp.amount,
+                sortEpochDay = exp.dateEpochDay,
+                sortTimestamp = createdMillis,
+                dateLabel = dateLabel,
+                monthGroupKey = ym,
+                monthGroupLabel = ym.format(monthYearFormatter),
+                metadataLine = meta,
+                searchBlob = "${exp.title} $category expense $dateLabel".lowercase(locale)
+            )
+        }
+
+        val loanPaymentItems = installmentLoans.flatMap { entry ->
+            entry.payments.map { payment ->
+                val zoned = Instant.ofEpochMilli(payment.datePaidMillis).atZone(zone)
+                val paidDate = zoned.toLocalDate()
+                val dateLabel = paidDate.format(
+                    if (paidDate.year == currentYear) shortDateFormatter else fullDateFormatter
+                )
+                val timeLabel = zoned.toLocalTime().format(timeFormatter)
+                val ym = YearMonth.from(paidDate)
+                RecentActivityItem.LoanPayment(
+                    loan = entry.loan,
+                    payment = payment,
+                    title = entry.loan.gadgetName,
+                    timeLabel = timeLabel,
+                    amount = payment.amountPaid,
+                    sortEpochDay = paidDate.toEpochDay(),
+                    sortTimestamp = payment.datePaidMillis,
+                    dateLabel = dateLabel,
+                    monthGroupKey = ym,
+                    monthGroupLabel = ym.format(monthYearFormatter),
+                    metadataLine = "Loan payment · $dateLabel",
+                    searchBlob = "${entry.loan.gadgetName} loan payment $dateLabel".lowercase(locale)
+                )
+            }
+        }
+
+        (shiftItems + expenseItems + loanPaymentItems)
+            .sortedWith(
+                compareByDescending<RecentActivityItem> { it.sortEpochDay }
+                    .thenByDescending { it.sortTimestamp }
+            )
+    }
+
+    val uiState: StateFlow<RecentActivityUiState> = combine(
+        repository.currencySymbol,
+        allItemsFlow,
+        searchQueryFlow,
+        selectedFilterFlow
+    ) { currency, items, query, filter ->
+        val filteredByType = when (filter) {
+            ActivityFilterType.ALL -> items
+            ActivityFilterType.SHIFTS -> items.filterIsInstance<RecentActivityItem.Shift>()
+            ActivityFilterType.EXPENSES -> items.filterIsInstance<RecentActivityItem.Expense>()
+            ActivityFilterType.LOANS -> items.filterIsInstance<RecentActivityItem.LoanPayment>()
+        }
+
+        val trimmedQuery = query.trim().lowercase(Locale.getDefault())
+        val filtered = if (trimmedQuery.isEmpty()) {
+            filteredByType
+        } else {
+            filteredByType.filter { it.searchBlob.contains(trimmedQuery) }
+        }
+
+        val groups = filtered
+            .groupBy { it.monthGroupKey }
+            .entries
+            .sortedByDescending { it.key }
+            .map { (monthKey, monthItems) ->
+                RecentActivityGroup(
+                    monthKey = monthKey,
+                    headerLabel = monthItems.first().monthGroupLabel,
+                    items = monthItems
+                )
+            }
+
+        RecentActivityUiState(
+            currencySymbol = currency,
+            searchQuery = query,
+            selectedFilter = filter,
+            totalCount = items.size,
+            groups = groups
+        )
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = RecentActivityUiState()
+        )
+
+    fun setSearchQuery(query: String) {
+        searchQueryFlow.value = query
+    }
+
+    fun selectFilter(filter: ActivityFilterType) {
+        selectedFilterFlow.value = filter
+    }
+
+    fun clearFilters() {
+        searchQueryFlow.value = ""
+        selectedFilterFlow.value = ActivityFilterType.ALL
+    }
+
+    fun deleteActivity(item: RecentActivityItem) {
+        viewModelScope.launch {
+            when (item) {
+                is RecentActivityItem.Shift -> repository.deleteShift(item.entity)
+                is RecentActivityItem.Expense -> repository.deleteExpense(item.entity)
+                is RecentActivityItem.LoanPayment -> repository.deleteLoanPayment(item.loan, item.payment)
+            }
+        }
+    }
+
+    class Factory(private val repository: ShiftlyRepository) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return RecentActivityViewModel(repository) as T
+        }
+    }
+}

@@ -315,7 +315,7 @@ fun NewSplitBillSheetContent(
 
             ShiftlyHeroAmountField(
                 value = amountInput,
-                onValueChange = { amountInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                onValueChange = { amountInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                 currencySymbol = currencySymbol,
                 label = "Total Amount",
                 placeholder = "0.00"

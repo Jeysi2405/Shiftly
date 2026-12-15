@@ -821,7 +821,7 @@ fun AddExpenseSheetContent(
         ShiftlyHeroAmountField(
             label = "Amount",
             value = amountText,
-            onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+            onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
             currencySymbol = currencySymbol,
             placeholder = "0.00"
         )

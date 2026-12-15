@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.CallSplit
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Schedule
@@ -37,6 +38,12 @@ sealed class Screen(
         route = "expense",
         label = "Expense",
         icon = Icons.AutoMirrored.Outlined.ReceiptLong
+    )
+
+    data object RecentActivity : Screen(
+        route = "recent_activity",
+        label = "Recent Activity",
+        icon = Icons.Outlined.History
     )
 
     data object SplitBill : Screen(

@@ -328,7 +328,7 @@ fun EditHourlyRateBottomSheet(
                 ShiftlyFormTextField(
                     label = "Hourly Rate",
                     value = rateInput,
-                    onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                    onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                     placeholder = "0.00",
                     leadingPrefix = currencySymbol,
                     trailingSuffix = "/hr",

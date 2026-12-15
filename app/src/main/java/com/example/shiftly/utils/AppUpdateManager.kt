@@ -106,8 +106,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.3.0",
+            versionName = "4.3.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added a dedicated Recent Activity screen to view and filter all shifts, expenses, and transactions separately from Expenses.",
+                "Updated all currency and decimal formatting to support up to 3 decimal places without rounding up.",
+                "Updated amount inputs across the app to accept up to 3 decimal places."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.3.0",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added + New to the Work Shift header, moved the monthly summary label inside the card, and replaced nested breakdown boxes with a clean 3-column strip.",
                 "Appended clear hour units on Regular, Night Diff, and Overtime metrics, removed red from Overtime, and kept zero earnings neutral.",
