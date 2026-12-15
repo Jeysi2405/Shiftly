@@ -36,7 +36,8 @@ data class InstallmentLoanEntity(
     val monthlyDueDay: Int,
     val firstDueDateMillis: Long,
     val interestRatePercent: Double = 0.0,
-    val isMonthlyInterestRate: Boolean = true
+    val isMonthlyInterestRate: Boolean = true,
+    val note: String = ""
 )
 
 @Immutable
@@ -217,7 +218,8 @@ fun InstallmentLoanEntity.normalizedOrNull(): InstallmentLoanEntity? {
         paidMonths = paidMonths.coerceIn(0, safeTerms),
         monthlyDueDay = monthlyDueDay.coerceIn(1, 31),
         interestRatePercent = interestRatePercent.nonNegativeOrZero(),
-        isMonthlyInterestRate = true
+        isMonthlyInterestRate = true,
+        note = note.trim()
     )
 }
 

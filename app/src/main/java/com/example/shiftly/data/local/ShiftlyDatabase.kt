@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         InstallmentLoanEntity::class,
         LoanPaymentEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 abstract class ShiftlyDatabase : RoomDatabase() {
@@ -207,6 +207,12 @@ abstract class ShiftlyDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE installment_loans ADD COLUMN note TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): ShiftlyDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -223,7 +229,8 @@ abstract class ShiftlyDatabase : RoomDatabase() {
                         MIGRATION_6_7,
                         MIGRATION_7_8,
                         MIGRATION_8_9,
-                        MIGRATION_9_10
+                        MIGRATION_9_10,
+                        MIGRATION_10_11
                     )
                     .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
                     .build()

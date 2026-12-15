@@ -177,7 +177,7 @@ fun FirstLaunchFlowScreen(
     var loanName by rememberSaveable { mutableStateOf("") }
     var loanTotalPrice by rememberSaveable { mutableStateOf("") }
     var loanDownpayment by rememberSaveable { mutableStateOf("") }
-    var loanInterestRate by rememberSaveable { mutableStateOf("") }
+    var loanMonthlyInstallment by rememberSaveable { mutableStateOf("") }
     var loanTerms by rememberSaveable { mutableStateOf("12") }
     var loanStartEpochDay by rememberSaveable { mutableStateOf(today.toEpochDay()) }
     var loanDueEpochDay by rememberSaveable { mutableStateOf(today.plusMonths(1).toEpochDay()) }
@@ -218,14 +218,15 @@ fun FirstLaunchFlowScreen(
         val cleanName = loanName.trim()
         val total = loanTotalPrice.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: return null
         val down = loanDownpayment.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+        val monthlyInstallment = loanMonthlyInstallment.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: return null
         val terms = loanTerms.toIntOrNull()?.takeIf { it > 0 } ?: return null
         if (cleanName.isEmpty() || total <= down) return null
 
-        val rate = loanInterestRate.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
         val principal = (total - down).coerceAtLeast(0.0)
-        val totalInterest = principal * (rate / 100.0) * terms
-        val finalPrice = principal + totalInterest
-        val monthlyPay = finalPrice / terms
+        val totalPayable = monthlyInstallment * terms
+        val totalInterest = (totalPayable - principal).coerceAtLeast(0.0)
+        val totalRatePercent = if (principal > 0.0) (totalInterest / principal) * 100.0 else 0.0
+        val monthlyRatePercent = if (terms > 0) totalRatePercent / terms else 0.0
         val startDate = LocalDate.ofEpochDay(loanStartEpochDay)
         val firstDue = LocalDate.ofEpochDay(loanDueEpochDay)
 
@@ -234,13 +235,13 @@ fun FirstLaunchFlowScreen(
             gadgetName = cleanName,
             cashPrice = total,
             downpayment = down,
-            installmentPerMonth = monthlyPay,
+            installmentPerMonth = monthlyInstallment,
             termsInMonths = terms,
             paidMonths = 0,
             startDateMillis = startDate.toUtcMillis(),
             monthlyDueDay = firstDue.dayOfMonth,
             firstDueDateMillis = firstDue.toUtcMillis(),
-            interestRatePercent = rate,
+            interestRatePercent = monthlyRatePercent,
             isMonthlyInterestRate = true
         )
     }
@@ -249,7 +250,7 @@ fun FirstLaunchFlowScreen(
         loanName = ""
         loanTotalPrice = ""
         loanDownpayment = ""
-        loanInterestRate = ""
+        loanMonthlyInstallment = ""
         loanTerms = "12"
         loanStartEpochDay = today.toEpochDay()
         loanDueEpochDay = today.plusMonths(1).toEpochDay()
@@ -336,7 +337,7 @@ fun FirstLaunchFlowScreen(
                                     RateAndScheduleStepContent(
                                         rateInput = rateInput,
                                         onRateInputChange = {
-                                            rateInput = ShiftlyFormatters.filterDecimalInput(it)
+                                            rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
                                             step1Error = null
                                         },
                                         startHour = startHour,
@@ -346,6 +347,12 @@ fun FirstLaunchFlowScreen(
                                         validationError = step1Error,
                                         onPickStartTime = { showStartTimePicker = true },
                                         onPickEndTime = { showEndTimePicker = true },
+                                        onSkip = {
+                                            rateInput = ""
+                                            step1Error = null
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            currentStep = FirstLaunchStep.ACTIVE_LOANS
+                                        },
                                         onNext = {
                                             val parsedRate = rateInput.toDoubleOrNull()
                                             if (parsedRate == null || !parsedRate.isFinite() || parsedRate <= 0.0) {
@@ -366,11 +373,11 @@ fun FirstLaunchFlowScreen(
                                         loanName = loanName,
                                         onLoanNameChange = { loanName = it },
                                         totalPriceText = loanTotalPrice,
-                                        onTotalPriceChange = { loanTotalPrice = ShiftlyFormatters.filterDecimalInput(it) },
+                                        onTotalPriceChange = { loanTotalPrice = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                                         downpaymentText = loanDownpayment,
-                                        onDownpaymentChange = { loanDownpayment = ShiftlyFormatters.filterDecimalInput(it) },
-                                        interestRateText = loanInterestRate,
-                                        onInterestRateChange = { loanInterestRate = ShiftlyFormatters.filterDecimalInput(it) },
+                                        onDownpaymentChange = { loanDownpayment = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                                        monthlyInstallmentText = loanMonthlyInstallment,
+                                        onMonthlyInstallmentChange = { loanMonthlyInstallment = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                                         termsText = loanTerms,
                                         onTermsChange = { loanTerms = it.filter { ch -> ch.isDigit() }.take(3) },
                                         startDate = LocalDate.ofEpochDay(loanStartEpochDay),
@@ -586,6 +593,7 @@ private fun RateAndScheduleStepContent(
     validationError: String?,
     onPickStartTime: () -> Unit,
     onPickEndTime: () -> Unit,
+    onSkip: () -> Unit,
     onNext: () -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -683,9 +691,12 @@ private fun RateAndScheduleStepContent(
             )
         }
 
-        ShiftlyBlueSaveButton(
-            text = "Next",
-            onClick = onNext
+        FirstLaunchBottomButtonRow(
+            leftLabel = "Skip",
+            onLeftClick = onSkip,
+            rightLabel = "Next",
+            onRightClick = onNext,
+            rightContainerColor = ShiftlySaveBlue
         )
     }
 }
@@ -699,8 +710,8 @@ private fun ActiveLoansStepContent(
     onTotalPriceChange: (String) -> Unit,
     downpaymentText: String,
     onDownpaymentChange: (String) -> Unit,
-    interestRateText: String,
-    onInterestRateChange: (String) -> Unit,
+    monthlyInstallmentText: String,
+    onMonthlyInstallmentChange: (String) -> Unit,
     termsText: String,
     onTermsChange: (String) -> Unit,
     startDate: LocalDate,
@@ -717,11 +728,13 @@ private fun ActiveLoansStepContent(
 
     val parsedTotal = totalPriceText.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
     val parsedDown = downpaymentText.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
-    val parsedRate = interestRateText.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+    val parsedMonthlyInstallment = monthlyInstallmentText.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
     val parsedTerms = termsText.toIntOrNull()?.coerceAtLeast(0) ?: 0
     val principal = (parsedTotal - parsedDown).coerceAtLeast(0.0)
-    val finalPrice = principal + (principal * (parsedRate / 100.0) * parsedTerms)
-    val monthlyPay = if (parsedTerms > 0) finalPrice / parsedTerms else 0.0
+    val totalPayable = parsedMonthlyInstallment * parsedTerms
+    val totalInterest = (totalPayable - principal).coerceAtLeast(0.0)
+    val totalRatePercent = if (principal > 0.0) (totalInterest / principal) * 100.0 else 0.0
+    val monthlyRatePercent = if (parsedTerms > 0) totalRatePercent / parsedTerms else 0.0
 
     Column(
         modifier = Modifier
@@ -804,10 +817,11 @@ private fun ActiveLoansStepContent(
             verticalAlignment = Alignment.Bottom
         ) {
             ShiftlyFormTextField(
-                label = "Interest Rate (% / mo)",
-                value = interestRateText,
-                onValueChange = onInterestRateChange,
-                placeholder = "0",
+                label = "Monthly Installment",
+                value = monthlyInstallmentText,
+                onValueChange = onMonthlyInstallmentChange,
+                placeholder = "0.00",
+                leadingPrefix = "₱",
                 keyboardType = KeyboardType.Decimal,
                 isTabular = true,
                 modifier = Modifier.weight(1f)
@@ -848,33 +862,63 @@ private fun ActiveLoansStepContent(
             )
         }
 
-        if (parsedTotal > parsedDown && parsedTerms > 0) {
+        if (parsedTotal > parsedDown && parsedMonthlyInstallment > 0.0 && parsedTerms > 0) {
+            val hasInterest = totalInterest > 0.0005
+            val rateSummary = if (hasInterest) {
+                "${ShiftlyFormatters.formatEditableDecimal(monthlyRatePercent)}%/mo · ${ShiftlyFormatters.formatEditableDecimal(totalRatePercent)}% total"
+            } else {
+                "0%"
+            }
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = OledFlatSurfaceElevated,
                 border = BorderStroke(1.dp, OledHairlineBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = "Est. Monthly Pay",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
-                        color = OledSecondaryFlat
-                    )
-                    Text(
-                        text = ShiftlyFormatters.formatCurrency("₱", monthlyPay),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ).tabular(),
-                        color = OledPureWhite
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Total Payable",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                            color = OledSecondaryFlat
+                        )
+                        Text(
+                            text = ShiftlyFormatters.formatCurrency("₱", totalPayable),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.Bold
+                            ).tabular(),
+                            color = OledPureWhite
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Total Interest",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                            color = OledSecondaryFlat
+                        )
+                        Text(
+                            text = "${ShiftlyFormatters.formatCurrency("₱", totalInterest)} ($rateSummary)",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            ).tabular(),
+                            color = OledPureWhite
+                        )
+                    }
                 }
             }
         }

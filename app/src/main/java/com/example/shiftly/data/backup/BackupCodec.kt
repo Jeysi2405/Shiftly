@@ -116,6 +116,7 @@ object BackupCodec {
                                     put("firstDueDateMillis", l.firstDueDateMillis)
                                     put("interestRatePercent", l.interestRatePercent)
                                     put("isMonthlyInterestRate", l.isMonthlyInterestRate)
+                                    put("note", l.note)
                                     put(
                                         "payments",
                                         JSONArray().apply {
@@ -266,7 +267,8 @@ object BackupCodec {
                     firstDueDateMillis = obj.optLong("firstDueDateMillis", 0L),
                     interestRatePercent = obj.optDouble("interestRatePercent", 0.0)
                         .takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
-                    isMonthlyInterestRate = obj.optBoolean("isMonthlyInterestRate", true)
+                    isMonthlyInterestRate = obj.optBoolean("isMonthlyInterestRate", true),
+                    note = obj.optString("note", "")
                 )
                 val loan = rawLoan.normalizedOrNull() ?: continue
                 val paymentsArray = obj.optJSONArray("payments") ?: JSONArray()

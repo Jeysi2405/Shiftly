@@ -106,8 +106,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.3.1",
+            versionName = "4.3.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed manual interest rate entry in Add and Edit Loan and auto-calculated Total Payable, Total Interest, and derived monthly and total interest rates from Monthly Installment and Terms.",
+                "Added an optional multi-line Note field to loans with text selection and a one-tap Copy button in Loan Details.",
+                "Added a Skip button to the onboarding hourly rate and schedule step so new users can enter the app immediately."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.3.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added a dedicated Recent Activity screen to view and filter all shifts, expenses, and transactions separately from Expenses.",
                 "Updated all currency and decimal formatting to support up to 3 decimal places without rounding up.",

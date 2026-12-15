@@ -2,6 +2,7 @@ package com.example.shiftly.ui.screens.loans
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,18 +13,24 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Notifications
@@ -43,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,9 +60,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +90,7 @@ import com.example.shiftly.data.local.daysUntilNextDue
 import com.example.shiftly.data.local.dueStatus
 import com.example.shiftly.data.local.finalPrice
 import com.example.shiftly.data.local.firstDueDate
+import com.example.shiftly.data.local.interestPercent
 import com.example.shiftly.data.local.isCompleted
 import com.example.shiftly.data.local.monthlyPay
 import com.example.shiftly.data.local.needsDueAttention
@@ -118,6 +130,8 @@ import com.example.shiftly.ui.theme.IosOrange
 import com.example.shiftly.ui.theme.MutedText
 import com.example.shiftly.ui.theme.NegativeRed
 import com.example.shiftly.ui.theme.OledHairlineBorder
+import com.example.shiftly.ui.theme.OledInputGray
+import com.example.shiftly.ui.theme.OledInputGrayBorder
 import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoraFontFamily
@@ -129,6 +143,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -639,13 +654,16 @@ fun AddEditInstallmentLoanSheet(
             editingLoan?.downpayment?.let { ShiftlyFormatters.formatEditableDecimal(it) }.orEmpty()
         )
     }
-    var interestRateText by remember(editingLoan) {
+    var monthlyInstallmentText by remember(editingLoan) {
         mutableStateOf(
-            editingLoan?.let { ShiftlyFormatters.formatEditableDecimal(it.interestRatePercent) }.orEmpty()
+            editingLoan?.let { ShiftlyFormatters.formatEditableDecimal(it.monthlyPay) }.orEmpty()
         )
     }
     var termsText by remember(editingLoan) {
         mutableStateOf(editingLoan?.termsInMonths?.toString() ?: "12")
+    }
+    var noteText by remember(editingLoan) {
+        mutableStateOf(editingLoan?.note.orEmpty())
     }
     var startDate by remember(editingLoan) {
         mutableStateOf(editingLoan?.startDate ?: today)
@@ -664,8 +682,8 @@ fun AddEditInstallmentLoanSheet(
     val parsedDownpayment = remember(downpaymentText) {
         (downpaymentText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
     }
-    val parsedRatePercent = remember(interestRateText) {
-        (interestRateText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+    val parsedMonthlyInstallment = remember(monthlyInstallmentText) {
+        (monthlyInstallmentText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
     }
     val parsedTerms = remember(termsText) {
         (termsText.toIntOrNull() ?: 0).coerceAtLeast(0)
@@ -674,55 +692,63 @@ fun AddEditInstallmentLoanSheet(
     val principal = remember(parsedTotalPrice, parsedDownpayment) {
         (parsedTotalPrice - parsedDownpayment).coerceAtLeast(0.0)
     }
-    val totalInterest = remember(principal, parsedRatePercent, parsedTerms) {
-        principal * (parsedRatePercent / 100.0) * parsedTerms
+    val totalPayable = remember(parsedMonthlyInstallment, parsedTerms) {
+        parsedMonthlyInstallment * parsedTerms
     }
-    val finalPrice = remember(principal, totalInterest) {
-        principal + totalInterest
+    val totalInterest = remember(totalPayable, principal) {
+        (totalPayable - principal).coerceAtLeast(0.0)
     }
-    val monthlyPay = remember(finalPrice, parsedTerms) {
-        if (parsedTerms > 0) finalPrice / parsedTerms else 0.0
+    val totalRatePercent = remember(principal, totalInterest) {
+        if (principal > 0.0) (totalInterest / principal) * 100.0 else 0.0
     }
-    val totalPaid = remember(editingLoan, editingLoanPayments, monthlyPay, parsedTerms) {
+    val monthlyRatePercent = remember(totalRatePercent, parsedTerms) {
+        if (parsedTerms > 0) totalRatePercent / parsedTerms else 0.0
+    }
+    val finalPrice = remember(totalPayable, principal, parsedMonthlyInstallment) {
+        if (parsedMonthlyInstallment > 0.0 && parsedTerms > 0) totalPayable else principal
+    }
+    val totalPaid = remember(editingLoan, editingLoanPayments, parsedMonthlyInstallment, parsedTerms) {
         when {
             editingLoan == null -> 0.0
             editingLoanPayments.isNotEmpty() -> editingLoanPayments.sumOf { it.amountPaid.coerceAtLeast(0.0) }
-            else -> monthlyPay * editingLoan.paidMonths.coerceIn(0, parsedTerms)
+            else -> parsedMonthlyInstallment * editingLoan.paidMonths.coerceIn(0, parsedTerms)
         }
     }
     val remainingBalance = remember(finalPrice, totalPaid) {
         (finalPrice - totalPaid).coerceAtLeast(0.0)
     }
-    val interestPct = remember(principal, totalInterest) {
-        principal.takeIf { it > 0.0 }?.let { totalInterest / it * 100.0 }
-    }
 
-    val isValid = gadgetName.trim().isNotEmpty() && parsedTotalPrice > parsedDownpayment && parsedTerms > 0
+    val isValid = gadgetName.trim().isNotEmpty() &&
+        parsedTotalPrice > parsedDownpayment &&
+        parsedMonthlyInstallment > 0.0 &&
+        parsedTerms > 0
 
     val previewLoan = remember(
         editingLoan,
         gadgetName,
         parsedTotalPrice,
         parsedDownpayment,
-        monthlyPay,
+        parsedMonthlyInstallment,
         parsedTerms,
         startDate,
         firstDueDate,
-        parsedRatePercent
+        monthlyRatePercent,
+        noteText
     ) {
         InstallmentLoanEntity(
             id = editingLoan?.id ?: 0L,
             gadgetName = gadgetName.trim().ifEmpty { "Loan" },
             cashPrice = parsedTotalPrice,
             downpayment = parsedDownpayment,
-            installmentPerMonth = monthlyPay,
+            installmentPerMonth = parsedMonthlyInstallment,
             termsInMonths = parsedTerms.coerceAtLeast(1),
             paidMonths = (editingLoan?.paidMonths ?: 0).coerceIn(0, parsedTerms.coerceAtLeast(1)),
             startDateMillis = startDate.toUtcMillis(),
             monthlyDueDay = firstDueDate.dayOfMonth,
             firstDueDateMillis = firstDueDate.toUtcMillis(),
-            interestRatePercent = parsedRatePercent,
-            isMonthlyInterestRate = true
+            interestRatePercent = monthlyRatePercent,
+            isMonthlyInterestRate = true,
+            note = noteText.trim()
         )
     }
 
@@ -815,10 +841,11 @@ fun AddEditInstallmentLoanSheet(
                         verticalAlignment = Alignment.Bottom
                     ) {
                         ShiftlyFormTextField(
-                            label = "Interest Rate (% / mo)",
-                            value = interestRateText,
-                            onValueChange = { interestRateText = ShiftlyFormatters.filterDecimalInput(it) },
-                            placeholder = "0",
+                            label = "Monthly Installment",
+                            value = monthlyInstallmentText,
+                            onValueChange = { monthlyInstallmentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                            placeholder = "0.00",
+                            leadingPrefix = currencySymbol,
                             keyboardType = KeyboardType.Decimal,
                             isTabular = true,
                             modifier = Modifier.weight(1f)
@@ -834,6 +861,13 @@ fun AddEditInstallmentLoanSheet(
                             modifier = Modifier.weight(1f)
                         )
                     }
+
+                    LoanMultilineNoteField(
+                        label = "Note (Optional)",
+                        value = noteText,
+                        onValueChange = { noteText = it },
+                        placeholder = "Account number, reference ID, lender info..."
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -867,36 +901,34 @@ fun AddEditInstallmentLoanSheet(
                         )
                     }
 
-                    if (parsedTotalPrice > 0.0) {
-                        val hasInterest = totalInterest > 0.004
+                    if (parsedTotalPrice > parsedDownpayment && parsedMonthlyInstallment > 0.0 && parsedTerms > 0) {
+                        val hasInterest = totalInterest > 0.0005
                         val showRemainingBalance = editingLoan != null || parsedDownpayment > 0.0
                         val endDateInGrid = !showRemainingBalance && parsedTerms > 0
+                        val derivedRateLabel = if (hasInterest) {
+                            "${ShiftlyFormatters.formatEditableDecimal(monthlyRatePercent)}%/mo · ${ShiftlyFormatters.formatEditableDecimal(totalRatePercent)}% total"
+                        } else {
+                            "0%"
+                        }
                         val summaryItems = buildList {
                             add(
                                 LoanBreakdownItem(
-                                    label = "Monthly",
-                                    value = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyPay),
-                                    valueColor = colors.textPrimary
-                                )
-                            )
-                            add(
-                                LoanBreakdownItem(
-                                    label = "Final Price",
-                                    value = ShiftlyFormatters.formatCurrency(currencySymbol, finalPrice),
+                                    label = "Total Payable",
+                                    value = ShiftlyFormatters.formatCurrency(currencySymbol, totalPayable),
                                     valueColor = colors.textPrimary
                                 )
                             )
                             add(
                                 LoanBreakdownItem(
                                     label = "Total Interest",
-                                    value = run {
-                                        val amt = ShiftlyFormatters.formatCurrency(currencySymbol, totalInterest)
-                                        if (hasInterest && interestPct != null) {
-                                            "$amt (${ShiftlyFormatters.formatEditableDecimal(interestPct)}%)"
-                                        } else {
-                                            amt
-                                        }
-                                    },
+                                    value = ShiftlyFormatters.formatCurrency(currencySymbol, totalInterest),
+                                    valueColor = if (hasInterest) colors.iosOrange else colors.textPrimary
+                                )
+                            )
+                            add(
+                                LoanBreakdownItem(
+                                    label = "Interest Rate",
+                                    value = derivedRateLabel,
                                     valueColor = if (hasInterest) colors.iosOrange else colors.textPrimary
                                 )
                             )
@@ -1582,7 +1614,8 @@ fun LoanDetailScreen(
                                 LoanBreakdownItem(
                                     "Interest Rate",
                                     if (loan.interestRatePercent > 0.0) {
-                                        "${ShiftlyFormatters.formatEditableDecimal(loan.interestRatePercent)}% / mo"
+                                        val totalPct = loan.interestPercent ?: 0.0
+                                        "${ShiftlyFormatters.formatEditableDecimal(loan.interestRatePercent)}%/mo · ${ShiftlyFormatters.formatEditableDecimal(totalPct)}% total"
                                     } else {
                                         "0%"
                                     },
@@ -1625,6 +1658,10 @@ fun LoanDetailScreen(
                         }
                     }
                 }
+            }
+
+            if (loan.note.isNotBlank()) {
+                LoanDetailNoteSection(note = loan.note)
             }
 
             Column(
@@ -1786,5 +1823,153 @@ fun LoanDetailScreen(
                 onShowMessage("Loan contract updated")
             }
         )
+    }
+}
+
+@Composable
+private fun LoanMultilineNoteField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String
+) {
+    val colors = ShiftlyColors.current
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = SoraFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp
+            ),
+            color = colors.textSecondary
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .clip(shape)
+                .background(OledInputGray)
+                .border(1.dp, OledInputGrayBorder, shape)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = SoraFontFamily,
+                        fontSize = 14.sp
+                    ),
+                    color = MutedText
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = false,
+                minLines = 2,
+                maxLines = 4,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = SoraFontFamily,
+                    fontSize = 14.sp,
+                    color = colors.textPrimary
+                ),
+                cursorBrush = SolidColor(colors.azureAccent),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoanDetailNoteSection(note: String) {
+    val colors = ShiftlyColors.current
+    @Suppress("DEPRECATION")
+    val clipboardManager = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1800)
+            copied = false
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Note",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp
+                ),
+                color = colors.textSecondary
+            )
+
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .shiftlyPressClickable {
+                        clipboardManager.setText(AnnotatedString(note))
+                        copied = true
+                    }
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                    contentDescription = if (copied) "Copied" else "Copy note",
+                    tint = if (copied) colors.mintInk else colors.azureAccent,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = if (copied) "Copied" else "Copy",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp
+                    ),
+                    color = if (copied) colors.mintInk else colors.azureAccent
+                )
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = colors.cardElevated,
+            border = BorderStroke(1.dp, OledHairlineBorder),
+            shadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            SelectionContainer {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = SoraFontFamily,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp
+                    ),
+                    color = colors.textPrimary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                )
+            }
+        }
     }
 }
