@@ -184,10 +184,10 @@ fun ProfileScreen(
                     val launched = runCatching {
                         val sendIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "Shiftly Backup JSON")
+                            putExtra(Intent.EXTRA_SUBJECT, "ShiftPay Backup JSON")
                             putExtra(Intent.EXTRA_TEXT, backupJson)
                         }
-                        context.startActivity(Intent.createChooser(sendIntent, "Export Shiftly Backup JSON"))
+                        context.startActivity(Intent.createChooser(sendIntent, "Export ShiftPay Backup JSON"))
                     }.isSuccess
                     if (!launched) {
                         onShowMessage("No app available to share this backup")
@@ -284,7 +284,7 @@ fun ProfileScreen(
                 AppUpdateManager.installApk(context, apkFile)
             }.getOrElse { false }
             if (!launched) {
-                onShowMessage("Allow Shiftly to install apps, then tap Install again")
+                onShowMessage("Allow ShiftPay to install apps, then tap Install again")
             }
         },
         onExportBackup = triggerJsonShare,
@@ -306,7 +306,7 @@ fun ProfileScreen(
                     AppUpdateManager.installApk(context, apkFile)
                 }.getOrElse { false }
                 if (!launched) {
-                    onShowMessage("Allow Shiftly to install apps, then tap Install again")
+                    onShowMessage("Allow ShiftPay to install apps, then tap Install again")
                 }
             },
             onRetry = { viewModel.checkForUpdates(installedVersion) }
@@ -595,7 +595,7 @@ private fun launchFeedbackEmail(
     includeDeviceInfo: Boolean
 ): Boolean {
     val cleanSubject = subject.trim().ifBlank { feedbackType }
-    val emailSubject = "[Shiftly $feedbackType] $cleanSubject"
+    val emailSubject = "[ShiftPay $feedbackType] $cleanSubject"
     val emailBody = buildString {
         append(details.trim())
         if (senderName.isNotBlank()) {

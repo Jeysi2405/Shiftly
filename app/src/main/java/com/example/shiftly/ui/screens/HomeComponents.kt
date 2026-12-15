@@ -839,7 +839,7 @@ private fun notificationIconFor(type: InAppNotificationType): ImageVector = when
 }
 
 /**
- * Top app bar featuring the crisp pure white Shiftly mark and 20sp bold title on the upper-left,
+ * Top app bar featuring the crisp pure white ShiftPay mark and 20sp bold title on the upper-left,
  * and a 48dp Notifications button on the upper-right.
  */
 @Composable
@@ -877,7 +877,7 @@ fun HomeAppBarHeader(
                 modifier = Modifier.size(28.dp)
             )
             Text(
-                text = "Shiftly",
+                text = "ShiftPay",
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold,

@@ -384,7 +384,7 @@ class HomeViewModel(
             .replace("\u2014", " ")
             .replace("\u2013", " ")
         val cleanMessage = item.message
-            .replace(Regex("\\s+in Shiftly\\b", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("\\s+in (?:Shiftly|ShiftPay)\\b", RegexOption.IGNORE_CASE), "")
             .replace(" \u2014 ", ". ")
             .replace("\u2014", " ")
             .replace("\u2013", " ")

@@ -823,7 +823,7 @@ class ShiftlyRepository(context: Context) {
         val shifts = allShifts.first()
         val currency = currencySymbol.first()
         val exportDir = prepareExportsDir()
-        val csvFile = File(exportDir, "shiftly_shifts.csv")
+        val csvFile = File(exportDir, "shiftpay_shifts.csv")
         val csvContent = BackupCodec.buildShiftsCsvExport(
             shifts = shifts,
             currencySymbol = currency
@@ -836,7 +836,7 @@ class ShiftlyRepository(context: Context) {
         val expenses = allExpenses.first()
         val currency = currencySymbol.first()
         val exportDir = prepareExportsDir()
-        val csvFile = File(exportDir, "shiftly_expenses.csv")
+        val csvFile = File(exportDir, "shiftpay_expenses.csv")
         val csvContent = BackupCodec.buildExpensesCsvExport(
             expenses = expenses,
             currencySymbol = currency

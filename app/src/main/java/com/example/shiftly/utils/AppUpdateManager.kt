@@ -68,7 +68,7 @@ object AppUpdateManager {
     private const val GITHUB_API_RELEASES_LIST_URL =
         "https://api.github.com/repos/$REPO_PATH/releases?per_page=10"
 
-    private const val USER_AGENT = "Shiftly-Android/${BuildConfig.VERSION_NAME}"
+    private const val USER_AGENT = "ShiftPay-Android/${BuildConfig.VERSION_NAME}"
     private const val ACCEPT_HTML =
         "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
     private const val ACCEPT_GITHUB_API = "application/vnd.github+json"
@@ -82,7 +82,7 @@ object AppUpdateManager {
     private const val READ_TIMEOUT_MS = 10_000
     private const val BUFFER_SIZE = 64 * 1024
     private const val PARALLEL_STREAM_COUNT = 4
-    private const val UPDATE_APK_FILE_NAME = "Shiftly-update.apk"
+    private const val UPDATE_APK_FILE_NAME = "ShiftPay-update.apk"
 
     private val DISPLAY_DATE_FORMATTER: DateTimeFormatter =
         DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)
@@ -391,7 +391,7 @@ object AppUpdateManager {
 
     private fun fetchReleaseMetadataForTag(latestTag: String): AppReleaseInfo {
         val cleanVersion = cleanVersionTag(latestTag)
-        val fallbackUrl = "$GITHUB_WEB_BASE/releases/download/$latestTag/Shiftly-$latestTag.apk"
+        val fallbackUrl = "$GITHUB_WEB_BASE/releases/download/$latestTag/ShiftPay-$latestTag.apk"
 
         return runCatching {
             val responseText = fetchTextDirect(
@@ -480,7 +480,7 @@ object AppUpdateManager {
         }
 
         val resolvedUrl = downloadUrl.ifBlank {
-            "$GITHUB_WEB_BASE/releases/download/$tagName/Shiftly-$tagName.apk"
+            "$GITHUB_WEB_BASE/releases/download/$tagName/ShiftPay-$tagName.apk"
         }
 
         return AppReleaseInfo(

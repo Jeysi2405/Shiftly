@@ -448,7 +448,7 @@ private data class LegalClause(
 private fun termsClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Personal Use (\"As Is\")",
-        body = "Shiftly is provided as a personal finance and work shift tracker on an \"as is\" basis without warranties of any kind. You may use it to log shifts, expenses, split bills, utang records, and installment loans for personal organization."
+        body = "ShiftPay is provided as a personal finance and work shift tracker on an \"as is\" basis without warranties of any kind. You may use it to log shifts, expenses, split bills, utang records, and installment loans for personal organization."
     ),
     LegalClause(
         heading = "Accuracy and Verification",
@@ -456,22 +456,22 @@ private fun termsClauses(): List<LegalClause> = listOf(
     ),
     LegalClause(
         heading = "Local Data and Backups",
-        body = "Because Shiftly stores all records strictly on your device with no cloud sync, you are responsible for exporting JSON backups or CSV files before uninstalling the app, clearing app storage, or switching devices."
+        body = "Because ShiftPay stores all records strictly on your device with no cloud sync, you are responsible for exporting JSON backups or CSV files before uninstalling the app, clearing app storage, or switching devices."
     ),
     LegalClause(
         heading = "App Updates",
-        body = "Optional updates downloaded inside Settings come from official signed Shiftly releases on GitHub and may improve, adjust, or retire features over time."
+        body = "Optional updates downloaded inside Settings come from official signed ShiftPay releases on GitHub and may improve, adjust, or retire features over time."
     )
 )
 
 private fun privacyClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Offline and Local-First Storage",
-        body = "Shiftly works completely offline with no accounts, sign-in, or cloud tracking. All shifts, expenses, split bills, utang entries, and installment loans are stored privately on your device and are never sent to external servers."
+        body = "ShiftPay works completely offline with no accounts, sign-in, or cloud tracking. All shifts, expenses, split bills, utang entries, and installment loans are stored privately on your device and are never sent to external servers."
     ),
     LegalClause(
         heading = "Receipts and Media",
-        body = "Receipt photos captured with your camera or chosen from your gallery are copied into Shiftly's private app storage on your device. They stay on your phone unless you choose to export or share them."
+        body = "Receipt photos captured with your camera or chosen from your gallery are copied into ShiftPay's private app storage on your device. They stay on your phone unless you choose to export or share them."
     ),
     LegalClause(
         heading = "Notifications",
@@ -479,18 +479,18 @@ private fun privacyClauses(): List<LegalClause> = listOf(
     ),
     LegalClause(
         heading = "Network Access",
-        body = "Shiftly only uses the internet when checking for or downloading official app updates from GitHub Releases, or when you tap Send in Feedback to open your own email app. No analytics or advertising trackers are included."
+        body = "ShiftPay only uses the internet when checking for or downloading official app updates from GitHub Releases, or when you tap Send in Feedback to open your own email app. No analytics or advertising trackers are included."
     )
 )
 
 private fun disclaimerClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Personal Reference Only",
-        body = "All shift pay totals, regular hours, night differential, overtime, holiday multipliers, cash flow summaries, and installment loan computations in Shiftly are estimates provided strictly for personal tracking and budgeting."
+        body = "All shift pay totals, regular hours, night differential, overtime, holiday multipliers, cash flow summaries, and installment loan computations in ShiftPay are estimates provided strictly for personal tracking and budgeting."
     ),
     LegalClause(
         heading = "Not Official Payroll or Financial Advice",
-        body = "Shiftly does not issue official employer payslips, bank or lender loan statements, accounting reports, or tax advice. Always rely on your employer's official payroll documents, lender contracts, and government contribution tables for formal records."
+        body = "ShiftPay does not issue official employer payslips, bank or lender loan statements, accounting reports, or tax advice. Always rely on your employer's official payroll documents, lender contracts, and government contribution tables for formal records."
     ),
     LegalClause(
         heading = "User-Entered Figures",
@@ -765,7 +765,7 @@ fun FeedbackBottomSheet(
                             color = colors.textPrimary
                         )
                         Text(
-                            text = "Adds Shiftly version, Android OS, and device model to help troubleshoot issues.",
+                            text = "Adds ShiftPay version, Android OS, and device model to help troubleshoot issues.",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = SoraFontFamily,
                                 lineHeight = 17.sp

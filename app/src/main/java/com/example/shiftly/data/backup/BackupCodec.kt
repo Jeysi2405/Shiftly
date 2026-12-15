@@ -63,11 +63,12 @@ data class BackupPayload(
 }
 
 /**
- * Pure Kotlin/JVM codec for Shiftly JSON backups, legacy ZIP restore, and CSV exports.
+ * Pure Kotlin/JVM codec for ShiftPay JSON backups, legacy ZIP restore, and CSV exports.
  * Exports active v8 data only while remaining tolerant when restoring older v1–v7 JSON/ZIP backups.
  */
 object BackupCodec {
-    private const val BACKUP_JSON_ENTRY = "shiftly_backup.json"
+    private const val BACKUP_JSON_ENTRY = "shiftpay_backup.json"
+    private const val LEGACY_BACKUP_JSON_ENTRY = "shiftly_backup.json"
     private const val RECEIPTS_DIR_PREFIX = "receipts/"
     private const val MAX_ZIP_ENTRY_BYTES = 15 * 1024 * 1024 // 15 MB per entry safety cap
 
@@ -77,7 +78,7 @@ object BackupCodec {
 
     fun encodeJson(payload: BackupPayload): String {
         val root = JSONObject().apply {
-            put("app", "Shiftly")
+            put("app", "ShiftPay")
             put("version", BackupPayload.CURRENT_VERSION)
             put("exportedAtMillis", payload.exportedAtMillis)
             if (!payload.currencySymbol.isNullOrBlank()) put("currencySymbol", payload.currencySymbol)
@@ -286,8 +287,11 @@ object BackupCodec {
     fun decodeJson(rawJson: String): BackupPayload {
         val root = JSONObject(rawJson.trim())
         val appMarker = root.optString("app", "")
-        if (appMarker.isNotBlank() && !appMarker.equals("Shiftly", ignoreCase = true)) {
-            throw IllegalArgumentException("File is not a Shiftly backup.")
+        if (appMarker.isNotBlank() &&
+            !appMarker.equals("ShiftPay", ignoreCase = true) &&
+            !appMarker.equals("Shiftly", ignoreCase = true)
+        ) {
+            throw IllegalArgumentException("File is not a ShiftPay backup.")
         }
 
         val version = root.optInt("version", 2)
@@ -571,7 +575,7 @@ object BackupCodec {
                 while (entry != null) {
                     if (!entry.isDirectory) {
                         val name = entry.name
-                        if (name == BACKUP_JSON_ENTRY) {
+                        if (name == BACKUP_JSON_ENTRY || name == LEGACY_BACKUP_JSON_ENTRY) {
                             jsonContent = readBoundedEntryBytes(zis).toString(Charsets.UTF_8)
                         } else if (name.startsWith(RECEIPTS_DIR_PREFIX)) {
                             val relative = name.removePrefix(RECEIPTS_DIR_PREFIX)

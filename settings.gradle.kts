@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Shiftly"
+rootProject.name = "ShiftPay"
 include(":app")

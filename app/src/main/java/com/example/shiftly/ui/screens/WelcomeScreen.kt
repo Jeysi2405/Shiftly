@@ -620,7 +620,7 @@ private fun RateAndScheduleStepContent(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Set Up Shiftly",
+                text = "Set Up ShiftPay",
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold
@@ -1188,7 +1188,7 @@ private fun LegalAgreementsStepContent(
         ) {
             LegalPreviewBox(
                 sectionLabel = "Terms and Conditions",
-                previewSentence = "Shiftly is provided as a personal offline finance and shift tracker. You are responsible for reviewing your entries and keeping backups. ",
+                previewSentence = "ShiftPay is provided as a personal offline finance and shift tracker. You are responsible for reviewing your entries and keeping backups. ",
                 linkText = "View Terms and Conditions",
                 onLinkClick = { onOpenLegalTopic(LegalTopic.TERMS) }
             )
@@ -1202,7 +1202,7 @@ private fun LegalAgreementsStepContent(
 
             LegalPreviewBox(
                 sectionLabel = "Privacy Policy",
-                previewSentence = "Shiftly works offline and stores your records and receipts privately on your device with no accounts or cloud tracking. ",
+                previewSentence = "ShiftPay works offline and stores your records and receipts privately on your device with no accounts or cloud tracking. ",
                 linkText = "View Privacy Policy",
                 onLinkClick = { onOpenLegalTopic(LegalTopic.PRIVACY) }
             )
@@ -1547,7 +1547,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 modifier = Modifier.graphicsLayer { alpha = titleAlpha.value }
             ) {
                 Text(
-                    text = "Welcome to Shiftly",
+                    text = "Welcome to ShiftPay",
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold,

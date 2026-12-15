@@ -18,7 +18,7 @@ tasks.register<Copy>("stageReleaseApk") {
     val releaseApk = project(":app").layout.buildDirectory.dir("outputs/apk/release")
     doFirst {
         releaseDir.asFile.listFiles()?.forEach { file ->
-            if (file.name.startsWith("Shiftly-") && file.name.endsWith(".apk")) {
+            if ((file.name.startsWith("Shiftly-") || file.name.startsWith("ShiftPay-")) && file.name.endsWith(".apk")) {
                 file.delete()
             }
         }
@@ -27,5 +27,5 @@ tasks.register<Copy>("stageReleaseApk") {
         include("*-release.apk")
     }
     into(releaseDir)
-    rename { "Shiftly-v$appVersionName.apk" }
+    rename { "ShiftPay-v$appVersionName.apk" }
 }
