@@ -31,11 +31,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -71,7 +74,9 @@ import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.theme.MutedText
+import com.example.shiftly.ui.theme.NavActivePillFill
 import com.example.shiftly.ui.theme.NegativeRed
 import com.example.shiftly.ui.theme.OledCanvasBlack
 import com.example.shiftly.ui.theme.OledFlatSheetSurface
@@ -79,6 +84,7 @@ import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import java.io.File
 import java.util.Locale
@@ -574,7 +580,7 @@ fun LegalInfoBottomSheet(
     }
 }
 
-private val FEEDBACK_TYPE_OPTIONS = listOf("Suggestion", "Bug Report")
+private val FEEDBACK_TYPE_OPTIONS = listOf("Suggestion", "Bug", "Other")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -619,10 +625,25 @@ fun FeedbackBottomSheet(
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            ShiftlySheetHeader(title = "Send Feedback")
+            ShiftlySheetHeader(
+                title = "Send Feedback",
+                trailingContent = {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            )
 
             Text(
-                text = "Share a feature idea or report a bug directly to the developer. Submitting opens your email app with your message pre-filled so you can review it before sending.",
+                text = "Opens your email app with your message pre-filled.",
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontFamily = SoraFontFamily,
                     lineHeight = 19.sp
@@ -630,13 +651,58 @@ fun FeedbackBottomSheet(
                 color = colors.textSecondary
             )
 
-            ShiftlyIosSegmentedControl(
-                label = "Feedback Type",
-                pickerTitle = "Select Feedback Type",
-                options = FEEDBACK_TYPE_OPTIONS,
-                selectedOption = selectedType,
-                onOptionSelected = { selectedType = it }
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "Feedback Type",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = SoraFontFamily
+                    ),
+                    color = colors.textSecondary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FEEDBACK_TYPE_OPTIONS.forEach { option ->
+                        val isSelected = selectedType == option
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 42.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    color = if (isSelected) NavActivePillFill else colors.cardElevated,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (isSelected) SoftBlue.copy(alpha = 0.45f) else OledHairlineBorder,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    selectedType = option
+                                }
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = option,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = if (isSelected) SoftBlue else colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
 
             FeedbackInsetTextField(
                 label = "Subject",
@@ -651,7 +717,7 @@ fun FeedbackBottomSheet(
                 label = "Name (Optional)",
                 value = nameInput,
                 onValueChange = { nameInput = it },
-                placeholder = "Your name (optional)",
+                placeholder = "e.g., Juan",
                 singleLine = true,
                 capitalization = KeyboardCapitalization.Words
             )
@@ -714,9 +780,10 @@ fun FeedbackBottomSheet(
                 }
             }
 
-            ShiftlySheetBottomButtons(
-                onCancel = onDismiss,
-                onAction = {
+            ShiftlyBlueSaveButton(
+                text = "Send Feedback",
+                enabled = canSend,
+                onClick = {
                     if (canSend) {
                         onSendFeedback(
                             selectedType,
@@ -727,9 +794,6 @@ fun FeedbackBottomSheet(
                         )
                     }
                 },
-                cancelLabel = "Cancel",
-                actionLabel = "Send",
-                actionEnabled = canSend,
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
@@ -1268,90 +1332,62 @@ fun ViewLogBottomSheet(
     onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.surface,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = null,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .fillMaxSize()
+                .background(OledCanvasBlack)
+                .statusBarsPadding()
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            ShiftlySubScreenTopBar(
+                title = "Changelog",
+                onBack = onDismiss
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = "Changelog",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-                Box(
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .widthIn(min = 48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .shiftlyPressClickable(role = Role.Button, onClick = onDismiss)
-                        .padding(horizontal = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Close",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = colors.azureAccent
-                    )
-                }
-            }
+                Spacer(modifier = Modifier.height(4.dp))
 
-            when (state) {
-                ViewLogState.Loading -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        CircularProgressIndicator(
-                            color = colors.azurePrimary,
-                            strokeWidth = 3.dp,
-                            modifier = Modifier.size(30.dp)
-                        )
-                        Text(
-                            text = "Loading release log...",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = SoraFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = colors.textSecondary
-                        )
+                when (state) {
+                    ViewLogState.Loading -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                color = colors.azurePrimary,
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(30.dp)
+                            )
+                            Text(
+                                text = "Loading release log...",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = colors.textSecondary
+                            )
+                        }
                     }
-                }
 
-                is ViewLogState.Loaded -> {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        state.entries.forEach { entry ->
+                    is ViewLogState.Loaded -> {
+                        state.entries.forEachIndexed { index, entry ->
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
                                 color = colors.cardElevated,
@@ -1370,15 +1406,39 @@ fun ViewLogBottomSheet(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = "Version ${entry.versionName}",
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = SoraFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontFeatureSettings = "tnum"
-                                            ),
-                                            color = colors.textPrimary
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(
+                                                text = "Version ${entry.versionName}",
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = SoraFontFamily,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontFeatureSettings = "tnum"
+                                                ),
+                                                color = colors.textPrimary
+                                            )
+                                            if (index == 0) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(CircleShape)
+                                                        .background(NavActivePillFill, CircleShape)
+                                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = "Latest",
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontFamily = SoraFontFamily,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            fontSize = 11.sp
+                                                        ),
+                                                        color = SoftBlue
+                                                    )
+                                                }
+                                            }
+                                        }
                                         if (entry.publishedDate.isNotBlank()) {
                                             Text(
                                                 text = entry.publishedDate,
@@ -1399,9 +1459,9 @@ fun ViewLogBottomSheet(
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+            }
         }
     }
 }

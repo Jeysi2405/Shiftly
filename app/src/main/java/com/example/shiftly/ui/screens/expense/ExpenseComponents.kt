@@ -136,6 +136,7 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -179,18 +180,18 @@ fun ExpenseSummaryCard(
     }
     val topLegendCategories = remember(categoryBreakdown) { categoryBreakdown.take(4) }
     val segmentPalette = remember(
-        colors.coralBright,
         colors.azureAccent,
+        colors.iosOrange,
         colors.mintBright,
         colors.nightDiffPurple,
-        colors.iosOrange
+        colors.coralBright
     ) {
         listOf(
-            colors.coralBright,
             colors.azureAccent,
+            colors.iosOrange,
             colors.mintBright,
             colors.nightDiffPurple,
-            colors.iosOrange
+            colors.coralBright
         )
     }
 
@@ -243,7 +244,7 @@ fun ExpenseSummaryCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(6.dp)
+                            .height(5.dp)
                             .clip(ExpensePillShape)
                             .background(colors.cardElevated),
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -268,6 +269,7 @@ fun ExpenseSummaryCard(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         topLegendCategories.forEachIndexed { index, item ->
+                            val pct = (item.fraction * 100f).roundToInt().coerceIn(0, 100)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
@@ -277,7 +279,7 @@ fun ExpenseSummaryCard(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "${item.category} (${ShiftlyFormatters.formatCurrency(currencySymbol, item.totalAmount)})",
+                                    text = "${item.category} · ${ShiftlyFormatters.formatCurrency(currencySymbol, item.totalAmount)} (${pct}%)",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = SoraFontFamily,
                                         fontWeight = FontWeight.Medium
@@ -411,13 +413,17 @@ fun ExpenseItemCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            val iconTileBg = when (expense.category.lowercase()) {
+                "savings" -> colors.mintBright
+                "split bill" -> colors.azurePrimary
+                "food" -> colors.iosOrange
+                "transport" -> colors.azureAccent
+                "bills" -> colors.nightDiffPurple
+                else -> colors.cardElevated
+            }
             ShiftlyIosIconTile(
                 imageVector = categoryMaterialIcon(expense.category),
-                backgroundColor = when {
-                    isSavingsItem -> colors.mintBright
-                    isSplitItem -> colors.azurePrimary
-                    else -> colors.coralBright
-                },
+                backgroundColor = iconTileBg,
                 size = 28.dp,
                 iconSize = 22.dp,
                 contentDescription = expense.category
@@ -484,39 +490,14 @@ fun ExpenseItemCard(
                 }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount, showMinus = true),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ).tabular(),
-                    color = colors.coralInk
-                )
-                val deleteInteraction = remember { MutableInteractionSource() }
-                var deleteTapCount by remember { mutableIntStateOf(0) }
-                IconButton(
-                    onClick = {
-                        deleteTapCount++
-                        onDelete()
-                    },
-                    interactionSource = deleteInteraction,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .shiftlyPressEffect(deleteInteraction)
-                ) {
-                    ShiftlyAnimatedIcon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = "Delete Expense ${expense.title}",
-                        tint = colors.coralInk.copy(alpha = 0.85f),
-                        triggerKey = deleteTapCount,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-            }
+            Text(
+                text = ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount, showMinus = true),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.Bold
+                ).tabular(),
+                color = colors.coralInk
+            )
         }
     }
 }
@@ -527,6 +508,7 @@ fun AddExpenseBottomSheet(
     currencySymbol: String,
     availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
     editingExpense: ExpenseEntity? = null,
+    onDelete: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onSaveExpense: (
         title: String,
@@ -608,6 +590,7 @@ fun AddExpenseBottomSheet(
                 initialDate = initialDate,
                 initialTime = initialTime,
                 isEditing = editingExpense != null,
+                onDelete = onDelete,
                 editKey = editingExpense?.id,
                 originalReceiptPath = originalReceiptPath
             )
@@ -637,6 +620,7 @@ fun AddExpenseSheetContent(
     initialDate: LocalDate = LocalDate.now(),
     initialTime: LocalTime = LocalTime.now(),
     isEditing: Boolean = false,
+    onDelete: (() -> Unit)? = null,
     editKey: Any? = null,
     originalReceiptPath: String? = null
 ) {
@@ -792,7 +776,26 @@ fun AddExpenseSheetContent(
             )
         }
 
-        ShiftlySheetHeader(title = if (isEditing) "Edit Expense" else "Add Expense")
+        ShiftlySheetHeader(
+            title = if (isEditing) "Edit Expense" else "Add Expense",
+            trailingContent = if (isEditing && onDelete != null) {
+                {
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = "Delete Expense",
+                            tint = ShiftlyColors.current.coralInk,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            } else {
+                null
+            }
+        )
 
         ShiftlyHeroAmountField(
             label = "Amount",

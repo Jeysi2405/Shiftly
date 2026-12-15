@@ -138,6 +138,10 @@ fun ExpenseScreen(
             currencySymbol = state.currencySymbol,
             availableCategories = state.availableCategories,
             editingExpense = existing,
+            onDelete = {
+                editingExpense = null
+                pendingDeleteExpense = existing
+            },
             onDismiss = { editingExpense = null },
             onSaveExpense = { title, amount, category, date, time, receiptPath ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)

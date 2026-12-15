@@ -2125,7 +2125,7 @@ fun ShiftlyFormTextField(
     } else {
         baseStyle
     }
-    val prefixSpacing = if (formatThousands) 1.dp else 6.dp
+    val prefixSpacing = if (formatThousands) 0.dp else 4.dp
     val visualTransformation = if (formatThousands) {
         ShiftlyThousandsVisualTransformation
     } else {

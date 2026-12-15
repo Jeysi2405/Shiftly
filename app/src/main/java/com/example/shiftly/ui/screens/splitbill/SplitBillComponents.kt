@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +76,8 @@ import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
+import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
 import com.example.shiftly.ui.theme.GlassHairlineRim
 import com.example.shiftly.ui.theme.MutedText
 import com.example.shiftly.ui.theme.NavActivePillFill
@@ -291,38 +294,43 @@ fun NewSplitBillSheetContent(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ShiftlySheetHeader(title = "Add Split Bill")
+            ShiftlySheetHeader(
+                title = "Add Split Bill",
+                trailingContent = {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                ShiftlyFormTextField(
-                    label = "Total Amount",
-                    value = amountInput,
-                    onValueChange = { amountInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                    placeholder = "0.00",
-                    leadingPrefix = currencySymbol,
-                    prefixColor = colors.azureAccent,
-                    keyboardType = KeyboardType.Decimal,
-                    isTabular = true,
-                    modifier = Modifier.weight(1f)
-                )
+            ShiftlyHeroAmountField(
+                value = amountInput,
+                onValueChange = { amountInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                currencySymbol = currencySymbol,
+                label = "Total Amount",
+                placeholder = "0.00"
+            )
 
-                ShiftlyFormTextField(
-                    label = "Bill Label",
-                    value = titleInput,
-                    onValueChange = { titleInput = it },
-                    placeholder = "e.g., Dinner",
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            ShiftlyFormTextField(
+                label = "Bill Label",
+                value = titleInput,
+                onValueChange = { titleInput = it },
+                placeholder = "e.g., Dinner",
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
-        // Add Person button & 2-Column Participant Grid
+        // Persons list (flat horizontal rows, no nested boxes)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -345,7 +353,7 @@ fun NewSplitBillSheetContent(
                     border = BorderStroke(1.dp, OledHairlineBorder),
                     shadowElevation = 0.dp,
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
                         .clip(CircleShape)
                         .shiftlyPressClickable(enabled = personCount < 20) {
                             if (personCount < 20) {
@@ -356,22 +364,22 @@ fun NewSplitBillSheetContent(
                         }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = null,
                             tint = if (personCount < 20) OledPureWhite else colors.textSecondary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = "Add Person",
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
+                                fontSize = 12.sp
                             ),
                             color = if (personCount < 20) OledPureWhite else colors.textSecondary
                         )
@@ -379,190 +387,168 @@ fun NewSplitBillSheetContent(
                 }
             }
 
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.cardElevated,
+                border = BorderStroke(1.dp, OledHairlineBorder),
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                val indices = (0 until personCount).toList()
-                indices.chunked(2).forEach { rowIndices ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        rowIndices.forEach { index ->
-                            val isSelf = index == 0
-                            val nameValue = customNames.getOrElse(index) {
-                                if (isSelf) "You" else "Person ${index + 1}"
-                            }
-                            val isPaid = customPaidStates.getOrElse(index) { isSelf }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    for (index in 0 until personCount) {
+                        val isSelf = index == 0
+                        val nameValue = customNames.getOrElse(index) {
+                            if (isSelf) "You" else "Person ${index + 1}"
+                        }
+                        val isPaid = customPaidStates.getOrElse(index) { isSelf }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            BasicTextField(
+                                value = nameValue,
+                                onValueChange = { updated ->
+                                    ensureNameCapacity(index + 1)
+                                    customNames[index] = updated
+                                },
+                                singleLine = true,
+                                cursorBrush = SolidColor(colors.azureAccent),
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = SoraFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.textPrimary,
+                                    textAlign = TextAlign.Start
+                                ),
+                                decorationBox = { inner ->
+                                    if (nameValue.isEmpty()) {
+                                        Text(
+                                            text = if (isSelf) "You" else "Person ${index + 1}",
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFamily = SoraFontFamily,
+                                                color = colors.textSecondary
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
+                                    inner()
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
 
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = colors.cardElevated,
-                                border = BorderStroke(1.dp, GlassHairlineRim),
+                                shape = CircleShape,
+                                color = if (isPaid) colors.mintContainer else colors.surface,
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (isPaid) colors.mintInk.copy(alpha = 0.45f) else GlassHairlineRim
+                                ),
                                 shadowElevation = 0.dp,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 32.dp)
+                                    .clip(CircleShape)
+                                    .shiftlyPressClickable {
+                                        ensurePaidCapacity(index + 1)
+                                        customPaidStates[index] = !isPaid
+                                    }
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(colors.surface)
-                                                .padding(horizontal = 10.dp, vertical = 9.dp)
-                                        ) {
-                                            BasicTextField(
-                                                value = nameValue,
-                                                onValueChange = { updated ->
-                                                    ensureNameCapacity(index + 1)
-                                                    customNames[index] = updated
-                                                },
-                                                singleLine = true,
-                                                cursorBrush = SolidColor(colors.azureAccent),
-                                                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                                    fontFamily = SoraFontFamily,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = colors.textPrimary,
-                                                    textAlign = TextAlign.Start
-                                                ),
-                                                decorationBox = { inner ->
-                                                    if (nameValue.isEmpty()) {
-                                                        Text(
-                                                            text = if (isSelf) "You" else "Person ${index + 1}",
-                                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                                fontFamily = SoraFontFamily,
-                                                                color = colors.textSecondary
-                                                            ),
-                                                            maxLines = 1
-                                                        )
-                                                    }
-                                                    inner()
-                                                },
-                                                modifier = Modifier.fillMaxWidth()
-                                            )
-                                        }
-                                        if (index >= 2 && personCount > 2) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(26.dp)
-                                                    .clip(CircleShape)
-                                                    .shiftlyPressClickable {
-                                                        customNames.removeAt(index)
-                                                        customPaidStates.removeAt(index)
-                                                        personCount--
-                                                    },
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Close,
-                                                    contentDescription = "Remove person",
-                                                    tint = colors.textSecondary,
-                                                    modifier = Modifier.size(14.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (isPaid) colors.mintContainer else colors.surface,
-                                        border = BorderStroke(
-                                            width = 1.dp,
-                                            color = if (isPaid) colors.mintInk.copy(alpha = 0.45f) else GlassHairlineRim
+                                    ShiftlyAnimatedIcon(
+                                        imageVector = if (isPaid) Icons.Outlined.Check else Icons.Outlined.Close,
+                                        contentDescription = null,
+                                        tint = if (isPaid) colors.mintInk else colors.textSecondary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = if (isPaid) "Paid" else "Unpaid",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = SoraFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp
                                         ),
-                                        shadowElevation = 0.dp,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .defaultMinSize(minHeight = 38.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .shiftlyPressClickable {
-                                                ensurePaidCapacity(index + 1)
-                                                customPaidStates[index] = !isPaid
-                                            }
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                                            horizontalArrangement = Arrangement.Center,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            ShiftlyAnimatedIcon(
-                                                imageVector = if (isPaid) Icons.Outlined.Check else Icons.Outlined.Close,
-                                                contentDescription = null,
-                                                tint = if (isPaid) colors.mintInk else colors.textSecondary,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(5.dp))
-                                            Text(
-                                                text = if (isPaid) "Paid" else "Unpaid",
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontFamily = SoraFontFamily,
-                                                    fontWeight = FontWeight.SemiBold
-                                                ),
-                                                color = if (isPaid) colors.mintInk else colors.textSecondary
-                                            )
-                                        }
-                                    }
+                                        color = if (isPaid) colors.mintInk else colors.textSecondary
+                                    )
+                                }
+                            }
+
+                            if (index >= 2 && personCount > 2) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .shiftlyPressClickable {
+                                            customNames.removeAt(index)
+                                            customPaidStates.removeAt(index)
+                                            personCount--
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = "Remove person",
+                                        tint = colors.textSecondary,
+                                        modifier = Modifier.size(15.dp)
+                                    )
                                 }
                             }
                         }
 
-                        if (rowIndices.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
+                        if (index < personCount - 1) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                thickness = 1.dp,
+                                color = OledHairlineBorder
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Separate Outlined "Per Person" Box above Save button
+        // Live Per Person summary row (no input-like border)
         val hasPositiveAmount = totalAmount > 0.0
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = OledFlatSurface,
-            border = BorderStroke(1.dp, OledHairlineBorder),
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
+        val perPersonStyle = MaterialTheme.typography.headlineSmall.copy(
+            fontFamily = SoraFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 22.sp
+        ).tabular()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Per Person",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = colors.textSecondary
-                )
-                Text(
-                    text = ShiftlyFormatters.formatCurrency(currencySymbol, perPersonShare),
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = SoraFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp
-                    ).tabular(),
-                    color = if (hasPositiveAmount) colors.mintTextOnSurface else colors.textPrimary
-                )
-            }
+            Text(
+                text = "Per Person",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = colors.textSecondary
+            )
+            Text(
+                text = buildHeroCurrencyAnnotatedString(
+                    formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, perPersonShare),
+                    style = perPersonStyle,
+                    decimalColor = if (hasPositiveAmount) colors.mintTextOnSurface.copy(alpha = 0.65f) else MutedText
+                ),
+                style = perPersonStyle,
+                color = if (hasPositiveAmount) colors.mintTextOnSurface else colors.textPrimary
+            )
         }
 
-        Button(
+        ShiftlyBlueSaveButton(
+            text = "Save Split",
+            enabled = isValid,
             onClick = {
                 if (isValid) {
                     onSaveSplitBill(
@@ -573,27 +559,8 @@ fun NewSplitBillSheetContent(
                         customPaidStates.take(personCount)
                     )
                 }
-            },
-            enabled = isValid,
-            shape = ShiftlyShapes.Button,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.azurePrimary,
-                contentColor = PureWhite,
-                disabledContainerColor = colors.azurePrimary.copy(alpha = 0.4f),
-                disabledContentColor = PureWhite.copy(alpha = 0.7f)
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-        ) {
-            Text(
-                text = "Save",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SoraFontFamily,
-                    fontWeight = FontWeight.SemiBold
-                )
-            )
-        }
+            }
+        )
     }
 }
 

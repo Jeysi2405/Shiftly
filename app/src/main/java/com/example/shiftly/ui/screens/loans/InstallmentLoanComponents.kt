@@ -778,7 +778,7 @@ fun AddEditInstallmentLoanSheet(
                         label = "Product Name",
                         value = gadgetName,
                         onValueChange = { gadgetName = it },
-                        placeholder = "e.g. Laptop"
+                        placeholder = "e.g., Laptop"
                     )
 
                     Row(
@@ -869,35 +869,55 @@ fun AddEditInstallmentLoanSheet(
 
                     if (parsedTotalPrice > 0.0) {
                         val hasInterest = totalInterest > 0.004
-                        val summaryItems = listOf(
-                            LoanBreakdownItem(
-                                label = "Monthly",
-                                value = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyPay),
-                                valueColor = colors.textPrimary
-                            ),
-                            LoanBreakdownItem(
-                                label = "Final Price",
-                                value = ShiftlyFormatters.formatCurrency(currencySymbol, finalPrice),
-                                valueColor = colors.textPrimary
-                            ),
-                            LoanBreakdownItem(
-                                label = "Total Interest",
-                                value = run {
-                                    val amt = ShiftlyFormatters.formatCurrency(currencySymbol, totalInterest)
-                                    if (hasInterest && interestPct != null) {
-                                        "$amt (${String.format(locale, "%.1f", interestPct)}%)"
-                                    } else {
-                                        amt
-                                    }
-                                },
-                                valueColor = if (hasInterest) colors.iosOrange else colors.textPrimary
-                            ),
-                            LoanBreakdownItem(
-                                label = "Remaining Balance",
-                                value = ShiftlyFormatters.formatCurrency(currencySymbol, remainingBalance),
-                                valueColor = colors.textPrimary
+                        val showRemainingBalance = editingLoan != null || parsedDownpayment > 0.0
+                        val endDateInGrid = !showRemainingBalance && parsedTerms > 0
+                        val summaryItems = buildList {
+                            add(
+                                LoanBreakdownItem(
+                                    label = "Monthly",
+                                    value = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyPay),
+                                    valueColor = colors.textPrimary
+                                )
                             )
-                        )
+                            add(
+                                LoanBreakdownItem(
+                                    label = "Final Price",
+                                    value = ShiftlyFormatters.formatCurrency(currencySymbol, finalPrice),
+                                    valueColor = colors.textPrimary
+                                )
+                            )
+                            add(
+                                LoanBreakdownItem(
+                                    label = "Total Interest",
+                                    value = run {
+                                        val amt = ShiftlyFormatters.formatCurrency(currencySymbol, totalInterest)
+                                        if (hasInterest && interestPct != null) {
+                                            "$amt (${String.format(locale, "%.1f", interestPct)}%)"
+                                        } else {
+                                            amt
+                                        }
+                                    },
+                                    valueColor = if (hasInterest) colors.iosOrange else colors.textPrimary
+                                )
+                            )
+                            if (showRemainingBalance) {
+                                add(
+                                    LoanBreakdownItem(
+                                        label = "Remaining Balance",
+                                        value = ShiftlyFormatters.formatCurrency(currencySymbol, remainingBalance),
+                                        valueColor = colors.textPrimary
+                                    )
+                                )
+                            } else if (endDateInGrid) {
+                                add(
+                                    LoanBreakdownItem(
+                                        label = "Estimated End Date",
+                                        value = previewLoan.contractEndDate().format(dateFormatter),
+                                        valueColor = colors.textPrimary
+                                    )
+                                )
+                            }
+                        }
 
                         Surface(
                             shape = RoundedCornerShape(16.dp),
@@ -928,15 +948,21 @@ fun AddEditInstallmentLoanSheet(
                                     ) {
                                         LoanSummaryGridCell(
                                             item = pair[0],
+                                            currencySymbol = currencySymbol,
                                             modifier = Modifier.weight(1f)
                                         )
-                                        LoanSummaryGridCell(
-                                            item = pair[1],
-                                            modifier = Modifier.weight(1f)
-                                        )
+                                        if (pair.size > 1) {
+                                            LoanSummaryGridCell(
+                                                item = pair[1],
+                                                currencySymbol = currencySymbol,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        } else {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
                                     }
                                 }
-                                if (parsedTerms > 0) {
+                                if (showRemainingBalance && parsedTerms > 0) {
                                     HorizontalDivider(
                                         thickness = 1.dp,
                                         color = OledHairlineBorder
@@ -974,7 +1000,7 @@ fun AddEditInstallmentLoanSheet(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 ShiftlyBlueSaveButton(
-                    text = "Save",
+                    text = if (editingLoan == null) "Add Loan" else "Save Changes",
                     enabled = isValid,
                     onClick = {
                         if (isValid) {
@@ -1018,9 +1044,15 @@ fun AddEditInstallmentLoanSheet(
 @Composable
 private fun LoanSummaryGridCell(
     item: LoanBreakdownItem,
+    currencySymbol: String = "",
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
+    val valueStyle = MaterialTheme.typography.titleMedium.copy(
+        fontFamily = SoraFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp
+    ).tabular()
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1036,17 +1068,30 @@ private fun LoanSummaryGridCell(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Text(
-            text = item.value,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = SoraFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            ).tabular(),
-            color = item.valueColor,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+        val isPlainCurrency = currencySymbol.isNotEmpty() &&
+            item.value.startsWith(currencySymbol) &&
+            !item.value.contains('(')
+        if (isPlainCurrency) {
+            Text(
+                text = buildHeroCurrencyAnnotatedString(
+                    formattedAmount = item.value,
+                    style = valueStyle,
+                    decimalColor = MutedText
+                ),
+                style = valueStyle,
+                color = item.valueColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        } else {
+            Text(
+                text = item.value,
+                style = valueStyle,
+                color = item.valueColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

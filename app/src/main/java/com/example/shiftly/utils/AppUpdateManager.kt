@@ -106,36 +106,47 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.2.7",
+            versionName = "4.2.8",
             publishedDate = "Current Release",
             changes = listOf(
-                "Added + New to Expenses, standardized short month dropdowns across Expenses and Split Bill, moved summary labels inside cards with neutral ₱0 spending text, and upgraded empty states with quiet inline actions.",
-                "Added a Total Remaining summary strip to Active Loans, fixed /mo spacing, styled loan balances with muted tabular decimals, and added paid progress and next due date context.",
-                "Fixed Start Date clipping in Edit Loan, clarified Start Date and Monthly labels, balanced the 2x2 Summary grid with Estimated End Date below, added an X close button, and ensured keyboard-aware scrolling.",
-                "Added an X close button to Utang, emphasized Amount with larger tabular numerals and What is this for? (optional) note placeholder, and simplified the primary Save CTA.",
-                "Converted Terms, Privacy, and Disclaimer to clean full-screen views with top-left back navigation and open, readable typography."
+                "Fixed changelog formatting and sentence truncation, added a Latest badge, and updated the header to match other sub-screens.",
+                "Streamlined Send Feedback with a shorter intro, inline type chips, and a single full-width Send Feedback button.",
+                "Redesigned Add Split Bill with a prominent Total Amount field, flat person rows, a clean Per Person summary, and a Save Split button.",
+                "Toned down red accents on Expenses, moved delete into the Edit Expense sheet to prevent accidental taps, and aligned list count typography.",
+                "Removed extra spacing after the peso sign in loan currency inputs, added muted tabular decimals to the loan summary, and clarified Add Loan and Save Changes actions."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.2.7",
+            publishedDate = "Previous Release",
+            changes = listOf(
+                "Added + New to Expenses, standardized short month dropdowns across Expenses and Split Bill, and upgraded empty states with quick inline actions.",
+                "Added a Total Remaining summary strip to Active Loans, fixed monthly spacing, and added paid progress and next due date context.",
+                "Fixed Start Date clipping in Edit Loan, balanced the summary grid with Estimated End Date below, and added a close button.",
+                "Added a close button to Utang, emphasized Amount with larger numerals, and simplified the primary Save button.",
+                "Converted Terms, Privacy, and Disclaimer to full-screen views with top-left back navigation and easier-to-read spacing."
             )
         ),
         ReleaseLogEntry(
             versionName = "4.2.6",
             publishedDate = "Previous Release",
             changes = listOf(
-                "Switched form inputs and pickers in bottom sheets to 14dp rounded rectangles while reserving full pills for segmented tabs and primary Save CTAs.",
-                "Moved Expense Amount to a full-width prominent tabular field at the top of the sheet and fixed the description placeholder to What's this for?.",
-                "Reordered the Shift sheet by priority with Date and Scheduled Time at the top, followed by Day Type and Shift Note at the bottom.",
-                "Clarified the Loan payment sheet with Log Payment labeling, a Loan dropdown selector for multiple loans, and removed the unused Payment Time field.",
-                "Added snappy 180ms tab transitions, bottom sheet entrance springs, subtle 0.97x press feedback, and system-respecting light haptics."
+                "Updated form inputs and pickers in bottom sheets with rounded rectangles while keeping pill shapes for segmented tabs and primary Save buttons.",
+                "Moved Expense Amount to a full-width field at the top of the sheet and updated the description placeholder.",
+                "Reordered the Shift sheet with Date and Scheduled Time at the top, followed by Day Type and Shift Note.",
+                "Clarified the Loan payment sheet with Log Payment labeling and a Loan selector for multiple loans.",
+                "Added smoother tab transitions, bottom sheet entrance animations, press feedback, and light haptics."
             )
         ),
         ReleaseLogEntry(
             versionName = "4.2.5",
             publishedDate = "Previous Release",
             changes = listOf(
-                "Humanized Home empty and zero states with shift-aware copy, a quiet + Log shift action, and Starts / 0 of N paid labels for untouched loans.",
-                "Replaced default 12:00 AM timestamps under Duty Shift rows in Recent Activity with real shift metadata like Regular and duration.",
-                "Toned down Home card View links to a quiet muted gray label with a subtle chevron.",
-                "Upgraded the Tools grid into live summary cards and replaced the Loans piggy-bank icon with an outlined card icon.",
-                "Moved Feedback into the App section in Settings, scaled down the Notifications switch to compact native proportions, and improved bottom scroll clearance."
+                "Improved Home empty and zero states with shift-aware copy, a quick Log shift action, and clearer labels for untouched loans.",
+                "Replaced default midnight timestamps under Duty Shift rows in Recent Activity with real shift details like Regular and duration.",
+                "Toned down Home card View links to a quiet muted label with a subtle chevron.",
+                "Upgraded the Tools grid into live summary cards and refreshed the Loans icon.",
+                "Moved Feedback into the App section in Settings, scaled down the Notifications switch, and improved bottom scroll clearance."
             )
         ),
         ReleaseLogEntry(
@@ -594,13 +605,14 @@ object AppUpdateManager {
         }
 
         val cleaned = noEmojis.toString()
+            .replace(Regex("\\\\([`*_~+\\-()\\[\\]{}#!.])"), "$1")
+            .replace("\\", "")
             .replace("#", "")
             .replace("**", "")
             .replace("__", "")
             .replace("`", "")
             .replace(Regex("^[\\-*+•>\\s]+"), "")
             .replace(Regex("^\\d+[.)]\\s+"), "")
-            .replace(Regex("\\s*\\([^)]{28,}\\)"), "")
             .replace(Regex("\\s+"), " ")
             .trim()
             .trimEnd(':')
@@ -611,18 +623,7 @@ object AppUpdateManager {
     }
 
     private fun simplifyReleaseSentence(sentence: String): String {
-        val concise = if (sentence.length > 110) {
-            val cutAtPeriod = sentence.indexOf(". ")
-            if (cutAtPeriod in 20..110) {
-                sentence.substring(0, cutAtPeriod)
-            } else {
-                val lastSpace = sentence.lastIndexOf(' ', 107).takeIf { it > 40 } ?: 107
-                sentence.substring(0, lastSpace).trimEnd(',', ';', ':', ' ')
-            }
-        } else {
-            sentence
-        }
-        val capitalized = concise.replaceFirstChar { ch ->
+        val capitalized = sentence.replaceFirstChar { ch ->
             if (ch.isLowerCase()) ch.titlecase(Locale.US) else ch.toString()
         }
         return if (capitalized.endsWith('.') || capitalized.endsWith('!') || capitalized.endsWith('?')) {
