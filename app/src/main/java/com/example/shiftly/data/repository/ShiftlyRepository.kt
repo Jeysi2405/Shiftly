@@ -10,6 +10,7 @@ import com.example.shiftly.data.backup.BackupInstallmentLoan
 import com.example.shiftly.data.backup.BackupPayload
 import com.example.shiftly.data.backup.BackupSplitBill
 import com.example.shiftly.data.local.ExpenseEntity
+import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.data.local.InstallmentLoanEntity
@@ -26,6 +27,8 @@ import com.example.shiftly.data.local.SplitBillEntity
 import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.data.local.UserPreferencesManager
+import com.example.shiftly.data.local.WalletEntity
+import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.local.finalPrice
 import com.example.shiftly.data.local.monthlyPay
 import com.example.shiftly.data.local.normalizedOrNull
@@ -55,6 +58,7 @@ class ShiftlyRepository(context: Context) {
     private val splitBillDao = db.splitBillDao()
     private val installmentLoanDao = db.installmentLoanDao()
     private val recurringBillDao = db.recurringBillDao()
+    private val walletDao = db.walletDao()
     private val prefs = UserPreferencesManager(appContext)
     private val notificationMutex = Mutex()
     private val installmentLoanMutex = Mutex()
@@ -67,6 +71,11 @@ class ShiftlyRepository(context: Context) {
     val settingsSnapshot: Flow<ShiftlySettingsSnapshot> = prefs.settingsSnapshot
     val notificationInbox: Flow<List<InAppNotificationItem>> = prefs.notificationInbox
     val iouEntries: Flow<List<IouEntrySetting>> = prefs.iouEntries
+    val governmentDeductions: Flow<GovernmentDeductionsConfig> = prefs.governmentDeductions
+
+    suspend fun saveGovernmentDeductions(config: GovernmentDeductionsConfig) = withContext(Dispatchers.IO) {
+        prefs.saveGovernmentDeductions(config)
+    }
 
     suspend fun markNotificationRead(id: String) = withContext(Dispatchers.IO) {
         prefs.markNotificationRead(id)
@@ -204,7 +213,8 @@ class ShiftlyRepository(context: Context) {
     suspend fun markLoanMonthAsPaid(
         loanId: Long,
         amountPaid: Double? = null,
-        datePaidMillis: Long = System.currentTimeMillis()
+        datePaidMillis: Long = System.currentTimeMillis(),
+        walletName: String = "Cash"
     ): Boolean = withContext(Dispatchers.IO) {
         installmentLoanMutex.withLock {
             db.withTransaction {
@@ -217,7 +227,8 @@ class ShiftlyRepository(context: Context) {
                         loanId = loan.id,
                         monthNumber = paid + 1,
                         amountPaid = resolvedAmount,
-                        datePaidMillis = datePaidMillis
+                        datePaidMillis = datePaidMillis,
+                        walletName = walletName.trim().ifBlank { "Cash" }
                     )
                 )
                 installmentLoanDao.updateInstallmentLoan(loan.copy(paidMonths = paid + 1))
@@ -233,7 +244,8 @@ class ShiftlyRepository(context: Context) {
     suspend fun recordLoanPayment(
         loanId: Long,
         amountPaid: Double,
-        datePaidMillis: Long = System.currentTimeMillis()
+        datePaidMillis: Long = System.currentTimeMillis(),
+        walletName: String = "Cash"
     ): Boolean = withContext(Dispatchers.IO) {
         if (!amountPaid.isFinite() || amountPaid <= 0.0) return@withContext false
         installmentLoanMutex.withLock {
@@ -273,7 +285,8 @@ class ShiftlyRepository(context: Context) {
                         loanId = loan.id,
                         monthNumber = nextMonthNumber,
                         amountPaid = safeAmount,
-                        datePaidMillis = datePaidMillis
+                        datePaidMillis = datePaidMillis,
+                        walletName = walletName.trim().ifBlank { "Cash" }
                     )
                 )
 
@@ -423,6 +436,69 @@ class ShiftlyRepository(context: Context) {
         }
     }
 
+    // Wallets & Transfers
+    val allWallets: Flow<List<WalletEntity>> = walletDao.getAllWallets()
+    val allWalletTransfers: Flow<List<WalletTransferEntity>> = walletDao.getAllTransfers()
+
+    suspend fun ensureDefaultWallets() = withContext(Dispatchers.IO) {
+        val existing = walletDao.getAllWalletsOnce()
+        if (existing.isEmpty()) {
+            val defaults = listOf(
+                WalletEntity(name = "Cash", initialBalance = 0.0, isDefault = true),
+                WalletEntity(name = "GCash", initialBalance = 0.0, isDefault = false),
+                WalletEntity(name = "Maya", initialBalance = 0.0, isDefault = false),
+                WalletEntity(name = "Bank", initialBalance = 0.0, isDefault = false)
+            )
+            defaults.forEach { walletDao.insertWallet(it) }
+        }
+    }
+
+    suspend fun upsertWallet(wallet: WalletEntity) = withContext(Dispatchers.IO) {
+        val cleanName = wallet.name.trim()
+        if (cleanName.isEmpty()) return@withContext
+        val sanitized = wallet.copy(
+            name = cleanName,
+            initialBalance = if (wallet.initialBalance.isFinite()) wallet.initialBalance else 0.0
+        )
+        if (sanitized.id == 0L) {
+            walletDao.insertWallet(sanitized)
+        } else {
+            walletDao.updateWallet(sanitized)
+        }
+    }
+
+    suspend fun deleteWallet(wallet: WalletEntity) = withContext(Dispatchers.IO) {
+        if (!wallet.isDefault) {
+            walletDao.deleteWallet(wallet)
+        }
+    }
+
+    suspend fun transferBetweenWallets(
+        fromWallet: String,
+        toWallet: String,
+        amount: Double,
+        dateEpochDay: Long = LocalDate.now().toEpochDay(),
+        note: String = ""
+    ) = withContext(Dispatchers.IO) {
+        val cleanFrom = fromWallet.trim()
+        val cleanTo = toWallet.trim()
+        if (cleanFrom.isEmpty() || cleanTo.isEmpty() || cleanFrom == cleanTo) return@withContext
+        if (!amount.isFinite() || amount <= 0.0) return@withContext
+        walletDao.insertTransfer(
+            WalletTransferEntity(
+                fromWallet = cleanFrom,
+                toWallet = cleanTo,
+                amount = amount,
+                dateEpochDay = dateEpochDay,
+                note = note.trim()
+            )
+        )
+    }
+
+    suspend fun deleteWalletTransfer(transfer: WalletTransferEntity) = withContext(Dispatchers.IO) {
+        walletDao.deleteTransfer(transfer)
+    }
+
     // Split Bills
     val allSplitBills: Flow<List<SplitBillWithParticipants>> = splitBillDao.getAllBillsWithParticipants()
 
@@ -491,6 +567,8 @@ class ShiftlyRepository(context: Context) {
         val bills = splitBillDao.getAllBillsWithParticipantsOnce()
         val loans = installmentLoanDao.getAllInstallmentLoansWithPaymentsOnce()
         val recurringBills = recurringBillDao.getAllRecurringBillsOnce()
+        val wallets = walletDao.getAllWalletsOnce()
+        val walletTransfers = walletDao.getAllTransfersOnce()
         val settings = settingsSnapshot.first()
         val ious = iouEntries.first()
         val currency = currencySymbol.first()
@@ -532,7 +610,9 @@ class ShiftlyRepository(context: Context) {
             shifts = shifts,
             expenses = backupExpenses,
             splitBills = backupBills,
-            recurringBills = recurringBills
+            recurringBills = recurringBills,
+            wallets = wallets,
+            walletTransfers = walletTransfers
         )
     }
 
@@ -661,6 +741,29 @@ class ShiftlyRepository(context: Context) {
                 val sig = BackupCodec.recurringBillSignature(bill)
                 if (existingRecurringSigs.add(sig)) {
                     recurringBillDao.insertRecurringBill(bill.copy(id = 0L))
+                }
+            }
+
+            val existingWalletNames = walletDao.getAllWalletsOnce()
+                .asSequence()
+                .map { it.name.trim().lowercase() }
+                .toMutableSet()
+
+            payload.wallets.forEach { wallet ->
+                if (existingWalletNames.add(wallet.name.trim().lowercase())) {
+                    walletDao.insertWallet(wallet.copy(id = 0L))
+                }
+            }
+
+            val existingTransferSigs = walletDao.getAllTransfersOnce()
+                .asSequence()
+                .map { BackupCodec.walletTransferSignature(it) }
+                .toMutableSet()
+
+            payload.walletTransfers.forEach { transfer ->
+                val sig = BackupCodec.walletTransferSignature(transfer)
+                if (existingTransferSigs.add(sig)) {
+                    walletDao.insertTransfer(transfer.copy(id = 0L))
                 }
             }
         }

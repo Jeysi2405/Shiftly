@@ -9,7 +9,10 @@ import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.RecurringBillEntity
+import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.SplitBillWithParticipants
+import com.example.shiftly.data.local.WalletEntity
+import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.local.actualIsCompleted
 import com.example.shiftly.data.local.actualRemainingBalance
 import com.example.shiftly.data.local.dueStatus
@@ -40,12 +43,23 @@ data class ToolsUiState(
     val overdueLoansCount: Int = 0,
     val recurringBillsCount: Int = 0,
     val recurringBillsUnpaidCount: Int = 0,
-    val recurringBillsUnpaidTotal: Double = 0.0
+    val recurringBillsUnpaidTotal: Double = 0.0,
+    val ytdThirteenthAccrued: Double = 0.0,
+    val totalWalletBalance: Double = 0.0,
+    val walletsCount: Int = 0
 )
 
 class ToolsViewModel(
     private val repository: ShiftlyRepository
 ) : ViewModel() {
+
+    private val walletsAndShiftsFlow = combine(
+        repository.allShifts,
+        repository.allWallets,
+        repository.allWalletTransfers
+    ) { shifts, wallets, transfers ->
+        Triple(shifts, wallets, transfers)
+    }
 
     val uiState: StateFlow<ToolsUiState> = combine(
         repository.currencySymbol,
@@ -53,7 +67,8 @@ class ToolsViewModel(
         repository.allExpenses,
         repository.allSplitBills,
         repository.allInstallmentLoans,
-        repository.allRecurringBills
+        repository.allRecurringBills,
+        walletsAndShiftsFlow
     ) { values ->
         val currency = values[0] as String
         @Suppress("UNCHECKED_CAST")
@@ -66,6 +81,11 @@ class ToolsViewModel(
         val loans = values[4] as List<InstallmentLoanWithPayments>
         @Suppress("UNCHECKED_CAST")
         val recurringBills = values[5] as List<RecurringBillEntity>
+        @Suppress("UNCHECKED_CAST")
+        val triple = values[6] as Triple<List<ShiftEntity>, List<WalletEntity>, List<WalletTransferEntity>>
+        val shifts = triple.first
+        val wallets = triple.second
+        val transfers = triple.third
 
         val today = LocalDate.now()
         val currentMonth = YearMonth.from(today)
@@ -91,6 +111,19 @@ class ToolsViewModel(
             bill.lastPaidMonthKey != currentMonthKey && bill.id !in paidBillIds
         }
 
+        val ytdShifts = shifts.filter { LocalDate.ofEpochDay(it.dateEpochDay).year == today.year }
+        val ytdThirteenth = ytdShifts.sumOf { it.totalEarned.coerceAtLeast(0.0) } / 12.0
+
+        val allLoanPayments = loans.flatMap { it.payments }
+        val totalWalletBalance = wallets.sumOf { w ->
+            val key = w.name.trim()
+            val expOut = expenses.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
+            val loanOut = allLoanPayments.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amountPaid.coerceAtLeast(0.0) }
+            val txIn = transfers.filter { it.toWallet.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
+            val txOut = transfers.filter { it.fromWallet.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
+            w.initialBalance + txIn - expOut - loanOut - txOut
+        }
+
         ToolsUiState(
             currencySymbol = currency,
             iouEntries = ious,
@@ -105,7 +138,10 @@ class ToolsViewModel(
             overdueLoansCount = overdueLoans,
             recurringBillsCount = recurringBills.size,
             recurringBillsUnpaidCount = unpaidRecurring.size,
-            recurringBillsUnpaidTotal = unpaidRecurring.sumOf { it.amount.coerceAtLeast(0.0) }
+            recurringBillsUnpaidTotal = unpaidRecurring.sumOf { it.amount.coerceAtLeast(0.0) },
+            ytdThirteenthAccrued = ytdThirteenth,
+            totalWalletBalance = totalWalletBalance,
+            walletsCount = wallets.size
         )
     }
         .flowOn(Dispatchers.IO)

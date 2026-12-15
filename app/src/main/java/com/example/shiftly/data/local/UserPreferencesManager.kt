@@ -108,6 +108,23 @@ data class InstallmentLoan(
 }
 
 @Immutable
+data class GovernmentDeductionsConfig(
+    val sss: Double = 0.0,
+    val philHealth: Double = 0.0,
+    val pagIbig: Double = 0.0,
+    val withholdingTax: Double = 0.0,
+    val customLabel: String = "Custom",
+    val customAmount: Double = 0.0
+) {
+    val totalDeductions: Double
+        get() = (sss.coerceAtLeast(0.0) +
+            philHealth.coerceAtLeast(0.0) +
+            pagIbig.coerceAtLeast(0.0) +
+            withholdingTax.coerceAtLeast(0.0) +
+            customAmount.coerceAtLeast(0.0))
+}
+
+@Immutable
 data class ShiftlySettingsSnapshot(
     val notificationsEnabled: Boolean = true,
     val shiftTimePresets: List<ShiftTimePreset> = DEFAULT_SHIFT_TIME_PRESETS
@@ -401,6 +418,7 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_RECORDED_NOTIFICATION_KEYS = stringPreferencesKey("recorded_notification_keys_serialized")
         private val KEY_IOU_ENTRIES = stringPreferencesKey("iou_entries_serialized")
         private val KEY_INSTALLMENT_LOANS = stringPreferencesKey("installment_loans_serialized")
+        private val KEY_GOV_DEDUCTIONS = stringPreferencesKey("government_deductions_serialized")
     }
 
     private val safeData: Flow<Preferences> = context.dataStore.data.catch { exception ->
@@ -418,6 +436,39 @@ class UserPreferencesManager(private val context: Context) {
     val minimumWagePerDay: Flow<Double> = safeData.map { prefs ->
         prefs[KEY_MINIMUM_WAGE_PER_DAY] ?: 0.0
     }.distinctUntilChanged()
+
+    val governmentDeductions: Flow<GovernmentDeductionsConfig> = safeData.map { prefs ->
+        val raw = prefs[KEY_GOV_DEDUCTIONS]
+        if (raw.isNullOrBlank()) {
+            GovernmentDeductionsConfig()
+        } else {
+            runCatching {
+                val obj = JSONObject(raw)
+                GovernmentDeductionsConfig(
+                    sss = obj.optDouble("sss", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                    philHealth = obj.optDouble("philHealth", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                    pagIbig = obj.optDouble("pagIbig", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                    withholdingTax = obj.optDouble("withholdingTax", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                    customLabel = obj.optString("customLabel", "Custom").ifBlank { "Custom" },
+                    customAmount = obj.optDouble("customAmount", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                )
+            }.getOrDefault(GovernmentDeductionsConfig())
+        }
+    }.distinctUntilChanged()
+
+    suspend fun saveGovernmentDeductions(config: GovernmentDeductionsConfig) {
+        val json = JSONObject().apply {
+            put("sss", config.sss.coerceAtLeast(0.0))
+            put("philHealth", config.philHealth.coerceAtLeast(0.0))
+            put("pagIbig", config.pagIbig.coerceAtLeast(0.0))
+            put("withholdingTax", config.withholdingTax.coerceAtLeast(0.0))
+            put("customLabel", config.customLabel.trim().ifBlank { "Custom" })
+            put("customAmount", config.customAmount.coerceAtLeast(0.0))
+        }.toString()
+        context.dataStore.edit { prefs ->
+            prefs[KEY_GOV_DEDUCTIONS] = json
+        }
+    }
 
     val currencySymbol: Flow<String> = safeData.map { prefs ->
         prefs[KEY_CURRENCY_SYMBOL] ?: "₱"

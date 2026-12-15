@@ -106,8 +106,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.3.5",
+            versionName = "4.3.6",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added the 13th Month & Deductions tracker in Tools to calculate year-to-date 13th month accrual and save SSS, PhilHealth, Pag-IBIG, Tax, and custom deductions.",
+                "Added a Gross / Net Pay toggle on the Work Shift summary card and optional Workday Cost deductions on shifts to show Net Shift Profit.",
+                "Added a read-only Loan Payoff Simulator in Loan Details with extra monthly and lump-sum inputs plus Snowball vs. Avalanche order comparison.",
+                "Added Multi-Wallet Balances (Cash, GCash, Maya, Bank, and custom wallets) with transfers and wallet pickers in Expenses, Loan Payments, and Quick Add."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.3.5",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added Recurring Bills in Tools to track monthly bills like rent, Wi-Fi, electricity, and subscriptions with a Day-of-Month due picker.",
                 "Added one-tap Mark Paid on recurring bills to log payments directly into Expenses and Recent Activity.",

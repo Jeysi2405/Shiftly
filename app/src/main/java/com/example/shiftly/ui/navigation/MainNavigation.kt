@@ -177,8 +177,10 @@ import com.example.shiftly.ui.screens.loans.AddEditInstallmentLoanSheet
 import com.example.shiftly.ui.screens.loans.EditLoanScreen
 import com.example.shiftly.ui.screens.loans.LoanDetailScreen
 import com.example.shiftly.ui.screens.oledFlatSurface
+import com.example.shiftly.ui.screens.payroll.PayrollTrackerScreen
 import com.example.shiftly.ui.screens.profile.ProfileScreen
 import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
+import com.example.shiftly.ui.screens.wallets.WalletsScreen
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
 import com.example.shiftly.ui.screens.toHomeActiveLoanItems
@@ -320,6 +322,8 @@ private fun MainDashboardShell(
         currentRoute == Screen.SplitBill.route ||
         currentRoute == Screen.ActiveLoans.route ||
         currentRoute == Screen.RecurringBills.route ||
+        currentRoute == Screen.PayrollTracker.route ||
+        currentRoute == Screen.Wallets.route ||
         currentRoute?.startsWith("loan_detail") == true ||
         currentRoute?.startsWith("edit_loan") == true
 
@@ -587,6 +591,16 @@ private fun MainDashboardShell(
                                         launchSingleTop = true
                                     }
                                 },
+                                onOpenPayrollTracker = {
+                                    navController.navigate(Screen.PayrollTracker.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onOpenWallets = {
+                                    navController.navigate(Screen.Wallets.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onShowMessage = showMessage
                             )
                         }
@@ -718,6 +732,24 @@ private fun MainDashboardShell(
                     composable(Screen.RecurringBills.route) {
                         Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
                             RecurringBillsScreen(
+                                repository = repository,
+                                onBack = onPopBack,
+                                onShowMessage = showMessage
+                            )
+                        }
+                    }
+                    composable(Screen.PayrollTracker.route) {
+                        Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
+                            PayrollTrackerScreen(
+                                repository = repository,
+                                onBack = onPopBack,
+                                onShowMessage = showMessage
+                            )
+                        }
+                    }
+                    composable(Screen.Wallets.route) {
+                        Box(modifier = Modifier.fillMaxSize().background(OledCanvasBlack)) {
+                            WalletsScreen(
                                 repository = repository,
                                 onBack = onPopBack,
                                 onShowMessage = showMessage
@@ -877,15 +909,17 @@ private fun UnifiedQuickActionBottomSheet(
                             QuickExpenseFormContent(
                                 currencySymbol = expenseState.currencySymbol,
                                 availableCategories = expenseState.availableCategories,
+                                availableWallets = expenseState.availableWallets,
                                 onChildPickerVisibleChange = { hasChildPickerOpen = it },
-                                onSave = { title, amount, category, date, timestampMillis, receiptPath ->
+                                onSave = { title, amount, category, date, timestampMillis, receiptPath, walletName ->
                                     expenseViewModel.addExpense(
                                         title = title,
                                         amount = amount,
                                         category = category,
                                         date = date,
                                         receiptImagePath = receiptPath,
-                                        createdAtMillis = timestampMillis
+                                        createdAtMillis = timestampMillis,
+                                        walletName = walletName
                                     )
                                     onDismiss()
                                     onShowMessage("Expense saved")
@@ -1065,8 +1099,9 @@ private fun QuickActionSegmentedSwitcher(
 private fun QuickExpenseFormContent(
     currencySymbol: String,
     availableCategories: List<String>,
+    availableWallets: List<String> = listOf("Cash", "GCash", "Maya", "Bank"),
     onChildPickerVisibleChange: (Boolean) -> Unit = {},
-    onSave: (title: String, amount: Double, category: String, date: LocalDate, timestampMillis: Long, receiptPath: String?) -> Unit
+    onSave: (title: String, amount: Double, category: String, date: LocalDate, timestampMillis: Long, receiptPath: String?, walletName: String) -> Unit
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -1084,6 +1119,7 @@ private fun QuickExpenseFormContent(
     var selectedCategory by remember(categoryOptions) {
         mutableStateOf(categoryOptions.firstOrNull() ?: "Food")
     }
+    var selectedWallet by remember { mutableStateOf("Cash") }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var selectedTime by remember { mutableStateOf(LocalTime.now()) }
     var savedReceiptPath by remember { mutableStateOf<String?>(null) }
@@ -1091,6 +1127,7 @@ private fun QuickExpenseFormContent(
     var isProcessingCameraPhoto by remember { mutableStateOf(false) }
 
     var showCategoryPrompt by remember { mutableStateOf(false) }
+    var showWalletPrompt by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
@@ -1157,7 +1194,7 @@ private fun QuickExpenseFormContent(
         }
     }
 
-    val anyPickerOpen = showCategoryPrompt || showDatePicker || showTimePicker
+    val anyPickerOpen = showCategoryPrompt || showWalletPrompt || showDatePicker || showTimePicker
     LaunchedEffect(anyPickerOpen) {
         onChildPickerVisibleChange(anyPickerOpen)
     }
@@ -1182,16 +1219,32 @@ private fun QuickExpenseFormContent(
             placeholder = "0.00"
         )
 
-        ShiftlyBoldSelectorField(
-            label = "Category",
-            value = selectedCategory,
-            onClick = { showCategoryPrompt = true },
-            leadingIconVector = categoryMaterialIcon(selectedCategory),
-            leadingIconTint = OledPureWhite,
-            showChevron = true,
-            centerContent = false,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyBoldSelectorField(
+                label = "Category",
+                value = selectedCategory,
+                onClick = { showCategoryPrompt = true },
+                leadingIconVector = categoryMaterialIcon(selectedCategory),
+                leadingIconTint = OledPureWhite,
+                showChevron = true,
+                centerContent = false,
+                modifier = Modifier.weight(1f)
+            )
+
+            ShiftlyBoldSelectorField(
+                label = "Wallet",
+                value = selectedWallet,
+                onClick = { showWalletPrompt = true },
+                leadingIconTint = OledPureWhite,
+                showChevron = true,
+                centerContent = false,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1404,7 +1457,7 @@ private fun QuickExpenseFormContent(
                     val timestampMillis = ZonedDateTime.of(selectedDate, selectedTime, zone)
                         .toInstant()
                         .toEpochMilli()
-                    onSave(description.trim(), parsedAmount, selectedCategory, selectedDate, timestampMillis, savedReceiptPath)
+                    onSave(description.trim(), parsedAmount, selectedCategory, selectedDate, timestampMillis, savedReceiptPath, selectedWallet)
                 }
             }
         )
@@ -1416,6 +1469,20 @@ private fun QuickExpenseFormContent(
             selectedCategory = selectedCategory,
             onSelectCategory = { selectedCategory = it },
             onDismiss = { showCategoryPrompt = false }
+        )
+    }
+
+    if (showWalletPrompt) {
+        ShiftlyBoldOptionPickerSheet(
+            title = "Select Wallet",
+            options = availableWallets.ifEmpty { listOf("Cash") },
+            selectedOption = selectedWallet,
+            optionLabel = { it },
+            onSelect = {
+                selectedWallet = it
+                showWalletPrompt = false
+            },
+            onDismiss = { showWalletPrompt = false }
         )
     }
 

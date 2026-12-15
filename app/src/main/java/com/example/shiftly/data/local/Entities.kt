@@ -22,7 +22,8 @@ data class ShiftEntity(
     val lockedHourlyRate: Double,
     val totalEarned: Double,
     val overtimeNote: String = "",
-    val dayType: String = "ORDINARY"
+    val dayType: String = "ORDINARY",
+    val workdayCost: Double = 0.0
 )
 
 @Immutable
@@ -41,7 +42,8 @@ data class ExpenseEntity(
     val createdAtMillis: Long = 0L,
     val linkedSavingsDepositId: Long? = null,
     val linkedRecurringBillId: Long? = null,
-    val recurringOccurrenceEpochDay: Long? = null
+    val recurringOccurrenceEpochDay: Long? = null,
+    val walletName: String = "Cash"
 )
 
 @Immutable
@@ -98,4 +100,27 @@ data class RecurringBillEntity(
     val note: String = "",
     val lastPaidMonthKey: String = "",
     val createdAtMillis: Long = 0L
+)
+
+@Immutable
+@Entity(
+    tableName = "wallets",
+    indices = [Index(value = ["name"], unique = true)]
+)
+data class WalletEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val initialBalance: Double = 0.0,
+    val isDefault: Boolean = false
+)
+
+@Immutable
+@Entity(tableName = "wallet_transfers")
+data class WalletTransferEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fromWallet: String,
+    val toWallet: String,
+    val amount: Double,
+    val dateEpochDay: Long,
+    val note: String = ""
 )

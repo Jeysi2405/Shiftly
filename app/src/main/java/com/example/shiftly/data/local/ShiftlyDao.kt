@@ -112,3 +112,33 @@ interface RecurringBillDao {
     @Delete
     suspend fun deleteRecurringBill(bill: RecurringBillEntity)
 }
+
+@Dao
+interface WalletDao {
+    @Query("SELECT * FROM wallets ORDER BY isDefault DESC, id ASC")
+    fun getAllWallets(): Flow<List<WalletEntity>>
+
+    @Query("SELECT * FROM wallets ORDER BY isDefault DESC, id ASC")
+    suspend fun getAllWalletsOnce(): List<WalletEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertWallet(wallet: WalletEntity): Long
+
+    @Update
+    suspend fun updateWallet(wallet: WalletEntity)
+
+    @Delete
+    suspend fun deleteWallet(wallet: WalletEntity)
+
+    @Query("SELECT * FROM wallet_transfers ORDER BY dateEpochDay DESC, id DESC")
+    fun getAllTransfers(): Flow<List<WalletTransferEntity>>
+
+    @Query("SELECT * FROM wallet_transfers ORDER BY dateEpochDay DESC, id DESC")
+    suspend fun getAllTransfersOnce(): List<WalletTransferEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTransfer(transfer: WalletTransferEntity): Long
+
+    @Delete
+    suspend fun deleteTransfer(transfer: WalletTransferEntity)
+}

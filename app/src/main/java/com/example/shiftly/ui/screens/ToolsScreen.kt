@@ -22,9 +22,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.CallSplit
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
@@ -76,6 +78,8 @@ fun ToolsScreen(
     onOpenSplitBill: () -> Unit,
     onOpenLoans: () -> Unit = {},
     onOpenRecurringBills: () -> Unit = {},
+    onOpenPayrollTracker: () -> Unit = {},
+    onOpenWallets: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val viewModel: ToolsViewModel = viewModel(factory = ToolsViewModel.Factory(repository))
@@ -94,7 +98,9 @@ fun ToolsScreen(
         onOpenSplitBill = onOpenSplitBill,
         onOpenUtangTracker = onOpenUtangTracker,
         onOpenInstallmentLoans = onOpenInstallmentLoans,
-        onOpenRecurringBills = onOpenRecurringBills
+        onOpenRecurringBills = onOpenRecurringBills,
+        onOpenPayrollTracker = onOpenPayrollTracker,
+        onOpenWallets = onOpenWallets
     )
 
     if (showUtangSheet) {
@@ -185,6 +191,8 @@ fun ToolsScreenContent(
     onOpenUtangTracker: () -> Unit = {},
     onOpenInstallmentLoans: () -> Unit = {},
     onOpenRecurringBills: () -> Unit = {},
+    onOpenPayrollTracker: () -> Unit = {},
+    onOpenWallets: () -> Unit = {},
     listState: LazyListState = rememberLazyListState()
 ) {
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -359,6 +367,41 @@ fun ToolsScreenContent(
                         onClick = onOpenRecurringBills,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ToolActionCard(
+                            title = "13th Month",
+                            icon = Icons.Outlined.ReceiptLong,
+                            summaryPrimary = if (state.ytdThirteenthAccrued > 0.0005) {
+                                ShiftlyFormatters.formatCurrency(currency, state.ytdThirteenthAccrued)
+                            } else {
+                                "No accrual yet"
+                            },
+                            summarySecondary = "13th month & deductions",
+                            summaryPrimaryColor = if (state.ytdThirteenthAccrued > 0.0005) PositiveGreen else MutedText,
+                            onClick = onOpenPayrollTracker,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ToolActionCard(
+                            title = "Wallets",
+                            icon = Icons.Outlined.AccountBalanceWallet,
+                            summaryPrimary = if (state.walletsCount > 0) {
+                                ShiftlyFormatters.formatCurrency(currency, state.totalWalletBalance)
+                            } else {
+                                "Cash, GCash, Maya"
+                            },
+                            summarySecondary = if (state.walletsCount > 0) {
+                                "${state.walletsCount} wallets"
+                            } else {
+                                "Track balances"
+                            },
+                            summaryPrimaryColor = if (state.totalWalletBalance > 0.0005) TrensitToolsPureWhite else MutedText,
+                            onClick = onOpenWallets,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }

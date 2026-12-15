@@ -142,6 +142,10 @@ fun TimeBreakdownCard(
     currencySymbol: String,
     displayedMonth: YearMonth = YearMonth.now(),
     defaultHourlyRate: Double = 0.0,
+    monthlyWorkdayCost: Double = 0.0,
+    governmentDeductionsTotal: Double = 0.0,
+    showNetAfterDeductions: Boolean = false,
+    onToggleNetDeductions: ((Boolean) -> Unit)? = null,
     onEditHourlyRate: (() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
@@ -150,7 +154,12 @@ fun TimeBreakdownCard(
         displayedMonth.month.getDisplayName(TextStyle.FULL, locale)
     }
     val headerTitle = "$monthLabel Summary"
-    val hasEarnings = monthlyTotalEarnings > 0.004
+    val displayedAmount = if (showNetAfterDeductions) {
+        (monthlyTotalEarnings - monthlyWorkdayCost - governmentDeductionsTotal).coerceAtLeast(0.0)
+    } else {
+        monthlyTotalEarnings
+    }
+    val hasEarnings = displayedAmount > 0.004
     val earningsColor = if (hasEarnings) WorkShiftGreen else colors.textPrimary
     val decimalColor = if (hasEarnings) WorkShiftGreen.copy(alpha = 0.62f) else MutedText
 
@@ -217,15 +226,73 @@ fun TimeBreakdownCard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp
                 ).tabular()
-                Text(
-                    text = buildHeroCurrencyAnnotatedString(
-                        formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotalEarnings),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = buildHeroCurrencyAnnotatedString(
+                            formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, displayedAmount),
+                            style = heroStyle,
+                            decimalColor = decimalColor
+                        ),
                         style = heroStyle,
-                        decimalColor = decimalColor
-                    ),
-                    style = heroStyle,
-                    color = earningsColor
-                )
+                        color = earningsColor
+                    )
+
+                    if (onToggleNetDeductions != null) {
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(colors.surface)
+                                .border(1.dp, OledHairlineBorder, CircleShape)
+                                .padding(2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf(false to "Gross", true to "Net").forEach { (isNet, label) ->
+                                val selected = showNetAfterDeductions == isNet
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(if (selected) WorkShiftBlue else Color.Transparent)
+                                        .clickable(role = Role.Tab) { onToggleNetDeductions(isNet) }
+                                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = SoraFontFamily,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                            fontSize = 11.sp
+                                        ),
+                                        color = if (selected) Color.White else colors.textSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (monthlyWorkdayCost > 0.0005 || (showNetAfterDeductions && governmentDeductionsTotal > 0.0005)) {
+                    val subtitle = if (showNetAfterDeductions) {
+                        "After ${ShiftlyFormatters.formatCurrency(currencySymbol, monthlyWorkdayCost + governmentDeductionsTotal)} costs & deductions"
+                    } else {
+                        "Net Profit ${ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotalEarnings - monthlyWorkdayCost)} (workday cost ${ShiftlyFormatters.formatCurrency(currencySymbol, monthlyWorkdayCost)})"
+                    }
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = SoraFontFamily,
+                            fontSize = 11.5.sp
+                        ).tabular(),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             Row(
@@ -869,12 +936,16 @@ fun ShiftHistoryItemCard(
                             maxLines = 1
                         )
                         Text(
-                            text = dayTypeLabel,
+                            text = if (shift.workdayCost > 0.0005) {
+                                "$dayTypeLabel · Net ${ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned - shift.workdayCost)}"
+                            } else {
+                                dayTypeLabel
+                            },
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp
-                            ),
+                            ).tabular(),
                             color = colors.textSecondary,
                             maxLines = 1
                         )

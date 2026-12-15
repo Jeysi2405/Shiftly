@@ -521,6 +521,7 @@ fun ExpenseItemCard(
 fun AddExpenseBottomSheet(
     currencySymbol: String,
     availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
+    availableWallets: List<String> = listOf("Cash", "GCash", "Maya", "Bank"),
     editingExpense: ExpenseEntity? = null,
     onDelete: (() -> Unit)? = null,
     onDismiss: () -> Unit,
@@ -530,7 +531,8 @@ fun AddExpenseBottomSheet(
         category: String,
         date: LocalDate,
         time: LocalTime,
-        receiptPath: String?
+        receiptPath: String?,
+        walletName: String
     ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -593,14 +595,16 @@ fun AddExpenseBottomSheet(
                 savedReceiptPath = savedReceiptPath,
                 onReceiptChanged = { savedReceiptPath = it },
                 onDismiss = dismissWithoutSaving,
-                onSaveExpense = { title, amount, category, date, time, path ->
-                    onSaveExpense(title, amount, category, date, time, path)
+                onSaveExpense = { title, amount, category, date, time, path, walletName ->
+                    onSaveExpense(title, amount, category, date, time, path, walletName)
                     onDismiss()
                 },
                 availableCategories = effectiveCategories,
+                availableWallets = availableWallets,
                 initialAmount = initialAmount,
                 initialTitle = editingExpense?.title.orEmpty(),
                 initialCategory = editingExpense?.category ?: "Food",
+                initialWalletName = editingExpense?.walletName ?: "Cash",
                 initialDate = initialDate,
                 initialTime = initialTime,
                 isEditing = editingExpense != null,
@@ -625,12 +629,15 @@ fun AddExpenseSheetContent(
         category: String,
         date: LocalDate,
         time: LocalTime,
-        receiptPath: String?
+        receiptPath: String?,
+        walletName: String
     ) -> Unit,
     availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
+    availableWallets: List<String> = listOf("Cash", "GCash", "Maya", "Bank"),
     initialAmount: String = "",
     initialTitle: String = "",
     initialCategory: String = "Food",
+    initialWalletName: String = "Cash",
     initialDate: LocalDate = LocalDate.now(),
     initialTime: LocalTime = LocalTime.now(),
     isEditing: Boolean = false,
@@ -660,11 +667,15 @@ fun AddExpenseSheetContent(
     var selectedCategory by remember(editKey, categoryOptions) {
         mutableStateOf(initialResolvedCategory)
     }
+    var selectedWallet by remember(editKey) {
+        mutableStateOf(initialWalletName.ifBlank { "Cash" })
+    }
     var selectedDate by remember(editKey) { mutableStateOf(initialDate) }
     var selectedTime by remember(editKey) { mutableStateOf(initialTime) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showCategoryPrompt by remember { mutableStateOf(false) }
+    var showWalletPrompt by remember { mutableStateOf(false) }
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var isProcessingCameraPhoto by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
@@ -826,16 +837,32 @@ fun AddExpenseSheetContent(
             placeholder = "0.00"
         )
 
-        ShiftlyBoldSelectorField(
-            label = "Category",
-            value = selectedCategory,
-            onClick = { showCategoryPrompt = true },
-            leadingIconVector = categoryMaterialIcon(selectedCategory),
-            leadingIconTint = OledPureWhite,
-            showChevron = true,
-            centerContent = false,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyBoldSelectorField(
+                label = "Category",
+                value = selectedCategory,
+                onClick = { showCategoryPrompt = true },
+                leadingIconVector = categoryMaterialIcon(selectedCategory),
+                leadingIconTint = OledPureWhite,
+                showChevron = true,
+                centerContent = false,
+                modifier = Modifier.weight(1f)
+            )
+
+            ShiftlyBoldSelectorField(
+                label = "Wallet",
+                value = selectedWallet,
+                onClick = { showWalletPrompt = true },
+                leadingIconTint = OledPureWhite,
+                showChevron = true,
+                centerContent = false,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1065,7 +1092,8 @@ fun AddExpenseSheetContent(
                                 selectedCategory,
                                 selectedDate,
                                 selectedTime,
-                                savedReceiptPath
+                                savedReceiptPath,
+                                selectedWallet
                             )
                         }
                     }
@@ -1080,6 +1108,20 @@ fun AddExpenseSheetContent(
             selectedCategory = selectedCategory,
             onSelectCategory = { selectedCategory = it },
             onDismiss = { showCategoryPrompt = false }
+        )
+    }
+
+    if (showWalletPrompt) {
+        ShiftlyBoldOptionPickerSheet(
+            title = "Select Wallet",
+            options = availableWallets.ifEmpty { listOf("Cash") },
+            selectedOption = selectedWallet,
+            optionLabel = { it },
+            onSelect = {
+                selectedWallet = it
+                showWalletPrompt = false
+            },
+            onDismiss = { showWalletPrompt = false }
         )
     }
 

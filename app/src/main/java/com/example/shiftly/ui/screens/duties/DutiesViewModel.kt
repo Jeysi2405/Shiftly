@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
@@ -40,6 +41,10 @@ data class DutiesUiState(
     val displayedMonth: YearMonth = YearMonth.now(),
     val availableYears: List<Int> = ShiftlyFormatters.defaultSelectableYears(),
     val monthlyTotalEarnings: Double = 0.0,
+    val monthlyWorkdayCost: Double = 0.0,
+    val monthlyNetProfit: Double = 0.0,
+    val governmentDeductionsTotal: Double = 0.0,
+    val showNetAfterDeductions: Boolean = false,
     val monthlyTimeBreakdown: TimeBreakdown = TimeBreakdown(),
     val loggedEpochDays: Set<Long> = emptySet(),
     val shiftsByEpochDay: Map<Long, ShiftEntity> = emptyMap(),
@@ -52,22 +57,35 @@ class DutiesViewModel(
 
     private val _selectedDutyDate = MutableStateFlow(LocalDate.now())
     private val _displayedMonth = MutableStateFlow(YearMonth.now())
+    private val _showNetAfterDeductions = MutableStateFlow(false)
 
-    val uiState: StateFlow<DutiesUiState> = combine(
+    private val prefsFlow = combine(
         repository.defaultHourlyRate,
         repository.currencySymbol,
-        repository.allShifts,
         repository.settingsSnapshot,
+        repository.governmentDeductions
+    ) { rate, currency, settings, govDeductions ->
+        listOf(rate, currency, settings, govDeductions)
+    }
+
+    val uiState: StateFlow<DutiesUiState> = combine(
+        prefsFlow,
+        repository.allShifts,
         _selectedDutyDate,
-        _displayedMonth
+        _displayedMonth,
+        _showNetAfterDeductions
     ) { values ->
-        val defaultRate = values[0] as Double
-        val currency = values[1] as String
         @Suppress("UNCHECKED_CAST")
-        val allShifts = values[2] as List<ShiftEntity>
-        val settings = values[3] as ShiftlySettingsSnapshot
-        val dutyDate = values[4] as LocalDate
-        val month = values[5] as YearMonth
+        val prefsList = values[0] as List<Any>
+        val defaultRate = prefsList[0] as Double
+        val currency = prefsList[1] as String
+        val settings = prefsList[2] as ShiftlySettingsSnapshot
+        val govDeductions = prefsList[3] as GovernmentDeductionsConfig
+        @Suppress("UNCHECKED_CAST")
+        val allShifts = values[1] as List<ShiftEntity>
+        val dutyDate = values[2] as LocalDate
+        val month = values[3] as YearMonth
+        val showNet = values[4] as Boolean
 
         val shiftsByEpochDay = allShifts.associateBy { it.dateEpochDay }
         val monthShifts = allShifts.filter { shift ->
@@ -75,6 +93,7 @@ class DutiesViewModel(
         }
 
         var monthTotalEarned = 0.0
+        var monthWorkdayCost = 0.0
         var monthRegMins = 0L
         var monthNightMins = 0L
         var monthOtMins = 0L
@@ -87,6 +106,7 @@ class DutiesViewModel(
                 dayTypeStr = shift.dayType
             )
             monthTotalEarned += shift.totalEarned
+            monthWorkdayCost += shift.workdayCost.coerceAtLeast(0.0)
             monthRegMins += details.regularBaseMinutes
             monthNightMins += details.nightDiffMinutes
             monthOtMins += details.overtimeMinutes
@@ -108,6 +128,10 @@ class DutiesViewModel(
             displayedMonth = month,
             availableYears = availableYears,
             monthlyTotalEarnings = monthTotalEarned,
+            monthlyWorkdayCost = monthWorkdayCost,
+            monthlyNetProfit = monthTotalEarned - monthWorkdayCost,
+            governmentDeductionsTotal = govDeductions.totalDeductions,
+            showNetAfterDeductions = showNet,
             monthlyTimeBreakdown = monthlyTimeBreakdown,
             loggedEpochDays = shiftsByEpochDay.keys,
             shiftsByEpochDay = shiftsByEpochDay,
@@ -133,6 +157,10 @@ class DutiesViewModel(
         }
     }
 
+    fun toggleShowNetAfterDeductions(showNet: Boolean) {
+        _showNetAfterDeductions.value = showNet
+    }
+
     fun logManualShift(
         date: LocalDate,
         startHour: Int,
@@ -141,6 +169,7 @@ class DutiesViewModel(
         endMinute: Int,
         overtimeNote: String,
         dayType: DayType,
+        workdayCost: Double = 0.0,
         onResult: (Boolean) -> Unit = {}
     ) {
         val current = uiState.value
@@ -180,7 +209,8 @@ class DutiesViewModel(
                     lockedHourlyRate = lockedRate,
                     totalEarned = totalEarned,
                     overtimeNote = overtimeNote.trim(),
-                    dayType = dayType.name
+                    dayType = dayType.name,
+                    workdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
                 )
             )
             onResult(insertedId > 0L)
@@ -196,6 +226,7 @@ class DutiesViewModel(
         endMinute: Int,
         dayType: DayType,
         overtimeNote: String,
+        workdayCost: Double = shift.workdayCost,
         onResult: (Boolean) -> Unit = {}
     ) {
         val epochDay = date.toEpochDay()
@@ -233,7 +264,8 @@ class DutiesViewModel(
                     durationMinutes = durationMinutes,
                     totalEarned = totalEarned,
                     dayType = dayType.name,
-                    overtimeNote = overtimeNote.trim()
+                    overtimeNote = overtimeNote.trim(),
+                    workdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
                 )
             )
             onResult(updated)

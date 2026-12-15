@@ -36,7 +36,8 @@ data class ExpenseUiState(
     val monthlyTotal: Double = 0.0,
     val categoryBreakdown: List<CategorySpendSummary> = emptyList(),
     val filteredExpenses: List<ExpenseEntity> = emptyList(),
-    val totalReceiptCount: Int = 0
+    val totalReceiptCount: Int = 0,
+    val availableWallets: List<String> = listOf("Cash", "GCash", "Maya", "Bank")
 )
 
 class ExpenseViewModel(
@@ -72,9 +73,19 @@ class ExpenseViewModel(
     val uiState: StateFlow<ExpenseUiState> = combine(
         repository.currencySymbol,
         repository.allExpenses,
+        repository.allWallets,
         _selectedCategory,
         _selectedMonth
-    ) { currency, allExpenses, selectedCategory, selectedMonth ->
+    ) { values ->
+        val currency = values[0] as String
+        @Suppress("UNCHECKED_CAST")
+        val allExpenses = values[1] as List<ExpenseEntity>
+        @Suppress("UNCHECKED_CAST")
+        val wallets = (values[2] as List<com.example.shiftly.data.local.WalletEntity>)
+            .map { it.name }
+            .ifEmpty { listOf("Cash", "GCash", "Maya", "Bank") }
+        val selectedCategory = values[3] as String
+        val selectedMonth = values[4] as YearMonth
         val effectiveSelectedCategory = if (
             selectedCategory == "All" ||
             EXPENSE_CATEGORIES.any { it.equals(selectedCategory, ignoreCase = true) }
@@ -122,7 +133,8 @@ class ExpenseViewModel(
             monthlyTotal = periodTotal,
             categoryBreakdown = categoryBreakdown,
             filteredExpenses = filtered,
-            totalReceiptCount = receiptCount
+            totalReceiptCount = receiptCount,
+            availableWallets = wallets
         )
     }
         .flowOn(Dispatchers.IO)
@@ -152,7 +164,8 @@ class ExpenseViewModel(
         category: String,
         date: LocalDate,
         receiptImagePath: String?,
-        createdAtMillis: Long = System.currentTimeMillis()
+        createdAtMillis: Long = System.currentTimeMillis(),
+        walletName: String = "Cash"
     ) {
         if (title.isBlank() || !amount.isFinite() || amount <= 0.0) return
         viewModelScope.launch {
@@ -163,7 +176,8 @@ class ExpenseViewModel(
                     category = category,
                     dateEpochDay = date.toEpochDay(),
                     receiptImagePath = receiptImagePath,
-                    createdAtMillis = createdAtMillis
+                    createdAtMillis = createdAtMillis,
+                    walletName = walletName.trim().ifBlank { "Cash" }
                 )
             )
         }

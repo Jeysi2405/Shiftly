@@ -47,6 +47,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -111,17 +113,20 @@ import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
+import com.example.shiftly.ui.components.ShiftlySheetCloseButton
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
+import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
+import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
@@ -520,8 +525,10 @@ private fun LoanPaymentEditorBottomSheet(
     currencySymbol: String,
     initialAmount: Double,
     initialDateTimeMillis: Long,
+    availableWallets: List<String> = listOf("Cash"),
+    initialWalletName: String = "Cash",
     onDismiss: () -> Unit,
-    onSave: (amountPaid: Double, datePaidMillis: Long) -> Unit
+    onSave: (amountPaid: Double, datePaidMillis: Long, walletName: String) -> Unit
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
@@ -537,9 +544,13 @@ private fun LoanPaymentEditorBottomSheet(
         mutableStateOf(ShiftlyFormatters.formatEditableDecimal(initialAmount))
     }
     var selectedDate by remember { mutableStateOf(initialZoned.toLocalDate()) }
+    var selectedWallet by remember(initialWalletName) {
+        mutableStateOf(initialWalletName.ifBlank { "Cash" })
+    }
     val preservedTime = remember(initialDateTimeMillis) { initialZoned.toLocalTime() }
 
     var showDatePicker by remember { mutableStateOf(false) }
+    var showWalletPicker by remember { mutableStateOf(false) }
 
     val parsedAmount = remember(amountText) { amountText.toDoubleOrNull() }
     val isAmountValid = parsedAmount != null && parsedAmount.isFinite() && parsedAmount > 0.0
@@ -599,6 +610,13 @@ private fun LoanPaymentEditorBottomSheet(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                ShiftlyFormSelectorField(
+                    label = "Wallet",
+                    value = selectedWallet,
+                    onClick = { showWalletPicker = true },
+                    showTrailingIcon = true
+                )
+
                 Spacer(modifier = Modifier.height(2.dp))
 
                 ShiftlySheetBottomButtons(
@@ -606,7 +624,7 @@ private fun LoanPaymentEditorBottomSheet(
                     onAction = {
                         val amount = parsedAmount ?: return@ShiftlySheetBottomButtons
                         val newZoned = ZonedDateTime.of(selectedDate, preservedTime, zone)
-                        onSave(amount, newZoned.toInstant().toEpochMilli())
+                        onSave(amount, newZoned.toInstant().toEpochMilli(), selectedWallet)
                     },
                     cancelLabel = "Cancel",
                     actionLabel = actionLabel,
@@ -625,6 +643,20 @@ private fun LoanPaymentEditorBottomSheet(
                 selectedDate = pickedDate
                 showDatePicker = false
             }
+        )
+    }
+
+    if (showWalletPicker) {
+        ShiftlyBoldOptionPickerSheet(
+            title = "Select Wallet",
+            options = availableWallets.ifEmpty { listOf("Cash") },
+            selectedOption = selectedWallet,
+            optionLabel = { it },
+            onSelect = {
+                selectedWallet = it
+                showWalletPicker = false
+            },
+            onDismiss = { showWalletPicker = false }
         )
     }
 }
@@ -1515,13 +1547,19 @@ fun LoanDetailScreen(
     onShowMessage: (String) -> Unit = {}
 ) {
     val loans by repository.allInstallmentLoans.collectAsStateWithLifecycle(initialValue = emptyList())
+    val wallets by repository.allWallets.collectAsStateWithLifecycle(initialValue = emptyList())
+    val walletNames = remember(wallets) {
+        wallets.map { it.name }.ifEmpty { listOf("Cash", "GCash", "Maya", "Bank") }
+    }
     val entry = remember(loans, loanId) { loans.firstOrNull { it.loan.id == loanId } }
+    val activeLoans = remember(loans) { loans.filter { !it.actualIsCompleted && it.actualRemainingBalance > 0.009 } }
     val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now() }
     val colors = ShiftlyColors.current
 
     var loanToDelete by remember { mutableStateOf<InstallmentLoanEntity?>(null) }
     var showPayLoanSheet by remember { mutableStateOf(false) }
+    var showPayoffSimulator by remember { mutableStateOf(false) }
     var paymentToEdit by remember { mutableStateOf<LoanPaymentEntity?>(null) }
     var paymentToDelete by remember { mutableStateOf<LoanPaymentEntity?>(null) }
 
@@ -1757,6 +1795,29 @@ fun LoanDetailScreen(
                         )
                     )
                 }
+
+                Button(
+                    onClick = { showPayoffSimulator = true },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.cardElevated,
+                        contentColor = colors.azureAccent
+                    ),
+                    border = BorderStroke(1.dp, OledHairlineBorder),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                ) {
+                    Text(
+                        text = "Payoff Simulator",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        )
+                    )
+                }
             }
 
             if (loan.note.isNotBlank()) {
@@ -1821,14 +1882,25 @@ fun LoanDetailScreen(
             currencySymbol = currencySymbol,
             initialAmount = suggestedAmount,
             initialDateTimeMillis = System.currentTimeMillis(),
+            availableWallets = walletNames,
+            initialWalletName = "Cash",
             onDismiss = { showPayLoanSheet = false },
-            onSave = { amountPaid, datePaidMillis ->
+            onSave = { amountPaid, datePaidMillis, walletName ->
                 scope.launch {
-                    repository.markLoanMonthAsPaid(loan.id, amountPaid, datePaidMillis)
+                    repository.markLoanMonthAsPaid(loan.id, amountPaid, datePaidMillis, walletName)
                 }
                 showPayLoanSheet = false
-                onShowMessage("Payment recorded")
+                onShowMessage("Payment recorded ($walletName)")
             }
+        )
+    }
+
+    if (showPayoffSimulator) {
+        LoanPayoffSimulatorSheet(
+            entry = entry,
+            activeLoans = activeLoans,
+            currencySymbol = currencySymbol,
+            onDismiss = { showPayoffSimulator = false }
         )
     }
 
@@ -1839,10 +1911,18 @@ fun LoanDetailScreen(
             currencySymbol = currencySymbol,
             initialAmount = payment.amountPaid,
             initialDateTimeMillis = payment.datePaidMillis,
+            availableWallets = walletNames,
+            initialWalletName = payment.walletName,
             onDismiss = { paymentToEdit = null },
-            onSave = { newAmount, newTime ->
+            onSave = { newAmount, newTime, walletName ->
                 scope.launch {
-                    repository.updateLoanPayment(payment.copy(amountPaid = newAmount, datePaidMillis = newTime))
+                    repository.updateLoanPayment(
+                        payment.copy(
+                            amountPaid = newAmount,
+                            datePaidMillis = newTime,
+                            walletName = walletName
+                        )
+                    )
                 }
                 paymentToEdit = null
                 onShowMessage("Payment updated")
@@ -2141,5 +2221,199 @@ internal fun LoanDueDayPickerDialog(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LoanPayoffSimulatorSheet(
+    entry: InstallmentLoanWithPayments,
+    activeLoans: List<InstallmentLoanWithPayments>,
+    currencySymbol: String,
+    onDismiss: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val loan = entry.loan
+    val remaining = entry.actualRemainingBalance
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
+
+    var extraMonthlyText by remember { mutableStateOf("") }
+    var lumpSumText by remember { mutableStateOf("") }
+
+    val extraMonthly = (extraMonthlyText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+    val lumpSum = (lumpSumText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+    val maxSliderExtra = remember(loan.monthlyPay) {
+        maxOf(loan.monthlyPay.toFloat() * 2f, 5000f)
+    }
+
+    val baseMonthly = loan.monthlyPay.coerceAtLeast(1.0)
+    val baseMonths = kotlin.math.ceil(remaining / baseMonthly).toInt().coerceAtLeast(0)
+    val afterLumpSum = (remaining - lumpSum).coerceAtLeast(0.0)
+    val effectiveMonthly = (baseMonthly + extraMonthly).coerceAtLeast(1.0)
+    val simMonths = if (afterLumpSum <= 0.0005) {
+        0
+    } else {
+        kotlin.math.ceil(afterLumpSum / effectiveMonthly).toInt().coerceAtLeast(1)
+    }
+    val monthsSaved = (baseMonths - simMonths).coerceAtLeast(0)
+    val updatedEndDate = if (simMonths == 0) {
+        LocalDate.now()
+    } else {
+        loan.nextDueDate().plusMonths((simMonths - 1).coerceAtLeast(0).toLong())
+    }
+    val estInterestSaved = if (loan.termsInMonths > 0 && loan.totalInterest > 0.0) {
+        (loan.totalInterest * (monthsSaved.toDouble() / loan.termsInMonths)).coerceAtMost(loan.totalInterest)
+    } else {
+        0.0
+    }
+    val balanceReduced = (remaining - afterLumpSum).coerceAtLeast(0.0)
+
+    ShiftlyToolSheetContainer(
+        title = "Payoff Simulator",
+        onDismiss = onDismiss,
+        trailingContent = {
+            ShiftlySheetCloseButton(onClick = onDismiss)
+        }
+    ) {
+        Text(
+            text = "Simulate extra payments for ${loan.gadgetName} without changing saved records.",
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+            color = colors.textSecondary
+        )
+
+        ShiftlyFormTextField(
+            label = "Extra Monthly Payment (+/mo)",
+            value = extraMonthlyText,
+            onValueChange = { extraMonthlyText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+            placeholder = "0.00",
+            leadingPrefix = currencySymbol,
+            keyboardType = KeyboardType.Decimal,
+            isTabular = true
+        )
+
+        Slider(
+            value = extraMonthly.toFloat().coerceIn(0f, maxSliderExtra),
+            onValueChange = { value ->
+                extraMonthlyText = if (value <= 0.5f) "" else value.toInt().toString()
+            },
+            valueRange = 0f..maxSliderExtra,
+            colors = SliderDefaults.colors(
+                thumbColor = colors.azureAccent,
+                activeTrackColor = colors.azureAccent,
+                inactiveTrackColor = OledHairlineBorder
+            )
+        )
+
+        ShiftlyFormTextField(
+            label = "One-Time Lump Sum",
+            value = lumpSumText,
+            onValueChange = { lumpSumText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+            placeholder = "0.00",
+            leadingPrefix = currencySymbol,
+            keyboardType = KeyboardType.Decimal,
+            isTabular = true
+        )
+
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = colors.cardElevated,
+            border = BorderStroke(1.dp, OledHairlineBorder),
+            shadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SimulatorMetricRow(
+                    label = "Months Saved",
+                    value = if (monthsSaved == 1) "1 month" else "$monthsSaved months",
+                    valueColor = if (monthsSaved > 0) colors.mintInk else colors.textPrimary
+                )
+                HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                SimulatorMetricRow(
+                    label = "Updated End of Contract",
+                    value = updatedEndDate.format(dateFormatter),
+                    valueColor = colors.textPrimary
+                )
+                HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                SimulatorMetricRow(
+                    label = "Est. Interest / Balance Reduced",
+                    value = ShiftlyFormatters.formatCurrency(currencySymbol, estInterestSaved + balanceReduced),
+                    valueColor = if (estInterestSaved + balanceReduced > 0.0005) colors.mintInk else colors.textPrimary
+                )
+            }
+        }
+
+        if (activeLoans.size > 1) {
+            val snowballOrder = remember(activeLoans) {
+                activeLoans.sortedBy { it.actualRemainingBalance }.joinToString(" → ") { it.loan.gadgetName }
+            }
+            val avalancheOrder = remember(activeLoans) {
+                activeLoans.sortedByDescending { it.loan.interestRatePercent }.joinToString(" → ") { it.loan.gadgetName }
+            }
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.cardElevated,
+                border = BorderStroke(1.dp, OledHairlineBorder),
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "SNOWBALL VS. AVALANCHE",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.6.sp
+                        ),
+                        color = MutedText
+                    )
+                    Text(
+                        text = "Snowball (smallest first): $snowballOrder",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        text = "Avalanche (highest rate first): $avalancheOrder",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                        color = colors.textSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SimulatorMetricRow(
+    label: String,
+    value: String,
+    valueColor: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+            color = MutedText
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = SoraFontFamily,
+                fontWeight = FontWeight.Bold
+            ).tabular(),
+            color = valueColor
+        )
     }
 }

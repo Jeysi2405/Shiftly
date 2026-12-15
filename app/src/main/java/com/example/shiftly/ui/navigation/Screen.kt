@@ -3,6 +3,7 @@ package com.example.shiftly.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.CallSplit
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.History
@@ -85,6 +86,18 @@ sealed class Screen(
         route = "recurring_bills",
         label = "Recurring Bills",
         icon = Icons.Outlined.EventRepeat
+    )
+
+    data object PayrollTracker : Screen(
+        route = "payroll_tracker",
+        label = "13th Month & Deductions",
+        icon = Icons.AutoMirrored.Outlined.ReceiptLong
+    )
+
+    data object Wallets : Screen(
+        route = "wallets",
+        label = "Wallets",
+        icon = Icons.Outlined.AccountBalanceWallet
     )
 
     companion object {

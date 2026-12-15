@@ -112,9 +112,10 @@ fun ExpenseScreen(
         AddExpenseBottomSheet(
             currencySymbol = state.currencySymbol,
             availableCategories = state.availableCategories,
+            availableWallets = state.availableWallets,
             editingExpense = null,
             onDismiss = { showAddExpenseSheet = false },
-            onSaveExpense = { title, amount, category, date, time, receiptPath ->
+            onSaveExpense = { title, amount, category, date, time, receiptPath, walletName ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 val createdMillis = date.atTime(time)
                     .atZone(ZoneId.systemDefault())
@@ -126,7 +127,8 @@ fun ExpenseScreen(
                     category = category,
                     date = date,
                     receiptImagePath = receiptPath,
-                    createdAtMillis = createdMillis
+                    createdAtMillis = createdMillis,
+                    walletName = walletName
                 )
                 onShowMessage("Expense logged")
             }
@@ -137,13 +139,14 @@ fun ExpenseScreen(
         AddExpenseBottomSheet(
             currencySymbol = state.currencySymbol,
             availableCategories = state.availableCategories,
+            availableWallets = state.availableWallets,
             editingExpense = existing,
             onDelete = {
                 editingExpense = null
                 pendingDeleteExpense = existing
             },
             onDismiss = { editingExpense = null },
-            onSaveExpense = { title, amount, category, date, time, receiptPath ->
+            onSaveExpense = { title, amount, category, date, time, receiptPath, walletName ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 val updatedMillis = date.atTime(time)
                     .atZone(ZoneId.systemDefault())
@@ -156,7 +159,8 @@ fun ExpenseScreen(
                         category = category,
                         dateEpochDay = date.toEpochDay(),
                         receiptImagePath = receiptPath,
-                        createdAtMillis = updatedMillis
+                        createdAtMillis = updatedMillis,
+                        walletName = walletName
                     )
                 )
                 onShowMessage("Expense updated")
@@ -476,7 +480,7 @@ private fun AddExpenseSheetPreview() {
                                 savedReceiptPath = null,
                                 onReceiptChanged = {},
                                 onDismiss = {},
-                                onSaveExpense = { _, _, _, _, _, _ -> },
+                                onSaveExpense = { _, _, _, _, _, _, _ -> },
                                 initialAmount = "145",
                                 initialTitle = "Tapsilog & Iced Coffee",
                                 initialCategory = "Food",

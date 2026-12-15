@@ -92,6 +92,7 @@ fun DutiesScreen(
             showLogShiftSheet = true
         },
         onEditHourlyRate = { showEditHourlyRateSheet = true },
+        onToggleNetDeductions = viewModel::toggleShowNetAfterDeductions,
         onSelectMonth = { viewModel.selectCalendarMonth(it) },
         onSelectYear = { viewModel.selectCalendarYear(it) },
         onSelectCalendarDate = { clickedDate ->
@@ -144,7 +145,7 @@ fun DutiesScreen(
                 onShowMessage("Scheduled time deleted")
             },
             onDismiss = { showLogShiftSheet = false },
-            onSave = { date, sH, sM, eH, eM, note, dayType ->
+            onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.logManualShift(
                     date = date,
@@ -154,6 +155,7 @@ fun DutiesScreen(
                     endMinute = eM,
                     overtimeNote = note,
                     dayType = dayType,
+                    workdayCost = workdayCost,
                     onResult = { saved ->
                         if (saved) {
                             showLogShiftSheet = false
@@ -208,6 +210,7 @@ fun DutiesScreen(
             initialEndMinute = endLocalTime.minute,
             initialNote = targetShift.overtimeNote,
             initialDayType = initialDayType,
+            initialWorkdayCost = targetShift.workdayCost,
             isEditing = true,
             showPresets = false,
             blockedEpochDays = state.loggedEpochDays - targetShift.dateEpochDay,
@@ -220,7 +223,7 @@ fun DutiesScreen(
                 onShowMessage("Scheduled time deleted")
             },
             onDismiss = { editingShift = null },
-            onSave = { date, sH, sM, eH, eM, note, dayType ->
+            onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.editShift(
                     shift = targetShift,
@@ -231,6 +234,7 @@ fun DutiesScreen(
                     endMinute = eM,
                     dayType = dayType,
                     overtimeNote = note,
+                    workdayCost = workdayCost,
                     onResult = { updated ->
                         if (updated) {
                             editingShift = null
@@ -269,6 +273,7 @@ fun DutiesScreenContent(
     onBack: () -> Unit = {},
     onOpenNewShift: () -> Unit = {},
     onEditHourlyRate: () -> Unit = {},
+    onToggleNetDeductions: (Boolean) -> Unit = {},
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
     onSelectCalendarDate: (LocalDate) -> Unit = {},
@@ -321,6 +326,10 @@ fun DutiesScreenContent(
                         currencySymbol = state.currencySymbol,
                         displayedMonth = state.displayedMonth,
                         defaultHourlyRate = state.defaultHourlyRate,
+                        monthlyWorkdayCost = state.monthlyWorkdayCost,
+                        governmentDeductionsTotal = state.governmentDeductionsTotal,
+                        showNetAfterDeductions = state.showNetAfterDeductions,
+                        onToggleNetDeductions = onToggleNetDeductions,
                         onEditHourlyRate = onEditHourlyRate
                     )
                 }
@@ -492,7 +501,7 @@ private fun DutiesLogShiftSheetPreview() {
                                 initialStartHour24 = 22,
                                 initialEndHour24 = 8,
                                 onDismiss = {},
-                                onSave = { _, _, _, _, _, _, _ -> }
+                                onSave = { _, _, _, _, _, _, _, _ -> }
                             )
                         }
                     }

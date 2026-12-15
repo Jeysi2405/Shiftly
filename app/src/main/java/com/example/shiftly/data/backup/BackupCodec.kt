@@ -10,6 +10,8 @@ import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.SplitBillEntity
 import com.example.shiftly.data.local.SplitParticipantEntity
+import com.example.shiftly.data.local.WalletEntity
+import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.local.normalizedOrNull
 import com.example.shiftly.data.local.toInstallmentLoanEntity
 import java.io.ByteArrayInputStream
@@ -51,6 +53,8 @@ data class BackupPayload(
     val expenses: List<BackupExpenseRecord> = emptyList(),
     val splitBills: List<BackupSplitBill> = emptyList(),
     val recurringBills: List<RecurringBillEntity> = emptyList(),
+    val wallets: List<WalletEntity> = emptyList(),
+    val walletTransfers: List<WalletTransferEntity> = emptyList(),
     val receiptFiles: Map<String, ByteArray> = emptyMap()
 ) {
     companion object {
@@ -128,6 +132,7 @@ object BackupCodec {
                                                         put("monthNumber", p.monthNumber)
                                                         put("amountPaid", p.amountPaid)
                                                         put("datePaidMillis", p.datePaidMillis)
+                                                        put("walletName", p.walletName)
                                                     }
                                                 )
                                             }
@@ -154,6 +159,7 @@ object BackupCodec {
                                 put("totalEarned", s.totalEarned)
                                 put("overtimeNote", s.overtimeNote)
                                 put("dayType", s.dayType)
+                                put("workdayCost", s.workdayCost)
                             }
                         )
                     }
@@ -172,6 +178,7 @@ object BackupCodec {
                                 put("category", e.category)
                                 put("dateEpochDay", e.dateEpochDay)
                                 put("createdAtMillis", e.createdAtMillis)
+                                put("walletName", e.walletName)
                                 if (e.linkedSplitBillId != null) {
                                     put("linkedSplitBillId", e.linkedSplitBillId)
                                 }
@@ -235,6 +242,38 @@ object BackupCodec {
                                 put("note", rb.note)
                                 put("lastPaidMonthKey", rb.lastPaidMonthKey)
                                 put("createdAtMillis", rb.createdAtMillis)
+                            }
+                        )
+                    }
+                }
+            )
+
+            put(
+                "wallets",
+                JSONArray().apply {
+                    payload.wallets.forEach { w ->
+                        put(
+                            JSONObject().apply {
+                                put("name", w.name)
+                                put("initialBalance", w.initialBalance)
+                                put("isDefault", w.isDefault)
+                            }
+                        )
+                    }
+                }
+            )
+
+            put(
+                "walletTransfers",
+                JSONArray().apply {
+                    payload.walletTransfers.forEach { t ->
+                        put(
+                            JSONObject().apply {
+                                put("fromWallet", t.fromWallet)
+                                put("toWallet", t.toWallet)
+                                put("amount", t.amount)
+                                put("dateEpochDay", t.dateEpochDay)
+                                put("note", t.note)
                             }
                         )
                     }
@@ -305,7 +344,8 @@ object BackupCodec {
                                 loanId = 0L,
                                 monthNumber = month,
                                 amountPaid = amount,
-                                datePaidMillis = pObj.optLong("datePaidMillis", 0L)
+                                datePaidMillis = pObj.optLong("datePaidMillis", 0L),
+                                walletName = pObj.optString("walletName", "Cash").ifBlank { "Cash" }
                             )
                         )
                     }
@@ -356,7 +396,9 @@ object BackupCodec {
                         lockedHourlyRate = lockedRate,
                         totalEarned = totalEarned,
                         overtimeNote = obj.optString("overtimeNote", ""),
-                        dayType = obj.optString("dayType", "ORDINARY")
+                        dayType = obj.optString("dayType", "ORDINARY"),
+                        workdayCost = obj.optDouble("workdayCost", 0.0)
+                            .takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
                     )
                 )
             }
@@ -383,7 +425,8 @@ object BackupCodec {
                             category = obj.optString("category", "Other").ifBlank { "Other" },
                             dateEpochDay = obj.getLong("dateEpochDay"),
                             linkedSplitBillId = linkedId,
-                            createdAtMillis = obj.optLong("createdAtMillis", 0L)
+                            createdAtMillis = obj.optLong("createdAtMillis", 0L),
+                            walletName = obj.optString("walletName", "Cash").ifBlank { "Cash" }
                         ),
                         receiptFileName = receiptFileName
                     )
@@ -462,6 +505,45 @@ object BackupCodec {
             }
         }
 
+        val walletsArray = root.optJSONArray("wallets") ?: JSONArray()
+        val wallets = buildList {
+            for (i in 0 until walletsArray.length()) {
+                val obj = walletsArray.optJSONObject(i) ?: continue
+                val name = obj.optString("name", "").trim()
+                if (name.isEmpty()) continue
+                add(
+                    WalletEntity(
+                        id = 0L,
+                        name = name,
+                        initialBalance = obj.optDouble("initialBalance", 0.0)
+                            .takeIf { it.isFinite() } ?: 0.0,
+                        isDefault = obj.optBoolean("isDefault", name.equals("Cash", ignoreCase = true))
+                    )
+                )
+            }
+        }
+
+        val transfersArray = root.optJSONArray("walletTransfers") ?: JSONArray()
+        val walletTransfers = buildList {
+            for (i in 0 until transfersArray.length()) {
+                val obj = transfersArray.optJSONObject(i) ?: continue
+                val from = obj.optString("fromWallet", "").trim()
+                val to = obj.optString("toWallet", "").trim()
+                val amount = obj.optDouble("amount", Double.NaN)
+                if (from.isEmpty() || to.isEmpty() || from == to || !amount.isFinite() || amount <= 0.0) continue
+                add(
+                    WalletTransferEntity(
+                        id = 0L,
+                        fromWallet = from,
+                        toWallet = to,
+                        amount = amount,
+                        dateEpochDay = obj.optLong("dateEpochDay", 0L),
+                        note = obj.optString("note", "")
+                    )
+                )
+            }
+        }
+
         return BackupPayload(
             version = version,
             exportedAtMillis = exportedAt,
@@ -474,7 +556,9 @@ object BackupCodec {
             shifts = shifts,
             expenses = expenses,
             splitBills = splitBills,
-            recurringBills = recurringBills
+            recurringBills = recurringBills,
+            wallets = wallets,
+            walletTransfers = walletTransfers
         )
     }
 
@@ -590,4 +674,7 @@ object BackupCodec {
 
     fun recurringBillSignature(b: RecurringBillEntity): String =
         "${b.title.trim().lowercase()}|${(b.amount * 100.0).roundToLong()}|${b.dueDayOfMonth}|${b.category.trim().lowercase()}"
+
+    fun walletTransferSignature(t: WalletTransferEntity): String =
+        "${t.dateEpochDay}|${t.fromWallet.trim().lowercase()}|${t.toWallet.trim().lowercase()}|${(t.amount * 100.0).roundToLong()}"
 }

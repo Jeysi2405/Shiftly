@@ -58,7 +58,8 @@ data class LoanPaymentEntity(
     val loanId: Long,
     val monthNumber: Int,
     val amountPaid: Double,
-    val datePaidMillis: Long
+    val datePaidMillis: Long,
+    val walletName: String = "Cash"
 )
 
 data class InstallmentLoanWithPayments(

@@ -70,6 +70,7 @@ import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
@@ -927,6 +928,7 @@ fun ManualShiftBottomSheet(
     initialEndMinute: Int = 0,
     initialNote: String = "",
     initialDayType: DayType = DayType.ORDINARY,
+    initialWorkdayCost: Double = 0.0,
     isEditing: Boolean = false,
     showPresets: Boolean = true,
     blockedEpochDays: Set<Long> = emptySet(),
@@ -941,7 +943,8 @@ fun ManualShiftBottomSheet(
         endHour: Int,
         endMinute: Int,
         note: String,
-        dayType: DayType
+        dayType: DayType,
+        workdayCost: Double
     ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -973,6 +976,7 @@ fun ManualShiftBottomSheet(
                 initialEndMinute = initialEndMinute,
                 initialNote = initialNote,
                 initialDayType = initialDayType,
+                initialWorkdayCost = initialWorkdayCost,
                 isEditing = isEditing,
                 showPresets = showPresets,
                 blockedEpochDays = blockedEpochDays,
@@ -1000,6 +1004,7 @@ fun ManualShiftSheetContent(
     initialEndMinute: Int = 0,
     initialNote: String = "",
     initialDayType: DayType = DayType.ORDINARY,
+    initialWorkdayCost: Double = 0.0,
     isEditing: Boolean = false,
     showPresets: Boolean = true,
     blockedEpochDays: Set<Long> = emptySet(),
@@ -1014,7 +1019,8 @@ fun ManualShiftSheetContent(
         endHour: Int,
         endMinute: Int,
         note: String,
-        dayType: DayType
+        dayType: DayType,
+        workdayCost: Double
     ) -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -1024,6 +1030,9 @@ fun ManualShiftSheetContent(
     var endHour24 by remember(initialEndHour24) { mutableIntStateOf(initialEndHour24.coerceIn(0, 23)) }
     var endMin by remember(initialEndMinute) { mutableIntStateOf(initialEndMinute.coerceIn(0, 59)) }
     var manualNote by remember(initialNote) { mutableStateOf(initialNote) }
+    var workdayCostText by remember(initialWorkdayCost) {
+        mutableStateOf(ShiftlyFormatters.formatEditableDecimal(initialWorkdayCost))
+    }
     var selectedDayType by remember(initialDayType) { mutableStateOf(initialDayType) }
     var hasChosenTime by remember(isEditing) { mutableStateOf(isEditing) }
     var showDayTypeSheet by remember { mutableStateOf(false) }
@@ -1085,7 +1094,8 @@ fun ManualShiftSheetContent(
                 endHour24,
                 endMin,
                 manualNote.trim(),
-                selectedDayType
+                selectedDayType,
+                (workdayCostText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
             )
         }
     }
@@ -1180,6 +1190,16 @@ fun ManualShiftSheetContent(
                 }
             }
         }
+
+        ShiftlyFormTextField(
+            label = "Workday Cost (Optional)",
+            value = workdayCostText,
+            onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+            placeholder = "0.00",
+            leadingPrefix = currencySymbol,
+            keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+            isTabular = true
+        )
 
         AnimatedVisibility(
             visible = hasChosenTime,

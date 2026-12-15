@@ -15,9 +15,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SplitParticipantEntity::class,
         InstallmentLoanEntity::class,
         LoanPaymentEntity::class,
-        RecurringBillEntity::class
+        RecurringBillEntity::class,
+        WalletEntity::class,
+        WalletTransferEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = true
 )
 abstract class ShiftlyDatabase : RoomDatabase() {
@@ -26,6 +28,7 @@ abstract class ShiftlyDatabase : RoomDatabase() {
     abstract fun splitBillDao(): SplitBillDao
     abstract fun installmentLoanDao(): InstallmentLoanDao
     abstract fun recurringBillDao(): RecurringBillDao
+    abstract fun walletDao(): WalletDao
 
     companion object {
         @Volatile
@@ -234,6 +237,41 @@ abstract class ShiftlyDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE shifts ADD COLUMN workdayCost REAL NOT NULL DEFAULT 0.0")
+                db.execSQL("ALTER TABLE expenses ADD COLUMN walletName TEXT NOT NULL DEFAULT 'Cash'")
+                db.execSQL("ALTER TABLE loan_payments ADD COLUMN walletName TEXT NOT NULL DEFAULT 'Cash'")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS wallets (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        initialBalance REAL NOT NULL DEFAULT 0.0,
+                        isDefault INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_wallets_name ON wallets(name)")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS wallet_transfers (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        fromWallet TEXT NOT NULL,
+                        toWallet TEXT NOT NULL,
+                        amount REAL NOT NULL,
+                        dateEpochDay INTEGER NOT NULL,
+                        note TEXT NOT NULL DEFAULT ''
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("INSERT OR IGNORE INTO wallets (name, initialBalance, isDefault) VALUES ('Cash', 0.0, 1)")
+                db.execSQL("INSERT OR IGNORE INTO wallets (name, initialBalance, isDefault) VALUES ('GCash', 0.0, 0)")
+                db.execSQL("INSERT OR IGNORE INTO wallets (name, initialBalance, isDefault) VALUES ('Maya', 0.0, 0)")
+                db.execSQL("INSERT OR IGNORE INTO wallets (name, initialBalance, isDefault) VALUES ('Bank', 0.0, 0)")
+            }
+        }
+
         fun getInstance(context: Context): ShiftlyDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -252,7 +290,8 @@ abstract class ShiftlyDatabase : RoomDatabase() {
                         MIGRATION_8_9,
                         MIGRATION_9_10,
                         MIGRATION_10_11,
-                        MIGRATION_11_12
+                        MIGRATION_11_12,
+                        MIGRATION_12_13
                     )
                     .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
                     .build()
