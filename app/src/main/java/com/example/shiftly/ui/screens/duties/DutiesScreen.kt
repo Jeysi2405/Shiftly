@@ -1,6 +1,8 @@
 package com.example.shiftly.ui.screens.duties
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,13 +32,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -283,6 +292,11 @@ fun DutiesScreenContent(
     todayOverride: LocalDate? = null
 ) {
     val colors = ShiftlyColors.current
+    var isHistoryExpanded by rememberSaveable { mutableStateOf(true) }
+    val historyChevronRotation by animateFloatAsState(
+        targetValue = if (isHistoryExpanded) 180f else 0f,
+        label = "historyChevronRotation"
+    )
 
     Column(
         modifier = Modifier
@@ -335,7 +349,21 @@ fun DutiesScreenContent(
                 }
             }
 
-            // 2. Monthly Shift Calendar
+            // 2. 1st & 2nd Cutoff Salary Income Card
+            item(key = "cutoff_summary", contentType = "cutoff_summary") {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
+                    CutoffSalaryIncomeCard(
+                        firstCutoff = state.firstCutoffIncome,
+                        secondCutoff = state.secondCutoffIncome,
+                        currencySymbol = state.currencySymbol,
+                        displayedMonth = state.displayedMonth,
+                        governmentDeductionsTotal = state.governmentDeductionsTotal,
+                        showNetAfterDeductions = state.showNetAfterDeductions
+                    )
+                }
+            }
+
+            // 3. Monthly Shift Calendar
             item(key = "shift_calendar", contentType = "calendar") {
                 Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     ShiftCalendarCard(
@@ -350,68 +378,94 @@ fun DutiesScreenContent(
                 }
             }
 
-            // 3. Monthly Shift History Header
+            // 4. Collapsible Monthly Shift History Header
             item(key = "sheet_header", contentType = "sheet_header") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 20.dp, end = 16.dp, bottom = 10.dp),
+                        .padding(start = 12.dp, end = 12.dp, bottom = if (isHistoryExpanded) 10.dp else 0.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button) { isHistoryExpanded = !isHistoryExpanded }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .semantics {
+                            contentDescription = if (isHistoryExpanded) {
+                                "Collapse Shift History, ${state.displayedShifts.size} shifts"
+                            } else {
+                                "Expand Shift History, ${state.displayedShifts.size} shifts"
+                            }
+                        },
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = "Shift History",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    Text(
-                        text = state.displayedShifts.size.toString(),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = SoraFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ).tabular(),
-                        color = colors.textSecondary
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Shift History",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = colors.textPrimary,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = state.displayedShifts.size.toString(),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = SoraFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            ).tabular(),
+                            color = colors.textSecondary
+                        )
+                    }
+
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = colors.textSecondary,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .rotate(historyChevronRotation)
                     )
                 }
             }
 
-            if (state.displayedShifts.isEmpty()) {
-                item(key = "sheet_empty", contentType = "sheet_empty") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        ShiftHistoryEmptyCard()
+            if (isHistoryExpanded) {
+                if (state.displayedShifts.isEmpty()) {
+                    item(key = "sheet_empty", contentType = "sheet_empty") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            ShiftHistoryEmptyCard()
+                        }
                     }
-                }
-            } else {
-                itemsIndexed(
-                    items = state.displayedShifts,
-                    key = { _, shift -> "shift_${shift.id}" },
-                    contentType = { _, _ -> "shift_item" }
-                ) { idx, shift ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                bottom = if (idx < state.displayedShifts.lastIndex) 10.dp else 0.dp
+                } else {
+                    itemsIndexed(
+                        items = state.displayedShifts,
+                        key = { _, shift -> "shift_${shift.id}" },
+                        contentType = { _, _ -> "shift_item" }
+                    ) { idx, shift ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    bottom = if (idx < state.displayedShifts.lastIndex) 10.dp else 0.dp
+                                )
+                        ) {
+                            ShiftHistoryItemCard(
+                                shift = shift,
+                                currencySymbol = state.currencySymbol,
+                                onEditNote = { onEditShift(shift) },
+                                onDelete = { onDeleteShift(shift) },
+                                containerColor = colors.card,
+                                shape = RoundedCornerShape(16.dp)
                             )
-                    ) {
-                        ShiftHistoryItemCard(
-                            shift = shift,
-                            currencySymbol = state.currencySymbol,
-                            onEditNote = { onEditShift(shift) },
-                            onDelete = { onDeleteShift(shift) },
-                            containerColor = colors.card,
-                            shape = RoundedCornerShape(16.dp)
-                        )
+                        }
                     }
                 }
             }
@@ -469,6 +523,11 @@ private fun DutiesLogShiftSheetPreview() {
 
     ShiftlyTheme {
         val colors = ShiftlyColors.current
+    var isHistoryExpanded by rememberSaveable { mutableStateOf(true) }
+    val historyChevronRotation by animateFloatAsState(
+        targetValue = if (isHistoryExpanded) 180f else 0f,
+        label = "historyChevronRotation"
+    )
         ShiftlyBlueGradientBackground {
             Box(modifier = Modifier.fillMaxSize()) {
                 DutiesScreenContent(
@@ -571,6 +630,12 @@ private fun DutiesHistoryFilledPreview() {
             nightDiffHours = 3.5,
             overtimeHours = 2.0
         ),
+        firstCutoffIncome = DutiesCutoffIncome(
+            earnings = 1821.59,
+            shiftDaysCount = 3,
+            totalHours = 18.5
+        ),
+        secondCutoffIncome = DutiesCutoffIncome(),
         loggedEpochDays = setOf(day1.toEpochDay(), day2.toEpochDay(), day3.toEpochDay()),
         shiftsByEpochDay = sampleShifts.associateBy { it.dateEpochDay },
         displayedShifts = sampleShifts

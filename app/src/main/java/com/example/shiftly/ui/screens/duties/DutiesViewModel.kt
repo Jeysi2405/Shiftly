@@ -9,6 +9,7 @@ import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.utils.CutoffCalculator
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
@@ -33,6 +34,14 @@ data class TimeBreakdown(
 )
 
 @Immutable
+data class DutiesCutoffIncome(
+    val earnings: Double = 0.0,
+    val workdayCost: Double = 0.0,
+    val shiftDaysCount: Int = 0,
+    val totalHours: Double = 0.0
+)
+
+@Immutable
 data class DutiesUiState(
     val defaultHourlyRate: Double = 0.0,
     val currencySymbol: String = "₱",
@@ -46,6 +55,8 @@ data class DutiesUiState(
     val governmentDeductionsTotal: Double = 0.0,
     val showNetAfterDeductions: Boolean = false,
     val monthlyTimeBreakdown: TimeBreakdown = TimeBreakdown(),
+    val firstCutoffIncome: DutiesCutoffIncome = DutiesCutoffIncome(),
+    val secondCutoffIncome: DutiesCutoffIncome = DutiesCutoffIncome(),
     val loggedEpochDays: Set<Long> = emptySet(),
     val shiftsByEpochDay: Map<Long, ShiftEntity> = emptyMap(),
     val displayedShifts: List<ShiftEntity> = emptyList()
@@ -97,6 +108,9 @@ class DutiesViewModel(
         var monthRegMins = 0L
         var monthNightMins = 0L
         var monthOtMins = 0L
+        val firstCutoffEndEpoch = month.atDay(15).toEpochDay()
+        var firstCutoffWorkdayCost = 0.0
+        var secondCutoffWorkdayCost = 0.0
 
         monthShifts.forEach { shift ->
             val details = WageCalculator.calculateTotalEarned(
@@ -105,12 +119,27 @@ class DutiesViewModel(
                 hourlyRate = shift.lockedHourlyRate,
                 dayTypeStr = shift.dayType
             )
+            val safeWorkdayCost = shift.workdayCost.coerceAtLeast(0.0)
             monthTotalEarned += shift.totalEarned
-            monthWorkdayCost += shift.workdayCost.coerceAtLeast(0.0)
+            monthWorkdayCost += safeWorkdayCost
+            if (shift.dateEpochDay <= firstCutoffEndEpoch) {
+                firstCutoffWorkdayCost += safeWorkdayCost
+            } else {
+                secondCutoffWorkdayCost += safeWorkdayCost
+            }
             monthRegMins += details.regularBaseMinutes
             monthNightMins += details.nightDiffMinutes
             monthOtMins += details.overtimeMinutes
         }
+
+        val firstCutoffSummary = CutoffCalculator.summarizeCutoffShifts(
+            shifts = monthShifts,
+            referenceDate = month.atDay(1)
+        )
+        val secondCutoffSummary = CutoffCalculator.summarizeCutoffShifts(
+            shifts = monthShifts,
+            referenceDate = month.atDay(16)
+        )
 
         val monthlyTimeBreakdown = TimeBreakdown(
             regularHours = monthRegMins / 60.0,
@@ -133,6 +162,18 @@ class DutiesViewModel(
             governmentDeductionsTotal = govDeductions.totalDeductions,
             showNetAfterDeductions = showNet,
             monthlyTimeBreakdown = monthlyTimeBreakdown,
+            firstCutoffIncome = DutiesCutoffIncome(
+                earnings = firstCutoffSummary.totalEarnings,
+                workdayCost = firstCutoffWorkdayCost,
+                shiftDaysCount = firstCutoffSummary.shiftDaysCount,
+                totalHours = firstCutoffSummary.totalHours
+            ),
+            secondCutoffIncome = DutiesCutoffIncome(
+                earnings = secondCutoffSummary.totalEarnings,
+                workdayCost = secondCutoffWorkdayCost,
+                shiftDaysCount = secondCutoffSummary.shiftDaysCount,
+                totalHours = secondCutoffSummary.totalHours
+            ),
             loggedEpochDays = shiftsByEpochDay.keys,
             shiftsByEpochDay = shiftsByEpochDay,
             displayedShifts = monthShifts

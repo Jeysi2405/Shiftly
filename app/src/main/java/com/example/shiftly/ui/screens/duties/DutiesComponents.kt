@@ -104,6 +104,8 @@ internal val WorkShiftPurple = NightDiffPurple
 internal val WorkShiftRed = NegativeRed
 internal val WorkShiftGreen = PositiveGreen
 internal val WorkShiftBlue = SoftBlue
+internal val FirstCutoffColor = WorkShiftBlue
+internal val SecondCutoffColor = WorkShiftGreen
 
 private data class CalendarMonthLayout(
     val startOffset: Int,
@@ -331,6 +333,167 @@ fun TimeBreakdownCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+fun CutoffSalaryIncomeCard(
+    firstCutoff: DutiesCutoffIncome,
+    secondCutoff: DutiesCutoffIncome,
+    currencySymbol: String,
+    displayedMonth: YearMonth = YearMonth.now(),
+    governmentDeductionsTotal: Double = 0.0,
+    showNetAfterDeductions: Boolean = false
+) {
+    val colors = ShiftlyColors.current
+    val locale = LocalConfiguration.current.locales[0]
+    val monthShort = remember(displayedMonth, locale) {
+        displayedMonth.month.getDisplayName(TextStyle.SHORT, locale)
+    }
+    val endDay = displayedMonth.lengthOfMonth()
+    val halfGovDeductions = governmentDeductionsTotal / 2.0
+
+    val firstAmount = if (showNetAfterDeductions) {
+        val govShare = if (firstCutoff.earnings > 0.004) halfGovDeductions else 0.0
+        (firstCutoff.earnings - firstCutoff.workdayCost - govShare).coerceAtLeast(0.0)
+    } else {
+        firstCutoff.earnings
+    }
+    val secondAmount = if (showNetAfterDeductions) {
+        val govShare = if (secondCutoff.earnings > 0.004) halfGovDeductions else 0.0
+        (secondCutoff.earnings - secondCutoff.workdayCost - govShare).coerceAtLeast(0.0)
+    } else {
+        secondCutoff.earnings
+    }
+
+    ShiftlyGlassCard(contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = if (showNetAfterDeductions) "Cutoff Net Income" else "Cutoff Salary Income",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.semantics { heading() }
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CutoffIncomeColumn(
+                    title = "1st Cutoff",
+                    dateRange = "$monthShort 1–15",
+                    amount = firstAmount,
+                    shiftDaysCount = firstCutoff.shiftDaysCount,
+                    totalHours = firstCutoff.totalHours,
+                    currencySymbol = currencySymbol,
+                    accentColor = FirstCutoffColor,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp)
+                        .width(1.dp)
+                        .height(54.dp)
+                        .background(OledHairlineBorder)
+                )
+
+                CutoffIncomeColumn(
+                    title = "2nd Cutoff",
+                    dateRange = "$monthShort 16–$endDay",
+                    amount = secondAmount,
+                    shiftDaysCount = secondCutoff.shiftDaysCount,
+                    totalHours = secondCutoff.totalHours,
+                    currencySymbol = currencySymbol,
+                    accentColor = SecondCutoffColor,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CutoffIncomeColumn(
+    title: String,
+    dateRange: String,
+    amount: Double,
+    shiftDaysCount: Int,
+    totalHours: Double,
+    currencySymbol: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    val hasEarnings = amount > 0.004
+    val valueColor = if (hasEarnings) accentColor else colors.textPrimary
+    val decimalColor = if (hasEarnings) accentColor.copy(alpha = 0.62f) else MutedText
+    val amountStyle = MaterialTheme.typography.titleLarge.copy(
+        fontFamily = SoraFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp
+    ).tabular()
+    val metaText = if (shiftDaysCount > 0) {
+        val dayLabel = if (shiftDaysCount == 1) "1d" else "${shiftDaysCount}d"
+        "$dayLabel · ${ShiftlyFormatters.formatHours(totalHours, compact = true)}"
+    } else {
+        dateRange
+    }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(accentColor)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Text(
+            text = buildHeroCurrencyAnnotatedString(
+                formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, amount),
+                style = amountStyle,
+                decimalColor = decimalColor
+            ),
+            style = amountStyle,
+            color = valueColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        Text(
+            text = metaText,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = SoraFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.sp
+            ).tabular(),
+            color = colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -685,11 +848,16 @@ fun ShiftCalendarCard(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (hasLoggedShift) {
+                                                val cutoffDotColor = if (dayNumber <= 15) {
+                                                    FirstCutoffColor
+                                                } else {
+                                                    SecondCutoffColor
+                                                }
                                                 Box(
                                                     modifier = Modifier
                                                         .size(5.dp)
                                                         .clip(CircleShape)
-                                                        .background(if (isToday) WorkShiftBlue else WorkShiftGreen)
+                                                        .background(cutoffDotColor)
                                                 )
                                             }
                                         }

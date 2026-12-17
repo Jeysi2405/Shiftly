@@ -106,8 +106,32 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.3.6",
+            versionName = "4.3.9",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added a 1st and 2nd Cutoff Salary Income card below the Work Shift month summary card, respecting the Gross / Net Pay toggle.",
+                "Color-coded the Work Shift calendar shift indicators and cutoff income card (blue for 1st cutoff, green for 2nd cutoff) to clearly differentiate both cutoffs.",
+                "Made the Shift History section collapsible so you can expand or hide monthly shift entries with a single tap."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.3.8",
+            publishedDate = "Previous Release",
+            changes = listOf(
+                "Renamed the app from Shiftly to ShiftPay across the app, onboarding, settings, and exports.",
+                "Kept the existing package ID and backup compatibility so current users can upgrade smoothly."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.3.7",
+            publishedDate = "Previous Release",
+            changes = listOf(
+                "Redesigned the OLED fintech Ascend S app logo."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.3.6",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added the 13th Month & Deductions tracker in Tools to calculate year-to-date 13th month accrual and save SSS, PhilHealth, Pag-IBIG, Tax, and custom deductions.",
                 "Added a Gross / Net Pay toggle on the Work Shift summary card and optional Workday Cost deductions on shifts to show Net Shift Profit.",
