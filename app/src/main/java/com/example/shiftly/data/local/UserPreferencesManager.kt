@@ -124,10 +124,25 @@ data class GovernmentDeductionsConfig(
             customAmount.coerceAtLeast(0.0))
 }
 
+enum class AppThemeMode(val label: String) {
+    DARK("Dark"),
+    LIGHT("Light"),
+    SYSTEM("Auto");
+
+    companion object {
+        fun fromStored(raw: String?): AppThemeMode = when (raw?.trim()?.uppercase()) {
+            "LIGHT" -> LIGHT
+            "SYSTEM", "AUTO" -> SYSTEM
+            else -> DARK
+        }
+    }
+}
+
 @Immutable
 data class ShiftlySettingsSnapshot(
     val notificationsEnabled: Boolean = true,
-    val shiftTimePresets: List<ShiftTimePreset> = DEFAULT_SHIFT_TIME_PRESETS
+    val shiftTimePresets: List<ShiftTimePreset> = DEFAULT_SHIFT_TIME_PRESETS,
+    val themeMode: AppThemeMode = AppThemeMode.DARK
 ) {
     companion object {
         val DEFAULT_SHIFT_TIME_PRESETS: List<ShiftTimePreset> = emptyList()
@@ -419,6 +434,7 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_IOU_ENTRIES = stringPreferencesKey("iou_entries_serialized")
         private val KEY_INSTALLMENT_LOANS = stringPreferencesKey("installment_loans_serialized")
         private val KEY_GOV_DEDUCTIONS = stringPreferencesKey("government_deductions_serialized")
+        private val KEY_THEME_MODE = stringPreferencesKey("app_theme_mode")
     }
 
     private val safeData: Flow<Preferences> = context.dataStore.data.catch { exception ->
@@ -503,10 +519,15 @@ class UserPreferencesManager(private val context: Context) {
         }
     }
 
+    val themeMode: Flow<AppThemeMode> = safeData.map { prefs ->
+        AppThemeMode.fromStored(prefs[KEY_THEME_MODE])
+    }.distinctUntilChanged()
+
     val settingsSnapshot: Flow<ShiftlySettingsSnapshot> = safeData.map { prefs ->
         ShiftlySettingsSnapshot(
             notificationsEnabled = prefs[KEY_NOTIFICATIONS_ENABLED] ?: true,
-            shiftTimePresets = PreferenceJsonCodec.decodeShiftTimePresets(prefs[KEY_SHIFT_TIME_PRESETS])
+            shiftTimePresets = PreferenceJsonCodec.decodeShiftTimePresets(prefs[KEY_SHIFT_TIME_PRESETS]),
+            themeMode = AppThemeMode.fromStored(prefs[KEY_THEME_MODE])
         )
     }.distinctUntilChanged()
 
@@ -639,6 +660,12 @@ class UserPreferencesManager(private val context: Context) {
         }
     }
 
+    suspend fun setThemeMode(mode: AppThemeMode) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_THEME_MODE] = mode.name
+        }
+    }
+
     suspend fun setShiftTimePresets(items: List<ShiftTimePreset>) {
         val serialized = PreferenceJsonCodec.encodeShiftTimePresets(items)
         context.dataStore.edit { prefs ->
@@ -664,6 +691,7 @@ class UserPreferencesManager(private val context: Context) {
             if (settings != null) {
                 prefs[KEY_NOTIFICATIONS_ENABLED] = settings.notificationsEnabled
                 prefs[KEY_SHIFT_TIME_PRESETS] = PreferenceJsonCodec.encodeShiftTimePresets(settings.shiftTimePresets)
+                prefs[KEY_THEME_MODE] = settings.themeMode.name
             }
             if (iouEntries != null) {
                 prefs[KEY_IOU_ENTRIES] = PreferenceJsonCodec.encodeIouEntries(iouEntries)

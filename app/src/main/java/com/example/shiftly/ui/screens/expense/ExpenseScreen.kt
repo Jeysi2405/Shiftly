@@ -55,7 +55,6 @@ import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
-import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
@@ -341,7 +340,7 @@ fun ExpenseScreenContent(
                                     HorizontalDivider(
                                         modifier = Modifier.padding(start = 54.dp),
                                         thickness = 1.dp,
-                                        color = OledHairlineBorder
+                                        color = colors.border
                                     )
                                 }
                             }

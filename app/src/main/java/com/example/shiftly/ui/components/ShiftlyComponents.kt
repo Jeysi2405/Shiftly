@@ -140,24 +140,11 @@ import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
-import com.example.shiftly.ui.theme.GlassHairlineRim
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.NavActivePillFill
-import com.example.shiftly.ui.theme.OledCanvasBlack
-import com.example.shiftly.ui.theme.OledFlatSurface
-import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledInputGray
-import com.example.shiftly.ui.theme.OledInputGrayBorder
-import com.example.shiftly.ui.theme.OledPureWhite
-import com.example.shiftly.ui.theme.OledSecondaryFlat
-import com.example.shiftly.ui.theme.PrimaryBlue
+import com.example.shiftly.ui.theme.DarkShiftlyColors
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyMotion
-import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -275,7 +262,7 @@ fun Modifier.shiftlyPressClickable(
 }
 
 @Composable
-fun shiftlySheetScrimColor(): Color = Color.Black.copy(alpha = 0.6f)
+fun shiftlySheetScrimColor(): Color = ShiftlyColors.current.scrim
 
 /**
  * Full-bleed screen backdrop reacting to the active Shiftly theme.
@@ -403,6 +390,7 @@ fun <T> ShiftlySegmentedToggle(
     optionIconVector: ((T) -> ImageVector?)? = null
 ) {
     if (options.isEmpty()) return
+    val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val reduceMotion = rememberReduceMotionEnabled()
     val selectedIndex = options.indexOf(selectedOption).coerceAtLeast(0)
@@ -413,8 +401,8 @@ fun <T> ShiftlySegmentedToggle(
             .height(54.dp)
             .oledFlatSurface(
                 shape = CircleShape,
-                backgroundColor = OledFlatSurface,
-                borderColor = OledHairlineBorder
+                backgroundColor = colors.surface,
+                borderColor = colors.border
             )
             .padding(4.dp)
             .selectableGroup()
@@ -435,7 +423,7 @@ fun <T> ShiftlySegmentedToggle(
                 .width(slotWidth)
                 .fillMaxHeight()
                 .clip(CircleShape)
-                .background(PrimaryBlue, CircleShape)
+                .background(colors.azurePrimary, CircleShape)
         )
 
         Row(
@@ -448,7 +436,7 @@ fun <T> ShiftlySegmentedToggle(
                 val iconVector = optionIconVector?.invoke(option)
                 val interactionSource = remember { MutableInteractionSource() }
                 val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) OledPureWhite else OledSecondaryFlat,
+                    targetValue = if (isSelected) colors.onAccent else colors.textSecondary,
                     animationSpec = tween(
                         durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
                         easing = FastOutSlowInEasing
@@ -519,9 +507,10 @@ fun ShiftlySheetBottomButtons(
     cancelLabel: String = "Cancel",
     actionLabel: String = "Save",
     actionEnabled: Boolean = true,
-    actionContainerColor: Color = ShiftlySaveBlue,
+    actionContainerColor: Color = ShiftlyColors.current.azurePrimary,
     modifier: Modifier = Modifier
 ) {
+    val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -530,7 +519,7 @@ fun ShiftlySheetBottomButtons(
     ) {
         Surface(
             shape = PrimaryButtonShape,
-            color = OledInputGray,
+            color = colors.inputSurface,
             shadowElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
@@ -546,7 +535,7 @@ fun ShiftlySheetBottomButtons(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
-                    color = PureWhite
+                    color = colors.textPrimary
                 )
             }
         }
@@ -579,7 +568,7 @@ fun ShiftlySheetBottomButtons(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
-                    color = if (actionEnabled) PureWhite else PureWhite.copy(alpha = 0.5f)
+                    color = if (actionEnabled) colors.onAccent else colors.onAccent.copy(alpha = 0.55f)
                 )
             }
         }
@@ -617,9 +606,10 @@ fun ShiftlySheetCloseButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = ShiftlyColors.current
     Surface(
         shape = PrimaryButtonShape,
-        color = OledInputGray,
+        color = colors.inputSurface,
         shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
@@ -635,7 +625,7 @@ fun ShiftlySheetCloseButton(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
-                color = PureWhite
+                color = colors.textPrimary
             )
         }
     }
@@ -677,7 +667,7 @@ fun ShiftlyDialogShell(
             Surface(
                 shape = DialogCardShape,
                 color = colors.surface,
-                border = BorderStroke(1.dp, GlassHairlineRim),
+                border = BorderStroke(1.dp, colors.hairlineRim),
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = maxWidth)
@@ -734,14 +724,15 @@ private fun ShiftlyPickerDialogShell(
     headerExtra: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = ShiftlyColors.current
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
             shape = ShiftlyShapes.Dialog,
-            color = OledFlatSurface,
-            border = BorderStroke(1.dp, OledHairlineBorder),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.border),
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
             modifier = Modifier
@@ -767,7 +758,7 @@ private fun ShiftlyPickerDialogShell(
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
-                        color = OledPureWhite,
+                        color = colors.textPrimary,
                         modifier = Modifier
                             .weight(1f)
                             .semantics { heading() }
@@ -784,7 +775,7 @@ private fun ShiftlyPickerDialogShell(
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = "Close",
-                                tint = OledSecondaryFlat,
+                                tint = colors.textSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -809,7 +800,7 @@ private fun ShiftlyPickerDialogShell(
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 14.sp
                             ),
-                            color = OledSecondaryFlat
+                            color = colors.textSecondary
                         )
                     }
 
@@ -817,8 +808,8 @@ private fun ShiftlyPickerDialogShell(
                         onClick = onConfirm,
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryBlue,
-                            contentColor = OledPureWhite
+                            containerColor = colors.azurePrimary,
+                            contentColor = colors.onAzurePrimary
                         ),
                         elevation = ButtonDefaults.buttonElevation(
                             defaultElevation = 0.dp,
@@ -852,6 +843,7 @@ fun ShiftlyDatePickerDialog(
     onConfirm: (LocalDate) -> Unit,
     title: String? = null
 ) {
+    val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val today = remember { LocalDate.now() }
     var selectedDate by remember(initialDate) { mutableStateOf(initialDate) }
@@ -879,7 +871,7 @@ fun ShiftlyDatePickerDialog(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(NavActivePillFill, CircleShape)
+                        .background(colors.navActivePillFill, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
                             selectedDate = today
                             displayedMonth = YearMonth.from(today)
@@ -895,7 +887,7 @@ fun ShiftlyDatePickerDialog(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp
                         ),
-                        color = SoftBlue
+                        color = colors.azureAccent
                     )
                 }
             }
@@ -923,12 +915,12 @@ fun ShiftlyDatePickerDialog(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ).tabular(),
-                    color = OledPureWhite
+                    color = colors.textPrimary
                 )
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = "Select year",
-                    tint = OledSecondaryFlat,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -945,7 +937,7 @@ fun ShiftlyDatePickerDialog(
                         Icon(
                             imageVector = Icons.Rounded.ChevronLeft,
                             contentDescription = "Previous month",
-                            tint = OledPureWhite,
+                            tint = colors.textPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -956,7 +948,7 @@ fun ShiftlyDatePickerDialog(
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = "Next month",
-                            tint = OledPureWhite,
+                            tint = colors.textPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -985,7 +977,7 @@ fun ShiftlyDatePickerDialog(
                                     .heightIn(min = 40.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        color = if (isSelectedYear) PrimaryBlue else OledFlatSurfaceElevated,
+                                        color = if (isSelectedYear) colors.azurePrimary else colors.cardElevated,
                                         shape = CircleShape
                                     )
                                     .shiftlyPressClickable(role = Role.Button) {
@@ -1001,7 +993,7 @@ fun ShiftlyDatePickerDialog(
                                         fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ).tabular(),
-                                    color = OledPureWhite
+                                    color = if (isSelectedYear) colors.onAccent else colors.textPrimary
                                 )
                             }
                         }
@@ -1028,7 +1020,7 @@ fun ShiftlyDatePickerDialog(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp
                                 ),
-                                color = OledSecondaryFlat
+                                color = colors.textSecondary
                             )
                         }
                     }
@@ -1056,14 +1048,14 @@ fun ShiftlyDatePickerDialog(
                                         .heightIn(min = 38.dp)
                                         .clip(CircleShape)
                                         .background(
-                                            color = if (isSelected) PrimaryBlue else Color.Transparent,
+                                            color = if (isSelected) colors.azurePrimary else Color.Transparent,
                                             shape = CircleShape
                                         )
                                         .then(
                                             if (isToday && !isSelected) {
                                                 Modifier.border(
                                                     width = 1.dp,
-                                                    color = SoftBlue.copy(alpha = 0.7f),
+                                                    color = colors.azureAccent.copy(alpha = 0.7f),
                                                     shape = CircleShape
                                                 )
                                             } else {
@@ -1083,9 +1075,9 @@ fun ShiftlyDatePickerDialog(
                                             fontSize = 13.sp
                                         ).tabular(),
                                         color = when {
-                                            isSelected -> OledPureWhite
-                                            isToday -> SoftBlue
-                                            else -> OledPureWhite
+                                            isSelected -> colors.onAccent
+                                            isToday -> colors.azureAccent
+                                            else -> colors.textPrimary
                                         }
                                     )
                                 }
@@ -1101,7 +1093,7 @@ fun ShiftlyDatePickerDialog(
 }
 
 /**
- * Unified OLED Material 3 TimePicker dialog shared across all screens and sheets.
+ * Unified theme-aware Material 3 TimePicker dialog shared across all screens and sheets.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1112,6 +1104,7 @@ fun ShiftlyTimePickerDialog(
     onConfirm: (Int, Int) -> Unit,
     title: String = "Select Time"
 ) {
+    val colors = ShiftlyColors.current
     val timePickerState = rememberTimePickerState(
         initialHour = initialHour.coerceIn(0, 23),
         initialMinute = initialMinute.coerceIn(0, 59),
@@ -1120,20 +1113,20 @@ fun ShiftlyTimePickerDialog(
     var useKeyboardInput by remember { mutableStateOf(false) }
 
     val pickerColors = TimePickerDefaults.colors(
-        clockDialColor = OledFlatSurfaceElevated,
-        clockDialSelectedContentColor = OledPureWhite,
-        clockDialUnselectedContentColor = OledSecondaryFlat,
-        selectorColor = PrimaryBlue,
-        containerColor = OledFlatSurface,
+        clockDialColor = colors.cardElevated,
+        clockDialSelectedContentColor = colors.onAccent,
+        clockDialUnselectedContentColor = colors.textSecondary,
+        selectorColor = colors.azurePrimary,
+        containerColor = colors.surface,
         periodSelectorBorderColor = Color.Transparent,
-        periodSelectorSelectedContainerColor = PrimaryBlue,
-        periodSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-        periodSelectorSelectedContentColor = OledPureWhite,
-        periodSelectorUnselectedContentColor = OledSecondaryFlat,
-        timeSelectorSelectedContainerColor = PrimaryBlue,
-        timeSelectorUnselectedContainerColor = OledFlatSurfaceElevated,
-        timeSelectorSelectedContentColor = OledPureWhite,
-        timeSelectorUnselectedContentColor = OledPureWhite
+        periodSelectorSelectedContainerColor = colors.azurePrimary,
+        periodSelectorUnselectedContainerColor = colors.cardElevated,
+        periodSelectorSelectedContentColor = colors.onAccent,
+        periodSelectorUnselectedContentColor = colors.textSecondary,
+        timeSelectorSelectedContainerColor = colors.azurePrimary,
+        timeSelectorUnselectedContainerColor = colors.cardElevated,
+        timeSelectorSelectedContentColor = colors.onAccent,
+        timeSelectorUnselectedContentColor = colors.textPrimary
     )
 
     ShiftlyPickerDialogShell(
@@ -1148,7 +1141,7 @@ fun ShiftlyTimePickerDialog(
                 Icon(
                     imageVector = if (useKeyboardInput) Icons.Rounded.Schedule else Icons.Outlined.Keyboard,
                     contentDescription = if (useKeyboardInput) "Switch to clock" else "Type time",
-                    tint = SoftBlue,
+                    tint = colors.azureAccent,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -1203,13 +1196,13 @@ fun ShiftlyIosSwitch(
             checkedThumbColor = PureWhite,
             checkedTrackColor = colors.azurePrimary,
             checkedBorderColor = Color.Transparent,
-            uncheckedThumbColor = PureWhite.copy(alpha = 0.88f),
+            uncheckedThumbColor = if (colors.isDark) PureWhite.copy(alpha = 0.88f) else PureWhite,
             uncheckedTrackColor = colors.switchOffTrack,
             uncheckedBorderColor = Color.Transparent,
             disabledCheckedThumbColor = PureWhite.copy(alpha = 0.7f),
             disabledCheckedTrackColor = colors.azurePrimary.copy(alpha = 0.45f),
             disabledCheckedBorderColor = Color.Transparent,
-            disabledUncheckedThumbColor = PureWhite.copy(alpha = 0.6f),
+            disabledUncheckedThumbColor = PureWhite.copy(alpha = if (colors.isDark) 0.6f else 0.85f),
             disabledUncheckedTrackColor = colors.switchOffTrack.copy(alpha = 0.45f),
             disabledUncheckedBorderColor = Color.Transparent
         ),
@@ -1325,6 +1318,7 @@ fun ShiftlyGlassCard(
     containerColor: Color = ShiftlyColors.current.card,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
     Box(
         modifier = modifier
@@ -1333,7 +1327,7 @@ fun ShiftlyGlassCard(
             .background(containerColor)
             .then(
                 if (showBorder) {
-                    Modifier.border(width = 1.dp, color = GlassHairlineRim, shape = shape)
+                    Modifier.border(width = 1.dp, color = colors.hairlineRim, shape = shape)
                 } else {
                     Modifier
                 }
@@ -1382,7 +1376,7 @@ fun ShiftlyProgressBar(
     progress: Float,
     color: Color,
     modifier: Modifier = Modifier,
-    trackColor: Color = ShiftlyColors.current.cardElevated,
+    trackColor: Color = ShiftlyColors.current.progressTrack,
     height: Dp = 5.dp
 ) {
     val clampedTarget = progress.coerceIn(0f, 1f)
@@ -1439,7 +1433,7 @@ object ShiftlyThousandsVisualTransformation : VisualTransformation {
 fun buildHeroCurrencyAnnotatedString(
     formattedAmount: String,
     style: TextStyle,
-    decimalColor: Color = MutedText,
+    decimalColor: Color = DarkShiftlyColors.textMuted,
     decimalScale: Float = 0.68f
 ): AnnotatedString {
     val dotIndex = formattedAmount.lastIndexOf('.')
@@ -1477,7 +1471,7 @@ fun ShiftlyAnimatedCurrencyText(
     showPlus: Boolean = false,
     showMinus: Boolean = false,
     styleHeroDecimals: Boolean = false,
-    decimalColor: Color = MutedText,
+    decimalColor: Color = ShiftlyColors.current.textMuted,
     maxLines: Int = 1,
     softWrap: Boolean = true,
     overflow: TextOverflow = TextOverflow.Ellipsis
@@ -1515,7 +1509,7 @@ fun ShiftlyRollingNumericText(
     color: Color,
     modifier: Modifier = Modifier,
     styleHeroDecimals: Boolean = false,
-    decimalColor: Color = MutedText,
+    decimalColor: Color = ShiftlyColors.current.textMuted,
     maxLines: Int = 1,
     softWrap: Boolean = true,
     overflow: TextOverflow = TextOverflow.Ellipsis
@@ -1599,10 +1593,10 @@ fun ShiftlyPrimaryPillButton(
         interactionSource = interactionSource,
         shape = PrimaryButtonShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = ShiftlySaveBlue,
-            contentColor = PureWhite,
-            disabledContainerColor = ShiftlySaveBlue.copy(alpha = 0.35f),
-            disabledContentColor = PureWhite.copy(alpha = 0.65f)
+            containerColor = colors.azurePrimary,
+            contentColor = colors.onAzurePrimary,
+            disabledContainerColor = colors.azurePrimary.copy(alpha = 0.35f),
+            disabledContentColor = colors.onAzurePrimary.copy(alpha = 0.72f)
         ),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
@@ -1624,7 +1618,7 @@ fun ShiftlyPrimaryPillButton(
                 fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.SemiBold
             ),
-            color = if (enabled) colors.onAzurePrimary else colors.disabledContent
+            color = if (enabled) colors.onAzurePrimary else colors.onAzurePrimary.copy(alpha = 0.72f)
         )
     }
 }
@@ -1642,7 +1636,7 @@ fun ShiftlySecondaryTextButton(
 ) {
     val colors = ShiftlyColors.current
     val interactionSource = remember { MutableInteractionSource() }
-    val borderColor = if (enabled) colors.azureAccent.copy(alpha = 0.28f) else OledHairlineBorder
+    val borderColor = if (enabled) colors.azureAccent.copy(alpha = 0.28f) else colors.border
     val containerColor = if (enabled) colors.azureAccent.copy(alpha = 0.08f) else Color.Transparent
     TextButton(
         onClick = onClick,
@@ -1692,7 +1686,7 @@ fun ShiftlyEmptyState(
     Surface(
         shape = ShiftlyShapes.Card,
         color = containerColor,
-        border = BorderStroke(1.dp, GlassHairlineRim),
+        border = BorderStroke(1.dp, colors.hairlineRim),
         shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -1911,6 +1905,7 @@ fun ShiftlyMonthPickerSheet(
     availableYears: List<Int> = emptyList(),
     onSelectYear: ((Int) -> Unit)? = null
 ) {
+    val colors = ShiftlyColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
     val locale = LocalConfiguration.current.locales[0]
@@ -1947,7 +1942,7 @@ fun ShiftlyMonthPickerSheet(
                         modifier = Modifier
                             .size(width = 36.dp, height = 4.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.24f))
+                            .background(colors.dragHandle)
                     )
                 }
 
@@ -1963,7 +1958,7 @@ fun ShiftlyMonthPickerSheet(
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
-                        color = OledPureWhite,
+                        color = colors.textPrimary,
                         modifier = Modifier
                             .weight(1f)
                             .semantics { heading() }
@@ -1975,7 +1970,7 @@ fun ShiftlyMonthPickerSheet(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Close",
-                            tint = OledSecondaryFlat,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1994,12 +1989,12 @@ fun ShiftlyMonthPickerSheet(
                                     .heightIn(min = 38.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        color = if (isSelectedYear) NavActivePillFill else OledFlatSurfaceElevated,
+                                        color = if (isSelectedYear) colors.navActivePillFill else colors.cardElevated,
                                         shape = CircleShape
                                     )
                                     .border(
                                         width = 1.dp,
-                                        color = if (isSelectedYear) SoftBlue.copy(alpha = 0.5f) else OledHairlineBorder,
+                                        color = if (isSelectedYear) colors.azureAccent.copy(alpha = 0.5f) else colors.border,
                                         shape = CircleShape
                                     )
                                     .shiftlyPressClickable(role = Role.RadioButton) {
@@ -2015,7 +2010,7 @@ fun ShiftlyMonthPickerSheet(
                                         fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ).tabular(),
-                                    color = if (isSelectedYear) SoftBlue else OledPureWhite
+                                    color = if (isSelectedYear) colors.azureAccent else colors.textPrimary
                                 )
                             }
                         }
@@ -2042,12 +2037,12 @@ fun ShiftlyMonthPickerSheet(
                                         .heightIn(min = 48.dp)
                                         .clip(RoundedCornerShape(14.dp))
                                         .background(
-                                            color = if (isSelected) NavActivePillFill else OledFlatSurfaceElevated,
+                                            color = if (isSelected) colors.navActivePillFill else colors.cardElevated,
                                             shape = RoundedCornerShape(14.dp)
                                         )
                                         .border(
                                             width = 1.dp,
-                                            color = if (isSelected) SoftBlue.copy(alpha = 0.55f) else OledHairlineBorder,
+                                            color = if (isSelected) colors.azureAccent.copy(alpha = 0.55f) else colors.border,
                                             shape = RoundedCornerShape(14.dp)
                                         )
                                         .shiftlyPressClickable(role = Role.RadioButton) {
@@ -2067,7 +2062,7 @@ fun ShiftlyMonthPickerSheet(
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 14.sp
                                         ),
-                                        color = if (isSelected) SoftBlue else OledPureWhite,
+                                        color = if (isSelected) colors.azureAccent else colors.textPrimary,
                                         maxLines = 1
                                     )
                                 }
@@ -2092,7 +2087,7 @@ private fun ShiftlyFilterDropdownPill(
     Surface(
         shape = ControlBoxShape,
         color = colors.card,
-        border = BorderStroke(1.dp, GlassHairlineRim),
+        border = BorderStroke(1.dp, colors.hairlineRim),
         shadowElevation = 0.dp,
         modifier = modifier
             .heightIn(min = 48.dp)
@@ -2238,7 +2233,7 @@ fun ShiftlyConfirmDialog(
             Surface(
                 shape = DialogCardShape,
                 color = colors.surface,
-                border = BorderStroke(1.dp, GlassHairlineRim),
+                border = BorderStroke(1.dp, colors.hairlineRim),
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = 380.dp)
@@ -2372,7 +2367,7 @@ fun ShiftlyDeleteConfirmDialog(
             Surface(
                 shape = DialogCardShape,
                 color = colors.surface,
-                border = BorderStroke(1.dp, GlassHairlineRim),
+                border = BorderStroke(1.dp, colors.hairlineRim),
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = 360.dp)
@@ -2635,7 +2630,7 @@ fun ShiftlyFormTextField(
     isTabular: Boolean = keyboardType != KeyboardType.Text,
     formatThousands: Boolean = (keyboardType == KeyboardType.Decimal && !leadingPrefix.isNullOrEmpty()),
     cursorColor: Color = ShiftlyColors.current.azureAccent,
-    containerColor: Color = OledInputGray,
+    containerColor: Color = ShiftlyColors.current.inputSurface,
     focusRequester: FocusRequester? = null
 ) {
     val colors = ShiftlyColors.current
@@ -2672,7 +2667,7 @@ fun ShiftlyFormTextField(
         Surface(
             shape = ControlBoxShape,
             color = containerColor,
-            border = BorderStroke(1.dp, OledInputGrayBorder),
+            border = BorderStroke(1.dp, colors.inputBorder),
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
             modifier = Modifier
@@ -2751,7 +2746,7 @@ fun ShiftlyFormSelectorField(
     trailingIconTint: Color = ShiftlyColors.current.textSecondary,
     showTrailingIcon: Boolean = true,
     isTabular: Boolean = false,
-    containerColor: Color = OledInputGray,
+    containerColor: Color = ShiftlyColors.current.inputSurface,
     horizontalPadding: Dp = 16.dp,
     iconSpacing: Dp = 10.dp,
     valueFontSize: TextUnit = 16.sp
@@ -2780,7 +2775,7 @@ fun ShiftlyFormSelectorField(
         Surface(
             shape = ControlBoxShape,
             color = containerColor,
-            border = BorderStroke(1.dp, OledInputGrayBorder),
+            border = BorderStroke(1.dp, colors.inputBorder),
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
             modifier = Modifier

@@ -59,12 +59,7 @@ import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.NegativeRed
-import com.example.shiftly.ui.theme.OledCanvasBlack
-import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.PositiveGreen
+import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -82,6 +77,7 @@ fun ToolsScreen(
     onOpenWallets: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
+    val colors = ShiftlyColors.current
     val viewModel: ToolsViewModel = viewModel(factory = ToolsViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
@@ -117,8 +113,8 @@ fun ToolsScreen(
                             .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
                             .oledFlatSurface(
                                 shape = CircleShape,
-                                backgroundColor = OledFlatSurfaceElevated,
-                                borderColor = OledHairlineBorder
+                                backgroundColor = colors.cardElevated,
+                                borderColor = colors.border
                             )
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -131,7 +127,7 @@ fun ToolsScreen(
                         Icon(
                             imageVector = Icons.Rounded.History,
                             contentDescription = null,
-                            tint = TrensitToolsPureWhite,
+                            tint = colors.textPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
@@ -141,7 +137,7 @@ fun ToolsScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             ),
-                            color = TrensitToolsPureWhite,
+                            color = colors.textPrimary,
                             maxLines = 1
                         )
                     }
@@ -152,7 +148,7 @@ fun ToolsScreen(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Close",
-                            tint = com.example.shiftly.ui.theme.ShiftlyColors.current.textSecondary,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -195,6 +191,7 @@ fun ToolsScreenContent(
     onOpenWallets: () -> Unit = {},
     listState: LazyListState = rememberLazyListState()
 ) {
+    val colors = ShiftlyColors.current
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val locale = LocalConfiguration.current.locales[0]
     val monthShort = remember(locale) {
@@ -265,12 +262,12 @@ fun ToolsScreenContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(TrensitToolsPitchBlack)
+            .background(colors.background)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(TrensitToolsPitchBlack)
+                .background(colors.background)
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
@@ -282,7 +279,7 @@ fun ToolsScreenContent(
                     fontSize = 30.sp,
                     lineHeight = 36.sp
                 ),
-                color = TrensitToolsPureWhite,
+                color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
@@ -316,7 +313,7 @@ fun ToolsScreenContent(
                             icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                             summaryPrimary = expensePrimary,
                             summarySecondary = expenseSecondary,
-                            summaryPrimaryColor = if (hasExpenses) NegativeRed else MutedText,
+                            summaryPrimaryColor = if (hasExpenses) colors.coralTextOnSurface else colors.textMuted,
                             onClick = onOpenExpense,
                             modifier = Modifier.weight(1f)
                         )
@@ -325,7 +322,7 @@ fun ToolsScreenContent(
                             icon = Icons.AutoMirrored.Outlined.CallSplit,
                             summaryPrimary = splitPrimary,
                             summarySecondary = splitSecondary,
-                            summaryPrimaryColor = if (hasPendingSplit) PositiveGreen else MutedText,
+                            summaryPrimaryColor = if (hasPendingSplit) colors.mintTextOnSurface else colors.textMuted,
                             onClick = onOpenSplitBill,
                             modifier = Modifier.weight(1f)
                         )
@@ -339,7 +336,7 @@ fun ToolsScreenContent(
                             icon = Icons.Outlined.Payments,
                             summaryPrimary = utangPrimary,
                             summarySecondary = utangSecondary,
-                            summaryPrimaryColor = if (hasUnpaidUtang) TrensitToolsPureWhite else MutedText,
+                            summaryPrimaryColor = if (hasUnpaidUtang) colors.textPrimary else colors.textMuted,
                             onClick = onOpenUtangTracker,
                             modifier = Modifier.weight(1f)
                         )
@@ -348,8 +345,8 @@ fun ToolsScreenContent(
                             icon = Icons.Outlined.CreditCard,
                             summaryPrimary = loansPrimary,
                             summarySecondary = loansSecondary,
-                            summaryPrimaryColor = if (hasActiveLoans) TrensitToolsPureWhite else MutedText,
-                            summarySecondaryColor = if (state.overdueLoansCount > 0) NegativeRed else MutedText,
+                            summaryPrimaryColor = if (hasActiveLoans) colors.textPrimary else colors.textMuted,
+                            summarySecondaryColor = if (state.overdueLoansCount > 0) colors.coralTextOnSurface else colors.textMuted,
                             onClick = onOpenInstallmentLoans,
                             modifier = Modifier.weight(1f)
                         )
@@ -360,9 +357,9 @@ fun ToolsScreenContent(
                         summaryPrimary = recurringPrimary,
                         summarySecondary = recurringSecondary,
                         summaryPrimaryColor = when {
-                            state.recurringBillsUnpaidCount > 0 -> NegativeRed
-                            hasRecurring -> PositiveGreen
-                            else -> MutedText
+                            state.recurringBillsUnpaidCount > 0 -> colors.coralTextOnSurface
+                            hasRecurring -> colors.mintTextOnSurface
+                            else -> colors.textMuted
                         },
                         onClick = onOpenRecurringBills,
                         modifier = Modifier.fillMaxWidth()
@@ -380,7 +377,7 @@ fun ToolsScreenContent(
                                 "No accrual yet"
                             },
                             summarySecondary = "13th month & deductions",
-                            summaryPrimaryColor = if (state.ytdThirteenthAccrued > 0.0005) PositiveGreen else MutedText,
+                            summaryPrimaryColor = if (state.ytdThirteenthAccrued > 0.0005) colors.mintTextOnSurface else colors.textMuted,
                             onClick = onOpenPayrollTracker,
                             modifier = Modifier.weight(1f)
                         )
@@ -397,7 +394,7 @@ fun ToolsScreenContent(
                             } else {
                                 "Track balances"
                             },
-                            summaryPrimaryColor = if (state.totalWalletBalance > 0.0005) TrensitToolsPureWhite else MutedText,
+                            summaryPrimaryColor = if (state.totalWalletBalance > 0.0005) colors.textPrimary else colors.textMuted,
                             onClick = onOpenWallets,
                             modifier = Modifier.weight(1f)
                         )
@@ -415,7 +412,7 @@ private fun ToolsScreenPreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(OledCanvasBlack)
+                .background(ShiftlyColors.current.background)
         ) {
             ToolsScreenContent(
                 state = ToolsUiState(

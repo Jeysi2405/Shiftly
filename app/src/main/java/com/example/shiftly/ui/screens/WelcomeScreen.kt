@@ -113,25 +113,8 @@ import com.example.shiftly.ui.screens.loans.LoanDueDayPickerDialog
 import com.example.shiftly.ui.screens.loans.formatOrdinalDayOfMonth
 import com.example.shiftly.ui.screens.profile.LegalInfoBottomSheet
 import com.example.shiftly.ui.screens.profile.LegalTopic
-import com.example.shiftly.ui.theme.ElectricBlue
-import com.example.shiftly.ui.theme.EmeraldSuccess
-import com.example.shiftly.ui.theme.ObsidianBackground
-import com.example.shiftly.ui.theme.OledCanvasBlack
-import com.example.shiftly.ui.theme.OledFlatSurface
-import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.ShiftlyActionGreen
-import com.example.shiftly.ui.theme.OledInputGray
-import com.example.shiftly.ui.theme.OledInputGrayBorder
-import com.example.shiftly.ui.theme.OledPureWhite
-import com.example.shiftly.ui.theme.OledSecondaryFlat
-import com.example.shiftly.ui.theme.OledSecondaryGlass
-import com.example.shiftly.ui.theme.PureWhite
-import com.example.shiftly.ui.theme.RoseAlert
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -165,6 +148,7 @@ fun FirstLaunchFlowScreen(
     onPersistSetup: (FirstLaunchSetupResult) -> Unit,
     onFlowCompleted: () -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val today = remember { LocalDate.now() }
@@ -283,11 +267,11 @@ fun FirstLaunchFlowScreen(
                 onFinished = onFlowCompleted
             )
         } else {
-            // Sequential bottom sheet anchored to the bottom of the OLED canvas
+            // Sequential bottom sheet anchored to the bottom of the canvas
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.48f)),
+                    .background(colors.scrim),
                 contentAlignment = Alignment.BottomCenter
             ) {
                 Box(
@@ -313,7 +297,7 @@ fun FirstLaunchFlowScreen(
                                 modifier = Modifier
                                     .size(width = 36.dp, height = 4.dp)
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.28f))
+                                    .background(colors.dragHandle)
                             )
                             FirstLaunchStepIndicator(
                                 currentStep = currentStep.index,
@@ -567,6 +551,7 @@ private fun FirstLaunchStepIndicator(
     currentStep: Int,
     totalSteps: Int
 ) {
+    val colors = ShiftlyColors.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -581,9 +566,9 @@ private fun FirstLaunchStepIndicator(
                     .clip(CircleShape)
                     .background(
                         when {
-                            isActive -> ShiftlySaveBlue
-                            isPassed -> ShiftlySaveBlue.copy(alpha = 0.55f)
-                            else -> Color.White.copy(alpha = 0.2f)
+                            isActive -> colors.azurePrimary
+                            isPassed -> colors.azurePrimary.copy(alpha = 0.55f)
+                            else -> colors.dragHandle
                         }
                     )
             )
@@ -625,13 +610,13 @@ private fun RateAndScheduleStepContent(
                     fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
-                color = OledPureWhite,
+                color = colors.textPrimary,
                 modifier = Modifier.semantics { heading() }
             )
             Text(
                 text = "Enter your hourly rate and regular shift schedule.",
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
-                color = OledSecondaryFlat
+                color = colors.textSecondary
             )
         }
 
@@ -641,7 +626,7 @@ private fun RateAndScheduleStepContent(
             onValueChange = onRateInputChange,
             placeholder = "0.00",
             leadingPrefix = "₱",
-            prefixColor = OledPureWhite,
+            prefixColor = colors.textPrimary,
             keyboardType = KeyboardType.Decimal,
             isTabular = true,
             modifier = Modifier.fillMaxWidth()
@@ -658,7 +643,7 @@ private fun RateAndScheduleStepContent(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp
                 ),
-                color = OledPureWhite
+                color = colors.textPrimary
             )
 
             Row(
@@ -671,7 +656,7 @@ private fun RateAndScheduleStepContent(
                     value = startLocal.format(timeFormatter),
                     onClick = onPickStartTime,
                     leadingIconVector = Icons.Rounded.AccessTime,
-                    leadingIconTint = OledPureWhite,
+                    leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -681,9 +666,9 @@ private fun RateAndScheduleStepContent(
                     label = if (endsNextDay) "End Time (+1 day)" else "End Time",
                     value = endLocal.format(timeFormatter),
                     onClick = onPickEndTime,
-                    labelColor = if (endsNextDay) OledPureWhite else OledSecondaryGlass,
+                    labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
                     leadingIconVector = Icons.Rounded.AccessTime,
-                    leadingIconTint = OledPureWhite,
+                    leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -705,7 +690,7 @@ private fun RateAndScheduleStepContent(
             onLeftClick = onSkip,
             rightLabel = "Next",
             onRightClick = onNext,
-            rightContainerColor = ShiftlySaveBlue
+            rightContainerColor = colors.azurePrimary
         )
     }
 }
@@ -732,6 +717,7 @@ private fun ActiveLoansStepContent(
     onBack: () -> Unit,
     onSkipOrNext: () -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
 
@@ -769,7 +755,7 @@ private fun ActiveLoansStepContent(
                     fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
-                color = OledPureWhite,
+                color = colors.textPrimary,
                 modifier = Modifier
                     .weight(1f)
                     .semantics { heading() }
@@ -777,8 +763,8 @@ private fun ActiveLoansStepContent(
             if (addedLoansCount > 0) {
                 Surface(
                     shape = CircleShape,
-                    color = SoftBlue.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, SoftBlue.copy(alpha = 0.35f))
+                    color = colors.azureAccent.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, colors.azureAccent.copy(alpha = 0.35f))
                 ) {
                     Text(
                         text = "$addedLoansCount added",
@@ -786,7 +772,7 @@ private fun ActiveLoansStepContent(
                             fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ).tabular(),
-                        color = SoftBlue,
+                        color = colors.azureAccent,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -893,8 +879,8 @@ private fun ActiveLoansStepContent(
             }
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = OledFlatSurfaceElevated,
-                border = BorderStroke(1.dp, OledHairlineBorder),
+                color = colors.cardElevated,
+                border = BorderStroke(1.dp, colors.border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -911,7 +897,7 @@ private fun ActiveLoansStepContent(
                         Text(
                             text = "Total Payable",
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
-                            color = OledSecondaryFlat
+                            color = colors.textSecondary
                         )
                         Text(
                             text = ShiftlyFormatters.formatCurrency("₱", totalPayable),
@@ -919,7 +905,7 @@ private fun ActiveLoansStepContent(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Bold
                             ).tabular(),
-                            color = OledPureWhite
+                            color = colors.textPrimary
                         )
                     }
                     Row(
@@ -930,7 +916,7 @@ private fun ActiveLoansStepContent(
                         Text(
                             text = "Total Interest",
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
-                            color = OledSecondaryFlat
+                            color = colors.textSecondary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
@@ -939,7 +925,7 @@ private fun ActiveLoansStepContent(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ).tabular(),
-                            color = OledPureWhite,
+                            color = colors.textPrimary,
                             textAlign = TextAlign.End
                         )
                     }
@@ -951,7 +937,7 @@ private fun ActiveLoansStepContent(
                         Text(
                             text = "Interest Rate",
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
-                            color = OledSecondaryFlat
+                            color = colors.textSecondary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
@@ -960,7 +946,7 @@ private fun ActiveLoansStepContent(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
-                            color = OledSecondaryFlat,
+                            color = colors.textSecondary,
                             textAlign = TextAlign.End
                         )
                     }
@@ -972,7 +958,7 @@ private fun ActiveLoansStepContent(
                         Text(
                             text = "End of Contract",
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
-                            color = OledSecondaryFlat
+                            color = colors.textSecondary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
@@ -981,7 +967,7 @@ private fun ActiveLoansStepContent(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
-                            color = OledPureWhite,
+                            color = colors.textPrimary,
                             textAlign = TextAlign.End
                         )
                     }
@@ -1001,7 +987,7 @@ private fun ActiveLoansStepContent(
                     Icon(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = null,
-                        tint = SoftBlue,
+                        tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -1011,7 +997,7 @@ private fun ActiveLoansStepContent(
                             fontFamily = SoraFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = SoftBlue
+                        color = colors.azureAccent
                     )
                 }
             }
@@ -1019,15 +1005,16 @@ private fun ActiveLoansStepContent(
 
         Spacer(modifier = Modifier.height(2.dp))
 
+        val isRightPrimary = canAddCurrentLoan || addedLoansCount > 0
         val rightButtonLabel = when {
             canAddCurrentLoan -> "Save & Next"
             addedLoansCount > 0 -> "Next"
             else -> "Skip"
         }
-        val rightButtonColor = if (canAddCurrentLoan || addedLoansCount > 0) {
-            ShiftlySaveBlue
+        val rightButtonColor = if (isRightPrimary) {
+            colors.azurePrimary
         } else {
-            OledFlatSurfaceElevated
+            colors.cardElevated
         }
 
         FirstLaunchBottomButtonRow(
@@ -1036,7 +1023,8 @@ private fun ActiveLoansStepContent(
             rightLabel = rightButtonLabel,
             onRightClick = onSkipOrNext,
             rightContainerColor = rightButtonColor,
-            rightBorderColor = if (!canAddCurrentLoan && addedLoansCount == 0) OledHairlineBorder else null
+            rightContentColor = if (isRightPrimary) colors.onAccent else colors.textPrimary,
+            rightBorderColor = if (!isRightPrimary) colors.border else null
         )
     }
 }
@@ -1049,6 +1037,7 @@ private fun NotificationsStepContent(
     onBack: () -> Unit,
     onNext: () -> Unit
 ) {
+    val colors = ShiftlyColors.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1062,7 +1051,7 @@ private fun NotificationsStepContent(
                     fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
-                color = OledPureWhite,
+                color = colors.textPrimary,
                 modifier = Modifier.semantics { heading() }
             )
             Text(
@@ -1071,16 +1060,16 @@ private fun NotificationsStepContent(
                     fontFamily = SoraFontFamily,
                     lineHeight = 20.sp
                 ),
-                color = OledSecondaryFlat
+                color = colors.textSecondary
             )
         }
 
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = OledFlatSurfaceElevated,
+            color = colors.cardElevated,
             border = BorderStroke(
                 width = 1.dp,
-                color = if (notificationsEnabled) ShiftlySaveBlue.copy(alpha = 0.65f) else OledHairlineBorder
+                color = if (notificationsEnabled) colors.azurePrimary.copy(alpha = 0.65f) else colors.border
             ),
             shadowElevation = 0.dp,
             modifier = Modifier
@@ -1102,8 +1091,8 @@ private fun NotificationsStepContent(
                         .size(42.dp)
                         .clip(CircleShape)
                         .background(
-                            if (notificationsEnabled) ShiftlySaveBlue.copy(alpha = 0.22f)
-                            else OledFlatSurface
+                            if (notificationsEnabled) colors.azureContainer
+                            else colors.surface
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1114,7 +1103,7 @@ private fun NotificationsStepContent(
                             Icons.Rounded.NotificationsNone
                         },
                         contentDescription = null,
-                        tint = if (notificationsEnabled) SoftBlue else OledPureWhite,
+                        tint = if (notificationsEnabled) colors.azureAccent else colors.textPrimary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -1130,7 +1119,7 @@ private fun NotificationsStepContent(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
-                        color = OledPureWhite
+                        color = colors.textPrimary
                     )
                     Text(
                         text = statusNote ?: if (notificationsEnabled) {
@@ -1139,7 +1128,7 @@ private fun NotificationsStepContent(
                             "Offline reminders only. Never sent to servers."
                         },
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
-                        color = if (notificationsEnabled) EmeraldSuccess else OledSecondaryFlat
+                        color = if (notificationsEnabled) colors.mintTextOnSurface else colors.textSecondary
                     )
                 }
 
@@ -1155,7 +1144,7 @@ private fun NotificationsStepContent(
             onLeftClick = onBack,
             rightLabel = "Next",
             onRightClick = onNext,
-            rightContainerColor = ShiftlySaveBlue
+            rightContainerColor = colors.azurePrimary
         )
     }
 }
@@ -1166,6 +1155,7 @@ private fun LegalAgreementsStepContent(
     onBack: () -> Unit,
     onAgree: () -> Unit
 ) {
+    val colors = ShiftlyColors.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1178,7 +1168,7 @@ private fun LegalAgreementsStepContent(
                 fontFamily = SoraFontFamily,
                 fontWeight = FontWeight.Bold
             ),
-            color = OledPureWhite,
+            color = colors.textPrimary,
             modifier = Modifier.semantics { heading() }
         )
 
@@ -1215,7 +1205,7 @@ private fun LegalAgreementsStepContent(
             onLeftClick = onBack,
             rightLabel = "Agree",
             onRightClick = onAgree,
-            rightContainerColor = ShiftlyActionGreen
+            rightContainerColor = colors.mintBright
         )
     }
 }
@@ -1227,6 +1217,7 @@ private fun LegalPreviewBox(
     linkText: String,
     onLinkClick: () -> Unit
 ) {
+    val colors = ShiftlyColors.current
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1238,14 +1229,14 @@ private fun LegalPreviewBox(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
             ),
-            color = OledPureWhite,
+            color = colors.textPrimary,
             modifier = Modifier.padding(horizontal = 2.dp)
         )
 
         Surface(
             shape = RoundedCornerShape(14.dp),
-            color = OledFlatSurface,
-            border = BorderStroke(1.dp, OledHairlineBorder),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.border),
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1262,7 +1253,7 @@ private fun LegalPreviewBox(
                         fontSize = 12.5.sp,
                         lineHeight = 19.sp
                     ),
-                    color = OledSecondaryFlat
+                    color = colors.textSecondary
                 )
                 Text(
                     text = linkText,
@@ -1272,7 +1263,7 @@ private fun LegalPreviewBox(
                         fontSize = 12.5.sp,
                         textDecoration = TextDecoration.Underline
                     ),
-                    color = SoftBlue,
+                    color = colors.azureAccent,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .shiftlyPressClickable(role = Role.Button, onClick = onLinkClick)
@@ -1290,8 +1281,10 @@ private fun FirstLaunchBottomButtonRow(
     rightLabel: String,
     onRightClick: () -> Unit,
     rightContainerColor: Color,
+    rightContentColor: Color = ShiftlyColors.current.onAccent,
     rightBorderColor: Color? = null
 ) {
+    val colors = ShiftlyColors.current
     val leftInteraction = remember { MutableInteractionSource() }
     val rightInteraction = remember { MutableInteractionSource() }
 
@@ -1304,10 +1297,10 @@ private fun FirstLaunchBottomButtonRow(
             onClick = onLeftClick,
             interactionSource = leftInteraction,
             shape = CircleShape,
-            border = BorderStroke(1.dp, OledHairlineBorder),
+            border = BorderStroke(1.dp, colors.border),
             colors = ButtonDefaults.buttonColors(
-                containerColor = OledFlatSurfaceElevated,
-                contentColor = OledPureWhite
+                containerColor = colors.cardElevated,
+                contentColor = colors.textPrimary
             ),
             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
             modifier = Modifier
@@ -1334,7 +1327,7 @@ private fun FirstLaunchBottomButtonRow(
             border = rightBorderColor?.let { BorderStroke(1.dp, it) },
             colors = ButtonDefaults.buttonColors(
                 containerColor = rightContainerColor,
-                contentColor = PureWhite
+                contentColor = rightContentColor
             ),
             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
             modifier = Modifier
@@ -1364,6 +1357,7 @@ private fun FirstLaunchBottomButtonRow(
 private fun ShiftlyClockMorphWelcomeOverlay(
     onFinished: () -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val latestOnFinished by rememberUpdatedState(onFinished)
 
     val introAlpha = remember { Animatable(0f) }
@@ -1410,6 +1404,11 @@ private fun ShiftlyClockMorphWelcomeOverlay(
 
     val morph = morphProgress.value.coerceIn(0f, 1f)
     val sweep = handSweepProgress.value.coerceIn(0f, 1f)
+    val clockDialFillBase = if (colors.isDark) colors.azureContainer else colors.surface
+    val clockDialFillAlpha = if (colors.isDark) 0.82f else 0.94f
+    val clockRingColor = colors.azurePrimary
+    val clockInkColor = colors.textPrimary
+    val clockPivotInnerColor = colors.onAccent
 
     Box(
         modifier = Modifier
@@ -1445,7 +1444,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 // Subtle clock face fill emerging as ring closes
                 if (morph > 0.01f) {
                     drawCircle(
-                        color = Color(0xFF0E172A).copy(alpha = 0.72f * morph),
+                        color = clockDialFillBase.copy(alpha = clockDialFillAlpha * morph),
                         radius = ringRadius - ringStroke * 0.25f,
                         center = center
                     )
@@ -1454,7 +1453,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 // Shiftly open-ring arc (-7.5 deg, sweep 315 deg) closing into a full 360 deg clock ring
                 val ringSweep = lerp(315f, 360f, morph)
                 drawArc(
-                    color = ElectricBlue,
+                    color = clockRingColor,
                     startAngle = -7.5f,
                     sweepAngle = ringSweep,
                     useCenter = false,
@@ -1466,6 +1465,8 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 // 12 clock tick marks fading in smoothly around the interior of the clock dial
                 val tickAlpha = ((morph - 0.30f) / 0.70f).coerceIn(0f, 1f)
                 if (tickAlpha > 0.01f) {
+                    val cardinalTickAlpha = if (colors.isDark) 0.85f else 0.78f
+                    val minorTickAlpha = if (colors.isDark) 0.36f else 0.30f
                     for (i in 0 until 12) {
                         val isCardinal = i % 3 == 0
                         val angleRad = Math.toRadians((i * 30.0) - 90.0)
@@ -1481,9 +1482,9 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                         )
                         drawLine(
                             color = if (isCardinal) {
-                                PureWhite.copy(alpha = 0.85f * tickAlpha)
+                                clockInkColor.copy(alpha = cardinalTickAlpha * tickAlpha)
                             } else {
-                                PureWhite.copy(alpha = 0.36f * tickAlpha)
+                                clockInkColor.copy(alpha = minorTickAlpha * tickAlpha)
                             },
                             start = start,
                             end = end,
@@ -1502,7 +1503,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                     y = center.y + (sin(hourAngleRad) * hourLen).toFloat()
                 )
                 drawLine(
-                    color = Color(0xFFF8FAFC),
+                    color = clockInkColor,
                     start = center,
                     end = hourEnd,
                     strokeWidth = lerp(4.6f, 3.8f, morph) * unit,
@@ -1519,7 +1520,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                     y = center.y + (sin(minuteAngleRad) * minuteLen).toFloat()
                 )
                 drawLine(
-                    color = Color(0xFFF8FAFC),
+                    color = clockInkColor,
                     start = center,
                     end = minuteEnd,
                     strokeWidth = lerp(4.6f, 3.2f, morph) * unit,
@@ -1529,12 +1530,12 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 // Crisp clock center pivot cap
                 if (morph > 0.1f) {
                     drawCircle(
-                        color = ElectricBlue,
+                        color = clockRingColor,
                         radius = 3.0f * unit * morph,
                         center = center
                     )
                     drawCircle(
-                        color = PureWhite,
+                        color = clockPivotInnerColor,
                         radius = 1.4f * unit * morph,
                         center = center
                     )
@@ -1553,7 +1554,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp
                     ),
-                    color = PureWhite,
+                    color = colors.textPrimary,
                     textAlign = TextAlign.Center
                 )
                 Text(
@@ -1561,7 +1562,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = SoraFontFamily
                     ),
-                    color = OledSecondaryFlat,
+                    color = colors.textSecondary,
                     textAlign = TextAlign.Center
                 )
             }
@@ -1571,7 +1572,10 @@ private fun ShiftlyClockMorphWelcomeOverlay(
 
 @Composable
 private fun WelcomeDarkNavyBackdrop(modifier: Modifier = Modifier) {
-    val primaryGlow = ShiftlyColors.current.azurePrimary
+    val colors = ShiftlyColors.current
+    val primaryGlow = colors.azurePrimary
+    val secondaryGlow = colors.azureAccent
+    val glowScale = if (colors.isDark) 1f else 0.72f
     val infiniteTransition = rememberInfiniteTransition(label = "welcomeBackdrop")
     val driftProgress by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -1595,7 +1599,7 @@ private fun WelcomeDarkNavyBackdrop(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(OledCanvasBlack)
+            .background(colors.background)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val glowRadius = size.maxDimension * 0.62f
@@ -1606,7 +1610,7 @@ private fun WelcomeDarkNavyBackdrop(modifier: Modifier = Modifier) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        primaryGlow.copy(alpha = pulseAlpha),
+                        primaryGlow.copy(alpha = pulseAlpha * glowScale),
                         Color.Transparent
                     ),
                     center = topOrbCenter,
@@ -1623,7 +1627,7 @@ private fun WelcomeDarkNavyBackdrop(modifier: Modifier = Modifier) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        SoftBlue.copy(alpha = pulseAlpha * 0.55f),
+                        secondaryGlow.copy(alpha = pulseAlpha * 0.55f * glowScale),
                         Color.Transparent
                     ),
                     center = secondaryOrbCenter,
@@ -1639,7 +1643,7 @@ private fun WelcomeDarkNavyBackdrop(modifier: Modifier = Modifier) {
                 y = size.height * lerp(-0.22f, -0.18f, driftProgress)
             )
             drawArc(
-                color = primaryGlow.copy(alpha = 0.08f),
+                color = primaryGlow.copy(alpha = if (colors.isDark) 0.08f else 0.12f),
                 startAngle = 15f,
                 sweepAngle = 150f,
                 useCenter = false,

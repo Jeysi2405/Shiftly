@@ -66,36 +66,29 @@ import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.theme.CardSurface
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.OledCanvasBlack
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.ShiftlySaveBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.util.UUID
 import kotlinx.coroutines.delay
 
-internal val TrensitToolsPitchBlack = OledCanvasBlack
-internal val TrensitToolsCardSurface = CardSurface
-internal val TrensitToolsCardBorder = OledHairlineBorder
-internal val TrensitToolsPureWhite = OledPureWhite
-
 private val ToolsGlassCardShape = RoundedCornerShape(24.dp)
 
+@Composable
 private fun Modifier.trensitToolGlassCard(
     shape: Shape = ToolsGlassCardShape
-): Modifier = this
-    .clip(shape)
-    .background(TrensitToolsCardSurface, shape)
-    .border(
-        width = 1.dp,
-        color = TrensitToolsCardBorder,
-        shape = shape
-    )
+): Modifier {
+    val colors = ShiftlyColors.current
+    return this
+        .clip(shape)
+        .background(colors.card, shape)
+        .border(
+            width = 1.dp,
+            color = colors.border,
+            shape = shape
+        )
+}
 
 @Composable
 internal fun ToolActionCard(
@@ -105,9 +98,10 @@ internal fun ToolActionCard(
     summarySecondary: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    summaryPrimaryColor: Color = TrensitToolsPureWhite,
-    summarySecondaryColor: Color = MutedText
+    summaryPrimaryColor: Color = ShiftlyColors.current.textPrimary,
+    summarySecondaryColor: Color = ShiftlyColors.current.textMuted
 ) {
+    val colors = ShiftlyColors.current
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 166.dp)
@@ -127,14 +121,14 @@ internal fun ToolActionCard(
                 ShiftlyAnimatedIcon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = TrensitToolsPureWhite,
+                    tint = colors.textPrimary,
                     animateOnMount = false,
                     modifier = Modifier.size(26.dp)
                 )
                 Icon(
                     imageVector = Icons.Rounded.ChevronRight,
                     contentDescription = null,
-                    tint = MutedText.copy(alpha = 0.75f),
+                    tint = colors.textMuted.copy(alpha = 0.75f),
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -147,12 +141,12 @@ internal fun ToolActionCard(
                     fontSize = 16.sp,
                     lineHeight = 20.sp
                 ),
-                color = TrensitToolsPureWhite,
+                color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
-            HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+            HorizontalDivider(thickness = 1.dp, color = colors.border)
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(

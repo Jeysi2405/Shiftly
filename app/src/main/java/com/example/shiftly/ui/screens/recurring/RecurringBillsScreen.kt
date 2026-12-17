@@ -42,11 +42,6 @@ import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.screens.oledFlatSurface
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.NegativeRed
-import com.example.shiftly.ui.theme.OledCanvasBlack
-import com.example.shiftly.ui.theme.OledFlatSurface
-import com.example.shiftly.ui.theme.OledHairlineBorder
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -59,6 +54,7 @@ fun RecurringBillsScreen(
 ) {
     val viewModel: RecurringBillsViewModel = viewModel(factory = RecurringBillsViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
 
     var showAddSheet by remember { mutableStateOf(false) }
@@ -132,7 +128,7 @@ fun RecurringBillsScreen(
             title = "Delete Recurring Bill?",
             message = "Delete \"${target.title}\" (${ShiftlyFormatters.formatCurrency(state.currencySymbol, target.amount)})?",
             confirmLabel = "Delete",
-            confirmButtonColor = NegativeRed,
+            confirmButtonColor = colors.coralBright,
             onDismiss = { pendingDeleteBill = null },
             onConfirm = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -157,7 +153,7 @@ fun RecurringBillsScreenContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(OledCanvasBlack)
+            .background(colors.background)
             .statusBarsPadding()
     ) {
         ShiftlySubScreenTopBar(
@@ -242,6 +238,7 @@ private fun RecurringBillsGroupSection(
     onItemClick: (RecurringBillUiItem) -> Unit,
     onMarkPaidClick: (RecurringBillUiItem) -> Unit
 ) {
+    val colors = ShiftlyColors.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -256,7 +253,7 @@ private fun RecurringBillsGroupSection(
                 fontSize = 11.sp,
                 letterSpacing = 0.8.sp
             ),
-            color = MutedText,
+            color = colors.textMuted,
             modifier = Modifier
                 .padding(horizontal = 4.dp)
                 .semantics { heading() }
@@ -267,8 +264,8 @@ private fun RecurringBillsGroupSection(
                 .fillMaxWidth()
                 .oledFlatSurface(
                     shape = RoundedCornerShape(24.dp),
-                    backgroundColor = OledFlatSurface,
-                    borderColor = OledHairlineBorder
+                    backgroundColor = colors.surface,
+                    borderColor = colors.border
                 )
         ) {
             Column(
@@ -284,7 +281,7 @@ private fun RecurringBillsGroupSection(
                         onMarkPaid = { onMarkPaidClick(item) }
                     )
                     if (index < items.lastIndex) {
-                        HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                        HorizontalDivider(thickness = 1.dp, color = colors.border)
                     }
                 }
             }

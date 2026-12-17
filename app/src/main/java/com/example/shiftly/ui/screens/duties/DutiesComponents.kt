@@ -75,15 +75,7 @@ import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.smokedGlassSheet
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.NegativeRed
-import com.example.shiftly.ui.theme.NightDiffPurple
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.PositiveGreen
-import com.example.shiftly.ui.theme.PrimaryBlue
-import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
@@ -98,14 +90,6 @@ import java.time.format.TextStyle
 
 private val WEEK_HEADERS = listOf("M", "T", "W", "T", "F", "S", "S")
 private val CalendarCellShape = RoundedCornerShape(14.dp)
-
-// Canonical Work Shift accent aliases mapped to the unified darker OLED palette
-internal val WorkShiftPurple = NightDiffPurple
-internal val WorkShiftRed = NegativeRed
-internal val WorkShiftGreen = PositiveGreen
-internal val WorkShiftBlue = SoftBlue
-internal val FirstCutoffColor = WorkShiftBlue
-internal val SecondCutoffColor = WorkShiftGreen
 
 private data class CalendarMonthLayout(
     val startOffset: Int,
@@ -162,8 +146,8 @@ fun TimeBreakdownCard(
         monthlyTotalEarnings
     }
     val hasEarnings = displayedAmount > 0.004
-    val earningsColor = if (hasEarnings) WorkShiftGreen else colors.textPrimary
-    val decimalColor = if (hasEarnings) WorkShiftGreen.copy(alpha = 0.62f) else MutedText
+    val earningsColor = if (hasEarnings) colors.mintTextOnSurface else colors.textPrimary
+    val decimalColor = if (hasEarnings) colors.mintTextOnSurface.copy(alpha = 0.62f) else colors.textMuted
 
     ShiftlyGlassCard(contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -209,7 +193,7 @@ fun TimeBreakdownCard(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ).tabular(),
-                                color = if (hasRate) colors.textPrimary else WorkShiftBlue
+                                color = if (hasRate) colors.textPrimary else colors.azureAccent
                             )
                             if (onEditHourlyRate != null) {
                                 Icon(
@@ -248,7 +232,7 @@ fun TimeBreakdownCard(
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(colors.surface)
-                                .border(1.dp, OledHairlineBorder, CircleShape)
+                                .border(1.dp, colors.border, CircleShape)
                                 .padding(2.dp),
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -258,7 +242,7 @@ fun TimeBreakdownCard(
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(if (selected) WorkShiftBlue else Color.Transparent)
+                                        .background(if (selected) colors.azureAccent else Color.Transparent)
                                         .clickable(role = Role.Tab) { onToggleNetDeductions(isNet) }
                                         .padding(horizontal = 10.dp, vertical = 4.dp),
                                     contentAlignment = Alignment.Center
@@ -270,7 +254,7 @@ fun TimeBreakdownCard(
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                             fontSize = 11.sp
                                         ),
-                                        color = if (selected) Color.White else colors.textSecondary
+                                        color = if (selected) colors.onAccent else colors.textSecondary
                                     )
                                 }
                             }
@@ -304,31 +288,31 @@ fun TimeBreakdownCard(
                 TimeBreakdownTile(
                     label = "Regular",
                     hours = timeBreakdown.regularHours,
-                    valueColor = PureWhite,
+                    valueColor = colors.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 Box(
                     modifier = Modifier
                         .width(1.dp)
                         .height(34.dp)
-                        .background(OledHairlineBorder)
+                        .background(colors.border)
                 )
                 TimeBreakdownTile(
                     label = "Night Diff",
                     hours = timeBreakdown.nightDiffHours,
-                    valueColor = if (timeBreakdown.nightDiffHours > 0.0) WorkShiftPurple else MutedText,
+                    valueColor = if (timeBreakdown.nightDiffHours > 0.0) colors.nightDiffPurple else colors.textMuted,
                     modifier = Modifier.weight(1f)
                 )
                 Box(
                     modifier = Modifier
                         .width(1.dp)
                         .height(34.dp)
-                        .background(OledHairlineBorder)
+                        .background(colors.border)
                 )
                 TimeBreakdownTile(
                     label = "Overtime",
                     hours = timeBreakdown.overtimeHours,
-                    valueColor = if (timeBreakdown.overtimeHours > 0.0) WorkShiftBlue else MutedText,
+                    valueColor = if (timeBreakdown.overtimeHours > 0.0) colors.azureAccent else colors.textMuted,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -390,7 +374,7 @@ fun CutoffSalaryIncomeCard(
                     shiftDaysCount = firstCutoff.shiftDaysCount,
                     totalHours = firstCutoff.totalHours,
                     currencySymbol = currencySymbol,
-                    accentColor = FirstCutoffColor,
+                    accentColor = colors.azureAccent,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -399,7 +383,7 @@ fun CutoffSalaryIncomeCard(
                         .padding(horizontal = 12.dp)
                         .width(1.dp)
                         .height(54.dp)
-                        .background(OledHairlineBorder)
+                        .background(colors.border)
                 )
 
                 CutoffIncomeColumn(
@@ -409,7 +393,7 @@ fun CutoffSalaryIncomeCard(
                     shiftDaysCount = secondCutoff.shiftDaysCount,
                     totalHours = secondCutoff.totalHours,
                     currencySymbol = currencySymbol,
-                    accentColor = SecondCutoffColor,
+                    accentColor = colors.mintTextOnSurface,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -431,7 +415,7 @@ private fun CutoffIncomeColumn(
     val colors = ShiftlyColors.current
     val hasEarnings = amount > 0.004
     val valueColor = if (hasEarnings) accentColor else colors.textPrimary
-    val decimalColor = if (hasEarnings) accentColor.copy(alpha = 0.62f) else MutedText
+    val decimalColor = if (hasEarnings) accentColor.copy(alpha = 0.62f) else colors.textMuted
     val amountStyle = MaterialTheme.typography.titleLarge.copy(
         fontFamily = SoraFontFamily,
         fontWeight = FontWeight.Bold,
@@ -577,7 +561,7 @@ fun EditHourlyRateBottomSheet(
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ).tabular(),
-                        color = MutedText,
+                        color = colors.textMuted,
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
@@ -794,7 +778,7 @@ fun ShiftCalendarCard(
                                 val cellDescription = cellDescriptions[dayIdx]
 
                                 val dayTextColor = when {
-                                    isToday -> WorkShiftBlue
+                                    isToday -> colors.azureAccent
                                     else -> colors.textPrimary
                                 }
 
@@ -821,7 +805,7 @@ fun ShiftCalendarCard(
                                                     if (isToday) {
                                                         Modifier.border(
                                                             width = 1.dp,
-                                                            color = WorkShiftBlue.copy(alpha = 0.7f),
+                                                            color = colors.azureAccent.copy(alpha = 0.7f),
                                                             shape = CircleShape
                                                         )
                                                     } else {
@@ -849,9 +833,9 @@ fun ShiftCalendarCard(
                                         ) {
                                             if (hasLoggedShift) {
                                                 val cutoffDotColor = if (dayNumber <= 15) {
-                                                    FirstCutoffColor
+                                                    colors.azureAccent
                                                 } else {
-                                                    SecondCutoffColor
+                                                    colors.mintBright
                                                 }
                                                 Box(
                                                     modifier = Modifier
@@ -895,7 +879,7 @@ fun ShiftHistoryEmptyCard() {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colors.card,
-        border = BorderStroke(1.dp, OledHairlineBorder),
+        border = BorderStroke(1.dp, colors.border),
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -982,20 +966,20 @@ fun ShiftHistoryItemCard(
         startToEndAction = ShiftlySwipeAction(
             imageVector = Icons.Outlined.Edit,
             label = "Edit",
-            backgroundColor = WorkShiftBlue,
+            backgroundColor = colors.azureAccent,
             onTrigger = onEditNote
         ),
         endToStartAction = ShiftlySwipeAction(
             imageVector = Icons.Outlined.Delete,
             label = "Delete",
-            backgroundColor = WorkShiftRed,
+            backgroundColor = colors.coralBright,
             onTrigger = onDelete
         )
     ) {
         Surface(
             shape = shape,
             color = containerColor,
-            border = BorderStroke(1.dp, OledHairlineBorder),
+            border = BorderStroke(1.dp, colors.border),
             shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -1068,7 +1052,7 @@ fun ShiftHistoryItemCard(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp
                                 ).tabular(),
-                                color = WorkShiftPurple
+                                color = colors.nightDiffPurple
                             )
                         }
                         if (otHoursLabel != null) {
@@ -1079,7 +1063,7 @@ fun ShiftHistoryItemCard(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp
                                 ).tabular(),
-                                color = WorkShiftBlue
+                                color = colors.azureAccent
                             )
                         }
                     }
@@ -1097,10 +1081,10 @@ fun ShiftHistoryItemCard(
                             text = buildHeroCurrencyAnnotatedString(
                                 formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned, showPlus = true),
                                 style = payStyle,
-                                decimalColor = WorkShiftGreen.copy(alpha = 0.62f)
+                                decimalColor = colors.mintTextOnSurface.copy(alpha = 0.62f)
                             ),
                             style = payStyle,
-                            color = WorkShiftGreen,
+                            color = colors.mintTextOnSurface,
                             maxLines = 1
                         )
                         Text(

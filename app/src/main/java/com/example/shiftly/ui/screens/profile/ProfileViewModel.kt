@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.utils.ReleaseLogEntry
@@ -60,7 +61,8 @@ sealed interface ViewLogState {
 
 @Immutable
 data class ProfileUiState(
-    val notificationsEnabled: Boolean = true
+    val notificationsEnabled: Boolean = true,
+    val themeMode: AppThemeMode = AppThemeMode.DARK
 )
 
 class ProfileViewModel(
@@ -68,13 +70,24 @@ class ProfileViewModel(
 ) : ViewModel() {
 
     val uiState: StateFlow<ProfileUiState> = repository.settingsSnapshot
-        .map { settings -> ProfileUiState(notificationsEnabled = settings.notificationsEnabled) }
+        .map { settings ->
+            ProfileUiState(
+                notificationsEnabled = settings.notificationsEnabled,
+                themeMode = settings.themeMode
+            )
+        }
         .flowOn(Dispatchers.IO)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ProfileUiState()
         )
+
+    fun setThemeMode(mode: AppThemeMode) {
+        viewModelScope.launch {
+            repository.updateThemeMode(mode)
+        }
+    }
 
     fun setNotificationsEnabled(enabled: Boolean) {
         viewModelScope.launch {

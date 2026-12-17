@@ -72,15 +72,6 @@ import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.oledFlatSurface
-import com.example.shiftly.ui.theme.EmeraldSuccess
-import com.example.shiftly.ui.theme.GlassHairlineRim
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.OledCanvasBlack
-import com.example.shiftly.ui.theme.OledFlatSurface
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledPureWhite
-import com.example.shiftly.ui.theme.OledSecondaryFlat
-import com.example.shiftly.ui.theme.RoseAlert
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.SoraFontFamily
@@ -169,7 +160,7 @@ fun RecentActivityScreenContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(OledCanvasBlack)
+            .background(colors.background)
             .statusBarsPadding()
     ) {
         ShiftlySubScreenTopBar(
@@ -225,10 +216,10 @@ fun RecentActivityScreenContent(
                                 modifier = Modifier
                                     .heightIn(min = 38.dp)
                                     .clip(CircleShape)
-                                    .background(if (selected) colors.azureAccent else OledFlatSurface)
+                                    .background(if (selected) colors.azureAccent else colors.surface)
                                     .border(
                                         width = 1.dp,
-                                        color = if (selected) colors.azureAccent else OledHairlineBorder,
+                                        color = if (selected) colors.azureAccent else colors.border,
                                         shape = CircleShape
                                     )
                                     .shiftlyPressClickable(role = Role.Tab) {
@@ -245,7 +236,7 @@ fun RecentActivityScreenContent(
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ),
-                                    color = if (selected) OledPureWhite else OledSecondaryFlat,
+                                    color = if (selected) colors.onAccent else colors.textSecondary,
                                     maxLines = 1
                                 )
                             }
@@ -296,7 +287,7 @@ fun RecentActivityScreenContent(
                                 fontSize = 11.sp,
                                 letterSpacing = 0.8.sp
                             ),
-                            color = MutedText,
+                            color = colors.textMuted,
                             maxLines = 1,
                             modifier = Modifier
                                 .padding(horizontal = 4.dp)
@@ -308,8 +299,8 @@ fun RecentActivityScreenContent(
                                 .fillMaxWidth()
                                 .oledFlatSurface(
                                     shape = RoundedCornerShape(24.dp),
-                                    backgroundColor = OledFlatSurface,
-                                    borderColor = OledHairlineBorder
+                                    backgroundColor = colors.surface,
+                                    borderColor = colors.border
                                 )
                         ) {
                             Column(
@@ -324,7 +315,7 @@ fun RecentActivityScreenContent(
                                         onClick = { onItemClick(item) }
                                     )
                                     if (index < group.items.lastIndex) {
-                                        HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                                        HorizontalDivider(thickness = 1.dp, color = colors.border)
                                     }
                                 }
                             }
@@ -348,8 +339,8 @@ private fun ActivitySearchBox(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(OledFlatSurface)
-            .border(1.dp, OledHairlineBorder, shape)
+            .background(colors.surface)
+            .border(1.dp, colors.border, shape)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -357,7 +348,7 @@ private fun ActivitySearchBox(
         Icon(
             imageVector = Icons.Outlined.Search,
             contentDescription = null,
-            tint = MutedText,
+            tint = colors.textMuted,
             modifier = Modifier.size(18.dp)
         )
         Box(
@@ -371,7 +362,7 @@ private fun ActivitySearchBox(
                         fontFamily = SoraFontFamily,
                         fontSize = 14.sp
                     ),
-                    color = MutedText,
+                    color = colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -383,7 +374,7 @@ private fun ActivitySearchBox(
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
                     fontFamily = SoraFontFamily,
                     fontSize = 14.sp,
-                    color = OledPureWhite
+                    color = colors.textPrimary
                 ),
                 cursorBrush = SolidColor(colors.azureAccent),
                 modifier = Modifier.fillMaxWidth()
@@ -397,7 +388,7 @@ private fun ActivitySearchBox(
                 Icon(
                     imageVector = Icons.Outlined.Close,
                     contentDescription = "Clear search",
-                    tint = MutedText,
+                    tint = colors.textMuted,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -411,12 +402,13 @@ private fun RecentActivityRow(
     currencySymbol: String,
     onClick: () -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val truncatedAmount = remember(item.amount) { ShiftlyFormatters.truncate3(item.amount) }
     val isZero = truncatedAmount.compareTo(BigDecimal.ZERO) == 0
     val amountColor = when {
-        isZero -> MutedText
-        item.isInflow -> EmeraldSuccess
-        else -> RoseAlert
+        isZero -> colors.textMuted
+        item.isInflow -> colors.mintTextOnSurface
+        else -> colors.coralTextOnSurface
     }
     val formattedAmount = remember(currencySymbol, item.amount, item.isInflow, isZero) {
         ShiftlyFormatters.formatCurrency(
@@ -448,7 +440,7 @@ private fun RecentActivityRow(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
-                color = OledPureWhite,
+                color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -459,7 +451,7 @@ private fun RecentActivityRow(
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum"
                 ),
-                color = OledSecondaryFlat,
+                color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -491,8 +483,8 @@ private fun RecentActivityEmptyState(
     val colors = ShiftlyColors.current
     Surface(
         shape = ShiftlyShapes.Card,
-        color = OledFlatSurface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, GlassHairlineRim),
+        color = colors.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.hairlineRim),
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -523,13 +515,13 @@ private fun RecentActivityEmptyState(
                     fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
-                color = OledPureWhite,
+                color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = OledSecondaryFlat,
+                color = colors.textSecondary,
                 textAlign = TextAlign.Center
             )
             Row(
@@ -558,6 +550,7 @@ private fun RecentActivityDetailBottomSheet(
     onDismiss: () -> Unit,
     onRequestDelete: () -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val typeLabel = when (item) {
         is RecentActivityItem.Shift -> "Duty Shift"
         is RecentActivityItem.Expense -> "Expense"
@@ -566,9 +559,9 @@ private fun RecentActivityDetailBottomSheet(
     val truncatedAmount = remember(item.amount) { ShiftlyFormatters.truncate3(item.amount) }
     val isZero = truncatedAmount.compareTo(BigDecimal.ZERO) == 0
     val amountColor = when {
-        isZero -> OledPureWhite
-        item.isInflow -> EmeraldSuccess
-        else -> RoseAlert
+        isZero -> colors.textPrimary
+        item.isInflow -> colors.mintTextOnSurface
+        else -> colors.coralTextOnSurface
     }
     val formattedAmount = remember(currencySymbol, item.amount, item.isInflow, isZero) {
         ShiftlyFormatters.formatCurrency(
@@ -601,7 +594,7 @@ private fun RecentActivityDetailBottomSheet(
                     fontFamily = SoraFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),
-                color = OledPureWhite,
+                color = colors.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -609,7 +602,7 @@ private fun RecentActivityDetailBottomSheet(
                 text = buildHeroCurrencyAnnotatedString(
                     formattedAmount = formattedAmount,
                     style = amountStyle,
-                    decimalColor = MutedText
+                    decimalColor = colors.textMuted
                 ),
                 style = amountStyle,
                 color = amountColor,
@@ -622,36 +615,36 @@ private fun RecentActivityDetailBottomSheet(
                 .fillMaxWidth()
                 .oledFlatSurface(
                     shape = RoundedCornerShape(24.dp),
-                    backgroundColor = OledFlatSurface,
-                    borderColor = OledHairlineBorder
+                    backgroundColor = colors.surface,
+                    borderColor = colors.border
                 )
                 .padding(horizontal = 16.dp, vertical = 6.dp)
         ) {
             DetailRow(label = "Date", value = item.dateLabel)
             when (item) {
                 is RecentActivityItem.Shift -> {
-                    HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Time", value = item.timeRange)
-                    HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Duration", value = item.durationLabel)
-                    HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Day Type", value = item.dayTypeLabel)
-                    HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(
                         label = "Hourly Rate",
                         value = ShiftlyFormatters.formatCurrency(currencySymbol, item.entity.lockedHourlyRate)
                     )
                 }
                 is RecentActivityItem.Expense -> {
-                    HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Time", value = item.timeLabel)
-                    HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Category", value = item.category)
                 }
                 is RecentActivityItem.LoanPayment -> {
-                    HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Time", value = item.timeLabel)
-                    HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Loan", value = item.loan.gadgetName)
                 }
             }
@@ -663,8 +656,8 @@ private fun RecentActivityDetailBottomSheet(
             onClick = onRequestDelete,
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = RoseAlert,
-                contentColor = Color.White
+                containerColor = colors.coralBright,
+                contentColor = colors.onAccent
             ),
             elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 0.dp,
@@ -697,6 +690,7 @@ private fun DetailRow(
     label: String,
     value: String
 ) {
+    val colors = ShiftlyColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -710,7 +704,7 @@ private fun DetailRow(
                 fontFamily = SoraFontFamily,
                 fontSize = 13.sp
             ),
-            color = MutedText
+            color = colors.textMuted
         )
         Text(
             text = value,
@@ -720,7 +714,7 @@ private fun DetailRow(
                 fontSize = 13.sp,
                 fontFeatureSettings = "tnum"
             ),
-            color = OledPureWhite,
+            color = colors.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

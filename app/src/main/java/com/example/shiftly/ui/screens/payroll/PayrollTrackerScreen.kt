@@ -49,13 +49,7 @@ import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.oledFlatSurface
-import com.example.shiftly.ui.theme.EmeraldSuccess
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.OledCanvasBlack
-import com.example.shiftly.ui.theme.OledFlatSurface
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledPureWhite
-import com.example.shiftly.ui.theme.OledSecondaryFlat
+import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -180,6 +174,7 @@ fun PayrollTrackerScreen(
 ) {
     val viewModel: PayrollTrackerViewModel = viewModel(factory = PayrollTrackerViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
 
     var showYearPicker by remember { mutableStateOf(false) }
@@ -206,7 +201,7 @@ fun PayrollTrackerScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(OledCanvasBlack)
+            .background(colors.background)
             .statusBarsPadding()
     ) {
         ShiftlySubScreenTopBar(
@@ -241,8 +236,8 @@ fun PayrollTrackerScreen(
                         .padding(horizontal = 16.dp)
                         .oledFlatSurface(
                             shape = RoundedCornerShape(24.dp),
-                            backgroundColor = OledFlatSurface,
-                            borderColor = OledHairlineBorder
+                            backgroundColor = colors.surface,
+                            borderColor = colors.border
                         )
                 ) {
                     Column(
@@ -259,7 +254,7 @@ fun PayrollTrackerScreen(
                                 fontSize = 11.sp,
                                 letterSpacing = 0.7.sp
                             ),
-                            color = MutedText
+                            color = colors.textMuted
                         )
 
                         ShiftlyAnimatedCurrencyText(
@@ -272,14 +267,14 @@ fun PayrollTrackerScreen(
                                 lineHeight = 38.sp,
                                 fontFeatureSettings = "tnum"
                             ),
-                            color = if (state.accruedThirteenthMonth > 0.0005) EmeraldSuccess else OledPureWhite,
+                            color = if (state.accruedThirteenthMonth > 0.0005) colors.mintInk else colors.textPrimary,
                             styleHeroDecimals = true,
-                            decimalColor = MutedText,
+                            decimalColor = colors.textMuted,
                             maxLines = 1,
                             softWrap = false
                         )
 
-                        HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                        HorizontalDivider(thickness = 1.dp, color = colors.border)
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -292,7 +287,7 @@ fun PayrollTrackerScreen(
                                         fontFamily = SoraFontFamily,
                                         fontSize = 10.sp
                                     ),
-                                    color = MutedText
+                                    color = colors.textMuted
                                 )
                                 Text(
                                     text = ShiftlyFormatters.formatCurrency(state.currencySymbol, state.ytdBasicPay),
@@ -300,7 +295,7 @@ fun PayrollTrackerScreen(
                                         fontFamily = SoraFontFamily,
                                         fontWeight = FontWeight.Bold
                                     ).tabular(),
-                                    color = OledPureWhite
+                                    color = colors.textPrimary
                                 )
                             }
                             Column(
@@ -313,7 +308,7 @@ fun PayrollTrackerScreen(
                                         fontFamily = SoraFontFamily,
                                         fontSize = 10.sp
                                     ),
-                                    color = MutedText
+                                    color = colors.textMuted
                                 )
                                 Text(
                                     text = ShiftlyFormatters.formatCurrency(state.currencySymbol, state.projectedYearEndPayout),
@@ -321,7 +316,7 @@ fun PayrollTrackerScreen(
                                         fontFamily = SoraFontFamily,
                                         fontWeight = FontWeight.Bold
                                     ).tabular(),
-                                    color = OledPureWhite
+                                    color = colors.textPrimary
                                 )
                             }
                         }
@@ -344,7 +339,7 @@ fun PayrollTrackerScreen(
                             fontSize = 11.sp,
                             letterSpacing = 0.8.sp
                         ),
-                        color = MutedText,
+                        color = colors.textMuted,
                         modifier = Modifier
                             .padding(horizontal = 4.dp)
                             .semantics { heading() }
@@ -355,8 +350,8 @@ fun PayrollTrackerScreen(
                             .fillMaxWidth()
                             .oledFlatSurface(
                                 shape = RoundedCornerShape(24.dp),
-                                backgroundColor = OledFlatSurface,
-                                borderColor = OledHairlineBorder
+                                backgroundColor = colors.surface,
+                                borderColor = colors.border
                             )
                     ) {
                         Column(
@@ -477,7 +472,7 @@ fun PayrollTrackerScreen(
                             fontSize = 11.sp,
                             letterSpacing = 0.8.sp
                         ),
-                        color = MutedText,
+                        color = colors.textMuted,
                         modifier = Modifier
                             .padding(horizontal = 4.dp)
                             .semantics { heading() }
@@ -488,8 +483,8 @@ fun PayrollTrackerScreen(
                             .fillMaxWidth()
                             .oledFlatSurface(
                                 shape = RoundedCornerShape(24.dp),
-                                backgroundColor = OledFlatSurface,
-                                borderColor = OledHairlineBorder
+                                backgroundColor = colors.surface,
+                                borderColor = colors.border
                             )
                     ) {
                         Column(
@@ -513,7 +508,7 @@ fun PayrollTrackerScreen(
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 14.sp
                                             ),
-                                            color = OledPureWhite
+                                            color = colors.textPrimary
                                         )
                                         Text(
                                             text = "Basic pay ${ShiftlyFormatters.formatCurrency(state.currencySymbol, item.basicPay)}",
@@ -521,7 +516,7 @@ fun PayrollTrackerScreen(
                                                 fontFamily = SoraFontFamily,
                                                 fontSize = 11.5.sp
                                             ).tabular(),
-                                            color = OledSecondaryFlat
+                                            color = colors.textSecondary
                                         )
                                     }
                                     Text(
@@ -531,11 +526,11 @@ fun PayrollTrackerScreen(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp
                                         ).tabular(),
-                                        color = if (item.accruedShare > 0.0005) EmeraldSuccess else MutedText
+                                        color = if (item.accruedShare > 0.0005) colors.mintInk else colors.textMuted
                                     )
                                 }
                                 if (index < state.monthlyBreakdown.lastIndex) {
-                                    HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                                 }
                             }
                         }

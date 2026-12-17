@@ -33,7 +33,7 @@ import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.theme.OledCanvasBlack
+import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.CutoffWindow
@@ -177,12 +177,13 @@ fun HomeScreenContent(
         }
     }
 
+    val colors = ShiftlyColors.current
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OledCanvasBlack)
+            .background(colors.background)
     ) {
         LazyColumn(
             state = listState,
@@ -339,7 +340,7 @@ private fun HomeScreenPreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(OledCanvasBlack)
+                .background(ShiftlyColors.current.background)
         ) {
             HomeScreenContent(
                 state = sampleHomePreviewState(today, notifications = sampleNotifications),

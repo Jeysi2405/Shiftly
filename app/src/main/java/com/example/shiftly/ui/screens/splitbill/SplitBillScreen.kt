@@ -61,7 +61,6 @@ import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
@@ -166,7 +165,7 @@ fun SplitBillScreen(
                         shape = ShiftlyShapes.Button,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.coralBright,
-                            contentColor = PureWhite
+                            contentColor = colors.onAccent
                         ),
                         elevation = ButtonDefaults.buttonElevation(
                             defaultElevation = 0.dp,

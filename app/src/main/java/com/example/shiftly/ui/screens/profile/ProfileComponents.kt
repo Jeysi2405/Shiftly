@@ -28,8 +28,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
@@ -65,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.ui.components.ShiftlyIosSegmentedControl
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
@@ -75,36 +80,152 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.NavActivePillFill
-import com.example.shiftly.ui.theme.NegativeRed
-import com.example.shiftly.ui.theme.OledCanvasBlack
-import com.example.shiftly.ui.theme.OledFlatSheetSurface
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import java.io.File
 import java.util.Locale
 
-private val TrensitProfileMutedGray = MutedText
-private val TrensitProfilePureWhite = OledPureWhite
-private val TrensitProfileLossCoral = NegativeRed
+@Composable
+fun SettingsAppearanceCard(
+    selectedMode: AppThemeMode,
+    onSelectMode: (AppThemeMode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    val boxShape = RoundedCornerShape(16.dp)
+    val trackShape = RoundedCornerShape(12.dp)
+    val pillShape = RoundedCornerShape(10.dp)
+    val subtitle = when (selectedMode) {
+        AppThemeMode.DARK -> "Pitch-black OLED dark mode"
+        AppThemeMode.LIGHT -> "Soft eye-comfort light mode"
+        AppThemeMode.SYSTEM -> "Matches your device theme"
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(boxShape)
+            .background(colors.sheetSurface, boxShape)
+            .border(1.dp, colors.border, boxShape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ShiftlyAnimatedIcon(
+                imageVector = Icons.Outlined.Palette,
+                contentDescription = null,
+                tint = colors.textPrimary,
+                animateOnMount = false,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "Appearance",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = SoraFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(trackShape)
+                .background(colors.inputSurface, trackShape)
+                .border(1.dp, colors.border, trackShape)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            AppThemeMode.entries.forEach { mode ->
+                val isSelected = mode == selectedMode
+                val icon = when (mode) {
+                    AppThemeMode.DARK -> Icons.Outlined.DarkMode
+                    AppThemeMode.LIGHT -> Icons.Outlined.LightMode
+                    AppThemeMode.SYSTEM -> Icons.Outlined.BrightnessAuto
+                }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 38.dp)
+                        .clip(pillShape)
+                        .background(
+                            color = if (isSelected) colors.card else Color.Transparent,
+                            shape = pillShape
+                        )
+                        .then(
+                            if (isSelected) {
+                                Modifier.border(1.dp, colors.azureAccent.copy(alpha = 0.35f), pillShape)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .shiftlyPressClickable(role = Role.RadioButton) {
+                            onSelectMode(mode)
+                        }
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (isSelected) colors.azureAccent else colors.textSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = mode.label,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = SoraFontFamily,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = 13.sp
+                        ),
+                        color = if (isSelected) colors.textPrimary else colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun SettingsOutlinedGroupBox(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val boxShape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(boxShape)
-            .background(OledFlatSheetSurface, boxShape)
-            .border(1.dp, OledHairlineBorder, boxShape),
+            .background(colors.sheetSurface, boxShape)
+            .border(1.dp, colors.border, boxShape),
         content = content
     )
 }
@@ -115,6 +236,7 @@ fun ProfilePitchBlackRow(
     title: String,
     onClick: () -> Unit
 ) {
+    val colors = ShiftlyColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -127,7 +249,7 @@ fun ProfilePitchBlackRow(
         ShiftlyAnimatedIcon(
             imageVector = icon,
             contentDescription = null,
-            tint = TrensitProfilePureWhite,
+            tint = colors.textPrimary,
             animateOnMount = false,
             modifier = Modifier.size(20.dp)
         )
@@ -138,7 +260,7 @@ fun ProfilePitchBlackRow(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
-            color = TrensitProfilePureWhite,
+            color = colors.textPrimary,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -146,7 +268,7 @@ fun ProfilePitchBlackRow(
         ShiftlyAnimatedIcon(
             imageVector = Icons.Outlined.ChevronRight,
             contentDescription = null,
-            tint = TrensitProfileMutedGray,
+            tint = colors.textMuted,
             animateOnMount = false,
             modifier = Modifier.size(16.dp)
         )
@@ -161,14 +283,15 @@ fun ProfilePitchBlackSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     onRowClick: () -> Unit = { onCheckedChange(!checked) }
 ) {
+    val colors = ShiftlyColors.current
     val boxShape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
             .clip(boxShape)
-            .background(OledFlatSheetSurface, boxShape)
-            .border(1.dp, OledHairlineBorder, boxShape)
+            .background(colors.sheetSurface, boxShape)
+            .border(1.dp, colors.border, boxShape)
             .shiftlyPressClickable(role = Role.Button, onClick = onRowClick)
             .padding(horizontal = 14.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -177,7 +300,7 @@ fun ProfilePitchBlackSwitchRow(
         ShiftlyAnimatedIcon(
             imageVector = icon,
             contentDescription = null,
-            tint = TrensitProfilePureWhite,
+            tint = colors.textPrimary,
             animateOnMount = false,
             modifier = Modifier.size(20.dp)
         )
@@ -188,7 +311,7 @@ fun ProfilePitchBlackSwitchRow(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
-            color = TrensitProfilePureWhite,
+            color = colors.textPrimary,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -236,7 +359,7 @@ fun SettingsInlineUpdateSection(
             ShiftlyAnimatedIcon(
                 imageVector = Icons.Outlined.Refresh,
                 contentDescription = null,
-                tint = TrensitProfilePureWhite,
+                tint = colors.textPrimary,
                 animateOnMount = false,
                 modifier = Modifier.size(20.dp)
             )
@@ -251,7 +374,7 @@ fun SettingsInlineUpdateSection(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
-                    color = TrensitProfilePureWhite,
+                    color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -269,8 +392,8 @@ fun SettingsInlineUpdateSection(
                 }
                 val statusColor = when (state) {
                     is UpdateState.Available, is UpdateState.ReadyToInstall -> colors.azureAccent
-                    is UpdateState.Error -> TrensitProfileLossCoral
-                    else -> TrensitProfileMutedGray
+                    is UpdateState.Error -> colors.coralBright
+                    else -> colors.textMuted
                 }
                 Text(
                     text = statusText,
@@ -340,7 +463,7 @@ fun SettingsInlineUpdateSection(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
-                            color = TrensitProfileLossCoral
+                            color = colors.coralBright
                         )
                     }
                 }
@@ -418,7 +541,7 @@ fun SettingsInlineUpdateSection(
                             fontFamily = SoraFontFamily,
                             fontFeatureSettings = "tnum"
                         ),
-                        color = TrensitProfileMutedGray
+                        color = colors.textMuted
                     )
                     Text(
                         text = formatSpeedMbPerSec(state.speedBytesPerSec),
@@ -426,7 +549,7 @@ fun SettingsInlineUpdateSection(
                             fontFamily = SoraFontFamily,
                             fontFeatureSettings = "tnum"
                         ),
-                        color = TrensitProfileMutedGray
+                        color = colors.textMuted
                     )
                 }
             }
@@ -522,7 +645,7 @@ fun LegalInfoBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(OledCanvasBlack)
+                .background(colors.background)
                 .statusBarsPadding()
         ) {
             ShiftlySubScreenTopBar(
@@ -569,7 +692,7 @@ fun LegalInfoBottomSheet(
                     if (index < clauses.lastIndex) {
                         HorizontalDivider(
                             thickness = 1.dp,
-                            color = OledHairlineBorder
+                            color = colors.border
                         )
                     }
                 }
@@ -674,12 +797,12 @@ fun FeedbackBottomSheet(
                                 .heightIn(min = 42.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(
-                                    color = if (isSelected) NavActivePillFill else colors.cardElevated,
+                                    color = if (isSelected) colors.navActivePillFill else colors.cardElevated,
                                     shape = RoundedCornerShape(14.dp)
                                 )
                                 .border(
                                     width = 1.dp,
-                                    color = if (isSelected) SoftBlue.copy(alpha = 0.45f) else OledHairlineBorder,
+                                    color = if (isSelected) colors.azureAccent.copy(alpha = 0.45f) else colors.border,
                                     shape = RoundedCornerShape(14.dp)
                                 )
                                 .shiftlyPressClickable(role = Role.Button) {
@@ -695,7 +818,7 @@ fun FeedbackBottomSheet(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
-                                color = if (isSelected) SoftBlue else colors.textSecondary,
+                                color = if (isSelected) colors.azureAccent else colors.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1343,7 +1466,7 @@ fun ViewLogBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(OledCanvasBlack)
+                .background(colors.background)
                 .statusBarsPadding()
         ) {
             ShiftlySubScreenTopBar(
@@ -1423,7 +1546,7 @@ fun ViewLogBottomSheet(
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(CircleShape)
-                                                        .background(NavActivePillFill, CircleShape)
+                                                        .background(colors.navActivePillFill, CircleShape)
                                                         .padding(horizontal = 8.dp, vertical = 3.dp),
                                                     contentAlignment = Alignment.Center
                                                 ) {
@@ -1434,7 +1557,7 @@ fun ViewLogBottomSheet(
                                                             fontWeight = FontWeight.SemiBold,
                                                             fontSize = 11.sp
                                                         ),
-                                                        color = SoftBlue
+                                                        color = colors.azureAccent
                                                     )
                                                 }
                                             }

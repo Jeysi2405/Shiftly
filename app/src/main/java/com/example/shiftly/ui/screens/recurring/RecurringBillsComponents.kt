@@ -59,15 +59,6 @@ import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.loans.LoanDueDayPickerDialog
 import com.example.shiftly.ui.screens.loans.formatOrdinalDayOfMonth
 import com.example.shiftly.ui.screens.oledFlatSurface
-import com.example.shiftly.ui.theme.EmeraldSuccess
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.OledFlatSurface
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledInputGray
-import com.example.shiftly.ui.theme.OledInputGrayBorder
-import com.example.shiftly.ui.theme.OledPureWhite
-import com.example.shiftly.ui.theme.OledSecondaryFlat
-import com.example.shiftly.ui.theme.RoseAlert
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
@@ -78,14 +69,15 @@ fun RecurringBillsSummaryCard(
     state: RecurringBillsUiState,
     modifier: Modifier = Modifier
 ) {
+    val colors = ShiftlyColors.current
     val currency = state.currencySymbol
     Box(
         modifier = modifier
             .fillMaxWidth()
             .oledFlatSurface(
                 shape = RoundedCornerShape(24.dp),
-                backgroundColor = OledFlatSurface,
-                borderColor = OledHairlineBorder
+                backgroundColor = colors.surface,
+                borderColor = colors.border
             )
     ) {
         Column(
@@ -107,7 +99,7 @@ fun RecurringBillsSummaryCard(
                         fontSize = 11.sp,
                         letterSpacing = 0.8.sp
                     ),
-                    color = MutedText
+                    color = colors.textMuted
                 )
                 if (state.currentMonthLabel.isNotBlank()) {
                     Text(
@@ -117,7 +109,7 @@ fun RecurringBillsSummaryCard(
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp
                         ),
-                        color = MutedText
+                        color = colors.textMuted
                     )
                 }
             }
@@ -132,14 +124,14 @@ fun RecurringBillsSummaryCard(
                     lineHeight = 38.sp,
                     fontFeatureSettings = "tnum"
                 ),
-                color = OledPureWhite,
+                color = colors.textPrimary,
                 styleHeroDecimals = true,
-                decimalColor = MutedText,
+                decimalColor = colors.textMuted,
                 maxLines = 1,
                 softWrap = false
             )
 
-            HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+            HorizontalDivider(thickness = 1.dp, color = colors.border)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -155,7 +147,7 @@ fun RecurringBillsSummaryCard(
                             fontSize = 10.sp,
                             letterSpacing = 0.5.sp
                         ),
-                        color = MutedText
+                        color = colors.textMuted
                     )
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currency, state.unpaidTotal),
@@ -164,7 +156,7 @@ fun RecurringBillsSummaryCard(
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         ).tabular(),
-                        color = if (state.unpaidTotal > 0.0005) RoseAlert else MutedText
+                        color = if (state.unpaidTotal > 0.0005) colors.coralInk else colors.textMuted
                     )
                 }
 
@@ -180,7 +172,7 @@ fun RecurringBillsSummaryCard(
                             fontSize = 10.sp,
                             letterSpacing = 0.5.sp
                         ),
-                        color = MutedText
+                        color = colors.textMuted
                     )
                     Text(
                         text = "${state.paidCount} paid · ${state.unpaidCount} due",
@@ -189,7 +181,7 @@ fun RecurringBillsSummaryCard(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ).tabular(),
-                        color = OledPureWhite
+                        color = colors.textPrimary
                     )
                 }
             }
@@ -235,7 +227,7 @@ fun RecurringBillRowItem(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
-                color = OledPureWhite,
+                color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -245,7 +237,7 @@ fun RecurringBillRowItem(
                     fontFamily = SoraFontFamily,
                     fontSize = 12.sp
                 ).tabular(),
-                color = if (item.isDueSoonOrOverdue) RoseAlert else OledSecondaryFlat,
+                color = if (item.isDueSoonOrOverdue) colors.coralInk else colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -256,7 +248,7 @@ fun RecurringBillRowItem(
                         fontFamily = SoraFontFamily,
                         fontSize = 11.5.sp
                     ),
-                    color = MutedText,
+                    color = colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -274,7 +266,7 @@ fun RecurringBillRowItem(
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 ).tabular(),
-                color = OledPureWhite,
+                color = colors.textPrimary,
                 maxLines = 1
             )
 
@@ -286,7 +278,7 @@ fun RecurringBillRowItem(
                     Icon(
                         imageVector = Icons.Outlined.CheckCircle,
                         contentDescription = null,
-                        tint = EmeraldSuccess,
+                        tint = colors.mintInk,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
@@ -296,7 +288,7 @@ fun RecurringBillRowItem(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp
                         ),
-                        color = EmeraldSuccess
+                        color = colors.mintInk
                     )
                 }
             } else {
@@ -430,10 +422,10 @@ fun AddEditRecurringBillSheet(
                 onClick = onDelete,
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = RoseAlert.copy(alpha = 0.12f),
-                    contentColor = RoseAlert
+                    containerColor = colors.coralBright.copy(alpha = 0.12f),
+                    contentColor = colors.coralInk
                 ),
-                border = BorderStroke(1.dp, RoseAlert.copy(alpha = 0.3f)),
+                border = BorderStroke(1.dp, colors.coralBright.copy(alpha = 0.3f)),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                 modifier = Modifier
@@ -510,8 +502,8 @@ private fun RecurringBillNoteField(
                 .fillMaxWidth()
                 .heightIn(min = 68.dp)
                 .clip(shape)
-                .background(OledInputGray)
-                .border(1.dp, OledInputGrayBorder, shape)
+                .background(colors.inputSurface)
+                .border(1.dp, colors.inputBorder, shape)
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             if (value.isEmpty()) {
@@ -521,7 +513,7 @@ private fun RecurringBillNoteField(
                         fontFamily = SoraFontFamily,
                         fontSize = 14.sp
                     ),
-                    color = MutedText
+                    color = colors.textMuted
                 )
             }
             BasicTextField(

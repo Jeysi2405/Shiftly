@@ -106,8 +106,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.4.0",
+            versionName = "4.4.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added a soft, eye-friendly Light Mode designed to reduce glare and keep text easy to read.",
+                "Added an Appearance option in Settings so you can switch between Dark, Light, or Auto (matches your phone).",
+                "Updated every screen, popup, and button across the app—including status bar icons—for clear readability in both themes.",
+                "Your chosen theme is now saved and included when you back up or restore your data."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.4.0",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Renamed the default Cash wallet to Cash In Hand and removed automatic deductions from expenses and loan payments.",
                 "Added an Add Cash In Hand input and button directly inside the Cash In Hand bottom sheet alongside direct balance editing.",

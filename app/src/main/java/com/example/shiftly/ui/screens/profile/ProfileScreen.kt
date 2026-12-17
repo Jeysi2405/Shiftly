@@ -58,14 +58,12 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyOptionPickerBottomSheet
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.OledCanvasBlack
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledPureWhite
+import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.utils.AppUpdateManager
@@ -258,6 +256,9 @@ fun ProfileScreen(
         installedVersion = installedVersion,
         updateState = updateState,
         onOpenSheet = onOpenSheet,
+        onSelectThemeMode = { mode ->
+            viewModel.setThemeMode(mode)
+        },
         onToggleAllNotifications = { enabled ->
             if (enabled) {
                 ensureNotificationPermissionThen {
@@ -390,6 +391,7 @@ private fun SettingsScreenContent(
     installedVersion: String,
     updateState: UpdateState,
     onOpenSheet: (ActiveSettingsSheet) -> Unit,
+    onSelectThemeMode: (AppThemeMode) -> Unit = {},
     onToggleAllNotifications: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit,
     onOpenUpdateSheet: () -> Unit = {},
@@ -401,17 +403,18 @@ private fun SettingsScreenContent(
     onRestoreBackup: () -> Unit = {},
     listState: LazyListState = rememberLazyListState()
 ) {
+    val colors = ShiftlyColors.current
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(OledCanvasBlack)
+            .background(colors.background)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(OledCanvasBlack)
+                .background(colors.background)
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
@@ -423,7 +426,7 @@ private fun SettingsScreenContent(
                     fontSize = 30.sp,
                     lineHeight = 36.sp
                 ),
-                color = OledPureWhite,
+                color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
@@ -443,6 +446,13 @@ private fun SettingsScreenContent(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item(key = "settings_appearance", contentType = "appearance_card") {
+                SettingsAppearanceCard(
+                    selectedMode = state.themeMode,
+                    onSelectMode = onSelectThemeMode
+                )
+            }
+
             item(key = "settings_notifications", contentType = "switch_row") {
                 ProfilePitchBlackSwitchRow(
                     icon = Icons.Outlined.Notifications,
@@ -462,7 +472,7 @@ private fun SettingsScreenContent(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
-                        color = MutedText,
+                        color = colors.textMuted,
                         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                     )
                     SettingsOutlinedGroupBox {
@@ -474,7 +484,7 @@ private fun SettingsScreenContent(
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 14.dp),
                             thickness = 1.dp,
-                            color = OledHairlineBorder
+                            color = colors.border
                         )
                         ProfilePitchBlackRow(
                             icon = Icons.Outlined.TableChart,
@@ -484,7 +494,7 @@ private fun SettingsScreenContent(
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 14.dp),
                             thickness = 1.dp,
-                            color = OledHairlineBorder
+                            color = colors.border
                         )
                         ProfilePitchBlackRow(
                             icon = Icons.Outlined.Download,
@@ -504,7 +514,7 @@ private fun SettingsScreenContent(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
-                        color = MutedText,
+                        color = colors.textMuted,
                         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                     )
                     SettingsOutlinedGroupBox {
@@ -520,7 +530,7 @@ private fun SettingsScreenContent(
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 14.dp),
                             thickness = 1.dp,
-                            color = OledHairlineBorder
+                            color = colors.border
                         )
                         ProfilePitchBlackRow(
                             icon = Icons.Outlined.AutoAwesome,
@@ -530,7 +540,7 @@ private fun SettingsScreenContent(
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 14.dp),
                             thickness = 1.dp,
-                            color = OledHairlineBorder
+                            color = colors.border
                         )
                         ProfilePitchBlackRow(
                             icon = Icons.Outlined.ChatBubbleOutline,
@@ -550,7 +560,7 @@ private fun SettingsScreenContent(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
-                        color = MutedText,
+                        color = colors.textMuted,
                         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                     )
                     SettingsOutlinedGroupBox {
@@ -562,7 +572,7 @@ private fun SettingsScreenContent(
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 14.dp),
                             thickness = 1.dp,
-                            color = OledHairlineBorder
+                            color = colors.border
                         )
                         ProfilePitchBlackRow(
                             icon = Icons.Outlined.Lock,
@@ -572,7 +582,7 @@ private fun SettingsScreenContent(
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 14.dp),
                             thickness = 1.dp,
-                            color = OledHairlineBorder
+                            color = colors.border
                         )
                         ProfilePitchBlackRow(
                             icon = Icons.Outlined.Description,
@@ -658,10 +668,11 @@ private fun shareExportFile(
 @Composable
 private fun SettingsScreenPreview() {
     ShiftlyTheme {
+        val colors = ShiftlyColors.current
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(OledCanvasBlack)
+                .background(colors.background)
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),

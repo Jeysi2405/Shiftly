@@ -126,18 +126,8 @@ import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
-import com.example.shiftly.ui.theme.GlassHairlineRim
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.NavActivePillFill
-import com.example.shiftly.ui.theme.OledFlatSurface
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledInputGray
-import com.example.shiftly.ui.theme.OledInputGrayBorder
-import com.example.shiftly.ui.theme.OledPureWhite
-import com.example.shiftly.ui.theme.OledSecondaryGlass
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -174,7 +164,7 @@ private fun categoryAccentColor(category: String, colors: ShiftlyColors): Color 
         "food" -> colors.iosOrange
         "transport" -> colors.azureAccent
         "bills" -> colors.nightDiffPurple
-        "supplies" -> SoftBlue
+        "supplies" -> colors.azureAccent
         "savings" -> colors.mintBright
         "split bill" -> colors.azurePrimary
         else -> colors.coralBright
@@ -197,7 +187,7 @@ fun ExpenseSummaryCard(
     }
     val hasSpend = monthlyTotal > 0.004
     val amountColor = if (hasSpend) colors.coralTextOnSurface else colors.textPrimary
-    val decimalColor = if (hasSpend) colors.coralTextOnSurface.copy(alpha = 0.62f) else MutedText
+    val decimalColor = if (hasSpend) colors.coralTextOnSurface.copy(alpha = 0.62f) else colors.textMuted
     val countLabel = remember(expenseCount, totalReceiptCount) {
         val base = if (expenseCount == 1) "1 expense" else "$expenseCount expenses"
         if (totalReceiptCount > 0) "$base · $totalReceiptCount receipt${if (totalReceiptCount == 1) "" else "s"}" else base
@@ -244,7 +234,7 @@ fun ExpenseSummaryCard(
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ).tabular(),
-                        color = MutedText
+                        color = colors.textMuted
                     )
                 }
 
@@ -339,7 +329,7 @@ fun ExpenseEmptyCard(
     Surface(
         shape = ShiftlyShapes.Card,
         color = colors.card,
-        border = BorderStroke(1.dp, GlassHairlineRim),
+        border = BorderStroke(1.dp, colors.hairlineRim),
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -353,7 +343,7 @@ fun ExpenseEmptyCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
                 contentDescription = null,
-                tint = MutedText.copy(alpha = 0.72f),
+                tint = colors.textMuted.copy(alpha = 0.72f),
                 modifier = Modifier.size(28.dp)
             )
             Text(
@@ -369,7 +359,7 @@ fun ExpenseEmptyCard(
                 modifier = Modifier
                     .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
                     .clip(CircleShape)
-                    .background(NavActivePillFill, CircleShape)
+                    .background(colors.navActivePillFill, CircleShape)
                     .shiftlyPressClickable(role = Role.Button, onClick = onAddExpense)
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -378,7 +368,7 @@ fun ExpenseEmptyCard(
                 Icon(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = null,
-                    tint = SoftBlue,
+                    tint = colors.azureAccent,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -388,7 +378,7 @@ fun ExpenseEmptyCard(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     ),
-                    color = SoftBlue,
+                    color = colors.azureAccent,
                     maxLines = 1
                 )
             }
@@ -645,6 +635,7 @@ fun AddExpenseSheetContent(
     editKey: Any? = null,
     originalReceiptPath: String? = null
 ) {
+    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -804,7 +795,7 @@ fun AddExpenseSheetContent(
                 modifier = Modifier
                     .size(width = 36.dp, height = 4.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.28f * dragHandleAlpha))
+                    .background(colors.dragHandle.copy(alpha = colors.dragHandle.alpha * dragHandleAlpha))
             )
         }
 
@@ -819,7 +810,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = "Delete Expense",
-                            tint = ShiftlyColors.current.coralInk,
+                            tint = colors.coralInk,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -847,7 +838,7 @@ fun AddExpenseSheetContent(
                 value = selectedCategory,
                 onClick = { showCategoryPrompt = true },
                 leadingIconVector = categoryMaterialIcon(selectedCategory),
-                leadingIconTint = OledPureWhite,
+                leadingIconTint = colors.textPrimary,
                 showChevron = true,
                 centerContent = false,
                 modifier = Modifier.weight(1f)
@@ -857,7 +848,7 @@ fun AddExpenseSheetContent(
                 label = "Wallet",
                 value = selectedWallet,
                 onClick = { showWalletPrompt = true },
-                leadingIconTint = OledPureWhite,
+                leadingIconTint = colors.textPrimary,
                 showChevron = true,
                 centerContent = false,
                 modifier = Modifier.weight(1f)
@@ -874,7 +865,7 @@ fun AddExpenseSheetContent(
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
                 leadingIconVector = Icons.Rounded.CalendarToday,
-                leadingIconTint = OledPureWhite,
+                leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
@@ -886,7 +877,7 @@ fun AddExpenseSheetContent(
                 value = selectedTime.format(timeFormatter),
                 onClick = { showTimePicker = true },
                 leadingIconVector = Icons.Rounded.AccessTime,
-                leadingIconTint = OledPureWhite,
+                leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
@@ -912,7 +903,7 @@ fun AddExpenseSheetContent(
                     lineHeight = 14.sp,
                     letterSpacing = 0.5.sp
                 ),
-                color = OledSecondaryGlass
+                color = colors.textSecondaryStrong
             )
 
             if (receiptThumbRequest != null) {
@@ -921,8 +912,8 @@ fun AddExpenseSheetContent(
                         .fillMaxWidth()
                         .oledFlatSurface(
                             shape = RoundedCornerShape(16.dp),
-                            backgroundColor = OledInputGray,
-                            borderColor = OledInputGrayBorder
+                            backgroundColor = colors.inputSurface,
+                            borderColor = colors.inputBorder
                         )
                         .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -943,7 +934,7 @@ fun AddExpenseSheetContent(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ),
-                        color = OledPureWhite,
+                        color = colors.textPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(
@@ -962,7 +953,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Remove receipt",
-                            tint = OledPureWhite,
+                            tint = colors.textPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -983,10 +974,10 @@ fun AddExpenseSheetContent(
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = galleryInteraction,
                         shape = ShiftlyShapes.Control,
-                        border = BorderStroke(1.dp, OledInputGrayBorder),
+                        border = BorderStroke(1.dp, colors.inputBorder),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = OledInputGray,
-                            contentColor = OledPureWhite
+                            containerColor = colors.inputSurface,
+                            contentColor = colors.textPrimary
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                         modifier = Modifier
@@ -997,7 +988,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = Icons.Rounded.PhotoLibrary,
                             contentDescription = null,
-                            tint = OledPureWhite,
+                            tint = colors.textPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -1034,10 +1025,10 @@ fun AddExpenseSheetContent(
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = cameraInteraction,
                         shape = ShiftlyShapes.Control,
-                        border = BorderStroke(1.dp, OledInputGrayBorder),
+                        border = BorderStroke(1.dp, colors.inputBorder),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = OledInputGray,
-                            contentColor = OledPureWhite
+                            containerColor = colors.inputSurface,
+                            contentColor = colors.textPrimary
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                         modifier = Modifier
@@ -1048,7 +1039,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = Icons.Rounded.PhotoCamera,
                             contentDescription = null,
-                            tint = OledPureWhite,
+                            tint = colors.textPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -1206,8 +1197,8 @@ fun ReceiptViewerDialog(
     ) {
         Surface(
             shape = ShiftlyShapes.Dialog,
-            color = OledFlatSurface,
-            border = BorderStroke(1.dp, OledHairlineBorder),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.border),
             shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -1247,7 +1238,7 @@ fun ReceiptViewerDialog(
                             ) {
                                 append(ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount))
                             }
-                            withStyle(SpanStyle(color = MutedText)) {
+                            withStyle(SpanStyle(color = colors.textMuted)) {
                                 append(" · $dateLabel")
                             }
                         }

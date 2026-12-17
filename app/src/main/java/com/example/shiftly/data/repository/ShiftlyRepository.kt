@@ -9,6 +9,7 @@ import com.example.shiftly.data.backup.BackupExpenseRecord
 import com.example.shiftly.data.backup.BackupInstallmentLoan
 import com.example.shiftly.data.backup.BackupPayload
 import com.example.shiftly.data.backup.BackupSplitBill
+import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.local.InAppNotificationItem
@@ -68,6 +69,7 @@ class ShiftlyRepository(context: Context) {
     val minimumWagePerDay: Flow<Double> = prefs.minimumWagePerDay
     val currencySymbol: Flow<String> = prefs.currencySymbol
     val hasCompletedOnboarding: Flow<Boolean> = prefs.hasCompletedOnboarding
+    val themeMode: Flow<AppThemeMode> = prefs.themeMode
     val settingsSnapshot: Flow<ShiftlySettingsSnapshot> = prefs.settingsSnapshot
     val notificationInbox: Flow<List<InAppNotificationItem>> = prefs.notificationInbox
     val iouEntries: Flow<List<IouEntrySetting>> = prefs.iouEntries
@@ -150,6 +152,10 @@ class ShiftlyRepository(context: Context) {
 
     suspend fun updateNotificationsEnabled(enabled: Boolean) = withContext(Dispatchers.IO) {
         prefs.setNotificationsEnabled(enabled)
+    }
+
+    suspend fun updateThemeMode(mode: AppThemeMode) = withContext(Dispatchers.IO) {
+        prefs.setThemeMode(mode)
     }
 
     suspend fun updateIouEntries(items: List<IouEntrySetting>) = withContext(Dispatchers.IO) {

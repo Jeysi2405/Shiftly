@@ -62,7 +62,6 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.theme.NegativeRed
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
@@ -264,7 +263,7 @@ fun DutiesScreen(
             title = "Delete Shift?",
             message = "Delete shift on $formattedDate?",
             confirmLabel = "Delete",
-            confirmButtonColor = NegativeRed,
+            confirmButtonColor = ShiftlyColors.current.coralBright,
             onDismiss = { pendingDeleteShift = null },
             onConfirm = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)

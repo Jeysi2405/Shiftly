@@ -1,5 +1,6 @@
 package com.example.shiftly.data.backup
 
+import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.InstallmentLoanEntity
 import com.example.shiftly.data.local.IouEntrySetting
@@ -95,6 +96,7 @@ object BackupCodec {
                     JSONObject().apply {
                         put("notificationsEnabled", s.notificationsEnabled)
                         put("shiftTimePresets", JSONArray(PreferenceJsonCodec.encodeShiftTimePresets(s.shiftTimePresets)))
+                        put("themeMode", s.themeMode.name)
                     }
                 )
             }
@@ -308,7 +310,8 @@ object BackupCodec {
                 notificationsEnabled = s.optBoolean("notificationsEnabled", true),
                 shiftTimePresets = PreferenceJsonCodec.decodeShiftTimePresets(
                     s.optJSONArray("shiftTimePresets")?.toString()
-                )
+                ),
+                themeMode = AppThemeMode.fromStored(s.optString("themeMode", AppThemeMode.DARK.name))
             )
         }
 

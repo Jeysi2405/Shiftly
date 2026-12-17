@@ -132,13 +132,6 @@ import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.smokedGlassSheet
-import com.example.shiftly.ui.theme.IosOrange
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.NegativeRed
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledInputGray
-import com.example.shiftly.ui.theme.OledInputGrayBorder
-import com.example.shiftly.ui.theme.OledPureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
@@ -261,7 +254,7 @@ private fun InstallmentLoanSummaryCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = colors.cardElevated,
-        border = BorderStroke(1.dp, OledHairlineBorder),
+        border = BorderStroke(1.dp, colors.border),
         shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -301,7 +294,7 @@ private fun InstallmentLoanSummaryCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp
                     ).tabular(),
-                    color = if (isCompleted) colors.mintInk else MutedText,
+                    color = if (isCompleted) colors.mintInk else colors.textMuted,
                     maxLines = 1
                 )
             }
@@ -336,14 +329,14 @@ private fun InstallmentLoanSummaryCard(
                             buildHeroCurrencyAnnotatedString(
                                 formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, remaining),
                                 style = remainingAmountStyle,
-                                decimalColor = MutedText
+                                decimalColor = colors.textMuted
                             )
                         )
                         withStyle(
                             SpanStyle(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = MutedText
+                                color = colors.textMuted
                             )
                         ) {
                             append(" left")
@@ -369,7 +362,7 @@ private fun InstallmentLoanSummaryCard(
             ShiftlyProgressBar(
                 progress = entry.actualProgressFraction,
                 color = progressColor,
-                trackColor = colors.surface,
+                trackColor = colors.progressTrack,
                 height = 6.dp
             )
 
@@ -385,7 +378,7 @@ private fun InstallmentLoanSummaryCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp
                     ).tabular(),
-                    color = MutedText,
+                    color = colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -397,7 +390,7 @@ private fun InstallmentLoanSummaryCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp
                     ).tabular(),
-                    color = if (status == LoanDueStatus.OVERDUE) colors.coralInk else MutedText,
+                    color = if (status == LoanDueStatus.OVERDUE) colors.coralInk else colors.textMuted,
                     maxLines = 1
                 )
             }
@@ -452,7 +445,7 @@ private fun LoanStatusBadge(
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp
             ).tabular(),
-            color = MutedText,
+            color = colors.textMuted,
             maxLines = 1
         )
     } else {
@@ -604,7 +597,7 @@ private fun LoanPaymentEditorBottomSheet(
                     value = selectedDate.format(dateFormatter),
                     onClick = { showDatePicker = true },
                     leadingIconVector = Icons.Rounded.CalendarToday,
-                    leadingIconTint = OledPureWhite,
+                    leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1121,7 +1114,7 @@ private fun LoanEditorFormContent(
                                 if (showRemainingBalance && parsedTerms > 0) {
                                     HorizontalDivider(
                                         thickness = 1.dp,
-                                        color = OledHairlineBorder
+                                        color = colors.border
                                     )
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -1228,7 +1221,7 @@ private fun LoanSummaryGridCell(
                 text = buildHeroCurrencyAnnotatedString(
                     formattedAmount = item.value,
                     style = valueStyle,
-                    decimalColor = MutedText
+                    decimalColor = colors.textMuted
                 ),
                 style = valueStyle,
                 color = item.valueColor,
@@ -1342,7 +1335,7 @@ fun ActiveLoansScreen(
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp
                             ).tabular(),
-                            color = MutedText
+                            color = colors.textMuted
                         )
                     }
 
@@ -1360,7 +1353,7 @@ fun ActiveLoansScreen(
                             text = buildHeroCurrencyAnnotatedString(
                                 formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, totalRemaining),
                                 style = heroStyle,
-                                decimalColor = MutedText
+                                decimalColor = colors.textMuted
                             ),
                             style = heroStyle,
                             color = colors.textPrimary
@@ -1419,7 +1412,7 @@ fun ActiveLoansScreen(
                         endToStartAction = ShiftlySwipeAction(
                             imageVector = Icons.Outlined.Delete,
                             label = "Delete",
-                            backgroundColor = NegativeRed,
+                            backgroundColor = colors.coralBright,
                             onTrigger = { loanToDelete = entry }
                         )
                     ) {
@@ -1455,7 +1448,7 @@ fun ActiveLoansScreen(
             title = "Delete Loan Contract?",
             message = "This will delete ${entry.loan.gadgetName} and all payment history.",
             confirmLabel = "Delete Contract",
-            confirmButtonColor = NegativeRed,
+            confirmButtonColor = colors.coralBright,
             onConfirm = {
                 scope.launch {
                     repository.deleteInstallmentLoan(entry.loan)
@@ -1495,7 +1488,7 @@ private fun LoanPaymentRowItem(
         endToStartAction = ShiftlySwipeAction(
             imageVector = Icons.Outlined.Delete,
             label = "Delete",
-            backgroundColor = NegativeRed,
+            backgroundColor = colors.coralBright,
             onTrigger = onDelete
         ),
         modifier = modifier
@@ -1503,7 +1496,7 @@ private fun LoanPaymentRowItem(
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = colors.cardElevated,
-            border = BorderStroke(1.dp, OledHairlineBorder),
+            border = BorderStroke(1.dp, colors.border),
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1599,7 +1592,7 @@ fun LoanDetailScreen(
                         ShiftlyAnimatedIcon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = "Delete Loan",
-                            tint = NegativeRed,
+                            tint = colors.coralInk,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1618,7 +1611,7 @@ fun LoanDetailScreen(
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = colors.cardElevated,
-                border = BorderStroke(1.dp, OledHairlineBorder),
+                border = BorderStroke(1.dp, colors.border),
                 shadowElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1643,7 +1636,7 @@ fun LoanDetailScreen(
                             text = buildHeroCurrencyAnnotatedString(
                                 formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, remaining),
                                 style = heroStyle,
-                                decimalColor = if (isCompleted) colors.mintInk.copy(alpha = 0.62f) else MutedText
+                                decimalColor = if (isCompleted) colors.mintInk.copy(alpha = 0.62f) else colors.textMuted
                             ),
                             style = heroStyle,
                             color = heroColor
@@ -1659,7 +1652,7 @@ fun LoanDetailScreen(
                     ShiftlyProgressBar(
                         progress = entry.actualProgressFraction,
                         color = if (isCompleted) colors.mintInk else colors.azureAccent,
-                        trackColor = colors.surface,
+                        trackColor = colors.progressTrack,
                         height = 8.dp
                     )
 
@@ -1707,11 +1700,11 @@ fun LoanDetailScreen(
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = colors.cardElevated,
-                    border = BorderStroke(1.dp, OledHairlineBorder),
+                    border = BorderStroke(1.dp, colors.border),
                     shadowElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    val breakdownItems = remember(loan, entry.actualTotalPaid) {
+                    val breakdownItems = remember(loan, entry.actualTotalPaid, colors) {
                         buildList {
                             add(LoanBreakdownItem("Principal", ShiftlyFormatters.formatCurrency(currencySymbol, loan.principal), colors.textPrimary))
                             if (loan.downpayment > 0.0) {
@@ -1780,7 +1773,7 @@ fun LoanDetailScreen(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.azurePrimary,
-                        contentColor = OledPureWhite
+                        contentColor = colors.onAccent
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1803,7 +1796,7 @@ fun LoanDetailScreen(
                         containerColor = colors.cardElevated,
                         contentColor = colors.azureAccent
                     ),
-                    border = BorderStroke(1.dp, OledHairlineBorder),
+                    border = BorderStroke(1.dp, colors.border),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1843,7 +1836,7 @@ fun LoanDetailScreen(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = colors.cardElevated,
-                        border = BorderStroke(1.dp, OledHairlineBorder),
+                        border = BorderStroke(1.dp, colors.border),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Box(
@@ -1935,7 +1928,7 @@ fun LoanDetailScreen(
             title = "Delete Payment?",
             message = "Delete this payment record?",
             confirmLabel = "Delete",
-            confirmButtonColor = NegativeRed,
+            confirmButtonColor = colors.coralBright,
             onConfirm = {
                 scope.launch {
                     repository.deleteLoanPayment(loan, payment)
@@ -1952,7 +1945,7 @@ fun LoanDetailScreen(
             title = "Delete Loan Contract?",
             message = "This will delete ${targetLoan.gadgetName} and all payment history.",
             confirmLabel = "Delete Contract",
-            confirmButtonColor = NegativeRed,
+            confirmButtonColor = colors.coralBright,
             onConfirm = {
                 scope.launch {
                     repository.deleteInstallmentLoan(targetLoan)
@@ -1993,8 +1986,8 @@ private fun LoanMultilineNoteField(
                 .fillMaxWidth()
                 .heightIn(min = 72.dp)
                 .clip(shape)
-                .background(OledInputGray)
-                .border(1.dp, OledInputGrayBorder, shape)
+                .background(colors.inputSurface)
+                .border(1.dp, colors.inputBorder, shape)
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             if (value.isEmpty()) {
@@ -2004,7 +1997,7 @@ private fun LoanMultilineNoteField(
                         fontFamily = SoraFontFamily,
                         fontSize = 14.sp
                     ),
-                    color = MutedText
+                    color = colors.textMuted
                 )
             }
             BasicTextField(
@@ -2092,7 +2085,7 @@ private fun LoanDetailNoteSection(note: String) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = colors.cardElevated,
-            border = BorderStroke(1.dp, OledHairlineBorder),
+            border = BorderStroke(1.dp, colors.border),
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -2140,7 +2133,7 @@ internal fun LoanDueDayPickerDialog(
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = colors.cardElevated,
-            border = BorderStroke(1.dp, OledHairlineBorder),
+            border = BorderStroke(1.dp, colors.border),
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -2194,10 +2187,10 @@ internal fun LoanDueDayPickerDialog(
                                         .weight(1f)
                                         .heightIn(min = 40.dp)
                                         .clip(CircleShape)
-                                        .background(if (isSelected) colors.azureAccent else Color.Transparent)
+                                        .background(if (isSelected) colors.azurePrimary else Color.Transparent)
                                         .border(
                                             width = 1.dp,
-                                            color = if (isSelected) colors.azureAccent else OledHairlineBorder,
+                                            color = if (isSelected) colors.azurePrimary else colors.border,
                                             shape = CircleShape
                                         )
                                         .shiftlyPressClickable { onSelectDay(day) },
@@ -2209,7 +2202,7 @@ internal fun LoanDueDayPickerDialog(
                                             fontFamily = SoraFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                         ).tabular(),
-                                        color = if (isSelected) Color.White else colors.textPrimary
+                                        color = if (isSelected) colors.onAccent else colors.textPrimary
                                     )
                                 }
                             }
@@ -2299,7 +2292,7 @@ private fun LoanPayoffSimulatorSheet(
             colors = SliderDefaults.colors(
                 thumbColor = colors.azureAccent,
                 activeTrackColor = colors.azureAccent,
-                inactiveTrackColor = OledHairlineBorder
+                inactiveTrackColor = colors.border
             )
         )
 
@@ -2316,7 +2309,7 @@ private fun LoanPayoffSimulatorSheet(
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = colors.cardElevated,
-            border = BorderStroke(1.dp, OledHairlineBorder),
+            border = BorderStroke(1.dp, colors.border),
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -2331,13 +2324,13 @@ private fun LoanPayoffSimulatorSheet(
                     value = if (monthsSaved == 1) "1 month" else "$monthsSaved months",
                     valueColor = if (monthsSaved > 0) colors.mintInk else colors.textPrimary
                 )
-                HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                HorizontalDivider(thickness = 1.dp, color = colors.border)
                 SimulatorMetricRow(
                     label = "Updated End of Contract",
                     value = updatedEndDate.format(dateFormatter),
                     valueColor = colors.textPrimary
                 )
-                HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                HorizontalDivider(thickness = 1.dp, color = colors.border)
                 SimulatorMetricRow(
                     label = "Est. Interest / Balance Reduced",
                     value = ShiftlyFormatters.formatCurrency(currencySymbol, estInterestSaved + balanceReduced),
@@ -2356,7 +2349,7 @@ private fun LoanPayoffSimulatorSheet(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = colors.cardElevated,
-                border = BorderStroke(1.dp, OledHairlineBorder),
+                border = BorderStroke(1.dp, colors.border),
                 shadowElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -2373,7 +2366,7 @@ private fun LoanPayoffSimulatorSheet(
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.6.sp
                         ),
-                        color = MutedText
+                        color = colors.textMuted
                     )
                     Text(
                         text = "Snowball (smallest first): $snowballOrder",
@@ -2397,6 +2390,7 @@ private fun SimulatorMetricRow(
     value: String,
     valueColor: Color
 ) {
+    val colors = ShiftlyColors.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2405,7 +2399,7 @@ private fun SimulatorMetricRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
-            color = MutedText
+            color = colors.textMuted
         )
         Text(
             text = value,

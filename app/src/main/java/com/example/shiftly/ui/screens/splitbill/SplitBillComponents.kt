@@ -78,16 +78,8 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
-import com.example.shiftly.ui.theme.GlassHairlineRim
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.NavActivePillFill
-import com.example.shiftly.ui.theme.OledFlatSurface
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledPureWhite
-import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.SoftBlue
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -152,7 +144,7 @@ fun SplitBillSummaryCard(
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ).tabular(),
-                        color = MutedText
+                        color = colors.textMuted
                     )
                 }
 
@@ -165,7 +157,7 @@ fun SplitBillSummaryCard(
                     text = buildHeroCurrencyAnnotatedString(
                         formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, totalPendingAmount),
                         style = heroStyle,
-                        decimalColor = MutedText
+                        decimalColor = colors.textMuted
                     ),
                     style = heroStyle,
                     color = colors.textPrimary
@@ -176,7 +168,7 @@ fun SplitBillSummaryCard(
                 ShiftlyProgressBar(
                     progress = paidFraction,
                     color = colors.mintBright,
-                    trackColor = colors.cardElevated,
+                    trackColor = colors.progressTrack,
                     height = 5.dp
                 )
             }
@@ -350,7 +342,7 @@ fun NewSplitBillSheetContent(
                 Surface(
                     shape = CircleShape,
                     color = colors.cardElevated,
-                    border = BorderStroke(1.dp, OledHairlineBorder),
+                    border = BorderStroke(1.dp, colors.border),
                     shadowElevation = 0.dp,
                     modifier = Modifier
                         .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
@@ -371,7 +363,7 @@ fun NewSplitBillSheetContent(
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = null,
-                            tint = if (personCount < 20) OledPureWhite else colors.textSecondary,
+                            tint = if (personCount < 20) colors.textPrimary else colors.textSecondary,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
@@ -381,7 +373,7 @@ fun NewSplitBillSheetContent(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             ),
-                            color = if (personCount < 20) OledPureWhite else colors.textSecondary
+                            color = if (personCount < 20) colors.textPrimary else colors.textSecondary
                         )
                     }
                 }
@@ -390,7 +382,7 @@ fun NewSplitBillSheetContent(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = colors.cardElevated,
-                border = BorderStroke(1.dp, OledHairlineBorder),
+                border = BorderStroke(1.dp, colors.border),
                 shadowElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -444,7 +436,7 @@ fun NewSplitBillSheetContent(
                                 color = if (isPaid) colors.mintContainer else colors.surface,
                                 border = BorderStroke(
                                     width = 1.dp,
-                                    color = if (isPaid) colors.mintInk.copy(alpha = 0.45f) else GlassHairlineRim
+                                    color = if (isPaid) colors.mintInk.copy(alpha = 0.45f) else colors.hairlineRim
                                 ),
                                 shadowElevation = 0.dp,
                                 modifier = Modifier
@@ -505,7 +497,7 @@ fun NewSplitBillSheetContent(
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 14.dp),
                                 thickness = 1.dp,
-                                color = OledHairlineBorder
+                                color = colors.border
                             )
                         }
                     }
@@ -539,7 +531,7 @@ fun NewSplitBillSheetContent(
                 text = buildHeroCurrencyAnnotatedString(
                     formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, perPersonShare),
                     style = perPersonStyle,
-                    decimalColor = if (hasPositiveAmount) colors.mintTextOnSurface.copy(alpha = 0.65f) else MutedText
+                    decimalColor = if (hasPositiveAmount) colors.mintTextOnSurface.copy(alpha = 0.65f) else colors.textMuted
                 ),
                 style = perPersonStyle,
                 color = if (hasPositiveAmount) colors.mintTextOnSurface else colors.textPrimary
@@ -572,7 +564,7 @@ fun SplitBillEmptyCard(
     Surface(
         shape = ShiftlyShapes.Card,
         color = colors.card,
-        border = BorderStroke(1.dp, GlassHairlineRim),
+        border = BorderStroke(1.dp, colors.hairlineRim),
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -586,7 +578,7 @@ fun SplitBillEmptyCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
                 contentDescription = null,
-                tint = MutedText.copy(alpha = 0.72f),
+                tint = colors.textMuted.copy(alpha = 0.72f),
                 modifier = Modifier.size(28.dp)
             )
             Text(
@@ -602,7 +594,7 @@ fun SplitBillEmptyCard(
                 modifier = Modifier
                     .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
                     .clip(CircleShape)
-                    .background(NavActivePillFill, CircleShape)
+                    .background(colors.navActivePillFill, CircleShape)
                     .shiftlyPressClickable(role = Role.Button, onClick = onNewSplitBill)
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -611,7 +603,7 @@ fun SplitBillEmptyCard(
                 Icon(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = null,
-                    tint = SoftBlue,
+                    tint = colors.azureAccent,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -621,7 +613,7 @@ fun SplitBillEmptyCard(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     ),
-                    color = SoftBlue,
+                    color = colors.azureAccent,
                     maxLines = 1
                 )
             }
@@ -665,7 +657,7 @@ fun SplitBillLogItemCard(
     Surface(
         shape = SplitItemShape,
         color = colors.card,
-        border = BorderStroke(1.dp, GlassHairlineRim),
+        border = BorderStroke(1.dp, colors.hairlineRim),
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {

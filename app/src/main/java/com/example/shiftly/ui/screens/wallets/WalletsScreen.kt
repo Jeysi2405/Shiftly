@@ -71,15 +71,6 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.oledFlatSurface
-import com.example.shiftly.ui.theme.EmeraldSuccess
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.NegativeRed
-import com.example.shiftly.ui.theme.OledCanvasBlack
-import com.example.shiftly.ui.theme.OledFlatSurface
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledPureWhite
-import com.example.shiftly.ui.theme.OledSecondaryFlat
-import com.example.shiftly.ui.theme.RoseAlert
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoraFontFamily
 import com.example.shiftly.ui.theme.tabular
@@ -265,7 +256,7 @@ fun WalletsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(OledCanvasBlack)
+            .background(colors.background)
             .statusBarsPadding()
     ) {
         ShiftlySubScreenTopBar(
@@ -302,8 +293,8 @@ fun WalletsScreen(
                         .padding(horizontal = 16.dp)
                         .oledFlatSurface(
                             shape = RoundedCornerShape(24.dp),
-                            backgroundColor = OledFlatSurface,
-                            borderColor = OledHairlineBorder
+                            backgroundColor = colors.surface,
+                            borderColor = colors.border
                         )
                 ) {
                     Column(
@@ -320,7 +311,7 @@ fun WalletsScreen(
                                 fontSize = 11.sp,
                                 letterSpacing = 0.8.sp
                             ),
-                            color = MutedText
+                            color = colors.textMuted
                         )
 
                         ShiftlyAnimatedCurrencyText(
@@ -333,15 +324,15 @@ fun WalletsScreen(
                                 lineHeight = 38.sp,
                                 fontFeatureSettings = "tnum"
                             ),
-                            color = OledPureWhite,
+                            color = colors.textPrimary,
                             styleHeroDecimals = true,
-                            decimalColor = MutedText,
+                            decimalColor = colors.textMuted,
                             maxLines = 1,
                             softWrap = false
                         )
 
                         if (state.wallets.size >= 2) {
-                            HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                            HorizontalDivider(thickness = 1.dp, color = colors.border)
                             Button(
                                 onClick = { showTransferSheet = true },
                                 shape = CircleShape,
@@ -389,7 +380,7 @@ fun WalletsScreen(
                             fontSize = 11.sp,
                             letterSpacing = 0.8.sp
                         ),
-                        color = MutedText,
+                        color = colors.textMuted,
                         modifier = Modifier
                             .padding(horizontal = 4.dp)
                             .semantics { heading() }
@@ -400,8 +391,8 @@ fun WalletsScreen(
                             .fillMaxWidth()
                             .oledFlatSurface(
                                 shape = RoundedCornerShape(24.dp),
-                                backgroundColor = OledFlatSurface,
-                                borderColor = OledHairlineBorder
+                                backgroundColor = colors.surface,
+                                borderColor = colors.border
                             )
                     ) {
                         Column(
@@ -411,9 +402,9 @@ fun WalletsScreen(
                         ) {
                             state.wallets.forEachIndexed { index, item ->
                                 val balColor = when {
-                                    item.currentBalance > 0.0005 -> EmeraldSuccess
-                                    item.currentBalance < -0.0005 -> RoseAlert
-                                    else -> MutedText
+                                    item.currentBalance > 0.0005 -> colors.mintInk
+                                    item.currentBalance < -0.0005 -> colors.coralInk
+                                    else -> colors.textMuted
                                 }
                                 Row(
                                     modifier = Modifier
@@ -438,7 +429,7 @@ fun WalletsScreen(
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 14.sp
                                             ),
-                                            color = OledPureWhite,
+                                            color = colors.textPrimary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -457,7 +448,7 @@ fun WalletsScreen(
                                                 fontFamily = SoraFontFamily,
                                                 fontSize = 11.5.sp
                                             ).tabular(),
-                                            color = OledSecondaryFlat,
+                                            color = colors.textSecondary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -473,7 +464,7 @@ fun WalletsScreen(
                                     )
                                 }
                                 if (index < state.wallets.lastIndex) {
-                                    HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                                 }
                             }
                         }
@@ -497,7 +488,7 @@ fun WalletsScreen(
                                 fontSize = 11.sp,
                                 letterSpacing = 0.8.sp
                             ),
-                            color = MutedText,
+                            color = colors.textMuted,
                             modifier = Modifier
                                 .padding(horizontal = 4.dp)
                                 .semantics { heading() }
@@ -508,8 +499,8 @@ fun WalletsScreen(
                                 .fillMaxWidth()
                                 .oledFlatSurface(
                                     shape = RoundedCornerShape(24.dp),
-                                    backgroundColor = OledFlatSurface,
-                                    borderColor = OledHairlineBorder
+                                    backgroundColor = colors.surface,
+                                    borderColor = colors.border
                                 )
                         ) {
                             Column(
@@ -542,7 +533,7 @@ fun WalletsScreen(
                                                     fontWeight = FontWeight.SemiBold,
                                                     fontSize = 14.sp
                                                 ),
-                                                color = OledPureWhite
+                                                color = colors.textPrimary
                                             )
                                             Text(
                                                 text = if (tx.note.isNotBlank()) "$dateStr · ${tx.note}" else dateStr,
@@ -550,7 +541,7 @@ fun WalletsScreen(
                                                     fontFamily = SoraFontFamily,
                                                     fontSize = 11.5.sp
                                                 ),
-                                                color = OledSecondaryFlat,
+                                                color = colors.textSecondary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -562,11 +553,11 @@ fun WalletsScreen(
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 14.sp
                                             ).tabular(),
-                                            color = OledPureWhite
+                                            color = colors.textPrimary
                                         )
                                     }
                                     if (index < state.transfers.lastIndex) {
-                                        HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+                                        HorizontalDivider(thickness = 1.dp, color = colors.border)
                                     }
                                 }
                             }
@@ -648,7 +639,7 @@ fun WalletsScreen(
             title = "Delete Wallet?",
             message = "Delete \"${wallet.name}\"? Existing expenses will keep their history.",
             confirmLabel = "Delete",
-            confirmButtonColor = NegativeRed,
+            confirmButtonColor = colors.coralBright,
             onDismiss = { pendingDeleteWallet = null },
             onConfirm = {
                 viewModel.deleteWallet(wallet)
@@ -663,7 +654,7 @@ fun WalletsScreen(
             title = "Delete Transfer?",
             message = "Delete transfer ${tx.fromWallet} → ${tx.toWallet} (${ShiftlyFormatters.formatCurrency(state.currencySymbol, tx.amount)})?",
             confirmLabel = "Delete",
-            confirmButtonColor = NegativeRed,
+            confirmButtonColor = colors.coralBright,
             onDismiss = { pendingDeleteTransfer = null },
             onConfirm = {
                 viewModel.deleteTransfer(tx)
@@ -683,6 +674,7 @@ private fun CashInHandSheet(
     onAddCash: (amountToAdd: Double) -> Unit,
     onSaveBalance: (newBalance: Double) -> Unit
 ) {
+    val colors = ShiftlyColors.current
     var addAmountText by remember(wallet.id) { mutableStateOf("") }
     var balanceText by remember(wallet.id, wallet.initialBalance) {
         mutableStateOf(
@@ -709,7 +701,7 @@ private fun CashInHandSheet(
                     fontSize = 11.sp,
                     letterSpacing = 0.8.sp
                 ),
-                color = MutedText
+                color = colors.textMuted
             )
             Text(
                 text = ShiftlyFormatters.formatCurrency(currencySymbol, currentBalance),
@@ -718,7 +710,7 @@ private fun CashInHandSheet(
                     fontWeight = FontWeight.Bold,
                     fontSize = 24.sp
                 ).tabular(),
-                color = if (currentBalance > 0.0005) EmeraldSuccess else OledPureWhite
+                color = if (currentBalance > 0.0005) colors.mintInk else colors.textPrimary
             )
         }
 
@@ -737,10 +729,10 @@ private fun CashInHandSheet(
             enabled = parsedAddAmount > 0.0,
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = EmeraldSuccess,
-                contentColor = OledPureWhite,
-                disabledContainerColor = EmeraldSuccess.copy(alpha = 0.25f),
-                disabledContentColor = OledPureWhite.copy(alpha = 0.5f)
+                containerColor = colors.mintBright,
+                contentColor = colors.onAccent,
+                disabledContainerColor = if (colors.isDark) colors.mintBright.copy(alpha = 0.25f) else colors.inputSurface,
+                disabledContentColor = if (colors.isDark) colors.onAccent.copy(alpha = 0.5f) else colors.disabledContent
             ),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
             modifier = Modifier
@@ -763,7 +755,7 @@ private fun CashInHandSheet(
             )
         }
 
-        HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+        HorizontalDivider(thickness = 1.dp, color = colors.border)
 
         ShiftlyFormTextField(
             label = "Set Cash Balance Directly",
@@ -791,6 +783,7 @@ private fun AddEditWalletSheet(
     onSave: (name: String, initialBalance: Double) -> Unit,
     onDelete: (() -> Unit)?
 ) {
+    val colors = ShiftlyColors.current
     var nameText by remember(editingWallet) { mutableStateOf(editingWallet?.name.orEmpty()) }
     var balanceText by remember(editingWallet) {
         mutableStateOf(
@@ -835,10 +828,10 @@ private fun AddEditWalletSheet(
                 onClick = onDelete,
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = RoseAlert.copy(alpha = 0.12f),
-                    contentColor = RoseAlert
+                    containerColor = colors.coralBright.copy(alpha = 0.12f),
+                    contentColor = colors.coralInk
                 ),
-                border = BorderStroke(1.dp, RoseAlert.copy(alpha = 0.3f)),
+                border = BorderStroke(1.dp, colors.coralBright.copy(alpha = 0.3f)),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()

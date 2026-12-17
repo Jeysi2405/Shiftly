@@ -6,87 +6,96 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Centralized Dark-Mode & Pitch-Black OLED Tokens
-val Background = Color(0xFF000000)      // Main screen canvas
-val CardSurface = Color(0xFF0E0E11)     // Outer cards, floating nav bar
-val InputSurface = Color(0xFF18181D)    // Text fields, Cancel, and Close buttons
-val PrimaryBlue = Color(0xFF1D4ED8)     // + FAB, Save, Save Pautang, Pay Loan, Check, + New
-val PrimaryBlueBorder = Color(0xFF275CE0)
-val PositiveGreen = Color(0xFF1F9D68)   // Income, shift pay, and paid amounts
-val NegativeRed = Color(0xFFC93B4B)     // Expenses, overdue warnings, and delete actions
-val MutedText = Color(0xFF8A8A93)       // Field labels, dates, and secondary metadata
-
-// Canonical OLED Surface, Border, Text & Action Tokens (shared across all screens)
-val OledCanvasBlack = Color(0xFF000000)
-val OledPureWhite = Color(0xFFFFFFFF)
-val OledFlatSurface = CardSurface
-val OledFlatSurfaceElevated = Color(0xFF151519)
-val OledFlatSheetSurface = Color(0xFF0A0A0C)
-val OledHairlineBorder = Color(0xFF222229)
-val OledInputGray = InputSurface
-val OledInputGrayBorder = Color(0xFF2A2A33)
-val OledSecondaryFlat = MutedText
-val OledSecondaryGlass = Color(0xFFA8ABB5)
-
-val ShiftlySaveBlue = PrimaryBlue
-val ShiftlyCloseRed = NegativeRed
-val ShiftlyActionGreen = PositiveGreen
-
-// Core Pitch-Black OLED Dark Surfaces & Separators
-val ObsidianBackground = Background
-val SlateSurface = CardSurface
-val SlateSurfaceVariant = InputSurface
-val GlassHairlineRim = Color(0x14FFFFFF)
-
-val DarkSeparator = OledHairlineBorder
-val DarkDisabledContent = Color(0xFF5A5D66)
-val DarkSwitchOffTrack = Color(0xFF222229)
-
-// Softened Eye-Friendly Dark Mode Text Hierarchy
-val TextPrimary = Color(0xFFF3F4F6)
-val TextSecondary = MutedText
-
-// System Accents
-val ElectricBlue = PrimaryBlue
-val SoftBlue = Color(0xFF5A8DF0)
-val NavActivePillFill = SoftBlue.copy(alpha = 0.14f)
-val AzureDarkContainer = Color(0xFF0F1B30)
-
-// Core Neutrals
+// Invariant white for text/icons placed directly on solid colored accents (buttons, FAB, badges)
 val PureWhite = Color(0xFFFFFFFF)
 
-// Green: Income, Positive, Safe Progress
-val EmeraldSuccess = PositiveGreen
-val MintSoftContainer = Color(0xFF0C2119)
-
-// Purple: Night Differential Pay & Hours
-val NightDiffPurple = Color(0xFF7C58C9)
-
-// Red: Expenses, Overtime, Destructive
-val RoseAlert = NegativeRed
-val CoralSoftContainer = Color(0xFF261116)
-
-// Orange: Highlights, Warnings, Secondary Categories
-val IosOrange = Color(0xFFC9821E)
-val IosOrangeContainer = Color(0xFF24190A)
+// =============================================================================
+// Dark Mode — Pitch-Black OLED Palette
+// =============================================================================
+internal val DarkBackground = Color(0xFF000000)
+internal val DarkCardSurface = Color(0xFF0E0E11)
+internal val DarkCardElevated = Color(0xFF151519)
+internal val DarkSheetSurface = Color(0xFF0A0A0C)
+internal val DarkInputSurface = Color(0xFF18181D)
+internal val DarkHairlineBorder = Color(0xFF222229)
+internal val DarkInputBorder = Color(0xFF2A2A33)
+internal val DarkGlassHairlineRim = Color(0x14FFFFFF)
+internal val DarkDisabledContent = Color(0xFF5A5D66)
+internal val DarkSwitchOffTrack = Color(0xFF222229)
+internal val DarkTextPrimary = Color(0xFFF3F4F6)
+internal val DarkTextSecondary = Color(0xFF8A8A93)
+internal val DarkTextSecondaryStrong = Color(0xFFA8ABB5)
+internal val DarkPrimaryBlue = Color(0xFF1D4ED8)
+internal val DarkPrimaryBlueBorder = Color(0xFF275CE0)
+internal val DarkSoftBlue = Color(0xFF5A8DF0)
+internal val DarkAzureContainer = Color(0xFF0F1B30)
+internal val DarkPositiveGreen = Color(0xFF1F9D68)
+internal val DarkMintContainer = Color(0xFF0C2119)
+internal val DarkNightDiffPurple = Color(0xFF7C58C9)
+internal val DarkNegativeRed = Color(0xFFC93B4B)
+internal val DarkCoralContainer = Color(0xFF261116)
+internal val DarkIosOrange = Color(0xFFC9821E)
+internal val DarkIosOrangeContainer = Color(0xFF24190A)
 
 // =============================================================================
-// Shiftly Pitch-Black Dark Palette
+// Light Mode — Eye-Comfort Alabaster & Soft Paper Palette
+// Designed to prevent screen glare, pure-black halation, and washed-out pastels:
+// - Soft mist canvas (#F3F4F6) instead of blinding #FFFFFF
+// - Gentle warm-neutral paper cards (#FAFBFD) with subtle hairline borders (#DDE2EB)
+// - Deep slate charcoal ink (#1A1F2B) instead of harsh #000000
+// - WCAG AA/AAA tuned semantic accents for comfortable extended reading
+// =============================================================================
+internal val LightBackground = Color(0xFFF3F4F6)
+internal val LightCardSurface = Color(0xFFFAFBFD)
+internal val LightCardElevated = Color(0xFFEEF1F6)
+internal val LightSheetSurface = Color(0xFFF8F9FB)
+internal val LightInputSurface = Color(0xFFEAEEF4)
+internal val LightHairlineBorder = Color(0xFFDDE2EB)
+internal val LightInputBorder = Color(0xFFCDD4E0)
+internal val LightGlassHairlineRim = Color(0x181A2233)
+internal val LightDisabledContent = Color(0xFF98A1B2)
+internal val LightSwitchOffTrack = Color(0xFFD0D6E2)
+internal val LightTextPrimary = Color(0xFF1A1F2B)
+internal val LightTextSecondary = Color(0xFF5A6374)
+internal val LightTextSecondaryStrong = Color(0xFF424B5C)
+internal val LightPrimaryBlue = Color(0xFF1E54D6)
+internal val LightPrimaryBlueBorder = Color(0xFF1A49BF)
+internal val LightSoftBlue = Color(0xFF1B52C6)
+internal val LightAzureContainer = Color(0xFFE6EEFC)
+internal val LightPositiveGreen = Color(0xFF137A50)
+internal val LightMintContainer = Color(0xFFE4F5EC)
+internal val LightNightDiffPurple = Color(0xFF643FB5)
+internal val LightNegativeRed = Color(0xFFBE2E40)
+internal val LightCoralContainer = Color(0xFFFCE9EC)
+internal val LightIosOrange = Color(0xFFA86209)
+internal val LightIosOrangeContainer = Color(0xFFFDF1DF)
+
+// =============================================================================
+// Shiftly Semantic Theme Palette
 // =============================================================================
 @Immutable
 data class ShiftlyColors(
+    val isDark: Boolean,
     val background: Color,
     val surface: Color,
     val card: Color,
     val cardElevated: Color,
+    val sheetSurface: Color,
+    val inputSurface: Color,
+    val border: Color,
+    val inputBorder: Color,
+    val hairlineRim: Color,
     val disabledContent: Color,
     val textPrimary: Color,
     val textSecondary: Color,
+    val textSecondaryStrong: Color,
     val textMuted: Color,
     val azurePrimary: Color,
+    val azurePrimaryBorder: Color,
     val azureAccent: Color,
     val azureInk: Color,
     val azureContainer: Color,
+    val navActivePillFill: Color,
     val mintBright: Color,
     val mintInk: Color,
     val mintTextOnSurface: Color,
@@ -101,7 +110,11 @@ data class ShiftlyColors(
     val switchOffTrack: Color,
     val iconNeutral: Color,
     val iconNeutralContainer: Color,
-    val onAzurePrimary: Color = PureWhite
+    val onAzurePrimary: Color = PureWhite,
+    val onAccent: Color = PureWhite,
+    val scrim: Color,
+    val dragHandle: Color,
+    val progressTrack: Color
 ) {
     companion object {
         val current: ShiftlyColors
@@ -112,33 +125,89 @@ data class ShiftlyColors(
 }
 
 val DarkShiftlyColors = ShiftlyColors(
-    background = Background,
-    surface = CardSurface,
-    card = CardSurface,
-    cardElevated = InputSurface,
+    isDark = true,
+    background = DarkBackground,
+    surface = DarkCardSurface,
+    card = DarkCardSurface,
+    cardElevated = DarkCardElevated,
+    sheetSurface = DarkSheetSurface,
+    inputSurface = DarkInputSurface,
+    border = DarkHairlineBorder,
+    inputBorder = DarkInputBorder,
+    hairlineRim = DarkGlassHairlineRim,
     disabledContent = DarkDisabledContent,
-    textPrimary = TextPrimary,
-    textSecondary = MutedText,
-    textMuted = MutedText,
-    azurePrimary = PrimaryBlue,
-    azureAccent = SoftBlue,
-    azureInk = SoftBlue,
-    azureContainer = AzureDarkContainer,
-    mintBright = PositiveGreen,
-    mintInk = PositiveGreen,
-    mintTextOnSurface = PositiveGreen,
-    mintContainer = MintSoftContainer,
-    nightDiffPurple = NightDiffPurple,
-    coralBright = NegativeRed,
-    coralInk = NegativeRed,
-    coralTextOnSurface = NegativeRed,
-    coralContainer = CoralSoftContainer,
-    iosOrange = IosOrange,
-    orangeContainer = IosOrangeContainer,
+    textPrimary = DarkTextPrimary,
+    textSecondary = DarkTextSecondary,
+    textSecondaryStrong = DarkTextSecondaryStrong,
+    textMuted = DarkTextSecondary,
+    azurePrimary = DarkPrimaryBlue,
+    azurePrimaryBorder = DarkPrimaryBlueBorder,
+    azureAccent = DarkSoftBlue,
+    azureInk = DarkSoftBlue,
+    azureContainer = DarkAzureContainer,
+    navActivePillFill = DarkSoftBlue.copy(alpha = 0.14f),
+    mintBright = DarkPositiveGreen,
+    mintInk = DarkPositiveGreen,
+    mintTextOnSurface = DarkPositiveGreen,
+    mintContainer = DarkMintContainer,
+    nightDiffPurple = DarkNightDiffPurple,
+    coralBright = DarkNegativeRed,
+    coralInk = DarkNegativeRed,
+    coralTextOnSurface = DarkNegativeRed,
+    coralContainer = DarkCoralContainer,
+    iosOrange = DarkIosOrange,
+    orangeContainer = DarkIosOrangeContainer,
     switchOffTrack = DarkSwitchOffTrack,
-    iconNeutral = TextPrimary,
-    iconNeutralContainer = InputSurface,
-    onAzurePrimary = PureWhite
+    iconNeutral = DarkTextPrimary,
+    iconNeutralContainer = DarkInputSurface,
+    onAzurePrimary = PureWhite,
+    onAccent = PureWhite,
+    scrim = Color.Black.copy(alpha = 0.60f),
+    dragHandle = Color.White.copy(alpha = 0.28f),
+    progressTrack = Color.White.copy(alpha = 0.14f)
+)
+
+val LightShiftlyColors = ShiftlyColors(
+    isDark = false,
+    background = LightBackground,
+    surface = LightCardSurface,
+    card = LightCardSurface,
+    cardElevated = LightCardElevated,
+    sheetSurface = LightSheetSurface,
+    inputSurface = LightInputSurface,
+    border = LightHairlineBorder,
+    inputBorder = LightInputBorder,
+    hairlineRim = LightGlassHairlineRim,
+    disabledContent = LightDisabledContent,
+    textPrimary = LightTextPrimary,
+    textSecondary = LightTextSecondary,
+    textSecondaryStrong = LightTextSecondaryStrong,
+    textMuted = LightTextSecondary,
+    azurePrimary = LightPrimaryBlue,
+    azurePrimaryBorder = LightPrimaryBlueBorder,
+    azureAccent = LightSoftBlue,
+    azureInk = LightSoftBlue,
+    azureContainer = LightAzureContainer,
+    navActivePillFill = LightSoftBlue.copy(alpha = 0.12f),
+    mintBright = LightPositiveGreen,
+    mintInk = LightPositiveGreen,
+    mintTextOnSurface = LightPositiveGreen,
+    mintContainer = LightMintContainer,
+    nightDiffPurple = LightNightDiffPurple,
+    coralBright = LightNegativeRed,
+    coralInk = LightNegativeRed,
+    coralTextOnSurface = LightNegativeRed,
+    coralContainer = LightCoralContainer,
+    iosOrange = LightIosOrange,
+    orangeContainer = LightIosOrangeContainer,
+    switchOffTrack = LightSwitchOffTrack,
+    iconNeutral = LightTextPrimary,
+    iconNeutralContainer = LightInputSurface,
+    onAzurePrimary = PureWhite,
+    onAccent = PureWhite,
+    scrim = Color(0xFF0F141F).copy(alpha = 0.36f),
+    dragHandle = LightTextPrimary.copy(alpha = 0.18f),
+    progressTrack = LightTextPrimary.copy(alpha = 0.10f)
 )
 
 val LocalShiftlyColors = staticCompositionLocalOf { DarkShiftlyColors }

@@ -86,17 +86,6 @@ import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
-import com.example.shiftly.ui.theme.MutedText
-import com.example.shiftly.ui.theme.NegativeRed
-import com.example.shiftly.ui.theme.OledFlatSurfaceElevated
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledInputGray
-import com.example.shiftly.ui.theme.OledInputGrayBorder
-import com.example.shiftly.ui.theme.OledPureWhite
-import com.example.shiftly.ui.theme.OledSecondaryFlat
-import com.example.shiftly.ui.theme.OledSecondaryGlass
-import com.example.shiftly.ui.theme.PrimaryBlue
-import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.SoraFontFamily
@@ -140,6 +129,7 @@ fun ManualTimeEntryBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
     var startHour by remember(initialStartHour) { mutableIntStateOf(initialStartHour.coerceIn(0, 23)) }
@@ -184,7 +174,7 @@ fun ManualTimeEntryBottomSheet(
                         modifier = Modifier
                             .size(width = 36.dp, height = 4.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.28f))
+                            .background(colors.dragHandle)
                     )
                 }
 
@@ -194,7 +184,7 @@ fun ManualTimeEntryBottomSheet(
                         fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = OledPureWhite,
+                    color = colors.textPrimary,
                     modifier = Modifier.semantics { heading() }
                 )
 
@@ -208,7 +198,7 @@ fun ManualTimeEntryBottomSheet(
                         value = format12HourTime(startLocal),
                         onClick = { showStartPicker = true },
                         leadingIconVector = Icons.Rounded.AccessTime,
-                        leadingIconTint = OledPureWhite,
+                        leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
                         centerContent = true,
@@ -218,9 +208,9 @@ fun ManualTimeEntryBottomSheet(
                         label = if (endsNextDay) "End Time (+1 day)" else "End Time",
                         value = format12HourTime(endLocal),
                         onClick = { showEndPicker = true },
-                        labelColor = if (endsNextDay) OledPureWhite else OledSecondaryGlass,
+                        labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
                         leadingIconVector = Icons.Rounded.AccessTime,
-                        leadingIconTint = OledPureWhite,
+                        leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
                         centerContent = true,
@@ -289,6 +279,7 @@ private fun CompactShiftScheduleGrid(
     onPresetTimeClick: () -> Unit,
     onShiftNoteChange: (String) -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
@@ -319,7 +310,7 @@ private fun CompactShiftScheduleGrid(
                     value = date.format(dateFormatter),
                     onClick = { showDatePicker = true },
                     leadingIconVector = Icons.Rounded.CalendarToday,
-                    leadingIconTint = OledPureWhite,
+                    leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -329,10 +320,10 @@ private fun CompactShiftScheduleGrid(
                 ShiftlyBoldSelectorField(
                     label = "Scheduled Time",
                     value = matchedPresetLabel ?: if (hasPresets) "Select time" else "Add time",
-                    valueColor = if (matchedPresetLabel != null) PureWhite else MutedText,
+                    valueColor = if (matchedPresetLabel != null) colors.textPrimary else colors.textMuted,
                     onClick = onPresetTimeClick,
                     leadingIconVector = Icons.Rounded.AccessTime,
-                    leadingIconTint = OledPureWhite,
+                    leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -350,7 +341,7 @@ private fun CompactShiftScheduleGrid(
                     value = date.format(dateFormatter),
                     onClick = { showDatePicker = true },
                     leadingIconVector = Icons.Rounded.CalendarToday,
-                    leadingIconTint = OledPureWhite,
+                    leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -375,10 +366,10 @@ private fun CompactShiftScheduleGrid(
             },
             interactionSource = manualInteraction,
             shape = ShiftlyShapes.Control,
-            border = BorderStroke(1.dp, OledInputGrayBorder),
+            border = BorderStroke(1.dp, colors.inputBorder),
             colors = ButtonDefaults.buttonColors(
-                containerColor = OledInputGray,
-                contentColor = OledPureWhite
+                containerColor = colors.inputSurface,
+                contentColor = colors.textPrimary
             ),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
             modifier = Modifier
@@ -389,7 +380,7 @@ private fun CompactShiftScheduleGrid(
             Icon(
                 imageVector = Icons.Rounded.AccessTime,
                 contentDescription = null,
-                tint = OledPureWhite,
+                tint = colors.textPrimary,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -468,7 +459,7 @@ fun EstimatedPayBreakdownCard(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colors.cardElevated,
-        border = BorderStroke(1.dp, OledHairlineBorder),
+        border = BorderStroke(1.dp, colors.border),
         shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -490,7 +481,7 @@ fun EstimatedPayBreakdownCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
-                    color = PureWhite
+                    color = colors.textPrimary
                 )
                 Text(
                     text = formatDurationCompact(totalMinutes),
@@ -505,20 +496,20 @@ fun EstimatedPayBreakdownCard(
             EstimatedPayBreakdownRow(
                 label = "Regular",
                 amountText = ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.regularPay),
-                valueColor = PureWhite
+                valueColor = colors.textPrimary
             )
             EstimatedPayBreakdownRow(
                 label = "Night Differential",
                 amountText = ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.nightDiffPay),
-                valueColor = WorkShiftPurple
+                valueColor = colors.nightDiffPurple
             )
             EstimatedPayBreakdownRow(
                 label = "Overtime",
                 amountText = ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.overtimePay),
-                valueColor = WorkShiftRed
+                valueColor = colors.coralTextOnSurface
             )
 
-            HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+            HorizontalDivider(thickness = 1.dp, color = colors.border)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -532,7 +523,7 @@ fun EstimatedPayBreakdownCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
-                    color = PureWhite
+                    color = colors.textPrimary
                 )
                 Text(
                     text = ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.totalEarned),
@@ -541,7 +532,7 @@ fun EstimatedPayBreakdownCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ).tabular(),
-                    color = WorkShiftGreen
+                    color = colors.mintTextOnSurface
                 )
             }
         }
@@ -595,6 +586,7 @@ fun ScheduledTimePickerBottomSheet(
     onDeletePreset: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showAddTimeSheet by remember { mutableStateOf(false) }
@@ -633,8 +625,8 @@ fun ScheduledTimePickerBottomSheet(
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
                                 .oledFlatSurface(
                                     shape = CircleShape,
-                                    backgroundColor = OledFlatSurfaceElevated,
-                                    borderColor = OledHairlineBorder
+                                    backgroundColor = colors.cardElevated,
+                                    borderColor = colors.border
                                 )
                                 .shiftlyPressEffect(addInteraction)
                                 .shiftlyPressClickable(role = Role.Button) {
@@ -648,7 +640,7 @@ fun ScheduledTimePickerBottomSheet(
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = null,
-                                tint = OledPureWhite,
+                                tint = colors.textPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
@@ -658,7 +650,7 @@ fun ScheduledTimePickerBottomSheet(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
-                                color = OledPureWhite,
+                                color = colors.textPrimary,
                                 maxLines = 1
                             )
                         }
@@ -671,8 +663,8 @@ fun ScheduledTimePickerBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(emptyShape)
-                            .border(1.dp, OledHairlineBorder, emptyShape)
-                            .background(OledInputGray)
+                            .border(1.dp, colors.border, emptyShape)
+                            .background(colors.inputSurface)
                             .padding(horizontal = 16.dp, vertical = 24.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -682,7 +674,7 @@ fun ScheduledTimePickerBottomSheet(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = OledSecondaryFlat,
+                            color = colors.textSecondary,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -710,12 +702,12 @@ fun ScheduledTimePickerBottomSheet(
                                             .defaultMinSize(minHeight = 52.dp)
                                             .clip(pillShape)
                                             .background(
-                                                if (isSelected) OledFlatSurfaceElevated else OledInputGray,
+                                                if (isSelected) colors.azureContainer else colors.inputSurface,
                                                 pillShape
                                             )
                                             .border(
                                                 width = 1.dp,
-                                                color = OledHairlineBorder,
+                                                color = if (isSelected) colors.azureAccent.copy(alpha = 0.35f) else colors.border,
                                                 shape = pillShape
                                             )
                                             .combinedClickable(
@@ -739,7 +731,7 @@ fun ScheduledTimePickerBottomSheet(
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                                 fontSize = 13.sp
                                             ).tabular(),
-                                            color = if (isSelected) WorkShiftBlue else OledPureWhite,
+                                            color = if (isSelected) colors.azureAccent else colors.textPrimary,
                                             textAlign = TextAlign.Center,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
@@ -781,7 +773,7 @@ fun ScheduledTimePickerBottomSheet(
             title = "Delete Scheduled Time?",
             message = "Delete \"${ShiftlyFormatters.sanitizePresetLabel(presetToDelete.label)}\"?",
             confirmLabel = "Delete",
-            confirmButtonColor = NegativeRed,
+            confirmButtonColor = colors.coralBright,
             onDismiss = { pendingDeletePreset = null },
             onConfirm = {
                 onDeletePreset(presetToDelete.id)
@@ -801,6 +793,7 @@ fun AddScheduledTimeBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var startHour by remember { mutableIntStateOf(initialStartHour.coerceIn(0, 23)) }
     var startMinute by remember { mutableIntStateOf(initialStartMinute.coerceIn(0, 59)) }
@@ -842,7 +835,7 @@ fun AddScheduledTimeBottomSheet(
                         fontFamily = SoraFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = OledPureWhite,
+                    color = colors.textPrimary,
                     modifier = Modifier.semantics { heading() }
                 )
 
@@ -856,7 +849,7 @@ fun AddScheduledTimeBottomSheet(
                         value = format12HourTime(startLocal),
                         onClick = { showStartPicker = true },
                         leadingIconVector = Icons.Rounded.AccessTime,
-                        leadingIconTint = OledPureWhite,
+                        leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
                         centerContent = true,
@@ -866,9 +859,9 @@ fun AddScheduledTimeBottomSheet(
                         label = if (endsNextDay) "End Time (+1 day)" else "End Time",
                         value = format12HourTime(endLocal),
                         onClick = { showEndPicker = true },
-                        labelColor = if (endsNextDay) OledPureWhite else OledSecondaryGlass,
+                        labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
                         leadingIconVector = Icons.Rounded.AccessTime,
-                        leadingIconTint = OledPureWhite,
+                        leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
                         centerContent = true,
@@ -1351,7 +1344,7 @@ fun ShiftDayPreviewBottomSheet(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.Bold
                             ),
-                            color = OledPureWhite,
+                            color = colors.textPrimary,
                             modifier = Modifier.semantics { heading() }
                         )
                         Text(
@@ -1373,7 +1366,7 @@ fun ShiftDayPreviewBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = "Delete shift",
-                            tint = NegativeRed,
+                            tint = colors.coralBright,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1385,8 +1378,8 @@ fun ShiftDayPreviewBottomSheet(
                         .defaultMinSize(minHeight = 48.dp)
                         .oledFlatSurface(
                             shape = CircleShape,
-                            backgroundColor = OledInputGray,
-                            borderColor = OledHairlineBorder
+                            backgroundColor = colors.inputSurface,
+                            borderColor = colors.border
                         )
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1395,7 +1388,7 @@ fun ShiftDayPreviewBottomSheet(
                     Icon(
                         imageVector = Icons.Rounded.AccessTime,
                         contentDescription = null,
-                        tint = OledPureWhite,
+                        tint = colors.textPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1406,7 +1399,7 @@ fun ShiftDayPreviewBottomSheet(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ).tabular(),
-                        color = OledPureWhite,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1415,8 +1408,8 @@ fun ShiftDayPreviewBottomSheet(
                 if (shift.overtimeNote.isNotBlank()) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = OledInputGray,
-                        border = BorderStroke(1.dp, OledHairlineBorder),
+                        color = colors.inputSurface,
+                        border = BorderStroke(1.dp, colors.border),
                         shadowElevation = 0.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1442,7 +1435,7 @@ fun ShiftDayPreviewBottomSheet(
                                     fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ),
-                                color = OledPureWhite
+                                color = colors.textPrimary
                             )
                         }
                     }
@@ -1459,7 +1452,7 @@ fun ShiftDayPreviewBottomSheet(
                     onAction = onEdit,
                     cancelLabel = "Close",
                     actionLabel = "Edit Shift",
-                    actionContainerColor = PrimaryBlue
+                    actionContainerColor = colors.azurePrimary
                 )
             }
         }

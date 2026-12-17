@@ -5,6 +5,7 @@ import com.example.shiftly.data.backup.BackupExpenseRecord
 import com.example.shiftly.data.backup.BackupInstallmentLoan
 import com.example.shiftly.data.backup.BackupPayload
 import com.example.shiftly.data.backup.BackupSplitBill
+import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.InstallmentLoanEntity
 import com.example.shiftly.data.local.IouEntrySetting
@@ -41,7 +42,8 @@ class BackupCodecTest {
                 notificationsEnabled = true,
                 shiftTimePresets = listOf(
                     ShiftTimePreset("p1", "12 AM – 6 AM", 0, 0, 6, 0)
-                )
+                ),
+                themeMode = AppThemeMode.LIGHT
             ),
             iouEntries = listOf(
                 IouEntrySetting("iou1", "Juan", 300.0, isLent = true, note = "Lunch", isSettled = false)
@@ -134,6 +136,7 @@ class BackupCodecTest {
         assertEquals(645.0, decoded.minimumWagePerDay ?: 0.0, 0.001)
         assertNotNull(decoded.settings)
         assertTrue(decoded.settings?.notificationsEnabled == true)
+        assertEquals(AppThemeMode.LIGHT, decoded.settings?.themeMode)
         assertEquals(1, decoded.settings?.shiftTimePresets?.size)
         assertEquals("12 AM – 6 AM", decoded.settings?.shiftTimePresets?.firstOrNull()?.label)
         assertEquals(1, decoded.iouEntries.size)

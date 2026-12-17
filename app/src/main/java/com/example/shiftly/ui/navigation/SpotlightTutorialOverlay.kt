@@ -55,14 +55,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.ui.components.shiftlyPressEffect
-import com.example.shiftly.ui.theme.ElectricBlue
-import com.example.shiftly.ui.theme.OledFlatSurface
-import com.example.shiftly.ui.theme.OledHairlineBorder
-import com.example.shiftly.ui.theme.OledPureWhite
-import com.example.shiftly.ui.theme.OledSecondaryFlat
 import com.example.shiftly.ui.theme.PureWhite
-import com.example.shiftly.ui.theme.ShiftlySaveBlue
-import com.example.shiftly.ui.theme.SoftBlue
+import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.SoraFontFamily
 import kotlin.math.roundToInt
 
@@ -103,6 +97,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
     fabBounds: Rect,
     onFinish: () -> Unit
 ) {
+    val colors = ShiftlyColors.current
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     var stepIndex by remember { mutableIntStateOf(0) }
@@ -167,7 +162,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                 .fillMaxSize()
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
         ) {
-            drawRect(color = Color.Black.copy(alpha = 0.78f))
+            drawRect(color = Color.Black.copy(alpha = if (colors.isDark) 0.78f else 0.56f))
 
             if (hasValidTarget) {
                 val cutoutTopLeft = Offset(animLeft, animTop)
@@ -189,7 +184,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
 
                 // Soft outer blue glow ring
                 drawRoundRect(
-                    color = ElectricBlue.copy(alpha = 0.32f),
+                    color = colors.azurePrimary.copy(alpha = 0.32f),
                     topLeft = Offset(animLeft - 3.dp.toPx(), animTop - 3.dp.toPx()),
                     size = Size(cutoutSize.width + 6.dp.toPx(), cutoutSize.height + 6.dp.toPx()),
                     cornerRadius = CornerRadius(cornerRadiusPx + 3.dp.toPx(), cornerRadiusPx + 3.dp.toPx()),
@@ -198,7 +193,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
 
                 // Crisp highlight ring
                 drawRoundRect(
-                    color = SoftBlue,
+                    color = colors.azureAccent,
                     topLeft = cutoutTopLeft,
                     size = cutoutSize,
                     cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
@@ -255,8 +250,8 @@ internal fun BottomNavSpotlightTutorialOverlay(
         ) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = OledFlatSurface,
-                border = BorderStroke(1.dp, OledHairlineBorder),
+                color = colors.card,
+                border = BorderStroke(1.dp, colors.border),
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -280,7 +275,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp
                             ),
-                            color = OledPureWhite
+                            color = colors.textPrimary
                         )
                         Text(
                             text = "${stepIndex + 1} of ${SPOTLIGHT_STEPS.size}",
@@ -288,7 +283,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                                 fontFamily = SoraFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
-                            color = SoftBlue
+                            color = colors.azureAccent
                         )
                     }
 
@@ -298,7 +293,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                             fontFamily = SoraFontFamily,
                             lineHeight = 20.sp
                         ),
-                        color = OledSecondaryFlat
+                        color = colors.textSecondary
                     )
 
                     Row(
@@ -319,7 +314,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                                     fontFamily = SoraFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ),
-                                color = OledSecondaryFlat
+                                color = colors.textSecondary
                             )
                         }
 
@@ -330,7 +325,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                             interactionSource = nextInteraction,
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = ShiftlySaveBlue,
+                                containerColor = colors.azurePrimary,
                                 contentColor = PureWhite
                             ),
                             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
@@ -371,15 +366,15 @@ internal fun BottomNavSpotlightTutorialOverlay(
                         lineTo(localX, caretHeight)
                         close()
                     }
-                    drawPath(path = path, color = OledFlatSurface)
+                    drawPath(path = path, color = colors.card)
                     drawLine(
-                        color = OledHairlineBorder,
+                        color = colors.border,
                         start = Offset(localX - caretWidth / 2f, 0f),
                         end = Offset(localX, caretHeight),
                         strokeWidth = 1.dp.toPx()
                     )
                     drawLine(
-                        color = OledHairlineBorder,
+                        color = colors.border,
                         start = Offset(localX + caretWidth / 2f, 0f),
                         end = Offset(localX, caretHeight),
                         strokeWidth = 1.dp.toPx()
