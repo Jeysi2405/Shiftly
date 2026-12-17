@@ -106,8 +106,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.3.9",
+            versionName = "4.4.0",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Renamed the default Cash wallet to Cash In Hand and removed automatic deductions from expenses and loan payments.",
+                "Added an Add Cash In Hand input and button directly inside the Cash In Hand bottom sheet alongside direct balance editing.",
+                "Replaced oversized top Close buttons on bottom sheets with a clean X icon button across Wallets, Recurring Bills, Payoff Simulator, and Recent Activity."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.3.9",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added a 1st and 2nd Cutoff Salary Income card below the Work Shift month summary card, respecting the Gross / Net Pay toggle.",
                 "Color-coded the Work Shift calendar shift indicators and cutoff income card (blue for 1st cutoff, green for 2nd cutoff) to clearly differentiate both cutoffs.",

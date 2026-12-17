@@ -24,14 +24,14 @@ android {
         applicationId = "com.example.shiftly"
         minSdk = 26
         targetSdk = 37
-        versionCode = 46
-        versionName = "4.3.9"
+        versionCode = 47
+        versionName = "4.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     base {
-        archivesName.set("ShiftPay 4.3.9")
+        archivesName.set("ShiftPay 4.4.0")
     }
 
     signingConfigs {

@@ -587,6 +587,28 @@ fun ShiftlySheetBottomButtons(
 }
 
 /**
+ * Compact header X icon button for dismissing modal bottom sheets.
+ */
+@Composable
+fun ShiftlySheetCloseIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.size(40.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Close,
+            contentDescription = "Close",
+            tint = colors.textSecondary,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+/**
  * Standardized full-width neutral dark gray close button for read-only or utility sheets.
  */
 @Composable

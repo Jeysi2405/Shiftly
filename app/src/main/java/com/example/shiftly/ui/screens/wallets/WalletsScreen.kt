@@ -63,7 +63,7 @@ import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyFormSelectorField
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
-import com.example.shiftly.ui.components.ShiftlySheetCloseButton
+import com.example.shiftly.ui.components.ShiftlySheetCloseIconButton
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
@@ -102,8 +102,12 @@ data class WalletBalanceItem(
     val expensesTotal: Double,
     val loanPaymentsTotal: Double,
     val transfersIn: Double,
-    val transfersOut: Double
+    val transfersOut: Double,
+    val isCashInHand: Boolean = false
 )
+
+internal fun WalletEntity.isCashInHandWallet(): Boolean =
+    isDefault || name.equals("Cash In Hand", ignoreCase = true) || name.equals("Cash", ignoreCase = true)
 
 @Immutable
 data class WalletsUiState(
@@ -134,17 +138,32 @@ class WalletsViewModel(
 
         val items = wallets.map { wallet ->
             val key = wallet.name.trim()
-            val expOut = expenses
-                .filter { it.walletName.equals(key, ignoreCase = true) }
-                .sumOf { it.amount.coerceAtLeast(0.0) }
-            val loanOut = allPayments
-                .filter { it.walletName.equals(key, ignoreCase = true) }
-                .sumOf { it.amountPaid.coerceAtLeast(0.0) }
+            val isCashInHand = wallet.isCashInHandWallet()
+            val expOut = if (isCashInHand) {
+                0.0
+            } else {
+                expenses
+                    .filter { it.walletName.equals(key, ignoreCase = true) }
+                    .sumOf { it.amount.coerceAtLeast(0.0) }
+            }
+            val loanOut = if (isCashInHand) {
+                0.0
+            } else {
+                allPayments
+                    .filter { it.walletName.equals(key, ignoreCase = true) }
+                    .sumOf { it.amountPaid.coerceAtLeast(0.0) }
+            }
             val txIn = transfers
-                .filter { it.toWallet.equals(key, ignoreCase = true) }
+                .filter {
+                    it.toWallet.equals(key, ignoreCase = true) ||
+                        (isCashInHand && it.toWallet.equals("Cash", ignoreCase = true))
+                }
                 .sumOf { it.amount.coerceAtLeast(0.0) }
             val txOut = transfers
-                .filter { it.fromWallet.equals(key, ignoreCase = true) }
+                .filter {
+                    it.fromWallet.equals(key, ignoreCase = true) ||
+                        (isCashInHand && it.fromWallet.equals("Cash", ignoreCase = true))
+                }
                 .sumOf { it.amount.coerceAtLeast(0.0) }
             val balance = wallet.initialBalance + txIn - expOut - loanOut - txOut
             WalletBalanceItem(
@@ -153,7 +172,8 @@ class WalletsViewModel(
                 expensesTotal = expOut,
                 loanPaymentsTotal = loanOut,
                 transfersIn = txIn,
-                transfersOut = txOut
+                transfersOut = txOut,
+                isCashInHand = isCashInHand
             )
         }
 
@@ -176,6 +196,15 @@ class WalletsViewModel(
             repository.upsertWallet(
                 existing?.copy(name = name, initialBalance = initialBalance)
                     ?: WalletEntity(name = name, initialBalance = initialBalance, isDefault = false)
+            )
+        }
+    }
+
+    fun addCashInHand(wallet: WalletEntity, amountToAdd: Double) {
+        if (!amountToAdd.isFinite() || amountToAdd <= 0.0) return
+        viewModelScope.launch {
+            repository.upsertWallet(
+                wallet.copy(initialBalance = wallet.initialBalance + amountToAdd)
             )
         }
     }
@@ -414,7 +443,16 @@ fun WalletsScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = "Start ${ShiftlyFormatters.formatCurrency(state.currencySymbol, item.wallet.initialBalance)} · Spent ${ShiftlyFormatters.formatCurrency(state.currencySymbol, item.expensesTotal + item.loanPaymentsTotal)}",
+                                            text = if (item.isCashInHand) {
+                                                val netTransfers = item.transfersIn - item.transfersOut
+                                                if (kotlin.math.abs(netTransfers) > 0.0005) {
+                                                    "Cash ${ShiftlyFormatters.formatCurrency(state.currencySymbol, item.wallet.initialBalance)} · Transfers ${ShiftlyFormatters.formatCurrency(state.currencySymbol, netTransfers, showPlus = netTransfers > 0.0)}"
+                                                } else {
+                                                    "Tap to add or update cash"
+                                                }
+                                            } else {
+                                                "Start ${ShiftlyFormatters.formatCurrency(state.currencySymbol, item.wallet.initialBalance)} · Spent ${ShiftlyFormatters.formatCurrency(state.currencySymbol, item.expensesTotal + item.loanPaymentsTotal)}"
+                                            },
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 fontFamily = SoraFontFamily,
                                                 fontSize = 11.5.sp
@@ -541,27 +579,54 @@ fun WalletsScreen(
 
     if (showAddWalletSheet || editingWallet != null) {
         val target = editingWallet
-        AddEditWalletSheet(
-            currencySymbol = state.currencySymbol,
-            editingWallet = target,
-            onDismiss = {
-                showAddWalletSheet = false
-                editingWallet = null
-            },
-            onSave = { name, initialBalance ->
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                viewModel.saveWallet(target, name, initialBalance)
-                showAddWalletSheet = false
-                editingWallet = null
-                onShowMessage(if (target == null) "Wallet added" else "Wallet updated")
-            },
-            onDelete = target?.takeIf { !it.isDefault }?.let { w ->
-                {
+        val targetBalanceItem = target?.let { t ->
+            state.wallets.firstOrNull { it.wallet.id == t.id }
+        }
+        if (target != null && target.isCashInHandWallet()) {
+            CashInHandSheet(
+                currencySymbol = state.currencySymbol,
+                wallet = target,
+                currentBalance = targetBalanceItem?.currentBalance ?: target.initialBalance,
+                onDismiss = {
+                    showAddWalletSheet = false
                     editingWallet = null
-                    pendingDeleteWallet = w
+                },
+                onAddCash = { amountToAdd ->
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.addCashInHand(target, amountToAdd)
+                    editingWallet = null
+                    onShowMessage("Added ${ShiftlyFormatters.formatCurrency(state.currencySymbol, amountToAdd)} to Cash In Hand")
+                },
+                onSaveBalance = { newInitialBalance ->
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.saveWallet(target, "Cash In Hand", newInitialBalance)
+                    editingWallet = null
+                    onShowMessage("Cash In Hand updated")
                 }
-            }
-        )
+            )
+        } else {
+            AddEditWalletSheet(
+                currencySymbol = state.currencySymbol,
+                editingWallet = target,
+                onDismiss = {
+                    showAddWalletSheet = false
+                    editingWallet = null
+                },
+                onSave = { name, initialBalance ->
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.saveWallet(target, name, initialBalance)
+                    showAddWalletSheet = false
+                    editingWallet = null
+                    onShowMessage(if (target == null) "Wallet added" else "Wallet updated")
+                },
+                onDelete = target?.takeIf { !it.isDefault }?.let { w ->
+                    {
+                        editingWallet = null
+                        pendingDeleteWallet = w
+                    }
+                }
+            )
+        }
     }
 
     if (showTransferSheet && state.wallets.size >= 2) {
@@ -610,6 +675,115 @@ fun WalletsScreen(
 }
 
 @Composable
+private fun CashInHandSheet(
+    currencySymbol: String,
+    wallet: WalletEntity,
+    currentBalance: Double,
+    onDismiss: () -> Unit,
+    onAddCash: (amountToAdd: Double) -> Unit,
+    onSaveBalance: (newBalance: Double) -> Unit
+) {
+    var addAmountText by remember(wallet.id) { mutableStateOf("") }
+    var balanceText by remember(wallet.id, wallet.initialBalance) {
+        mutableStateOf(
+            if (wallet.initialBalance == 0.0) "" else ShiftlyFormatters.formatEditableDecimal(wallet.initialBalance)
+        )
+    }
+    val parsedAddAmount = addAmountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+    val parsedBalance = balanceText.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0
+
+    ShiftlyToolSheetContainer(
+        title = "Cash In Hand",
+        onDismiss = onDismiss,
+        trailingContent = { ShiftlySheetCloseIconButton(onClick = onDismiss) }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = "CURRENT BALANCE",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    letterSpacing = 0.8.sp
+                ),
+                color = MutedText
+            )
+            Text(
+                text = ShiftlyFormatters.formatCurrency(currencySymbol, currentBalance),
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 24.sp
+                ).tabular(),
+                color = if (currentBalance > 0.0005) EmeraldSuccess else OledPureWhite
+            )
+        }
+
+        ShiftlyFormTextField(
+            label = "Add Cash In Hand",
+            value = addAmountText,
+            onValueChange = { addAmountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+            placeholder = "0.00",
+            leadingPrefix = currencySymbol,
+            keyboardType = KeyboardType.Decimal,
+            isTabular = true
+        )
+
+        Button(
+            onClick = { if (parsedAddAmount > 0.0) onAddCash(parsedAddAmount) },
+            enabled = parsedAddAmount > 0.0,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = EmeraldSuccess,
+                contentColor = OledPureWhite,
+                disabledContainerColor = EmeraldSuccess.copy(alpha = 0.25f),
+                disabledContentColor = OledPureWhite.copy(alpha = 0.5f)
+            ),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Add Cash In Hand",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = SoraFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                )
+            )
+        }
+
+        HorizontalDivider(thickness = 1.dp, color = OledHairlineBorder)
+
+        ShiftlyFormTextField(
+            label = "Set Cash Balance Directly",
+            value = balanceText,
+            onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+            placeholder = "0.00",
+            leadingPrefix = currencySymbol,
+            keyboardType = KeyboardType.Decimal,
+            isTabular = true
+        )
+
+        ShiftlyBlueSaveButton(
+            text = "Update Balance",
+            enabled = true,
+            onClick = { onSaveBalance(parsedBalance) }
+        )
+    }
+}
+
+@Composable
 private fun AddEditWalletSheet(
     currencySymbol: String,
     editingWallet: WalletEntity?,
@@ -631,7 +805,7 @@ private fun AddEditWalletSheet(
     ShiftlyToolSheetContainer(
         title = if (editingWallet == null) "Add Wallet" else "Edit Wallet",
         onDismiss = onDismiss,
-        trailingContent = { ShiftlySheetCloseButton(onClick = onDismiss) }
+        trailingContent = { ShiftlySheetCloseIconButton(onClick = onDismiss) }
     ) {
         ShiftlyFormTextField(
             label = "Wallet Name",
@@ -698,7 +872,7 @@ private fun WalletTransferSheet(
     ShiftlyToolSheetContainer(
         title = "Transfer Between Wallets",
         onDismiss = onDismiss,
-        trailingContent = { ShiftlySheetCloseButton(onClick = onDismiss) }
+        trailingContent = { ShiftlySheetCloseIconButton(onClick = onDismiss) }
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

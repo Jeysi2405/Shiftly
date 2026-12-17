@@ -66,7 +66,7 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
-import com.example.shiftly.ui.components.ShiftlySheetCloseButton
+import com.example.shiftly.ui.components.ShiftlySheetCloseIconButton
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
@@ -588,7 +588,7 @@ private fun RecentActivityDetailBottomSheet(
         title = typeLabel,
         onDismiss = onDismiss,
         trailingContent = {
-            ShiftlySheetCloseButton(onClick = onDismiss)
+            ShiftlySheetCloseIconButton(onClick = onDismiss)
         }
     ) {
         Column(

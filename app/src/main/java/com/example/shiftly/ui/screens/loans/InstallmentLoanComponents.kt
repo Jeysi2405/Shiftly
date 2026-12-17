@@ -113,7 +113,7 @@ import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
-import com.example.shiftly.ui.components.ShiftlySheetCloseButton
+import com.example.shiftly.ui.components.ShiftlySheetCloseIconButton
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlySwipeAction
@@ -2271,7 +2271,7 @@ private fun LoanPayoffSimulatorSheet(
         title = "Payoff Simulator",
         onDismiss = onDismiss,
         trailingContent = {
-            ShiftlySheetCloseButton(onClick = onDismiss)
+            ShiftlySheetCloseIconButton(onClick = onDismiss)
         }
     ) {
         Text(

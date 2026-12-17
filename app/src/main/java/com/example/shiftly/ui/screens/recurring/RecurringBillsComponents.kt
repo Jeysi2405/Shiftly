@@ -51,7 +51,7 @@ import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.ui.components.ShiftlyAnimatedCurrencyText
 import com.example.shiftly.ui.components.ShiftlyFormSelectorField
 import com.example.shiftly.ui.components.ShiftlyFormTextField
-import com.example.shiftly.ui.components.ShiftlySheetCloseButton
+import com.example.shiftly.ui.components.ShiftlySheetCloseIconButton
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
@@ -358,7 +358,7 @@ fun AddEditRecurringBillSheet(
         title = if (editingBill == null) "Add Recurring Bill" else "Edit Recurring Bill",
         onDismiss = onDismiss,
         trailingContent = {
-            ShiftlySheetCloseButton(onClick = onDismiss)
+            ShiftlySheetCloseIconButton(onClick = onDismiss)
         }
     ) {
         ShiftlyFormTextField(

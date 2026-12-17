@@ -444,12 +444,18 @@ class ShiftlyRepository(context: Context) {
         val existing = walletDao.getAllWalletsOnce()
         if (existing.isEmpty()) {
             val defaults = listOf(
-                WalletEntity(name = "Cash", initialBalance = 0.0, isDefault = true),
+                WalletEntity(name = "Cash In Hand", initialBalance = 0.0, isDefault = true),
                 WalletEntity(name = "GCash", initialBalance = 0.0, isDefault = false),
                 WalletEntity(name = "Maya", initialBalance = 0.0, isDefault = false),
                 WalletEntity(name = "Bank", initialBalance = 0.0, isDefault = false)
             )
             defaults.forEach { walletDao.insertWallet(it) }
+        } else {
+            val hasCashInHand = existing.any { it.name.equals("Cash In Hand", ignoreCase = true) }
+            val legacyCash = existing.firstOrNull { it.isDefault && it.name.equals("Cash", ignoreCase = true) }
+            if (!hasCashInHand && legacyCash != null) {
+                walletDao.updateWallet(legacyCash.copy(name = "Cash In Hand"))
+            }
         }
     }
 
