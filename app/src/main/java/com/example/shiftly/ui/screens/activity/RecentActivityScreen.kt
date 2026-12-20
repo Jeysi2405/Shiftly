@@ -74,7 +74,7 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.math.BigDecimal
 
@@ -232,7 +232,7 @@ fun RecentActivityScreenContent(
                                 Text(
                                     text = filter.label,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = SoraFontFamily,
+                                        fontFamily = TikTokSansFontFamily,
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ),
@@ -282,7 +282,7 @@ fun RecentActivityScreenContent(
                         Text(
                             text = group.headerLabel.uppercase(),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 11.sp,
                                 letterSpacing = 0.8.sp
@@ -359,7 +359,7 @@ private fun ActivitySearchBox(
                 Text(
                     text = "Search activity...",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontSize = 14.sp
                     ),
                     color = colors.textMuted,
@@ -372,7 +372,7 @@ private fun ActivitySearchBox(
                 onValueChange = onQueryChange,
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontSize = 14.sp,
                     color = colors.textPrimary
                 ),
@@ -436,7 +436,7 @@ private fun RecentActivityRow(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -447,7 +447,7 @@ private fun RecentActivityRow(
             Text(
                 text = item.metadataLine,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum"
                 ),
@@ -460,7 +460,7 @@ private fun RecentActivityRow(
         Text(
             text = formattedAmount,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 fontFeatureSettings = "tnum"
@@ -512,7 +512,7 @@ private fun RecentActivityEmptyState(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -572,7 +572,7 @@ private fun RecentActivityDetailBottomSheet(
         )
     }
     val amountStyle = MaterialTheme.typography.headlineMedium.copy(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontFeatureSettings = "tnum"
     )
@@ -591,7 +591,7 @@ private fun RecentActivityDetailBottomSheet(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = colors.textPrimary,
@@ -677,7 +677,7 @@ private fun RecentActivityDetailBottomSheet(
             Text(
                 text = "Delete $typeLabel",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold
                 )
             )
@@ -701,7 +701,7 @@ private fun DetailRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontSize = 13.sp
             ),
             color = colors.textMuted
@@ -709,7 +709,7 @@ private fun DetailRow(
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp,
                 fontFeatureSettings = "tnum"

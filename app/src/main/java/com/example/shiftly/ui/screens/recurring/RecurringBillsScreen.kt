@@ -43,7 +43,7 @@ import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.utils.ShiftlyFormatters
 
 @Composable
@@ -248,7 +248,7 @@ private fun RecurringBillsGroupSection(
         Text(
             text = header,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.sp,
                 letterSpacing = 0.8.sp

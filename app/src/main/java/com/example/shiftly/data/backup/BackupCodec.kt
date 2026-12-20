@@ -290,10 +290,11 @@ object BackupCodec {
         val root = JSONObject(rawJson.trim())
         val appMarker = root.optString("app", "")
         if (appMarker.isNotBlank() &&
+            !appMarker.equals("Shifty", ignoreCase = true) &&
             !appMarker.equals("ShiftPay", ignoreCase = true) &&
             !appMarker.equals("Shiftly", ignoreCase = true)
         ) {
-            throw IllegalArgumentException("File is not a ShiftPay backup.")
+            throw IllegalArgumentException("File is not a Shifty backup.")
         }
 
         val version = root.optInt("version", 2)

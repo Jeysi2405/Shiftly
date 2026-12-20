@@ -133,7 +133,7 @@ import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.Instant
@@ -200,7 +200,7 @@ private fun LoanDueReminderBanner(
                 Text(
                     text = headline,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -210,7 +210,7 @@ private fun LoanDueReminderBanner(
                 )
                 Text(
                     text = subline,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily).tabular(),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily).tabular(),
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -275,7 +275,7 @@ private fun InstallmentLoanSummaryCard(
                 Text(
                     text = loan.gadgetName,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp
                     ),
@@ -290,7 +290,7 @@ private fun InstallmentLoanSummaryCard(
                 Text(
                     text = pillLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp
                     ).tabular(),
@@ -300,7 +300,7 @@ private fun InstallmentLoanSummaryCard(
             }
 
             val remainingAmountStyle = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Bold
             ).tabular()
             val progressPct = (entry.actualProgressFraction * 100f).roundToInt().coerceIn(0, 100)
@@ -352,7 +352,7 @@ private fun InstallmentLoanSummaryCard(
                 Text(
                     text = "${ShiftlyFormatters.formatCurrency(currencySymbol, loan.monthlyPay)}/mo",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium
                     ).tabular(),
                     color = colors.textSecondary
@@ -374,7 +374,7 @@ private fun InstallmentLoanSummaryCard(
                 Text(
                     text = progressContext,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp
                     ).tabular(),
@@ -386,7 +386,7 @@ private fun InstallmentLoanSummaryCard(
                 Text(
                     text = nextDueLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp
                     ).tabular(),
@@ -441,7 +441,7 @@ private fun LoanStatusBadge(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp
             ).tabular(),
@@ -458,7 +458,7 @@ private fun LoanStatusBadge(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp
                 ).tabular(),
@@ -488,7 +488,7 @@ private fun LoanBreakdownCell(
         Text(
             text = item.label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp
             ),
@@ -499,7 +499,7 @@ private fun LoanBreakdownCell(
         Text(
             text = item.value,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             ).tabular(),
@@ -575,7 +575,7 @@ private fun LoanPaymentEditorBottomSheet(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -1083,7 +1083,7 @@ private fun LoanEditorFormContent(
                                 Text(
                                     text = "Summary",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = SoraFontFamily,
+                                        fontFamily = TikTokSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 14.sp
                                     ),
@@ -1124,7 +1124,7 @@ private fun LoanEditorFormContent(
                                         Text(
                                             text = "End of Contract",
                                             style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = SoraFontFamily,
+                                                fontFamily = TikTokSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 13.sp
                                             ),
@@ -1133,7 +1133,7 @@ private fun LoanEditorFormContent(
                                         Text(
                                             text = previewLoan.contractEndDate().format(dateFormatter),
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = SoraFontFamily,
+                                                fontFamily = TikTokSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 14.sp
                                             ).tabular(),
@@ -1194,7 +1194,7 @@ private fun LoanSummaryGridCell(
 ) {
     val colors = ShiftlyColors.current
     val valueStyle = MaterialTheme.typography.titleMedium.copy(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp
     ).tabular()
@@ -1205,7 +1205,7 @@ private fun LoanSummaryGridCell(
         Text(
             text = item.label,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp
             ),
@@ -1322,7 +1322,7 @@ fun ActiveLoansScreen(
                         Text(
                             text = "Total Remaining",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             ),
@@ -1331,7 +1331,7 @@ fun ActiveLoansScreen(
                         Text(
                             text = "${activeLoans.size} active",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp
                             ).tabular(),
@@ -1345,7 +1345,7 @@ fun ActiveLoansScreen(
                         verticalAlignment = Alignment.Bottom
                     ) {
                         val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 30.sp
                         ).tabular()
@@ -1362,7 +1362,7 @@ fun ActiveLoansScreen(
                         Text(
                             text = "${ShiftlyFormatters.formatCurrency(currencySymbol, totalMonthlyCommitment)}/mo",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             ).tabular(),
@@ -1392,7 +1392,7 @@ fun ActiveLoansScreen(
                     Text(
                         text = "No active loans yet",
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.textSecondary,
@@ -1513,7 +1513,7 @@ private fun LoanPaymentRowItem(
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currencySymbol, payment.amountPaid),
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         ).tabular(),
@@ -1521,7 +1521,7 @@ private fun LoanPaymentRowItem(
                     )
                     Text(
                         text = "${paidZoned.format(dateFormatter)} · ${paidZoned.format(timeFormatter)}",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily).tabular(),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily).tabular(),
                         color = colors.textSecondary
                     )
                 }
@@ -1627,7 +1627,7 @@ fun LoanDetailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val heroStyle = MaterialTheme.typography.headlineLarge.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp
                         ).tabular()
@@ -1664,7 +1664,7 @@ fun LoanDetailScreen(
                         Text(
                             text = "${loan.paidMonthsClamped} of ${loan.termsInMonths} months paid",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textPrimary
@@ -1675,7 +1675,7 @@ fun LoanDetailScreen(
                             } else {
                                 "Ends ${loan.contractEndDate().format(remember { DateTimeFormatter.ofPattern("MMM d, yyyy") })}"
                             },
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily).tabular(),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily).tabular(),
                             color = colors.textSecondary
                         )
                     }
@@ -1689,7 +1689,7 @@ fun LoanDetailScreen(
                 Text(
                     text = "Financial breakdown",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp
                     ),
@@ -1782,7 +1782,7 @@ fun LoanDetailScreen(
                     Text(
                         text = "Pay Loan",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )
@@ -1805,7 +1805,7 @@ fun LoanDetailScreen(
                     Text(
                         text = "Payoff Simulator",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         )
@@ -1824,7 +1824,7 @@ fun LoanDetailScreen(
                 Text(
                     text = "Payment History",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp
                     ),
@@ -1845,7 +1845,7 @@ fun LoanDetailScreen(
                         ) {
                             Text(
                                 text = "No payments recorded yet",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = SoraFontFamily),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = TikTokSansFontFamily),
                                 color = colors.textSecondary
                             )
                         }
@@ -1975,7 +1975,7 @@ private fun LoanMultilineNoteField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -1994,7 +1994,7 @@ private fun LoanMultilineNoteField(
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontSize = 14.sp
                     ),
                     color = colors.textMuted
@@ -2007,7 +2007,7 @@ private fun LoanMultilineNoteField(
                 minLines = 2,
                 maxLines = 4,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontSize = 14.sp,
                     color = colors.textPrimary
                 ),
@@ -2046,7 +2046,7 @@ private fun LoanDetailNoteSection(note: String) {
             Text(
                 text = "Note",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp
                 ),
@@ -2073,7 +2073,7 @@ private fun LoanDetailNoteSection(note: String) {
                 Text(
                     text = if (copied) "Copied" else "Copy",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp
                     ),
@@ -2093,7 +2093,7 @@ private fun LoanDetailNoteSection(note: String) {
                 Text(
                     text = note,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontSize = 14.sp,
                         lineHeight = 20.sp
                     ),
@@ -2151,7 +2151,7 @@ internal fun LoanDueDayPickerDialog(
                     Text(
                         text = "Due Day of Month",
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Bold
                         ),
                         color = colors.textPrimary,
@@ -2199,7 +2199,7 @@ internal fun LoanDueDayPickerDialog(
                                     Text(
                                         text = day.toString(),
                                         style = MaterialTheme.typography.labelLarge.copy(
-                                            fontFamily = SoraFontFamily,
+                                            fontFamily = TikTokSansFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                         ).tabular(),
                                         color = if (isSelected) colors.onAccent else colors.textPrimary
@@ -2269,7 +2269,7 @@ private fun LoanPayoffSimulatorSheet(
     ) {
         Text(
             text = "Simulate extra payments for ${loan.gadgetName} without changing saved records.",
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
             color = colors.textSecondary
         )
 
@@ -2362,7 +2362,7 @@ private fun LoanPayoffSimulatorSheet(
                     Text(
                         text = "SNOWBALL VS. AVALANCHE",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.6.sp
                         ),
@@ -2370,12 +2370,12 @@ private fun LoanPayoffSimulatorSheet(
                     )
                     Text(
                         text = "Snowball (smallest first): $snowballOrder",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
                         color = colors.textPrimary
                     )
                     Text(
                         text = "Avalanche (highest rate first): $avalancheOrder",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
                         color = colors.textSecondary
                     )
                 }
@@ -2398,13 +2398,13 @@ private fun SimulatorMetricRow(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
             color = colors.textMuted
         )
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Bold
             ).tabular(),
             color = valueColor

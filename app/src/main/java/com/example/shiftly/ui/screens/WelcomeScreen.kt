@@ -115,7 +115,7 @@ import com.example.shiftly.ui.screens.profile.LegalInfoBottomSheet
 import com.example.shiftly.ui.screens.profile.LegalTopic
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
@@ -605,9 +605,9 @@ private fun RateAndScheduleStepContent(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Set Up ShiftPay",
+                text = "Set Up Shifty",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -615,7 +615,7 @@ private fun RateAndScheduleStepContent(
             )
             Text(
                 text = "Enter your hourly rate and regular shift schedule.",
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
                 color = colors.textSecondary
             )
         }
@@ -639,7 +639,7 @@ private fun RateAndScheduleStepContent(
             Text(
                 text = "Scheduled Time",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp
                 ),
@@ -680,7 +680,7 @@ private fun RateAndScheduleStepContent(
         if (!validationError.isNullOrBlank()) {
             Text(
                 text = validationError,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
                 color = colors.coralTextOnSurface
             )
         }
@@ -752,7 +752,7 @@ private fun ActiveLoansStepContent(
             Text(
                 text = "You have active loans?",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -769,7 +769,7 @@ private fun ActiveLoansStepContent(
                     Text(
                         text = "$addedLoansCount added",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ).tabular(),
                         color = colors.azureAccent,
@@ -896,13 +896,13 @@ private fun ActiveLoansStepContent(
                     ) {
                         Text(
                             text = "Total Payable",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
                             color = colors.textSecondary
                         )
                         Text(
                             text = ShiftlyFormatters.formatCurrency("₱", totalPayable),
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Bold
                             ).tabular(),
                             color = colors.textPrimary
@@ -915,14 +915,14 @@ private fun ActiveLoansStepContent(
                     ) {
                         Text(
                             text = "Total Interest",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
                             color = colors.textSecondary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = ShiftlyFormatters.formatCurrency("₱", totalInterest),
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ).tabular(),
                             color = colors.textPrimary,
@@ -936,14 +936,14 @@ private fun ActiveLoansStepContent(
                     ) {
                         Text(
                             text = "Interest Rate",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
                             color = colors.textSecondary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = rateSummary,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textSecondary,
@@ -957,14 +957,14 @@ private fun ActiveLoansStepContent(
                     ) {
                         Text(
                             text = "End of Contract",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
                             color = colors.textSecondary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = endOfContractDate.format(dateFormatter),
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textPrimary,
@@ -994,7 +994,7 @@ private fun ActiveLoansStepContent(
                     Text(
                         text = "Save & Add Another",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.azureAccent
@@ -1048,7 +1048,7 @@ private fun NotificationsStepContent(
             Text(
                 text = "Notifications",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -1057,7 +1057,7 @@ private fun NotificationsStepContent(
             Text(
                 text = "Stay on top of work shifts, upcoming loan due dates, and pending split bills with local reminders.",
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     lineHeight = 20.sp
                 ),
                 color = colors.textSecondary
@@ -1115,7 +1115,7 @@ private fun NotificationsStepContent(
                     Text(
                         text = "Enable Notifications",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -1127,7 +1127,7 @@ private fun NotificationsStepContent(
                         } else {
                             "Offline reminders only. Never sent to servers."
                         },
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
                         color = if (notificationsEnabled) colors.mintTextOnSurface else colors.textSecondary
                     )
                 }
@@ -1165,7 +1165,7 @@ private fun LegalAgreementsStepContent(
         Text(
             text = "Legal Agreements",
             style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Bold
             ),
             color = colors.textPrimary,
@@ -1178,7 +1178,7 @@ private fun LegalAgreementsStepContent(
         ) {
             LegalPreviewBox(
                 sectionLabel = "Terms and Conditions",
-                previewSentence = "ShiftPay is provided as a personal offline finance and shift tracker. You are responsible for reviewing your entries and keeping backups. ",
+                previewSentence = "Shifty is provided as a personal offline finance and shift tracker. You are responsible for reviewing your entries and keeping backups. ",
                 linkText = "View Terms and Conditions",
                 onLinkClick = { onOpenLegalTopic(LegalTopic.TERMS) }
             )
@@ -1192,7 +1192,7 @@ private fun LegalAgreementsStepContent(
 
             LegalPreviewBox(
                 sectionLabel = "Privacy Policy",
-                previewSentence = "ShiftPay works offline and stores your records and receipts privately on your device with no accounts or cloud tracking. ",
+                previewSentence = "Shifty works offline and stores your records and receipts privately on your device with no accounts or cloud tracking. ",
                 linkText = "View Privacy Policy",
                 onLinkClick = { onOpenLegalTopic(LegalTopic.PRIVACY) }
             )
@@ -1225,7 +1225,7 @@ private fun LegalPreviewBox(
         Text(
             text = sectionLabel,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
             ),
@@ -1249,7 +1249,7 @@ private fun LegalPreviewBox(
                 Text(
                     text = previewSentence.trim(),
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontSize = 12.5.sp,
                         lineHeight = 19.sp
                     ),
@@ -1258,7 +1258,7 @@ private fun LegalPreviewBox(
                 Text(
                     text = linkText,
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.5.sp,
                         textDecoration = TextDecoration.Underline
@@ -1312,7 +1312,7 @@ private fun FirstLaunchBottomButtonRow(
             Text(
                 text = leftLabel,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -1339,7 +1339,7 @@ private fun FirstLaunchBottomButtonRow(
             Text(
                 text = rightLabel,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -1548,9 +1548,9 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 modifier = Modifier.graphicsLayer { alpha = titleAlpha.value }
             ) {
                 Text(
-                    text = "Welcome to ShiftPay",
+                    text = "Welcome to Shifty",
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp
                     ),
@@ -1560,7 +1560,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 Text(
                     text = "Your workspace is ready.",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = SoraFontFamily
+                        fontFamily = TikTokSansFontFamily
                     ),
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center

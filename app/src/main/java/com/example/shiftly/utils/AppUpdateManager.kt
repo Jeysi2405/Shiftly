@@ -106,8 +106,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.4.1",
+            versionName = "4.4.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Renamed the app to Shifty on the home header, welcome screens, settings, legal text, backup sharing, and feedback emails.",
+                "Switched the app font to TikTok Sans across all screens and text styles while keeping numbers neatly aligned.",
+                "Kept existing saved data, backups, and in-app updates working smoothly."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.4.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added a soft, eye-friendly Light Mode designed to reduce glare and keep text easy to read.",
                 "Added an Appearance option in Settings so you can switch between Dark, Light, or Auto (matches your phone).",

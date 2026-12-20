@@ -88,7 +88,7 @@ import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
@@ -181,7 +181,7 @@ fun ManualTimeEntryBottomSheet(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -393,7 +393,7 @@ private fun CompactShiftScheduleGrid(
             Text(
                 text = timeButtonText,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ).tabular(),
@@ -477,7 +477,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = "Estimated Pay",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
@@ -486,7 +486,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = formatDurationCompact(totalMinutes),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
                     color = colors.textSecondary
@@ -519,7 +519,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = "Total",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
@@ -528,7 +528,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.totalEarned),
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ).tabular(),
@@ -554,7 +554,7 @@ private fun EstimatedPayBreakdownRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -563,7 +563,7 @@ private fun EstimatedPayBreakdownRow(
         Text(
             text = amountText,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             ).tabular(),
@@ -646,7 +646,7 @@ fun ScheduledTimePickerBottomSheet(
                             Text(
                                 text = "Add Time",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -671,7 +671,7 @@ fun ScheduledTimePickerBottomSheet(
                         Text(
                             text = "No scheduled times yet. Tap + Add Time to create one.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary,
@@ -727,7 +727,7 @@ fun ScheduledTimePickerBottomSheet(
                                         Text(
                                             text = ShiftlyFormatters.sanitizePresetLabel(preset.label),
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = SoraFontFamily,
+                                                fontFamily = TikTokSansFontFamily,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                                 fontSize = 13.sp
                                             ).tabular(),
@@ -832,7 +832,7 @@ fun AddScheduledTimeBottomSheet(
                 Text(
                     text = "Add Scheduled Time",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -1148,7 +1148,7 @@ fun ManualShiftSheetContent(
                     Text(
                         text = "A shift is already logged for this date.",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.coralInk,
@@ -1171,7 +1171,7 @@ fun ManualShiftSheetContent(
                                 Text(
                                     text = "Edit Existing",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = SoraFontFamily,
+                                        fontFamily = TikTokSansFontFamily,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     color = colors.coralInk,
@@ -1341,7 +1341,7 @@ fun ShiftDayPreviewBottomSheet(
                         Text(
                             text = fullDateText,
                             style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = colors.textPrimary,
@@ -1350,7 +1350,7 @@ fun ShiftDayPreviewBottomSheet(
                         Text(
                             text = "$weekdayText · $dayTypeLabel",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary,
@@ -1395,7 +1395,7 @@ fun ShiftDayPreviewBottomSheet(
                     Text(
                         text = timeRangeText,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ).tabular(),
@@ -1422,7 +1422,7 @@ fun ShiftDayPreviewBottomSheet(
                             Text(
                                 text = "NOTE",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 10.sp,
                                     letterSpacing = 0.5.sp
@@ -1432,7 +1432,7 @@ fun ShiftDayPreviewBottomSheet(
                             Text(
                                 text = shift.overtimeNote,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ),
                                 color = colors.textPrimary

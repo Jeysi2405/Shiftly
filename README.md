@@ -1,6 +1,6 @@
-# ShiftPay
+# Shifty
 
-ShiftPay is a calm, private, offline-first personal finance and work shift tracker for Android. Track work shifts, daily expenses, split bills, utang records, and installment loans directly on your device.
+Shifty is a calm, private, offline-first personal finance and work shift tracker for Android. Track work shifts, daily expenses, split bills, utang records, and installment loans directly on your device.
 
 ## Features
 

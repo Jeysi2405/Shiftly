@@ -76,7 +76,7 @@ import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -160,7 +160,7 @@ fun TimeBreakdownCard(
                     Text(
                         text = headerTitle,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ),
@@ -189,7 +189,7 @@ fun TimeBreakdownCard(
                                     "Set rate"
                                 },
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ).tabular(),
@@ -208,7 +208,7 @@ fun TimeBreakdownCard(
                 }
 
                 val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp
                 ).tabular()
@@ -250,7 +250,7 @@ fun TimeBreakdownCard(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = SoraFontFamily,
+                                            fontFamily = TikTokSansFontFamily,
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                             fontSize = 11.sp
                                         ),
@@ -271,7 +271,7 @@ fun TimeBreakdownCard(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontSize = 11.5.sp
                         ).tabular(),
                         color = colors.textSecondary,
@@ -355,7 +355,7 @@ fun CutoffSalaryIncomeCard(
             Text(
                 text = if (showNetAfterDeductions) "Cutoff Net Income" else "Cutoff Salary Income",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp
                 ),
@@ -417,7 +417,7 @@ private fun CutoffIncomeColumn(
     val valueColor = if (hasEarnings) accentColor else colors.textPrimary
     val decimalColor = if (hasEarnings) accentColor.copy(alpha = 0.62f) else colors.textMuted
     val amountStyle = MaterialTheme.typography.titleLarge.copy(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp
     ).tabular()
@@ -445,7 +445,7 @@ private fun CutoffIncomeColumn(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp
                 ),
@@ -470,7 +470,7 @@ private fun CutoffIncomeColumn(
         Text(
             text = metaText,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp
             ).tabular(),
@@ -557,7 +557,7 @@ fun EditHourlyRateBottomSheet(
                     Text(
                         text = "≈ ${ShiftlyFormatters.formatCurrency(currencySymbol, dailyEquivalent)} / day (8h)",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ).tabular(),
@@ -601,7 +601,7 @@ private fun TimeBreakdownTile(
         Text(
             text = ShiftlyFormatters.formatHours(hours, compact = true),
             style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp
             ).tabular(),
@@ -611,7 +611,7 @@ private fun TimeBreakdownTile(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp
             ),
@@ -708,7 +708,7 @@ fun ShiftCalendarCard(
                     Text(
                         text = monthYearLabel,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ).tabular(),
@@ -748,7 +748,7 @@ fun ShiftCalendarCard(
                         text = day,
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.textSecondary,
@@ -817,7 +817,7 @@ fun ShiftCalendarCard(
                                             Text(
                                                 text = dayNumber.toString(),
                                                 style = MaterialTheme.typography.labelLarge.copy(
-                                                    fontFamily = SoraFontFamily,
+                                                    fontFamily = TikTokSansFontFamily,
                                                     fontWeight = if (hasLoggedShift || isToday) {
                                                         FontWeight.Bold
                                                     } else {
@@ -892,7 +892,7 @@ fun ShiftHistoryEmptyCard() {
             Text(
                 text = "No shifts logged this month",
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Medium
                 ),
                 color = colors.textSecondary,
@@ -1000,7 +1000,7 @@ fun ShiftHistoryItemCard(
                     Text(
                         text = dateWeekdayText,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         ).tabular(),
@@ -1015,7 +1015,7 @@ fun ShiftHistoryItemCard(
                     Text(
                         text = timeRangeText,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ).tabular(),
@@ -1037,7 +1037,7 @@ fun ShiftHistoryItemCard(
                         Text(
                             text = durationTitleText,
                             style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 19.sp
                             ).tabular(),
@@ -1048,7 +1048,7 @@ fun ShiftHistoryItemCard(
                             Text(
                                 text = ndHoursLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp
                                 ).tabular(),
@@ -1059,7 +1059,7 @@ fun ShiftHistoryItemCard(
                             Text(
                                 text = otHoursLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp
                                 ).tabular(),
@@ -1073,7 +1073,7 @@ fun ShiftHistoryItemCard(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         val payStyle = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ).tabular()
@@ -1094,7 +1094,7 @@ fun ShiftHistoryItemCard(
                                 dayTypeLabel
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp
                             ).tabular(),

@@ -128,7 +128,7 @@ import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.io.File
@@ -220,7 +220,7 @@ fun ExpenseSummaryCard(
                     Text(
                         text = periodLabel,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ),
@@ -230,7 +230,7 @@ fun ExpenseSummaryCard(
                     Text(
                         text = countLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ).tabular(),
@@ -239,7 +239,7 @@ fun ExpenseSummaryCard(
                 }
 
                 val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp
                 ).tabular()
@@ -296,7 +296,7 @@ fun ExpenseSummaryCard(
                                 Text(
                                     text = "${item.category} · ${ShiftlyFormatters.formatCurrency(currencySymbol, item.totalAmount)} (${pct}%)",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = SoraFontFamily,
+                                        fontFamily = TikTokSansFontFamily,
                                         fontWeight = FontWeight.Medium
                                     ).tabular(),
                                     color = colors.textSecondary
@@ -349,7 +349,7 @@ fun ExpenseEmptyCard(
             Text(
                 text = emptyTitle,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -374,7 +374,7 @@ fun ExpenseEmptyCard(
                 Text(
                     text = "Log Expense",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     ),
@@ -441,7 +441,7 @@ fun ExpenseItemCard(
                 Text(
                     text = expense.title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ),
                     color = colors.textPrimary,
@@ -455,7 +455,7 @@ fun ExpenseItemCard(
                 ) {
                     Text(
                         text = "${expense.category} · $dateLabel",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
                         color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -483,7 +483,7 @@ fun ExpenseItemCard(
                             Text(
                                 text = "Receipt",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp
                                 ),
@@ -497,7 +497,7 @@ fun ExpenseItemCard(
             Text(
                 text = ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount, showMinus = true),
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ).tabular(),
                 color = colors.coralInk
@@ -897,7 +897,7 @@ fun AddExpenseSheetContent(
             Text(
                 text = "RECEIPT",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
@@ -930,7 +930,7 @@ fun AddExpenseSheetContent(
                     Text(
                         text = "Receipt attached",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ),
@@ -995,7 +995,7 @@ fun AddExpenseSheetContent(
                         Text(
                             text = "Gallery",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
@@ -1046,7 +1046,7 @@ fun AddExpenseSheetContent(
                         Text(
                             text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
@@ -1222,7 +1222,7 @@ fun ReceiptViewerDialog(
                         Text(
                             text = expense.title,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = colors.textPrimary,
@@ -1244,7 +1244,7 @@ fun ReceiptViewerDialog(
                         }
                         Text(
                             text = subtitleAnnotated,
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = SoraFontFamily).tabular()
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily).tabular()
                         )
                     }
 

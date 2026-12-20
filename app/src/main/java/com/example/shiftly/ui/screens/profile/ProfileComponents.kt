@@ -1,4 +1,4 @@
-﻿package com.example.shiftly.ui.screens.profile
+package com.example.shiftly.ui.screens.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,7 +82,7 @@ import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import java.io.File
 import java.util.Locale
 
@@ -130,7 +130,7 @@ fun SettingsAppearanceCard(
                 Text(
                     text = "Appearance",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
@@ -141,7 +141,7 @@ fun SettingsAppearanceCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium
                     ),
                     color = colors.textMuted,
@@ -199,7 +199,7 @@ fun SettingsAppearanceCard(
                     Text(
                         text = mode.label,
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             fontSize = 13.sp
                         ),
@@ -256,7 +256,7 @@ fun ProfilePitchBlackRow(
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -307,7 +307,7 @@ fun ProfilePitchBlackSwitchRow(
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -370,7 +370,7 @@ fun SettingsInlineUpdateSection(
                 Text(
                     text = "Check for Updates",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
@@ -398,7 +398,7 @@ fun SettingsInlineUpdateSection(
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontFeatureSettings = "tnum"
                     ),
@@ -424,7 +424,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = if (state is UpdateState.Error) "Retry" else "Check",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.azureAccent
@@ -446,7 +446,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = "Download",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -460,7 +460,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = "Cancel",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.coralBright
@@ -482,7 +482,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = "Install",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -538,7 +538,7 @@ fun SettingsInlineUpdateSection(
                             formatMegabytes(state.downloadedBytes)
                         },
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontFeatureSettings = "tnum"
                         ),
                         color = colors.textMuted
@@ -546,7 +546,7 @@ fun SettingsInlineUpdateSection(
                     Text(
                         text = formatSpeedMbPerSec(state.speedBytesPerSec),
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontFeatureSettings = "tnum"
                         ),
                         color = colors.textMuted
@@ -571,7 +571,7 @@ private data class LegalClause(
 private fun termsClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Personal Use (\"As Is\")",
-        body = "ShiftPay is provided as a personal finance and work shift tracker on an \"as is\" basis without warranties of any kind. You may use it to log shifts, expenses, split bills, utang records, and installment loans for personal organization."
+        body = "Shifty is provided as a personal finance and work shift tracker on an \"as is\" basis without warranties of any kind. You may use it to log shifts, expenses, split bills, utang records, and installment loans for personal organization."
     ),
     LegalClause(
         heading = "Accuracy and Verification",
@@ -579,22 +579,22 @@ private fun termsClauses(): List<LegalClause> = listOf(
     ),
     LegalClause(
         heading = "Local Data and Backups",
-        body = "Because ShiftPay stores all records strictly on your device with no cloud sync, you are responsible for exporting JSON backups or CSV files before uninstalling the app, clearing app storage, or switching devices."
+        body = "Because Shifty stores all records strictly on your device with no cloud sync, you are responsible for exporting JSON backups or CSV files before uninstalling the app, clearing app storage, or switching devices."
     ),
     LegalClause(
         heading = "App Updates",
-        body = "Optional updates downloaded inside Settings come from official signed ShiftPay releases on GitHub and may improve, adjust, or retire features over time."
+        body = "Optional updates downloaded inside Settings come from official signed Shifty releases on GitHub and may improve, adjust, or retire features over time."
     )
 )
 
 private fun privacyClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Offline and Local-First Storage",
-        body = "ShiftPay works completely offline with no accounts, sign-in, or cloud tracking. All shifts, expenses, split bills, utang entries, and installment loans are stored privately on your device and are never sent to external servers."
+        body = "Shifty works completely offline with no accounts, sign-in, or cloud tracking. All shifts, expenses, split bills, utang entries, and installment loans are stored privately on your device and are never sent to external servers."
     ),
     LegalClause(
         heading = "Receipts and Media",
-        body = "Receipt photos captured with your camera or chosen from your gallery are copied into ShiftPay's private app storage on your device. They stay on your phone unless you choose to export or share them."
+        body = "Receipt photos captured with your camera or chosen from your gallery are copied into Shifty's private app storage on your device. They stay on your phone unless you choose to export or share them."
     ),
     LegalClause(
         heading = "Notifications",
@@ -602,18 +602,18 @@ private fun privacyClauses(): List<LegalClause> = listOf(
     ),
     LegalClause(
         heading = "Network Access",
-        body = "ShiftPay only uses the internet when checking for or downloading official app updates from GitHub Releases, or when you tap Send in Feedback to open your own email app. No analytics or advertising trackers are included."
+        body = "Shifty only uses the internet when checking for or downloading official app updates from GitHub Releases, or when you tap Send in Feedback to open your own email app. No analytics or advertising trackers are included."
     )
 )
 
 private fun disclaimerClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Personal Reference Only",
-        body = "All shift pay totals, regular hours, night differential, overtime, holiday multipliers, cash flow summaries, and installment loan computations in ShiftPay are estimates provided strictly for personal tracking and budgeting."
+        body = "All shift pay totals, regular hours, night differential, overtime, holiday multipliers, cash flow summaries, and installment loan computations in Shifty are estimates provided strictly for personal tracking and budgeting."
     ),
     LegalClause(
         heading = "Not Official Payroll or Financial Advice",
-        body = "ShiftPay does not issue official employer payslips, bank or lender loan statements, accounting reports, or tax advice. Always rely on your employer's official payroll documents, lender contracts, and government contribution tables for formal records."
+        body = "Shifty does not issue official employer payslips, bank or lender loan statements, accounting reports, or tax advice. Always rely on your employer's official payroll documents, lender contracts, and government contribution tables for formal records."
     ),
     LegalClause(
         heading = "User-Entered Figures",
@@ -672,7 +672,7 @@ fun LegalInfoBottomSheet(
                         Text(
                             text = clause.heading,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 16.sp,
                                 lineHeight = 22.sp
@@ -682,7 +682,7 @@ fun LegalInfoBottomSheet(
                         Text(
                             text = clause.body,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontSize = 14.sp,
                                 lineHeight = 22.sp
                             ),
@@ -768,7 +768,7 @@ fun FeedbackBottomSheet(
             Text(
                 text = "Opens your email app with your message pre-filled.",
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     lineHeight = 19.sp
                 ),
                 color = colors.textSecondary
@@ -781,7 +781,7 @@ fun FeedbackBottomSheet(
                 Text(
                     text = "Feedback Type",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = SoraFontFamily
+                        fontFamily = TikTokSansFontFamily
                     ),
                     color = colors.textSecondary
                 )
@@ -814,7 +814,7 @@ fun FeedbackBottomSheet(
                             Text(
                                 text = option,
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -881,16 +881,16 @@ fun FeedbackBottomSheet(
                         Text(
                             text = "Include app & device info",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
                             color = colors.textPrimary
                         )
                         Text(
-                            text = "Adds ShiftPay version, Android OS, and device model to help troubleshoot issues.",
+                            text = "Adds Shifty version, Android OS, and device model to help troubleshoot issues.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 lineHeight = 17.sp
                             ),
                             color = colors.textSecondary
@@ -941,7 +941,7 @@ private fun FeedbackInsetTextField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = SoraFontFamily
+                fontFamily = TikTokSansFontFamily
             ),
             color = colors.textSecondary
         )
@@ -963,7 +963,7 @@ private fun FeedbackInsetTextField(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             lineHeight = 20.sp
                         ),
                         color = colors.textMuted
@@ -976,7 +976,7 @@ private fun FeedbackInsetTextField(
                     keyboardOptions = KeyboardOptions(capitalization = capitalization),
                     cursorBrush = SolidColor(colors.azureAccent),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         color = colors.textPrimary,
                         lineHeight = 20.sp
@@ -1049,7 +1049,7 @@ fun AppUpdateBottomSheet(
                         else -> "Check for Updates"
                     },
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -1067,7 +1067,7 @@ fun AppUpdateBottomSheet(
                     Text(
                         text = "Close",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.azureAccent
@@ -1092,7 +1092,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Checking for updates...",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary
@@ -1118,7 +1118,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "You are up to date",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.textPrimary
@@ -1126,7 +1126,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.currentVersion}",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontFeatureSettings = "tnum"
                             ),
                             color = colors.textSecondary
@@ -1150,7 +1150,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Done",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1166,7 +1166,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.latestVersion}",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum"
                             ),
@@ -1176,7 +1176,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = formatMegabytes(state.sizeBytes),
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -1200,7 +1200,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "What changed",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.textPrimary
@@ -1229,7 +1229,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Download",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1250,7 +1250,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "Downloading Version ${state.latestVersion}",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -1259,7 +1259,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "${state.percent}%",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -1295,7 +1295,7 @@ fun AppUpdateBottomSheet(
                                     formatMegabytes(state.downloadedBytes)
                                 },
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -1303,7 +1303,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = formatSpeedMbPerSec(state.speedBytesPerSec),
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -1329,7 +1329,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Cancel Download",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1354,7 +1354,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.latestVersion} is ready",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum"
                             ),
@@ -1380,7 +1380,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Install Update",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1404,7 +1404,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "Update failed",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.textPrimary
@@ -1412,7 +1412,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = state.message,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = SoraFontFamily
+                                    fontFamily = TikTokSansFontFamily
                                 ),
                                 color = colors.textSecondary
                             )
@@ -1437,7 +1437,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Try Again",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1501,7 +1501,7 @@ fun ViewLogBottomSheet(
                             Text(
                                 text = "Loading release log...",
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ),
                                 color = colors.textSecondary
@@ -1536,7 +1536,7 @@ fun ViewLogBottomSheet(
                                             Text(
                                                 text = "Version ${entry.versionName}",
                                                 style = MaterialTheme.typography.titleSmall.copy(
-                                                    fontFamily = SoraFontFamily,
+                                                    fontFamily = TikTokSansFontFamily,
                                                     fontWeight = FontWeight.SemiBold,
                                                     fontFeatureSettings = "tnum"
                                                 ),
@@ -1553,7 +1553,7 @@ fun ViewLogBottomSheet(
                                                     Text(
                                                         text = "Latest",
                                                         style = MaterialTheme.typography.labelSmall.copy(
-                                                            fontFamily = SoraFontFamily,
+                                                            fontFamily = TikTokSansFontFamily,
                                                             fontWeight = FontWeight.SemiBold,
                                                             fontSize = 11.sp
                                                         ),
@@ -1566,7 +1566,7 @@ fun ViewLogBottomSheet(
                                             Text(
                                                 text = entry.publishedDate,
                                                 style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontFamily = SoraFontFamily,
+                                                    fontFamily = TikTokSansFontFamily,
                                                     fontFeatureSettings = "tnum"
                                                 ),
                                                 color = colors.textSecondary
@@ -1600,7 +1600,7 @@ private fun ReleaseBulletLine(text: String) {
         Text(
             text = "•",
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.SemiBold
             ),
             color = colors.azureAccent
@@ -1608,7 +1608,7 @@ private fun ReleaseBulletLine(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 lineHeight = 20.sp
             ),
             color = colors.textPrimary,

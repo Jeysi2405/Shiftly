@@ -65,7 +65,7 @@ import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
@@ -182,10 +182,10 @@ fun ProfileScreen(
                     val launched = runCatching {
                         val sendIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "ShiftPay Backup JSON")
+                            putExtra(Intent.EXTRA_SUBJECT, "Shifty Backup JSON")
                             putExtra(Intent.EXTRA_TEXT, backupJson)
                         }
-                        context.startActivity(Intent.createChooser(sendIntent, "Export ShiftPay Backup JSON"))
+                        context.startActivity(Intent.createChooser(sendIntent, "Export Shifty Backup JSON"))
                     }.isSuccess
                     if (!launched) {
                         onShowMessage("No app available to share this backup")
@@ -285,7 +285,7 @@ fun ProfileScreen(
                 AppUpdateManager.installApk(context, apkFile)
             }.getOrElse { false }
             if (!launched) {
-                onShowMessage("Allow ShiftPay to install apps, then tap Install again")
+                onShowMessage("Allow Shifty to install apps, then tap Install again")
             }
         },
         onExportBackup = triggerJsonShare,
@@ -307,7 +307,7 @@ fun ProfileScreen(
                     AppUpdateManager.installApk(context, apkFile)
                 }.getOrElse { false }
                 if (!launched) {
-                    onShowMessage("Allow ShiftPay to install apps, then tap Install again")
+                    onShowMessage("Allow Shifty to install apps, then tap Install again")
                 }
             },
             onRetry = { viewModel.checkForUpdates(installedVersion) }
@@ -421,7 +421,7 @@ private fun SettingsScreenContent(
             Text(
                 text = "Settings",
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 30.sp,
                     lineHeight = 36.sp
@@ -468,7 +468,7 @@ private fun SettingsScreenContent(
                     Text(
                         text = "Data",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -510,7 +510,7 @@ private fun SettingsScreenContent(
                     Text(
                         text = "App",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -556,7 +556,7 @@ private fun SettingsScreenContent(
                     Text(
                         text = "Legal",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -605,7 +605,7 @@ private fun launchFeedbackEmail(
     includeDeviceInfo: Boolean
 ): Boolean {
     val cleanSubject = subject.trim().ifBlank { feedbackType }
-    val emailSubject = "[ShiftPay $feedbackType] $cleanSubject"
+    val emailSubject = "[Shifty $feedbackType] $cleanSubject"
     val emailBody = buildString {
         append(details.trim())
         if (senderName.isNotBlank()) {

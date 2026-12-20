@@ -189,7 +189,7 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
@@ -467,7 +467,7 @@ private fun MainDashboardShell(
                                 Text(
                                     text = data.visuals.message,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = SoraFontFamily,
+                                        fontFamily = TikTokSansFontFamily,
                                         fontWeight = FontWeight.Medium
                                     ),
                                     color = colors.textPrimary,
@@ -488,7 +488,7 @@ private fun MainDashboardShell(
                                         Text(
                                             text = actionLabel,
                                             style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = SoraFontFamily,
+                                                fontFamily = TikTokSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold
                                             ),
                                             color = colors.azureAccent
@@ -1068,7 +1068,7 @@ private fun QuickActionSegmentedSwitcher(
                     Text(
                         text = tab.label,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
                             lineHeight = 18.sp
@@ -1279,7 +1279,7 @@ private fun QuickExpenseFormContent(
             Text(
                 text = "RECEIPT",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
@@ -1312,7 +1312,7 @@ private fun QuickExpenseFormContent(
                     Text(
                         text = "Receipt attached",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ),
@@ -1377,7 +1377,7 @@ private fun QuickExpenseFormContent(
                         Text(
                             text = "Gallery",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
@@ -1428,7 +1428,7 @@ private fun QuickExpenseFormContent(
                         Text(
                             text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
@@ -1692,7 +1692,7 @@ private fun QuickShiftFormContent(
                     "Enter Manually"
                 },
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ).tabular(),
@@ -1917,7 +1917,7 @@ private fun QuickLoanFormContent(
                 Text(
                     text = "No active loans",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -1949,7 +1949,7 @@ private fun QuickLoanFormContent(
             Text(
                 text = "LOG LOAN PAYMENT",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
@@ -1993,7 +1993,7 @@ private fun QuickLoanFormContent(
                         Text(
                             text = singleLoan.name,
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             ),
@@ -2004,7 +2004,7 @@ private fun QuickLoanFormContent(
                         Text(
                             text = "Remaining ${ShiftlyFormatters.formatCurrency(currencySymbol, singleLoan.remainingBalance)}",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp,
                                 fontFeatureSettings = "tnum"
@@ -2017,7 +2017,7 @@ private fun QuickLoanFormContent(
                     Text(
                         text = singleLoan.nextDueDateLabel.uppercase(Locale.ENGLISH),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
                             letterSpacing = 0.5.sp,
@@ -2104,7 +2104,7 @@ private fun SelectLoanGridBottomSheet(
                 Text(
                     text = "Select Loan",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -2151,7 +2151,7 @@ private fun SelectLoanGridBottomSheet(
                                         Text(
                                             text = loan.name,
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = SoraFontFamily,
+                                                fontFamily = TikTokSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 14.sp
                                             ),
@@ -2163,7 +2163,7 @@ private fun SelectLoanGridBottomSheet(
                                         Text(
                                             text = ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance),
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = SoraFontFamily,
+                                                fontFamily = TikTokSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 11.sp
                                             ).tabular(),
@@ -2419,7 +2419,7 @@ private fun BottomNavItemSlot(
             Text(
                 text = screen.label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 10.sp,
                     lineHeight = 13.sp,

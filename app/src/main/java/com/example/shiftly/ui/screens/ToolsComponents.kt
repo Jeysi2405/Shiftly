@@ -67,7 +67,7 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.util.UUID
@@ -136,7 +136,7 @@ internal fun ToolActionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     lineHeight = 20.sp
@@ -152,7 +152,7 @@ internal fun ToolActionCard(
                 Text(
                     text = summaryPrimary,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         lineHeight = 20.sp
@@ -164,7 +164,7 @@ internal fun ToolActionCard(
                 Text(
                     text = summarySecondary,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp,
                         lineHeight = 15.sp
@@ -339,7 +339,7 @@ fun UtangHistoryBottomSheet(
                                     UtangHistoryFilter.HUMIRAM -> "No Humiram records yet"
                                 },
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = SoraFontFamily,
+                                    fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ),
                                 color = colors.textSecondary,
@@ -402,7 +402,7 @@ fun UtangHistoryBottomSheet(
                                                 Text(
                                                     text = entry.personName,
                                                     style = MaterialTheme.typography.titleMedium.copy(
-                                                        fontFamily = SoraFontFamily,
+                                                        fontFamily = TikTokSansFontFamily,
                                                         fontWeight = FontWeight.SemiBold,
                                                         fontSize = 15.sp
                                                     ),
@@ -442,7 +442,7 @@ fun UtangHistoryBottomSheet(
                                                     showMinus = !entry.isLent
                                                 ),
                                                 style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontFamily = SoraFontFamily,
+                                                    fontFamily = TikTokSansFontFamily,
                                                     fontWeight = FontWeight.Bold
                                                 ).tabular(),
                                                 color = when {
@@ -515,7 +515,7 @@ fun UtangHistoryBottomSheet(
                                     Text(
                                         text = "Undo",
                                         style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = SoraFontFamily,
+                                            fontFamily = TikTokSansFontFamily,
                                             fontWeight = FontWeight.SemiBold
                                         ),
                                         color = colors.azureAccent

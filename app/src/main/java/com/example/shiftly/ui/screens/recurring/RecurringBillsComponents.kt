@@ -60,7 +60,7 @@ import com.example.shiftly.ui.screens.loans.LoanDueDayPickerDialog
 import com.example.shiftly.ui.screens.loans.formatOrdinalDayOfMonth
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 
@@ -94,7 +94,7 @@ fun RecurringBillsSummaryCard(
                 Text(
                     text = "MONTHLY BILLS",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
                         letterSpacing = 0.8.sp
@@ -105,7 +105,7 @@ fun RecurringBillsSummaryCard(
                     Text(
                         text = state.currentMonthLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp
                         ),
@@ -118,7 +118,7 @@ fun RecurringBillsSummaryCard(
                 currencySymbol = currency,
                 amount = state.monthlyTotal,
                 style = MaterialTheme.typography.displayMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp,
                     lineHeight = 38.sp,
@@ -142,7 +142,7 @@ fun RecurringBillsSummaryCard(
                     Text(
                         text = "REMAINING UNPAID",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
                             letterSpacing = 0.5.sp
@@ -152,7 +152,7 @@ fun RecurringBillsSummaryCard(
                     Text(
                         text = ShiftlyFormatters.formatCurrency(currency, state.unpaidTotal),
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         ).tabular(),
@@ -167,7 +167,7 @@ fun RecurringBillsSummaryCard(
                     Text(
                         text = "STATUS",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
                             letterSpacing = 0.5.sp
@@ -177,7 +177,7 @@ fun RecurringBillsSummaryCard(
                     Text(
                         text = "${state.paidCount} paid · ${state.unpaidCount} due",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ).tabular(),
@@ -223,7 +223,7 @@ fun RecurringBillRowItem(
             Text(
                 text = bill.title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -234,7 +234,7 @@ fun RecurringBillRowItem(
             Text(
                 text = meta,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontSize = 12.sp
                 ).tabular(),
                 color = if (item.isDueSoonOrOverdue) colors.coralInk else colors.textSecondary,
@@ -245,7 +245,7 @@ fun RecurringBillRowItem(
                 Text(
                     text = bill.note,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontSize = 11.5.sp
                     ),
                     color = colors.textMuted,
@@ -262,7 +262,7 @@ fun RecurringBillRowItem(
             Text(
                 text = ShiftlyFormatters.formatCurrency(currencySymbol, bill.amount),
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 ).tabular(),
@@ -284,7 +284,7 @@ fun RecurringBillRowItem(
                     Text(
                         text = "Paid",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp
                         ),
@@ -303,7 +303,7 @@ fun RecurringBillRowItem(
                     Text(
                         text = "Mark Paid",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = SoraFontFamily,
+                            fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp
                         ),
@@ -441,7 +441,7 @@ fun AddEditRecurringBillSheet(
                 Text(
                     text = "Delete Bill",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold
                     )
                 )
@@ -491,7 +491,7 @@ private fun RecurringBillNoteField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = SoraFontFamily,
+                fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -510,7 +510,7 @@ private fun RecurringBillNoteField(
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = SoraFontFamily,
+                        fontFamily = TikTokSansFontFamily,
                         fontSize = 14.sp
                     ),
                     color = colors.textMuted
@@ -523,7 +523,7 @@ private fun RecurringBillNoteField(
                 minLines = 2,
                 maxLines = 4,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontSize = 14.sp,
                     color = colors.textPrimary
                 ),

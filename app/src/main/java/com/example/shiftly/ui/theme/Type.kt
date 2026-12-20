@@ -17,34 +17,34 @@ private val googleFontProvider = GoogleFont.Provider(
     certificates = R.array.com_google_android_gms_fonts_certs
 )
 
-private val soraGoogleFont = GoogleFont("Sora")
+private val tikTokSansGoogleFont = GoogleFont("TikTok Sans")
 private val sansSerifFallback = DeviceFontFamilyName("sans-serif")
 
 /**
- * Sora via Google Fonts downloadable fonts provider with clean SansSerif fallback
+ * TikTok Sans via Google Fonts downloadable fonts provider with clean SansSerif fallback
  * for offline and preview resilience across Normal, Medium, SemiBold, and Bold weights.
  */
-val SoraFontFamily = FontFamily(
+val TikTokSansFontFamily = FontFamily(
     GoogleFontResource(
-        googleFont = soraGoogleFont,
+        googleFont = tikTokSansGoogleFont,
         fontProvider = googleFontProvider,
         weight = FontWeight.Normal
     ),
     Font(familyName = sansSerifFallback, weight = FontWeight.Normal),
     GoogleFontResource(
-        googleFont = soraGoogleFont,
+        googleFont = tikTokSansGoogleFont,
         fontProvider = googleFontProvider,
         weight = FontWeight.Medium
     ),
     Font(familyName = sansSerifFallback, weight = FontWeight.Medium),
     GoogleFontResource(
-        googleFont = soraGoogleFont,
+        googleFont = tikTokSansGoogleFont,
         fontProvider = googleFontProvider,
         weight = FontWeight.SemiBold
     ),
     Font(familyName = sansSerifFallback, weight = FontWeight.SemiBold),
     GoogleFontResource(
-        googleFont = soraGoogleFont,
+        googleFont = tikTokSansGoogleFont,
         fontProvider = googleFontProvider,
         weight = FontWeight.Bold
     ),
@@ -53,105 +53,105 @@ val SoraFontFamily = FontFamily(
 
 val ShiftlyTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 44.sp,
         lineHeight = 50.sp,
         letterSpacing = (-0.6).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 34.sp,
         lineHeight = 40.sp,
         letterSpacing = (-0.4).sp
     ),
     displaySmall = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 38.sp,
         letterSpacing = (-0.3).sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.3).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.2).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
         lineHeight = 28.sp,
         letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         lineHeight = 26.sp,
         letterSpacing = (-0.1).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 17.sp,
         lineHeight = 22.sp,
         letterSpacing = 0.sp
     ),
     titleSmall = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 22.sp,
         letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 18.sp,
         letterSpacing = 0.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 18.sp,
         letterSpacing = 0.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = SoraFontFamily,
+        fontFamily = TikTokSansFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,

@@ -61,7 +61,7 @@ import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.SoraFontFamily
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -133,7 +133,7 @@ fun ToolsScreen(
                         Text(
                             text = "History",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = SoraFontFamily,
+                                fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             ),
@@ -274,7 +274,7 @@ fun ToolsScreenContent(
             Text(
                 text = "Tools",
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = SoraFontFamily,
+                    fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 30.sp,
                     lineHeight = 36.sp
