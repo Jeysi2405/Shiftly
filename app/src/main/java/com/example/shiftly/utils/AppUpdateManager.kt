@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.4.4",
+            versionName = "4.4.5",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Tap Home cards to open shifts, loans, or activity",
+                "Hide or show balances with an eye button",
+                "Quick strip for live shifts and bills due soon",
+                "Stacked card wallet for bank balances and locked card details",
+                "Cleaner Home text after your first entry"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.4.4",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Made the Tools and Settings icons and labels in the bottom bar clearer and easier to read outdoors, with balanced spacing and full 48dp tap areas.",
                 "Replaced blank Home messages with short starter previews, including a muted ₱0 balance and a two-step setup prompt in Cash Flow.",

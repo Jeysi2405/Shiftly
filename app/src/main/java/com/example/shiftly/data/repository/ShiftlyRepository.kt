@@ -10,6 +10,8 @@ import com.example.shiftly.data.backup.BackupInstallmentLoan
 import com.example.shiftly.data.backup.BackupPayload
 import com.example.shiftly.data.backup.BackupSplitBill
 import com.example.shiftly.data.local.AppThemeMode
+import com.example.shiftly.data.local.BankCardEntity
+import com.example.shiftly.data.local.CardCrypto
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.local.InAppNotificationItem
@@ -60,6 +62,7 @@ class ShiftlyRepository(context: Context) {
     private val installmentLoanDao = db.installmentLoanDao()
     private val recurringBillDao = db.recurringBillDao()
     private val walletDao = db.walletDao()
+    private val bankCardDao = db.bankCardDao()
     private val prefs = UserPreferencesManager(appContext)
     private val notificationMutex = Mutex()
     private val installmentLoanMutex = Mutex()
@@ -70,6 +73,10 @@ class ShiftlyRepository(context: Context) {
     val currencySymbol: Flow<String> = prefs.currencySymbol
     val hasCompletedOnboarding: Flow<Boolean> = prefs.hasCompletedOnboarding
     val themeMode: Flow<AppThemeMode> = prefs.themeMode
+    val balancesHidden: Flow<Boolean> = prefs.balancesHidden
+    val liveShiftStartMillis: Flow<Long> = prefs.liveShiftStartMillis
+    val hasCardVaultPin: Flow<Boolean> = prefs.hasCardVaultPin
+    val allBankCards: Flow<List<BankCardEntity>> = bankCardDao.getAllBankCards()
     val settingsSnapshot: Flow<ShiftlySettingsSnapshot> = prefs.settingsSnapshot
     val notificationInbox: Flow<List<InAppNotificationItem>> = prefs.notificationInbox
     val iouEntries: Flow<List<IouEntrySetting>> = prefs.iouEntries
@@ -856,6 +863,97 @@ class ShiftlyRepository(context: Context) {
         csvFile.writeText(csvContent)
         csvFile
     }
+
+    // Privacy toggle, Live Shift & Encrypted Bank Cards
+    suspend fun setBalancesHidden(hidden: Boolean) = withContext(Dispatchers.IO) {
+        prefs.setBalancesHidden(hidden)
+    }
+
+    suspend fun clockInLiveShift(nowMillis: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
+        prefs.setLiveShiftStartMillis(nowMillis)
+    }
+
+    suspend fun clearLiveShift() = withContext(Dispatchers.IO) {
+        prefs.setLiveShiftStartMillis(0L)
+    }
+
+    suspend fun hasCardVaultPinOnce(): Boolean = withContext(Dispatchers.IO) {
+        prefs.getCardVaultPinCredentials() != null
+    }
+
+    suspend fun setCardVaultPin(pin: String) = withContext(Dispatchers.IO) {
+        val salt = CardCrypto.generateSalt()
+        val hash = CardCrypto.hashPin(pin, salt)
+        prefs.saveCardVaultPin(hash, salt)
+    }
+
+    suspend fun verifyCardVaultPin(pin: String): Boolean = withContext(Dispatchers.IO) {
+        val (hash, salt) = prefs.getCardVaultPinCredentials() ?: return@withContext false
+        CardCrypto.verifyPin(pin, salt, hash)
+    }
+
+    suspend fun saveBankCard(
+        id: Long = 0L,
+        bankName: String,
+        balance: Double,
+        cardholderName: String,
+        plainCardNumber: String,
+        plainCvv: String,
+        plainValidThru: String,
+        colorTheme: String,
+        existing: BankCardEntity? = null
+    ) = withContext(Dispatchers.IO) {
+        val cleanNumber = CardCrypto.digitsOnly(plainCardNumber)
+        val cleanCvv = CardCrypto.digitsOnly(plainCvv).take(4)
+        val cleanValidThru = plainValidThru.trim().take(5)
+
+        val encryptedNumber = when {
+            cleanNumber.isNotEmpty() -> CardCrypto.encrypt(cleanNumber)
+            existing != null -> existing.encryptedCardNumber
+            else -> ""
+        }
+        val last4 = when {
+            cleanNumber.isNotEmpty() -> CardCrypto.last4Digits(cleanNumber)
+            existing != null -> existing.last4
+            else -> ""
+        }
+        val encryptedCvv = when {
+            cleanCvv.isNotEmpty() -> CardCrypto.encrypt(cleanCvv)
+            existing != null -> existing.encryptedCvv
+            else -> ""
+        }
+        val encryptedValidThru = when {
+            cleanValidThru.isNotEmpty() -> CardCrypto.encrypt(cleanValidThru)
+            existing != null -> existing.encryptedValidThru
+            else -> ""
+        }
+
+        val entity = BankCardEntity(
+            id = id,
+            bankName = bankName.trim().ifBlank { "Bank Card" },
+            balance = balance.takeIf { it.isFinite() } ?: 0.0,
+            cardholderName = cardholderName.trim(),
+            last4 = last4,
+            colorTheme = colorTheme.trim().ifBlank { "NAVY" },
+            encryptedCardNumber = encryptedNumber,
+            encryptedCvv = encryptedCvv,
+            encryptedValidThru = encryptedValidThru,
+            createdAtMillis = existing?.createdAtMillis ?: System.currentTimeMillis()
+        )
+        if (id == 0L) {
+            bankCardDao.insertBankCard(entity)
+        } else {
+            bankCardDao.updateBankCard(entity)
+        }
+    }
+
+    suspend fun deleteBankCard(card: BankCardEntity) = withContext(Dispatchers.IO) {
+        bankCardDao.deleteBankCard(card)
+    }
+
+    fun decryptCardNumber(card: BankCardEntity): String = CardCrypto.decrypt(card.encryptedCardNumber)
+    fun decryptCardCvv(card: BankCardEntity): String = CardCrypto.decrypt(card.encryptedCvv)
+    fun decryptCardValidThru(card: BankCardEntity): String = CardCrypto.decrypt(card.encryptedValidThru)
 
     companion object {
         @SuppressLint("StaticFieldLeak")

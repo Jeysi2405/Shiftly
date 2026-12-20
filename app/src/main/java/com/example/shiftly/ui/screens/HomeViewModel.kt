@@ -4,10 +4,12 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.LoanDueStatus
+import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.SplitBillWithParticipants
@@ -26,6 +28,7 @@ import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.SplitBillMath
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -144,12 +147,27 @@ sealed class TimelineActivityItem {
 }
 
 @Immutable
+data class HomeUpcomingBillItem(
+    val id: Long,
+    val title: String,
+    val amount: Double,
+    val dueLabel: String,
+    val isOverdue: Boolean
+)
+
+@Immutable
 data class HomeUiState(
     val currencySymbol: String = "₱",
     val cashFlowMonthLabel: String = LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM yyyy")),
     val netCashFlow: Double = 0.0,
     val totalGain: Double = 0.0,
     val totalLoss: Double = 0.0,
+    val balancesHidden: Boolean = false,
+    val defaultHourlyRate: Double = 0.0,
+    val liveShiftStartMillis: Long = 0L,
+    val dueSoonBill: HomeUpcomingBillItem? = null,
+    val bankCards: List<BankCardEntity> = emptyList(),
+    val hasCardVaultPin: Boolean = false,
     val pendingSplitsOwed: Double = 0.0,
     val pendingSplitBillCount: Int = 0,
     val notifications: List<InAppNotificationItem> = emptyList(),
@@ -195,11 +213,44 @@ class HomeViewModel(
         ).also { cachedFormatters = it }
     }
 
+    private data class HomeExtraState(
+        val settings: ShiftlySettingsSnapshot,
+        val inbox: List<InAppNotificationItem>,
+        val balancesHidden: Boolean,
+        val liveShiftStartMillis: Long,
+        val defaultHourlyRate: Double,
+        val recurringBills: List<RecurringBillEntity>,
+        val bankCards: List<BankCardEntity>,
+        val hasCardVaultPin: Boolean
+    )
+
+    private val cardAndPrivacyFlow = combine(
+        repository.balancesHidden,
+        repository.liveShiftStartMillis,
+        repository.defaultHourlyRate,
+        repository.allBankCards,
+        repository.hasCardVaultPin
+    ) { hidden, liveStart, rate, cards, hasPin ->
+        arrayOf(hidden, liveStart, rate, cards, hasPin)
+    }
+
     private val settingsAndInboxFlow = combine(
         repository.settingsSnapshot,
-        repository.notificationInbox
-    ) { settings, inbox ->
-        settings to inbox
+        repository.notificationInbox,
+        repository.allRecurringBills,
+        cardAndPrivacyFlow
+    ) { settings, inbox, bills, extra ->
+        @Suppress("UNCHECKED_CAST")
+        HomeExtraState(
+            settings = settings,
+            inbox = inbox,
+            balancesHidden = extra[0] as Boolean,
+            liveShiftStartMillis = extra[1] as Long,
+            defaultHourlyRate = extra[2] as Double,
+            recurringBills = bills,
+            bankCards = extra[3] as List<BankCardEntity>,
+            hasCardVaultPin = extra[4] as Boolean
+        )
     }
 
     val uiState: StateFlow<HomeUiState> = combine(
@@ -219,13 +270,14 @@ class HomeViewModel(
         val splitBills = values[3] as List<SplitBillWithParticipants>
         @Suppress("UNCHECKED_CAST")
         val installmentLoans = values[4] as List<InstallmentLoanWithPayments>
-        @Suppress("UNCHECKED_CAST")
-        val settingsAndInbox = values[5] as Pair<ShiftlySettingsSnapshot, List<InAppNotificationItem>>
-        val settings = settingsAndInbox.first
-        val inboxItems = settingsAndInbox.second.map(::sanitizeNotificationItem)
+        val extra = values[5] as HomeExtraState
+        val settings = extra.settings
+        val inboxItems = extra.inbox.map(::sanitizeNotificationItem)
 
         val today = LocalDate.now()
         val zone = ZoneId.systemDefault()
+        val currentMonth = YearMonth.from(today)
+        val currentMonthKey = currentMonth.toString()
 
         val totalGain = shifts.sumOf { it.totalEarned }
         val totalLoanPayments = installmentLoans.sumOf { entry ->
@@ -247,6 +299,33 @@ class HomeViewModel(
         val cashFlowMonthLabel = today.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
 
         val activeLoans = installmentLoans.toHomeActiveLoanItems(today, monthDayFormatter)
+
+        val dueSoonBill = extra.recurringBills
+            .filter { it.lastPaidMonthKey != currentMonthKey }
+            .mapNotNull { bill ->
+                val clampedDay = bill.dueDayOfMonth.coerceIn(1, currentMonth.lengthOfMonth())
+                val dueDate = currentMonth.atDay(clampedDay)
+                val daysUntil = ChronoUnit.DAYS.between(today, dueDate)
+                if (daysUntil <= 7L) {
+                    val label = when {
+                        daysUntil < 0L -> "Overdue ${dueDate.format(monthDayFormatter)}"
+                        daysUntil == 0L -> "Due today"
+                        daysUntil == 1L -> "Due tomorrow"
+                        else -> "Due ${dueDate.format(monthDayFormatter)}"
+                    }
+                    daysUntil to HomeUpcomingBillItem(
+                        id = bill.id,
+                        title = bill.title,
+                        amount = bill.amount,
+                        dueLabel = label,
+                        isOverdue = daysUntil < 0L
+                    )
+                } else {
+                    null
+                }
+            }
+            .minByOrNull { it.first }
+            ?.second
 
         val shiftItems = shifts.map { shift ->
             val startStr = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime().format(timeFormatter)
@@ -321,6 +400,12 @@ class HomeViewModel(
             netCashFlow = netCashFlow,
             totalGain = totalGain,
             totalLoss = totalLoss,
+            balancesHidden = extra.balancesHidden,
+            defaultHourlyRate = extra.defaultHourlyRate,
+            liveShiftStartMillis = extra.liveShiftStartMillis,
+            dueSoonBill = dueSoonBill,
+            bankCards = extra.bankCards,
+            hasCardVaultPin = extra.hasCardVaultPin,
             pendingSplitsOwed = splitSummary.pendingFriendsAmount,
             pendingSplitBillCount = splitSummary.pendingBillCount,
             notifications = inboxItems,
@@ -377,6 +462,78 @@ class HomeViewModel(
             repository.clearNotificationInbox()
         }
     }
+
+    fun toggleBalancesHidden(currentlyHidden: Boolean) {
+        viewModelScope.launch {
+            repository.setBalancesHidden(!currentlyHidden)
+        }
+    }
+
+    fun clockInLiveShift() {
+        viewModelScope.launch {
+            repository.clockInLiveShift(System.currentTimeMillis())
+        }
+    }
+
+    fun stopLiveShift() {
+        viewModelScope.launch {
+            repository.clearLiveShift()
+        }
+    }
+
+    fun saveBankCard(
+        id: Long = 0L,
+        bankName: String,
+        balance: Double,
+        cardholderName: String,
+        plainCardNumber: String,
+        plainCvv: String,
+        plainValidThru: String,
+        colorTheme: String,
+        existing: BankCardEntity? = null,
+        onDone: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            repository.saveBankCard(
+                id = id,
+                bankName = bankName,
+                balance = balance,
+                cardholderName = cardholderName,
+                plainCardNumber = plainCardNumber,
+                plainCvv = plainCvv,
+                plainValidThru = plainValidThru,
+                colorTheme = colorTheme,
+                existing = existing
+            )
+            onDone()
+        }
+    }
+
+    fun deleteBankCard(card: BankCardEntity, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.deleteBankCard(card)
+            onDone()
+        }
+    }
+
+    fun setCardVaultPin(pin: String, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.setCardVaultPin(pin)
+            onDone()
+        }
+    }
+
+    fun verifyCardVaultPin(pin: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            onResult(repository.verifyCardVaultPin(pin))
+        }
+    }
+
+    fun decryptCardDetails(card: BankCardEntity): Triple<String, String, String> = Triple(
+        repository.decryptCardNumber(card),
+        repository.decryptCardCvv(card),
+        repository.decryptCardValidThru(card)
+    )
 
     private fun sanitizeNotificationItem(item: InAppNotificationItem): InAppNotificationItem {
         val cleanTitle = item.title

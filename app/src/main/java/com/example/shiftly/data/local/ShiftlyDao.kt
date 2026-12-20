@@ -142,3 +142,21 @@ interface WalletDao {
     @Delete
     suspend fun deleteTransfer(transfer: WalletTransferEntity)
 }
+
+@Dao
+interface BankCardDao {
+    @Query("SELECT * FROM bank_cards ORDER BY id ASC")
+    fun getAllBankCards(): Flow<List<BankCardEntity>>
+
+    @Query("SELECT * FROM bank_cards ORDER BY id ASC")
+    suspend fun getAllBankCardsOnce(): List<BankCardEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBankCard(card: BankCardEntity): Long
+
+    @Update
+    suspend fun updateBankCard(card: BankCardEntity)
+
+    @Delete
+    suspend fun deleteBankCard(card: BankCardEntity)
+}

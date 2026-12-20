@@ -124,3 +124,18 @@ data class WalletTransferEntity(
     val dateEpochDay: Long,
     val note: String = ""
 )
+
+@Immutable
+@Entity(tableName = "bank_cards")
+data class BankCardEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val bankName: String,
+    val balance: Double = 0.0,
+    val cardholderName: String = "",
+    val last4: String = "",
+    val colorTheme: String = "NAVY",
+    val encryptedCardNumber: String = "",
+    val encryptedCvv: String = "",
+    val encryptedValidThru: String = "",
+    val createdAtMillis: Long = 0L
+)

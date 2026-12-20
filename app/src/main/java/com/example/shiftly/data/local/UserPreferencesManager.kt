@@ -435,6 +435,10 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_INSTALLMENT_LOANS = stringPreferencesKey("installment_loans_serialized")
         private val KEY_GOV_DEDUCTIONS = stringPreferencesKey("government_deductions_serialized")
         private val KEY_THEME_MODE = stringPreferencesKey("app_theme_mode")
+        private val KEY_BALANCES_HIDDEN = booleanPreferencesKey("balances_hidden")
+        private val KEY_LIVE_SHIFT_START_MILLIS = longPreferencesKey("live_shift_start_millis")
+        private val KEY_CARD_LOCK_PIN_HASH = stringPreferencesKey("card_lock_pin_hash")
+        private val KEY_CARD_LOCK_PIN_SALT = stringPreferencesKey("card_lock_pin_salt")
     }
 
     private val safeData: Flow<Preferences> = context.dataStore.data.catch { exception ->
@@ -664,6 +668,44 @@ class UserPreferencesManager(private val context: Context) {
         context.dataStore.edit { prefs ->
             prefs[KEY_THEME_MODE] = mode.name
         }
+    }
+
+    val balancesHidden: Flow<Boolean> = safeData.map { prefs ->
+        prefs[KEY_BALANCES_HIDDEN] ?: false
+    }.distinctUntilChanged()
+
+    suspend fun setBalancesHidden(hidden: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_BALANCES_HIDDEN] = hidden
+        }
+    }
+
+    val liveShiftStartMillis: Flow<Long> = safeData.map { prefs ->
+        prefs[KEY_LIVE_SHIFT_START_MILLIS] ?: 0L
+    }.distinctUntilChanged()
+
+    suspend fun setLiveShiftStartMillis(startMillis: Long) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_LIVE_SHIFT_START_MILLIS] = startMillis.coerceAtLeast(0L)
+        }
+    }
+
+    val hasCardVaultPin: Flow<Boolean> = safeData.map { prefs ->
+        !prefs[KEY_CARD_LOCK_PIN_HASH].isNullOrBlank() && !prefs[KEY_CARD_LOCK_PIN_SALT].isNullOrBlank()
+    }.distinctUntilChanged()
+
+    suspend fun saveCardVaultPin(pinHash: String, pinSalt: String) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_CARD_LOCK_PIN_HASH] = pinHash
+            prefs[KEY_CARD_LOCK_PIN_SALT] = pinSalt
+        }
+    }
+
+    suspend fun getCardVaultPinCredentials(): Pair<String, String>? {
+        val prefs = safeData.first()
+        val hash = prefs[KEY_CARD_LOCK_PIN_HASH].orEmpty()
+        val salt = prefs[KEY_CARD_LOCK_PIN_SALT].orEmpty()
+        return if (hash.isNotBlank() && salt.isNotBlank()) hash to salt else null
     }
 
     suspend fun setShiftTimePresets(items: List<ShiftTimePreset>) {

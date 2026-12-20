@@ -17,9 +17,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LoanPaymentEntity::class,
         RecurringBillEntity::class,
         WalletEntity::class,
-        WalletTransferEntity::class
+        WalletTransferEntity::class,
+        BankCardEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 abstract class ShiftlyDatabase : RoomDatabase() {
@@ -29,6 +30,7 @@ abstract class ShiftlyDatabase : RoomDatabase() {
     abstract fun installmentLoanDao(): InstallmentLoanDao
     abstract fun recurringBillDao(): RecurringBillDao
     abstract fun walletDao(): WalletDao
+    abstract fun bankCardDao(): BankCardDao
 
     companion object {
         @Volatile
@@ -272,6 +274,27 @@ abstract class ShiftlyDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS bank_cards (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        bankName TEXT NOT NULL,
+                        balance REAL NOT NULL DEFAULT 0.0,
+                        cardholderName TEXT NOT NULL DEFAULT '',
+                        last4 TEXT NOT NULL DEFAULT '',
+                        colorTheme TEXT NOT NULL DEFAULT 'NAVY',
+                        encryptedCardNumber TEXT NOT NULL DEFAULT '',
+                        encryptedCvv TEXT NOT NULL DEFAULT '',
+                        encryptedValidThru TEXT NOT NULL DEFAULT '',
+                        createdAtMillis INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): ShiftlyDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -291,7 +314,8 @@ abstract class ShiftlyDatabase : RoomDatabase() {
                         MIGRATION_9_10,
                         MIGRATION_10_11,
                         MIGRATION_11_12,
-                        MIGRATION_12_13
+                        MIGRATION_12_13,
+                        MIGRATION_13_14
                     )
                     .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
                     .build()

@@ -558,6 +558,11 @@ private fun MainDashboardShell(
                                     }
                                 },
                                 onNavigateToSplitBill = onNavigateToSplitBill,
+                                onNavigateToRecurringBills = {
+                                    navController.navigate(Screen.RecurringBills.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onOpenLoans = { navController.navigate(Screen.ActiveLoans.route) },
                                 onLogShiftClick = {
                                     selectedQuickTab = QuickActionTab.SHIFT

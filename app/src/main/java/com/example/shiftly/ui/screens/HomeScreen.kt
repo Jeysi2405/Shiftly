@@ -27,6 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.data.local.LoanDueStatus
@@ -48,6 +49,7 @@ fun HomeScreen(
     onNavigateToExpense: () -> Unit = {},
     onNavigateToRecentActivity: () -> Unit = {},
     onNavigateToSplitBill: () -> Unit = {},
+    onNavigateToRecurringBills: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
     onLogShiftClick: () -> Unit = onNavigateToDuties,
     onShowMessage: (String) -> Unit = {},
@@ -94,8 +96,26 @@ fun HomeScreen(
         onNavigateToDuties = onNavigateToDuties,
         onNavigateToExpense = onNavigateToExpense,
         onNavigateToRecentActivity = onNavigateToRecentActivity,
+        onNavigateToRecurringBills = onNavigateToRecurringBills,
         onOpenLoans = onOpenLoans,
         onLogShiftClick = onLogShiftClick,
+        onToggleBalancesHidden = { viewModel.toggleBalancesHidden(state.balancesHidden) },
+        onClockInLiveShift = {
+            viewModel.clockInLiveShift()
+            onShowMessage("Live shift timer started")
+        },
+        onStopLiveShift = {
+            viewModel.stopLiveShift()
+            onLogShiftClick()
+        },
+        onSaveCard = { id, bank, balance, holder, number, cvv, validThru, themeKey, existing ->
+            viewModel.saveBankCard(id, bank, balance, holder, number, cvv, validThru, themeKey, existing)
+        },
+        onDeleteCard = { card -> viewModel.deleteBankCard(card) },
+        onDecryptCard = { card -> viewModel.decryptCardDetails(card) },
+        onSetCardPin = { pin, onDone -> viewModel.setCardVaultPin(pin, onDone) },
+        onVerifyCardPin = { pin, onResult -> viewModel.verifyCardVaultPin(pin, onResult) },
+        onShowMessage = onShowMessage,
         onTimelineItemClick = { item ->
             when (item) {
                 is TimelineActivityItem.ShiftActivity -> onNavigateToDuties()
@@ -146,8 +166,28 @@ fun HomeScreenContent(
     onNavigateToDuties: () -> Unit = {},
     onNavigateToExpense: () -> Unit = {},
     onNavigateToRecentActivity: () -> Unit = {},
+    onNavigateToRecurringBills: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
     onLogShiftClick: () -> Unit = onNavigateToDuties,
+    onToggleBalancesHidden: () -> Unit = {},
+    onClockInLiveShift: () -> Unit = {},
+    onStopLiveShift: () -> Unit = {},
+    onSaveCard: (
+        id: Long,
+        bankName: String,
+        balance: Double,
+        cardholderName: String,
+        plainCardNumber: String,
+        plainCvv: String,
+        plainValidThru: String,
+        colorTheme: String,
+        existing: BankCardEntity?
+    ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
+    onDeleteCard: (BankCardEntity) -> Unit = {},
+    onDecryptCard: (BankCardEntity) -> Triple<String, String, String> = { Triple("", "", "") },
+    onSetCardPin: (String, () -> Unit) -> Unit = { _, done -> done() },
+    onVerifyCardPin: (String, (Boolean) -> Unit) -> Unit = { _, res -> res(false) },
+    onShowMessage: (String) -> Unit = {},
     notificationReferenceTimeMillis: Long? = null,
     listState: LazyListState = rememberLazyListState()
 ) {
@@ -205,13 +245,30 @@ fun HomeScreenContent(
             }
 
             item(key = "cash_flow_hero_card", contentType = "cash_flow_hero_card") {
-                HomeCashFlowHeroCard(state = state)
+                HomeCashFlowHeroCard(
+                    state = state,
+                    onToggleBalancesHidden = onToggleBalancesHidden
+                )
+            }
+
+            item(key = "live_action_strip", contentType = "live_action_strip") {
+                HomeLiveActionStrip(
+                    liveShiftStartMillis = state.liveShiftStartMillis,
+                    defaultHourlyRate = state.defaultHourlyRate,
+                    dueSoonBill = state.dueSoonBill,
+                    currencySymbol = currency,
+                    balancesHidden = state.balancesHidden,
+                    onClockInClick = onClockInLiveShift,
+                    onStopShiftClick = onStopLiveShift,
+                    onBillClick = onNavigateToRecurringBills
+                )
             }
 
             item(key = "shift_pay_card", contentType = "shift_pay_card") {
                 HomeShiftPayCard(
                     cutoffSummary = state.cutoffSummary,
                     currencySymbol = currency,
+                    balancesHidden = state.balancesHidden,
                     onViewClick = onNavigateToDuties,
                     onLogShiftClick = onLogShiftClick
                 )
@@ -221,6 +278,7 @@ fun HomeScreenContent(
                 HomeActiveLoansCard(
                     activeLoans = state.activeLoans,
                     currencySymbol = currency,
+                    balancesHidden = state.balancesHidden,
                     onViewClick = onOpenLoans
                 )
             }
@@ -229,8 +287,24 @@ fun HomeScreenContent(
                 HomeRecentActivityCard(
                     timelineItems = state.timelineItems,
                     currencySymbol = currency,
+                    balancesHidden = state.balancesHidden,
                     onViewClick = onNavigateToRecentActivity,
                     onItemClick = onTimelineItemClick
+                )
+            }
+
+            item(key = "stacked_card_wallet", contentType = "stacked_card_wallet") {
+                HomeStackedCardWallet(
+                    cards = state.bankCards,
+                    currencySymbol = currency,
+                    balancesHidden = state.balancesHidden,
+                    hasCardVaultPin = state.hasCardVaultPin,
+                    onSaveCard = onSaveCard,
+                    onDeleteCard = onDeleteCard,
+                    onDecryptCard = onDecryptCard,
+                    onSetPin = onSetCardPin,
+                    onVerifyPin = onVerifyCardPin,
+                    onShowMessage = onShowMessage
                 )
             }
 
