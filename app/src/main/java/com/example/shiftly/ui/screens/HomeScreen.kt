@@ -244,10 +244,36 @@ fun HomeScreenContent(
                 )
             }
 
+            item(key = "stacked_card_wallet", contentType = "stacked_card_wallet") {
+                HomeStackedCardWallet(
+                    cards = state.bankCards,
+                    currencySymbol = currency,
+                    balancesHidden = state.balancesHidden,
+                    hasCardVaultPin = state.hasCardVaultPin,
+                    onSaveCard = onSaveCard,
+                    onDeleteCard = onDeleteCard,
+                    onDecryptCard = onDecryptCard,
+                    onSetPin = onSetCardPin,
+                    onVerifyPin = onVerifyCardPin,
+                    onShowMessage = onShowMessage
+                )
+            }
+
             item(key = "cash_flow_hero_card", contentType = "cash_flow_hero_card") {
                 HomeCashFlowHeroCard(
                     state = state,
                     onToggleBalancesHidden = onToggleBalancesHidden
+                )
+            }
+
+            item(key = "pay_and_loans_row", contentType = "pay_and_loans_row") {
+                HomePayAndLoansRow(
+                    cutoffSummary = state.cutoffSummary,
+                    activeLoans = state.activeLoans,
+                    currencySymbol = currency,
+                    balancesHidden = state.balancesHidden,
+                    onPayClick = onNavigateToDuties,
+                    onLoansClick = onOpenLoans
                 )
             }
 
@@ -264,25 +290,6 @@ fun HomeScreenContent(
                 )
             }
 
-            item(key = "shift_pay_card", contentType = "shift_pay_card") {
-                HomeShiftPayCard(
-                    cutoffSummary = state.cutoffSummary,
-                    currencySymbol = currency,
-                    balancesHidden = state.balancesHidden,
-                    onViewClick = onNavigateToDuties,
-                    onLogShiftClick = onLogShiftClick
-                )
-            }
-
-            item(key = "active_loans_card", contentType = "active_loans_card") {
-                HomeActiveLoansCard(
-                    activeLoans = state.activeLoans,
-                    currencySymbol = currency,
-                    balancesHidden = state.balancesHidden,
-                    onViewClick = onOpenLoans
-                )
-            }
-
             item(key = "recent_activity_card", contentType = "recent_activity_card") {
                 HomeRecentActivityCard(
                     timelineItems = state.timelineItems,
@@ -290,21 +297,6 @@ fun HomeScreenContent(
                     balancesHidden = state.balancesHidden,
                     onViewClick = onNavigateToRecentActivity,
                     onItemClick = onTimelineItemClick
-                )
-            }
-
-            item(key = "stacked_card_wallet", contentType = "stacked_card_wallet") {
-                HomeStackedCardWallet(
-                    cards = state.bankCards,
-                    currencySymbol = currency,
-                    balancesHidden = state.balancesHidden,
-                    hasCardVaultPin = state.hasCardVaultPin,
-                    onSaveCard = onSaveCard,
-                    onDeleteCard = onDeleteCard,
-                    onDecryptCard = onDecryptCard,
-                    onSetPin = onSetCardPin,
-                    onVerifyPin = onVerifyCardPin,
-                    onShowMessage = onShowMessage
                 )
             }
 

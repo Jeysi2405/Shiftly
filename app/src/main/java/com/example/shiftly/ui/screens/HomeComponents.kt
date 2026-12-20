@@ -1023,24 +1023,11 @@ fun HomeCashFlowHeroCard(
     onViewClick: (() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
-    val locale = LocalConfiguration.current.locales[0]
     val currency = state.currencySymbol
     val isHidden = state.balancesHidden
     val hasGain = state.totalGain > 0.004
     val hasLoss = state.totalLoss > 0.004
     val hasAnyMovement = hasGain || hasLoss
-    val shortMonthLabel = remember(state.cashFlowMonthLabel, locale) {
-        if (state.cashFlowMonthLabel.isBlank()) {
-            ""
-        } else {
-            runCatching {
-                YearMonth.parse(
-                    state.cashFlowMonthLabel,
-                    DateTimeFormatter.ofPattern("MMMM yyyy", locale)
-                ).format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
-            }.getOrDefault(state.cashFlowMonthLabel)
-        }
-    }
 
     Box(
         modifier = modifier
@@ -1048,17 +1035,17 @@ fun HomeCashFlowHeroCard(
             .padding(horizontal = 16.dp)
             .oledFlatSurface(
                 shape = CashFlowHeroShape,
-                backgroundColor = colors.cardElevated,
-                borderColor = colors.inputBorder
+                backgroundColor = colors.card,
+                borderColor = Color.Transparent
             )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 22.dp),
+                .padding(horizontal = 20.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1066,16 +1053,7 @@ fun HomeCashFlowHeroCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f, fill = false)
-                    ) {
-                        HomeSectionHeaderLabel(text = "CASH FLOW")
-                        if (shortMonthLabel.isNotBlank()) {
-                            HomeHeaderDateLabel(text = shortMonthLabel)
-                        }
-                    }
+                    HomeSectionHeaderLabel(text = "CASH FLOW")
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1141,73 +1119,51 @@ fun HomeCashFlowHeroCard(
                         )
                     }
                 } else {
-                    val (trendIcon, trendTint) = when {
-                        state.netCashFlow > 0.004 -> Icons.AutoMirrored.Rounded.TrendingUp to colors.mintBright
-                        state.netCashFlow < -0.004 -> Icons.AutoMirrored.Rounded.TrendingDown to colors.coralBright
-                        else -> Icons.AutoMirrored.Rounded.TrendingFlat to colors.textSecondary
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (isHidden) {
-                            Text(
-                                text = "$currency •••••",
-                                style = MaterialTheme.typography.displayMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 36.sp,
-                                    lineHeight = 42.sp,
-                                    letterSpacing = (-0.5).sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = colors.textPrimary,
-                                maxLines = 1
-                            )
-                        } else {
-                            ShiftlyAnimatedCurrencyText(
-                                currencySymbol = currency,
-                                amount = state.netCashFlow,
-                                style = MaterialTheme.typography.displayMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 36.sp,
-                                    lineHeight = 42.sp,
-                                    letterSpacing = (-0.5).sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = colors.textPrimary,
-                                styleHeroDecimals = true,
-                                decimalColor = colors.textMuted,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                        Icon(
-                            imageVector = trendIcon,
-                            contentDescription = null,
-                            tint = trendTint,
-                            modifier = Modifier.size(24.dp)
+                    if (isHidden) {
+                        Text(
+                            text = "$currency •••••",
+                            style = MaterialTheme.typography.displayMedium.copy(
+                                fontFamily = TikTokSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 36.sp,
+                                lineHeight = 42.sp,
+                                letterSpacing = (-0.5).sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = colors.textPrimary,
+                            maxLines = 1
+                        )
+                    } else {
+                        ShiftlyAnimatedCurrencyText(
+                            currencySymbol = currency,
+                            amount = state.netCashFlow,
+                            style = MaterialTheme.typography.displayMedium.copy(
+                                fontFamily = TikTokSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 36.sp,
+                                lineHeight = 42.sp,
+                                letterSpacing = (-0.5).sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = colors.textPrimary,
+                            styleHeroDecimals = true,
+                            decimalColor = colors.textMuted,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
             }
 
             if (hasAnyMovement) {
-                HorizontalDivider(thickness = 1.dp, color = colors.border)
-
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 14.dp, top = 2.dp, bottom = 2.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
                             text = "GAIN",
@@ -1266,18 +1222,9 @@ fun HomeCashFlowHeroCard(
                         }
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(colors.border)
-                    )
-
                     Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 14.dp, top = 2.dp, bottom = 2.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
                             text = "LOSS",
@@ -1342,7 +1289,192 @@ fun HomeCashFlowHeroCard(
 }
 
 /**
- * Slim interactive strip for active shifts (running pay/timer) or bills due soon.
+ * Compact 2-column Pay and Loans tiles with soft flat dark fill and no borders or View links.
+ */
+@Composable
+fun HomePayAndLoansRow(
+    cutoffSummary: CutoffShiftSummary,
+    activeLoans: List<HomeActiveLoanItem>,
+    currencySymbol: String,
+    balancesHidden: Boolean,
+    onPayClick: () -> Unit,
+    onLoansClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    val hasCutoffShifts = cutoffSummary.shiftDaysCount > 0 || cutoffSummary.totalEarnings > 0.004
+    val shortHours = remember(cutoffSummary.totalHours) {
+        val h = cutoffSummary.totalHours
+        if (h == h.toLong().toDouble()) "${h.toLong()}h" else String.format(Locale.US, "%.1fh", h)
+    }
+    val payMeta = if (hasCutoffShifts) "${cutoffSummary.shiftDaysCount}d · $shortHours" else "Add shift"
+    val topLoan = activeLoans.firstOrNull()
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Pay tile
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .oledFlatSurface(
+                    shape = RoundedCornerShape(22.dp),
+                    backgroundColor = colors.card,
+                    borderColor = Color.Transparent
+                )
+                .shiftlyPressClickable(role = Role.Button, onClick = onPayClick)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "Pay",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
+                ),
+                color = colors.textMuted,
+                maxLines = 1
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (balancesHidden) {
+                    "$currencySymbol ••••"
+                } else {
+                    ShiftlyFormatters.formatCurrency(currencySymbol, cutoffSummary.totalEarnings)
+                },
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    lineHeight = 24.sp,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = if (hasCutoffShifts) colors.textPrimary else colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = payMeta,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontSize = 12.sp,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        // Loans tile
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .oledFlatSurface(
+                    shape = RoundedCornerShape(22.dp),
+                    backgroundColor = colors.card,
+                    borderColor = Color.Transparent
+                )
+                .shiftlyPressClickable(role = Role.Button, onClick = onLoansClick)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "Loans",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
+                ),
+                color = colors.textMuted,
+                maxLines = 1
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            if (topLoan != null) {
+                val monthly = if (topLoan.monthlyInstallment > 0.0) {
+                    topLoan.monthlyInstallment
+                } else {
+                    topLoan.suggestedPayment
+                }
+                val isOverdue = topLoan.dueStatus == LoanDueStatus.OVERDUE
+                Text(
+                    text = topLoan.name,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = TikTokSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        lineHeight = 19.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (balancesHidden) {
+                        "$currencySymbol •••/mo"
+                    } else {
+                        "${ShiftlyFormatters.formatCurrency(currencySymbol, monthly)}/mo"
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = TikTokSansFontFamily,
+                        fontSize = 12.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(colors.progressTrack)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction = topLoan.progressFraction.coerceIn(0f, 1f))
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(if (isOverdue) colors.coralBright else colors.azureAccent)
+                    )
+                }
+            } else {
+                Text(
+                    text = "No loans",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = TikTokSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+                Text(
+                    text = "Track in Tools",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = TikTokSansFontFamily,
+                        fontSize = 12.sp
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Slim borderless interactive strip for active shifts (running pay/timer) or bills due soon.
  */
 @Composable
 fun HomeLiveActionStrip(
@@ -1381,8 +1513,8 @@ fun HomeLiveActionStrip(
                 .padding(horizontal = 16.dp)
                 .oledFlatSurface(
                     shape = RoundedCornerShape(16.dp),
-                    backgroundColor = colors.cardElevated,
-                    borderColor = colors.mintBright.copy(alpha = 0.45f)
+                    backgroundColor = colors.card,
+                    borderColor = Color.Transparent
                 )
                 .shiftlyPressClickable(role = Role.Button, onClick = onStopShiftClick)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1439,7 +1571,7 @@ fun HomeLiveActionStrip(
                 .oledFlatSurface(
                     shape = RoundedCornerShape(16.dp),
                     backgroundColor = colors.card,
-                    borderColor = accent.copy(alpha = 0.4f)
+                    borderColor = Color.Transparent
                 )
                 .shiftlyPressClickable(role = Role.Button, onClick = onBillClick)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1493,7 +1625,7 @@ fun HomeLiveActionStrip(
                 .oledFlatSurface(
                     shape = RoundedCornerShape(16.dp),
                     backgroundColor = colors.card,
-                    borderColor = colors.border
+                    borderColor = Color.Transparent
                 )
                 .shiftlyPressClickable(role = Role.Button, onClick = onClockInClick)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1511,11 +1643,11 @@ fun HomeLiveActionStrip(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "Start a live shift timer",
+                    text = "Shift timer",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
+                        fontSize = 13.sp
                     ),
                     color = colors.textSecondaryStrong,
                     maxLines = 1
@@ -1526,7 +1658,7 @@ fun HomeLiveActionStrip(
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    fontSize = 13.sp
                 ),
                 color = colors.azureAccent,
                 maxLines = 1
@@ -2050,176 +2182,125 @@ fun HomeRecentActivityCard(
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
-    val locale = LocalConfiguration.current.locales[0]
-    val currentYear = remember { LocalDate.now().year }
-    val shortDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
-    val fullDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val recentThree = remember(timelineItems) { timelineItems.take(3) }
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .oledFlatSurface(
-                shape = GlassCardShape,
-                backgroundColor = colors.card,
-                borderColor = colors.border
-            )
-            .shiftlyPressClickable(role = Role.Button, onClick = onViewClick)
+            .padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (recentThree.isEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                HomeSectionHeaderLabel(text = "RECENT ACTIVITY")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 28.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HomeSectionHeaderLabel(text = "RECENT ACTIVITY")
 
-                Text(
-                    text = "New entries appear here",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = TikTokSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp
-                    ),
-                    color = colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+            if (recentThree.isNotEmpty()) {
+                HomeCardViewPill(
+                    onClick = onViewClick,
+                    contentDescription = "View Recent Activity"
                 )
             }
+        }
+
+        if (recentThree.isEmpty()) {
+            Text(
+                text = "New entries appear here",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp
+                ),
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 28.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    HomeSectionHeaderLabel(text = "RECENT ACTIVITY")
-
-                    HomeCardViewPill(
-                        onClick = onViewClick,
-                        contentDescription = "View Recent Activity"
-                    )
-                }
-
-                HorizontalDivider(thickness = 1.dp, color = colors.border)
-
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    recentThree.forEachIndexed { index, item ->
-                        val title = when (item) {
-                            is TimelineActivityItem.ShiftActivity -> item.title
-                            is TimelineActivityItem.ExpenseActivity -> item.title
-                            is TimelineActivityItem.LoanPaymentActivity -> item.title
-                        }
-                        val isPositive = when (item) {
-                            is TimelineActivityItem.ShiftActivity -> true
-                            is TimelineActivityItem.ExpenseActivity,
-                            is TimelineActivityItem.LoanPaymentActivity -> false
-                        }
-                        val amount = when (item) {
-                            is TimelineActivityItem.ShiftActivity -> item.amount
-                            is TimelineActivityItem.ExpenseActivity -> item.amount
-                            is TimelineActivityItem.LoanPaymentActivity -> item.amount
-                        }
-                        val itemDate = LocalDate.ofEpochDay(item.sortEpochDay)
-                        val formattedDate = itemDate.format(
-                            if (itemDate.year == currentYear) shortDateFormatter else fullDateFormatter
-                        )
-                        val metadataLine = when (item) {
-                            is TimelineActivityItem.ShiftActivity -> {
-                                val parts = buildList {
-                                    add(formattedDate)
-                                    if (item.dayTypeLabel.isNotBlank()) add(item.dayTypeLabel)
-                                    if (item.durationLabel.isNotBlank()) add(item.durationLabel)
-                                }
-                                parts.joinToString(" · ")
-                            }
-                            is TimelineActivityItem.ExpenseActivity -> {
-                                if (item.category.isNotBlank()) {
-                                    "$formattedDate · ${item.category}"
-                                } else {
-                                    formattedDate
-                                }
-                            }
-                            is TimelineActivityItem.LoanPaymentActivity -> {
-                                "$formattedDate · Loan payment"
-                            }
-                        }
-
-                        Row(
+            Column(modifier = Modifier.fillMaxWidth()) {
+                recentThree.forEach { item ->
+                    val title = when (item) {
+                        is TimelineActivityItem.ShiftActivity -> item.title
+                        is TimelineActivityItem.ExpenseActivity -> item.title
+                        is TimelineActivityItem.LoanPaymentActivity -> item.title
+                    }
+                    val isPositive = when (item) {
+                        is TimelineActivityItem.ShiftActivity -> true
+                        is TimelineActivityItem.ExpenseActivity,
+                        is TimelineActivityItem.LoanPaymentActivity -> false
+                    }
+                    val amount = when (item) {
+                        is TimelineActivityItem.ShiftActivity -> item.amount
+                        is TimelineActivityItem.ExpenseActivity -> item.amount
+                        is TimelineActivityItem.LoanPaymentActivity -> item.amount
+                    }
+                    val subtitle = when (item) {
+                        is TimelineActivityItem.ShiftActivity -> item.durationLabel.ifBlank { "Shift" }
+                        is TimelineActivityItem.ExpenseActivity -> item.category.ifBlank { "Expense" }
+                        is TimelineActivityItem.LoanPaymentActivity -> "Loan payment"
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 52.dp)
+                            .shiftlyPressClickable(role = Role.Button) { onItemClick(item) }
+                            .padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .shiftlyPressClickable(role = Role.Button) { onItemClick(item) }
-                                .padding(
-                                    top = if (index == 0) 2.dp else 12.dp,
-                                    bottom = if (index == recentThree.lastIndex) 2.dp else 12.dp
-                                ),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 14.sp
-                                    ),
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = metadataLine,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
-                                        fontSize = 12.sp,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = colors.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
                             Text(
-                                text = if (balancesHidden) {
-                                    "$currencySymbol ••••"
-                                } else {
-                                    ShiftlyFormatters.formatCurrency(
-                                        symbol = currencySymbol,
-                                        amount = amount,
-                                        showPlus = isPositive,
-                                        showMinus = !isPositive
-                                    )
-                                },
+                                text = title,
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontFamily = TikTokSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    fontFeatureSettings = "tnum"
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
                                 ),
-                                color = if (isPositive) colors.mintTextOnSurface else colors.coralTextOnSurface,
-                                maxLines = 1
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        if (index < recentThree.lastIndex) {
-                            HorizontalDivider(thickness = 1.dp, color = colors.border)
-                        }
+
+                        Text(
+                            text = if (balancesHidden) {
+                                "$currencySymbol ••••"
+                            } else {
+                                ShiftlyFormatters.formatCurrency(
+                                    symbol = currencySymbol,
+                                    amount = amount,
+                                    showPlus = isPositive,
+                                    showMinus = !isPositive
+                                )
+                            },
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = TikTokSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = if (isPositive) colors.mintTextOnSurface else colors.coralTextOnSurface,
+                            maxLines = 1
+                        )
                     }
                 }
             }

@@ -106,8 +106,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.4.5",
+            versionName = "4.4.6",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Moved card wallet to the top above cash flow",
+                "Removed borders and dividers for a cleaner Home screen",
+                "Put pay and loans side by side in two columns",
+                "Trimmed extra text and unboxed recent activity"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.4.5",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Tap Home cards to open shifts, loans, or activity",
                 "Hide or show balances with an eye button",

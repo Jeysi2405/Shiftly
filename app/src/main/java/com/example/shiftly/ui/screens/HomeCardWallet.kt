@@ -304,34 +304,16 @@ fun HomeStackedCardWallet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "CARD WALLET",
-                    style = MaterialTheme.typography.labelSmall.copy(
+                    text = "Wallet",
+                    style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        letterSpacing = 0.6.sp
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp
                     ),
-                    color = colors.textMuted,
+                    color = colors.textSecondaryStrong,
                     modifier = Modifier.semantics { heading() }
                 )
-                if (cards.size > 1) {
-                    Text(
-                        text = if (isFanned) "Tap to stack" else "${cards.size} cards",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
-                            fontSize = 11.sp
-                        ),
-                        color = colors.textSecondary,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(role = Role.Button) {
-                                haptics.lightTick()
-                                isFanned = !isFanned
-                            }
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
             }
 
             Row(
@@ -372,7 +354,7 @@ fun HomeStackedCardWallet(
                     .oledFlatSurface(
                         shape = RoundedCornerShape(24.dp),
                         backgroundColor = colors.card,
-                        borderColor = colors.border
+                        borderColor = Color.Transparent
                     )
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
@@ -485,7 +467,6 @@ fun HomeStackedCardWallet(
                 }
             }
         } else {
-            val topIndex = cards.lastIndex
             val stackCount = cards.size.coerceAtMost(4)
             val peekOffset = 18.dp
             val totalHeight = 186.dp + peekOffset * (stackCount - 1)
@@ -579,23 +560,6 @@ fun HomeStackedCardWallet(
                         )
                     }
                 }
-            }
-            if (topIndex > 0 && !isFanned) {
-                Text(
-                    text = "Swipe or tap stack to fan out ${cards.size} cards",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
-                        fontSize = 11.sp
-                    ),
-                    color = colors.textMuted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) {
-                            haptics.lightTick()
-                            isFanned = true
-                        }
-                )
             }
         }
     }
@@ -716,7 +680,6 @@ private fun FlippableBankCard(
             .background(
                 brush = Brush.linearGradient(colors = listOf(theme.start, theme.end))
             )
-            .border(1.dp, theme.accent.copy(alpha = 0.28f), BankCardShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -761,16 +724,11 @@ private fun FlippableBankCard(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "BALANCE",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
-                            fontSize = 10.sp,
-                            letterSpacing = 0.6.sp
-                        ),
-                        color = Color.White.copy(alpha = 0.65f)
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
                     Text(
                         text = if (balancesHidden) {
                             "$currencySymbol $MASKED_BALANCE"
@@ -780,41 +738,14 @@ private fun FlippableBankCard(
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp,
+                            fontSize = 26.sp,
                             fontFeatureSettings = "tnum"
                         ),
                         color = Color.White,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = card.cardholderName.ifBlank { "Cardholder" },
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ),
-                            color = Color.White.copy(alpha = 0.85f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "Tap to flip for details",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
-                                fontSize = 10.sp
-                            ),
-                            color = theme.accent.copy(alpha = 0.9f)
-                        )
-                    }
                     Text(
                         text = "•••• ${card.last4.ifBlank { "****" }}",
                         style = MaterialTheme.typography.labelMedium.copy(
@@ -823,7 +754,7 @@ private fun FlippableBankCard(
                             fontSize = 13.sp,
                             fontFeatureSettings = "tnum"
                         ),
-                        color = Color.White.copy(alpha = 0.92f)
+                        color = Color.White.copy(alpha = 0.9f)
                     )
                 }
             }
