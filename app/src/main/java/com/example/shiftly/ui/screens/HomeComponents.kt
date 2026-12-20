@@ -72,6 +72,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
@@ -283,16 +285,15 @@ fun ShiftlyBoldSelectorField(
     val colors = ShiftlyColors.current
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Text(
-            text = label.uppercase(Locale.ENGLISH),
+            text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 10.sp,
-                lineHeight = 14.sp,
-                letterSpacing = 0.5.sp
+                fontSize = 12.sp,
+                lineHeight = 15.sp
             ),
             color = labelColor,
             maxLines = 1,
@@ -301,12 +302,12 @@ fun ShiftlyBoldSelectorField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
-                .heightIn(min = 52.dp)
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .heightIn(min = 48.dp)
                 .oledFlatSurface(
                     shape = HomeInputBoxShape,
                     backgroundColor = colors.inputSurface,
-                    borderColor = colors.inputBorder
+                    borderColor = Color.Transparent
                 )
                 .shiftlyPressClickable(role = Role.Button, onClick = onClick),
             contentAlignment = if (centerContent) Alignment.Center else Alignment.CenterStart
@@ -314,8 +315,8 @@ fun ShiftlyBoldSelectorField(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = if (centerContent && !showChevron) Arrangement.Center else Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -395,16 +396,15 @@ fun ShiftlyBoldTextField(
     }
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Text(
-            text = label.uppercase(Locale.ENGLISH),
+            text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 10.sp,
-                lineHeight = 14.sp,
-                letterSpacing = 0.5.sp
+                fontSize = 12.sp,
+                lineHeight = 15.sp
             ),
             color = labelColor,
             maxLines = 1,
@@ -413,19 +413,19 @@ fun ShiftlyBoldTextField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
+                .heightIn(min = 48.dp)
                 .oledFlatSurface(
                     shape = HomeInputBoxShape,
                     backgroundColor = colors.inputSurface,
-                    borderColor = colors.inputBorder
+                    borderColor = Color.Transparent
                 ),
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (!leadingPrefix.isNullOrEmpty()) {
@@ -481,9 +481,10 @@ fun ShiftlyHeroAmountField(
     currencySymbol: String,
     modifier: Modifier = Modifier,
     label: String = "Amount",
-    placeholder: String = "0.00",
+    placeholder: String = "0",
     labelColor: Color = ShiftlyColors.current.textSecondaryStrong,
-    valueColor: Color = ShiftlyColors.current.textPrimary
+    valueColor: Color = ShiftlyColors.current.textPrimary,
+    focusRequester: FocusRequester? = null
 ) {
     val colors = ShiftlyColors.current
     val amountTextStyle = MaterialTheme.typography.headlineMedium.copy(
@@ -499,16 +500,15 @@ fun ShiftlyHeroAmountField(
     )
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Text(
-            text = label.uppercase(Locale.ENGLISH),
+            text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = TikTokSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 10.sp,
-                lineHeight = 14.sp,
-                letterSpacing = 0.5.sp
+                fontSize = 12.sp,
+                lineHeight = 15.sp
             ),
             color = labelColor,
             maxLines = 1,
@@ -517,19 +517,19 @@ fun ShiftlyHeroAmountField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp)
+                .heightIn(min = 60.dp)
                 .oledFlatSurface(
                     shape = HomeInputBoxShape,
                     backgroundColor = colors.inputSurface,
-                    borderColor = colors.inputBorder
+                    borderColor = Color.Transparent
                 ),
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 68.dp)
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .heightIn(min = 60.dp)
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -566,7 +566,9 @@ fun ShiftlyHeroAmountField(
                             innerTextField()
                         }
                     },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 )
             }
         }
@@ -844,7 +846,7 @@ private fun notificationIconFor(type: InAppNotificationType): ImageVector = when
  * Formats Home currency amounts without rounding up: truncates to at most 2 decimal places,
  * drops `.00` on whole numbers, and strips trailing zeros.
  */
-internal fun formatHomeCurrency(
+fun formatHomeCurrency(
     symbol: String,
     amount: Double,
     showPlus: Boolean = false,
@@ -2860,13 +2862,12 @@ fun HomeLoanPaymentFormContent(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "LOG LOAN PAYMENT",
+                    text = "Log loan payment",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 10.sp,
-                        lineHeight = 14.sp,
-                        letterSpacing = 0.6.sp
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp
                     ),
                     color = colors.textMuted,
                     maxLines = 1
@@ -2883,7 +2884,7 @@ fun HomeLoanPaymentFormContent(
                     modifier = Modifier.semantics { heading() }
                 )
                 Text(
-                    text = "Remaining balance: ${ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance)}",
+                    text = "Remaining balance: ${formatHomeCurrency(currencySymbol, loan.remainingBalance)}",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,
@@ -2897,19 +2898,19 @@ fun HomeLoanPaymentFormContent(
         }
 
         ShiftlyHeroAmountField(
-            label = "Payment Amount",
+            label = "Payment amount",
             value = amountText,
             onValueChange = { input ->
-                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 3)
+                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
             },
             currencySymbol = currencySymbol,
-            placeholder = "0.00",
+            placeholder = "0",
             labelColor = if (isOverRemaining) colors.coralTextOnSurface else colors.textSecondaryStrong,
             valueColor = if (isOverRemaining) colors.coralTextOnSurface else colors.textPrimary
         )
 
         ShiftlyBoldSelectorField(
-            label = "Payment Date",
+            label = "Payment date",
             value = selectedDate.format(dateFormatter),
             onClick = { showDatePicker = true },
             leadingIconVector = Icons.Rounded.CalendarToday,
@@ -2919,6 +2920,23 @@ fun HomeLoanPaymentFormContent(
             centerContent = false,
             modifier = Modifier.fillMaxWidth()
         )
+
+        if (!isValid) {
+            val clue = when {
+                loan == null -> "Select a loan first"
+                isOverRemaining -> "Amount exceeds remaining balance"
+                else -> "Enter a payment amount above ${currencySymbol}0"
+            }
+            Text(
+                text = clue,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontSize = 12.sp
+                ),
+                color = if (isOverRemaining) colors.coralTextOnSurface else colors.textMuted,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+        }
 
         Spacer(modifier = Modifier.height(4.dp))
 

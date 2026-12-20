@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.4.8",
+            versionName = "4.4.9",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Cleaned up Quick Add with flat boxes and matched labels",
+                "Kept the tab bar steady when switching Expense, Shift, and Loan",
+                "Added a wallet picker and new icon for loan payments",
+                "Combined Shift time options with a live hours and pay preview",
+                "Made Expense entry faster with quick amount chips and Undo"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.4.8",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Cleaned up Tools tiles with flat cards and compact empty rows",
                 "Fixed wallet wording, icons, and labels to match Home",
