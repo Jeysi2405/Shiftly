@@ -2245,10 +2245,10 @@ fun FloatingPillBottomBar(
         // Left Floating 66dp Flat OLED Capsule Nav Bar with translucent tinted active pill
         BoxWithConstraints(
             modifier = Modifier
-                .width(228.dp)
+                .width(240.dp)
                 .height(FloatingGlassNavBarHeight)
                 .trensitFrostedNavBarGlass()
-                .padding(5.dp)
+                .padding(horizontal = 6.dp, vertical = 5.dp)
                 .selectableGroup()
         ) {
             val itemCount = items.size.coerceAtLeast(1)
@@ -2372,7 +2372,7 @@ private fun BottomNavItemSlot(
         label = "navItemSlotScale"
     )
     val itemTint by animateColorAsState(
-        targetValue = if (selected) colors.azureAccent else colors.textMuted,
+        targetValue = if (selected) colors.azureAccent else colors.textSecondaryStrong,
         animationSpec = tween(
             durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
             easing = FastOutSlowInEasing
@@ -2400,7 +2400,8 @@ private fun BottomNavItemSlot(
             .semantics(mergeDescendants = true) {
                 this.selected = selected
                 contentDescription = screen.label
-            },
+            }
+            .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -2421,9 +2422,9 @@ private fun BottomNavItemSlot(
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = TikTokSansFontFamily,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     lineHeight = 13.sp,
-                    letterSpacing = 0.5.sp
+                    letterSpacing = 0.2.sp
                 ),
                 color = itemTint,
                 maxLines = 1,

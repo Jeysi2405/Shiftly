@@ -1082,27 +1082,44 @@ fun HomeCashFlowHeroCard(
 
                 if (!hasAnyMovement) {
                     Text(
-                        text = "No cash flow yet",
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        text = "${currency}0",
+                        style = MaterialTheme.typography.displayMedium.copy(
                             fontFamily = TikTokSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 20.sp,
-                            lineHeight = 26.sp
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 32.sp,
+                            lineHeight = 38.sp,
+                            letterSpacing = (-0.5).sp,
+                            fontFeatureSettings = "tnum"
                         ),
-                        color = colors.textPrimary,
+                        color = colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = "Log a shift or expense to start tracking",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = TikTokSansFontFamily,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textMuted,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.padding(top = 2.dp)
+                    ) {
+                        Text(
+                            text = "1. Tap + to add a shift or expense",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = TikTokSansFontFamily,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "2. Watch your totals update here",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = TikTokSansFontFamily,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 } else {
                     val (trendIcon, trendTint) = when {
                         state.netCashFlow > 0.004 -> Icons.AutoMirrored.Rounded.TrendingUp to colors.mintBright
@@ -1357,14 +1374,15 @@ fun HomeShiftPayCard(
                     )
                 } else {
                     Text(
-                        text = "No shifts logged for $cutoffRangeLabel",
+                        text = "${currencySymbol}0 estimated · Add a shift with +",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp
+                            fontSize = 14.sp,
+                            fontFeatureSettings = "tnum"
                         ),
                         color = colors.textSecondary,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 2.dp)
                     )
@@ -1491,7 +1509,7 @@ fun HomeActiveLoansCard(
                 HomeSectionHeaderLabel(text = "LOANS")
 
                 Text(
-                    text = "No active loans",
+                    text = "Track loans in Tools",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,
@@ -1759,7 +1777,7 @@ fun HomeRecentActivityCard(
                 HomeSectionHeaderLabel(text = "RECENT ACTIVITY")
 
                 Text(
-                    text = "No recent activity yet",
+                    text = "New entries appear here",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Medium,

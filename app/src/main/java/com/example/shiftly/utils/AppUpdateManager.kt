@@ -106,8 +106,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.4.3",
+            versionName = "4.4.4",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made the Tools and Settings icons and labels in the bottom bar clearer and easier to read outdoors, with balanced spacing and full 48dp tap areas.",
+                "Replaced blank Home messages with short starter previews, including a muted ₱0 balance and a two-step setup prompt in Cash Flow.",
+                "Kept empty Loans and Recent Activity rows compact while displaying the Shifty app name throughout."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.4.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Made the Cash Flow card stand out more as the main top card with extra padding and stronger contrast.",
                 "Shrunk empty Loans and Recent Activity cards into slim single-line rows until you add entries.",
