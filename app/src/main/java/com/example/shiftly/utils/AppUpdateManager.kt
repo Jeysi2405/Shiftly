@@ -106,8 +106,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.5.3",
+            versionName = "4.5.4",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Fixed the top black fade so it no longer cuts or dims top cards",
+                "Only shows the top fade after you start scrolling down",
+                "Applied the fix across Tools, Settings, Loans, Changelog, and Legal"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.5.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Cleaned up Loans screens with flat cards and no outlines",
                 "Fixed wrapped interest rate and added clearer due labels",

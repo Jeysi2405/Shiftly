@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
@@ -659,12 +663,21 @@ private fun SettingsScreenContent(
                     }
                 }
 
-                // Smooth solid-to-clear black fade directly below the sticky header
+                // Smooth solid-to-clear black fade directly below the sticky header (only visible when scrolled)
+                val showTopFade by remember(listState) {
+                    derivedStateOf { listState.canScrollBackward }
+                }
+                val topFadeAlpha by animateFloatAsState(
+                    targetValue = if (showTopFade) 1f else 0f,
+                    animationSpec = tween(durationMillis = 160),
+                    label = "settingsTopFadeAlpha"
+                )
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .height(22.dp)
+                        .graphicsLayer { alpha = topFadeAlpha }
                         .background(
                             brush = Brush.verticalGradient(
                                 colors = listOf(colors.background, Color.Transparent)
@@ -773,8 +786,8 @@ private fun SettingsScreenPreview() {
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),
-                installedVersion = "4.5.2",
-                updateState = UpdateState.UpToDate("4.5.2"),
+                installedVersion = "4.5.4",
+                updateState = UpdateState.UpToDate("4.5.4"),
                 onBack = {},
                 onOpenSheet = {},
                 onToggleAllNotifications = {},

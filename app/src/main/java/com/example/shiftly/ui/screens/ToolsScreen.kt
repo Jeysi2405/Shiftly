@@ -1,5 +1,7 @@
 package com.example.shiftly.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -415,10 +419,19 @@ fun ToolsScreenContent(
                     modifier = Modifier.semantics { heading() }
                 )
             }
+            val showTopFade by remember(listState) {
+                derivedStateOf { listState.canScrollBackward }
+            }
+            val topFadeAlpha by animateFloatAsState(
+                targetValue = if (showTopFade) 1f else 0f,
+                animationSpec = tween(durationMillis = 160),
+                label = "toolsTopFadeAlpha"
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(22.dp)
+                    .graphicsLayer { alpha = topFadeAlpha }
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(

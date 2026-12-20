@@ -1,6 +1,9 @@
 package com.example.shiftly.ui.screens.loans
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +69,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
@@ -894,6 +899,15 @@ fun EditLoanScreen(
                 Text("Loan not found", color = colors.textSecondary)
             }
         } else {
+            val editScrollState = rememberScrollState()
+            val showTopFade by remember(editScrollState) {
+                derivedStateOf { editScrollState.value > 0 }
+            }
+            val topFadeAlpha by animateFloatAsState(
+                targetValue = if (showTopFade) 1f else 0f,
+                animationSpec = tween(durationMillis = 160),
+                label = "editLoanTopFadeAlpha"
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -919,16 +933,18 @@ fun EditLoanScreen(
                             onShowMessage("Loan contract updated")
                             onBack()
                         },
-                        scrollModifier = Modifier.weight(1f)
+                        scrollModifier = Modifier.weight(1f),
+                        scrollState = editScrollState
                     )
                 }
 
-                // Sticky header black fade
+                // Sticky header black fade (only visible when scrolled)
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height(20.dp)
+                        .height(22.dp)
+                        .graphicsLayer { alpha = topFadeAlpha }
                         .background(
                             brush = Brush.verticalGradient(
                                 colors = listOf(colors.background, Color.Transparent)
@@ -947,7 +963,8 @@ private fun LoanEditorFormContent(
     editingLoanPayments: List<LoanPaymentEntity>,
     saveButtonText: String,
     onSave: (InstallmentLoanEntity) -> Unit,
-    scrollModifier: Modifier = Modifier
+    scrollModifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState()
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
@@ -1077,7 +1094,7 @@ private fun LoanEditorFormContent(
                 Column(
                     modifier = scrollModifier
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(scrollState),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ShiftlyFormTextField(
@@ -1517,6 +1534,15 @@ fun ActiveLoansScreen(
             }
         )
 
+        val listScrollState = rememberScrollState()
+        val showTopFade by remember(listScrollState) {
+            derivedStateOf { listScrollState.value > 0 }
+        }
+        val topFadeAlpha by animateFloatAsState(
+            targetValue = if (showTopFade) 1f else 0f,
+            animationSpec = tween(durationMillis = 160),
+            label = "activeLoansTopFadeAlpha"
+        )
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -1526,7 +1552,7 @@ fun ActiveLoansScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(listScrollState)
                     .padding(horizontal = 16.dp)
                     .padding(top = 12.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1666,12 +1692,13 @@ fun ActiveLoansScreen(
                 }
             }
 
-            // Sticky header black fade
+            // Sticky header black fade (only visible when scrolled)
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .height(22.dp)
+                    .graphicsLayer { alpha = topFadeAlpha }
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(colors.background, Color.Transparent)
@@ -1905,6 +1932,15 @@ fun LoanDetailScreen(
             }
         )
 
+        val detailScrollState = rememberScrollState()
+        val showTopFade by remember(detailScrollState) {
+            derivedStateOf { detailScrollState.value > 0 }
+        }
+        val topFadeAlpha by animateFloatAsState(
+            targetValue = if (showTopFade) 1f else 0f,
+            animationSpec = tween(durationMillis = 160),
+            label = "loanDetailTopFadeAlpha"
+        )
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -1914,7 +1950,7 @@ fun LoanDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(detailScrollState)
                     .padding(horizontal = 16.dp)
                     .padding(top = 12.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -2218,12 +2254,13 @@ fun LoanDetailScreen(
                 }
             }
 
-            // Sticky header black fade
+            // Sticky header black fade (only visible when scrolled)
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .height(22.dp)
+                    .graphicsLayer { alpha = topFadeAlpha }
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(colors.background, Color.Transparent)
