@@ -35,6 +35,8 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -599,8 +602,8 @@ fun SettingsInlineUpdateSection(
 }
 
 enum class LegalTopic(val sheetTitle: String) {
-    TERMS("Terms and Conditions"),
-    PRIVACY("Privacy Policy"),
+    TERMS("Terms and conditions"),
+    PRIVACY("Privacy policy"),
     DISCLAIMER("Disclaimer")
 }
 
@@ -611,30 +614,30 @@ private data class LegalClause(
 
 private fun termsClauses(): List<LegalClause> = listOf(
     LegalClause(
-        heading = "Personal Use (\"As Is\")",
-        body = "Shifty is provided as a personal finance and work shift tracker on an \"as is\" basis without warranties of any kind. You may use it to log shifts, expenses, split bills, utang records, and installment loans for personal organization."
+        heading = "Personal use (\"As is\")",
+        body = "Shifty is provided as a personal finance and work shift tracker on an \"as is\" basis without warranties of any kind. You may use it to log shifts, expenses, wallets, saved card details, split bills, utang records, and installment loans for personal organization."
     ),
     LegalClause(
-        heading = "Accuracy and Verification",
-        body = "You are responsible for reviewing and verifying your logged work hours, hourly rates, expense amounts, shared balances, and loan schedules before using them for payroll checks, reimbursements, or financial decisions."
+        heading = "Accuracy and verification",
+        body = "You are responsible for reviewing and verifying your logged work hours, hourly rates, expense amounts, wallet balances, shared balances, and loan schedules before using them for payroll checks, reimbursements, or financial decisions."
     ),
     LegalClause(
-        heading = "Local Data and Backups",
-        body = "Because Shifty stores all records strictly on your device with no cloud sync, you are responsible for exporting JSON backups or CSV files before uninstalling the app, clearing app storage, or switching devices."
+        heading = "Local data and backups",
+        body = "Shifty stores all records strictly on your device with no cloud sync, so you are responsible for exporting backups or CSV files before uninstalling the app, clearing app storage, or switching devices. For your safety, full card numbers and CVVs are excluded from plain JSON backups and should be re-entered manually if you restore on another device."
     ),
     LegalClause(
-        heading = "App Updates",
+        heading = "App updates",
         body = "Optional updates downloaded inside Settings come from official signed Shifty releases on GitHub and may improve, adjust, or retire features over time."
     )
 )
 
 private fun privacyClauses(): List<LegalClause> = listOf(
     LegalClause(
-        heading = "Offline and Local-First Storage",
-        body = "Shifty works completely offline with no accounts, sign-in, or cloud tracking. All shifts, expenses, split bills, utang entries, and installment loans are stored privately on your device and are never sent to external servers."
+        heading = "Offline and local-first storage",
+        body = "Shifty works completely offline with no accounts, sign-in, or cloud tracking. All shifts, expenses, wallets, split bills, utang entries, and installment loans are stored privately on your device and are never sent to external servers. Sensitive bank card details are encrypted on your device using Android Keystore, and full card numbers and CVVs are excluded from plain JSON backups."
     ),
     LegalClause(
-        heading = "Receipts and Media",
+        heading = "Receipts and media",
         body = "Receipt photos captured with your camera or chosen from your gallery are copied into Shifty's private app storage on your device. They stay on your phone unless you choose to export or share them."
     ),
     LegalClause(
@@ -642,22 +645,22 @@ private fun privacyClauses(): List<LegalClause> = listOf(
         body = "When you turn on Notifications in Settings, shift and bill reminders are scheduled and displayed locally on your device without using remote push notification servers."
     ),
     LegalClause(
-        heading = "Network Access",
-        body = "Shifty only uses the internet when checking for or downloading official app updates from GitHub Releases, or when you tap Send in Feedback to open your own email app. No analytics or advertising trackers are included."
+        heading = "Network access",
+        body = "Shifty only uses the internet when checking for or downloading official app updates from GitHub Releases, or when you tap Send feedback to open your own email app. No analytics or advertising trackers are included."
     )
 )
 
 private fun disclaimerClauses(): List<LegalClause> = listOf(
     LegalClause(
-        heading = "Personal Reference Only",
+        heading = "Personal reference only",
         body = "All shift pay totals, regular hours, night differential, overtime, holiday multipliers, cash flow summaries, and installment loan computations in Shifty are estimates provided strictly for personal tracking and budgeting."
     ),
     LegalClause(
-        heading = "Not Official Payroll or Financial Advice",
+        heading = "Not official payroll or financial advice",
         body = "Shifty does not issue official employer payslips, bank or lender loan statements, accounting reports, or tax advice. Always rely on your employer's official payroll documents, lender contracts, and government contribution tables for formal records."
     ),
     LegalClause(
-        heading = "User-Entered Figures",
+        heading = "User-entered figures",
         body = "Displayed totals depend directly on the hourly rates, shift schedules, day types, expenses, interest rates, and payment dates you enter. Double-check entries whenever exact figures are required."
     )
 )
@@ -694,51 +697,67 @@ fun LegalInfoBottomSheet(
                 onBack = onDismiss
             )
 
-            Column(
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
+                    .weight(1f)
+                    .fillMaxWidth()
             ) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    clauses.forEach { clause ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 600.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(colors.card, RoundedCornerShape(18.dp))
+                                .padding(horizontal = 18.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = clause.heading,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp,
+                                    lineHeight = 22.sp
+                                ),
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = clause.body,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontSize = 14.sp,
+                                    lineHeight = 23.sp
+                                ),
+                                color = colors.textSecondaryStrong
+                            )
+                        }
+                    }
 
-                clauses.forEachIndexed { index, clause ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = clause.heading,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp,
-                                lineHeight = 22.sp
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = clause.body,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
-                                fontSize = 14.sp,
-                                lineHeight = 22.sp
-                            ),
-                            color = colors.textSecondary
-                        )
-                    }
-                    if (index < clauses.lastIndex) {
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = colors.border
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(28.dp))
                 }
 
-                Spacer(modifier = Modifier.height(28.dp))
+                // Smooth solid-to-clear black fade directly below sticky header
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(22.dp)
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(colors.background, Color.Transparent)
+                            )
+                        )
+                )
             }
         }
     }
@@ -760,6 +779,7 @@ fun FeedbackBottomSheet(
     ) -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var selectedType by remember { mutableStateOf(FEEDBACK_TYPE_OPTIONS.first()) }
@@ -773,28 +793,66 @@ fun FeedbackBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = Color.Transparent,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         dragHandle = null,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        shape = SmokedSheetTopShape
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .shiftlySheetEntrance()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
-            ShiftlySheetHeader(
-                title = "Send Feedback",
-                trailingContent = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Drag handle
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(colors.dragHandle)
+                    )
+                }
+
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Send feedback",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            lineHeight = 26.sp
+                        ),
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                    )
                     IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(40.dp)
+                        onClick = {
+                            haptics.lightTick()
+                            onDismiss()
+                        },
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
@@ -804,112 +862,114 @@ fun FeedbackBottomSheet(
                         )
                     }
                 }
-            )
 
-            Text(
-                text = "Opens your email app with your message pre-filled.",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = TikTokSansFontFamily,
-                    lineHeight = 19.sp
-                ),
-                color = colors.textSecondary
-            )
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
                 Text(
-                    text = "Feedback Type",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily
+                    text = "Opens your email app with your message pre-filled.",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = TikTokSansFontFamily,
+                        lineHeight = 19.sp
                     ),
                     color = colors.textSecondary
                 )
-                Row(
+
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    FEEDBACK_TYPE_OPTIONS.forEach { option ->
-                        val isSelected = selectedType == option
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 42.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    color = if (isSelected) colors.navActivePillFill else colors.cardElevated,
-                                    shape = RoundedCornerShape(14.dp)
+                    Text(
+                        text = "Feedback type",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = colors.textSecondary
+                    )
+                    // Flat pill track with single solid active pill matching Settings theme picker
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(colors.inputSurface, CircleShape)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        FEEDBACK_TYPE_OPTIONS.forEach { option ->
+                            val isSelected = selectedType == option
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 40.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        color = if (isSelected) colors.azurePrimary else Color.Transparent,
+                                        shape = CircleShape
+                                    )
+                                    .shiftlyPressClickable(role = Role.RadioButton) {
+                                        if (!isSelected) {
+                                            haptics.lightTick()
+                                            selectedType = option
+                                        }
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    .semantics { selected = isSelected },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = option,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = TikTokSansFontFamily,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = if (isSelected) colors.onAccent else colors.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isSelected) colors.azureAccent.copy(alpha = 0.45f) else colors.border,
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    selectedType = option
-                                }
-                                .padding(horizontal = 10.dp, vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = option,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = TikTokSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = if (isSelected) colors.azureAccent else colors.textSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            }
                         }
                     }
                 }
-            }
 
-            FeedbackInsetTextField(
-                label = "Subject",
-                value = subjectInput,
-                onValueChange = { subjectInput = it },
-                placeholder = "Short summary (e.g., Feature idea or UI bug)",
-                singleLine = true,
-                capitalization = KeyboardCapitalization.Sentences
-            )
+                FeedbackInsetTextField(
+                    label = "Subject",
+                    value = subjectInput,
+                    onValueChange = { subjectInput = it },
+                    placeholder = "Short summary (e.g., Feature idea or bug)",
+                    singleLine = true,
+                    capitalization = KeyboardCapitalization.Sentences
+                )
 
-            FeedbackInsetTextField(
-                label = "Name (Optional)",
-                value = nameInput,
-                onValueChange = { nameInput = it },
-                placeholder = "e.g., Juan",
-                singleLine = true,
-                capitalization = KeyboardCapitalization.Words
-            )
+                FeedbackInsetTextField(
+                    label = "Name (optional)",
+                    value = nameInput,
+                    onValueChange = { nameInput = it },
+                    placeholder = "e.g., Juan",
+                    singleLine = true,
+                    capitalization = KeyboardCapitalization.Words
+                )
 
-            FeedbackInsetTextField(
-                label = "Details",
-                value = detailsInput,
-                onValueChange = { detailsInput = it },
-                placeholder = "Describe your suggestion or the steps to reproduce the bug...",
-                singleLine = false,
-                minHeight = 110.dp,
-                capitalization = KeyboardCapitalization.Sentences
-            )
+                FeedbackInsetTextField(
+                    label = "Details",
+                    value = detailsInput,
+                    onValueChange = { detailsInput = it },
+                    placeholder = "Describe your suggestion or the steps to reproduce the bug...",
+                    singleLine = false,
+                    minHeight = 110.dp,
+                    capitalization = KeyboardCapitalization.Sentences
+                )
 
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.cardElevated,
-                shadowElevation = 0.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .shiftlyPressClickable { includeDeviceInfo = !includeDeviceInfo }
-            ) {
+                // Flat borderless toggle card
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .defaultMinSize(minHeight = 56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.card, RoundedCornerShape(16.dp))
+                        .shiftlyPressClickable(role = Role.Switch) {
+                            haptics.lightTick()
+                            includeDeviceInfo = !includeDeviceInfo
+                        }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -921,7 +981,7 @@ fun FeedbackBottomSheet(
                     ) {
                         Text(
                             text = "Include app & device info",
-                            style = MaterialTheme.typography.titleMedium.copy(
+                            style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
@@ -932,34 +992,50 @@ fun FeedbackBottomSheet(
                             text = "Adds Shifty version, Android OS, and device model to help troubleshoot issues.",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = TikTokSansFontFamily,
-                                lineHeight = 17.sp
+                                lineHeight = 18.sp
                             ),
-                            color = colors.textSecondary
+                            color = colors.textMuted
                         )
                     }
                     ShiftlyIosSwitch(
                         checked = includeDeviceInfo,
-                        onCheckedChange = { includeDeviceInfo = it }
+                        onCheckedChange = {
+                            haptics.lightTick()
+                            includeDeviceInfo = it
+                        }
                     )
                 }
-            }
 
-            ShiftlyBlueSaveButton(
-                text = "Send Feedback",
-                enabled = canSend,
-                onClick = {
-                    if (canSend) {
-                        onSendFeedback(
-                            selectedType,
-                            subjectInput.trim(),
-                            nameInput.trim(),
-                            detailsInput.trim(),
-                            includeDeviceInfo
-                        )
-                    }
-                },
-                modifier = Modifier.padding(top = 4.dp)
-            )
+                if (!canSend) {
+                    Text(
+                        text = "Add details above to send your feedback.",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textMuted,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+
+                ShiftlyBlueSaveButton(
+                    text = "Send feedback",
+                    enabled = canSend,
+                    onClick = {
+                        if (canSend) {
+                            haptics.lightTick()
+                            onSendFeedback(
+                                selectedType,
+                                subjectInput.trim(),
+                                nameInput.trim(),
+                                detailsInput.trim(),
+                                includeDeviceInfo
+                            )
+                        }
+                    },
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
         }
     }
 }
@@ -971,7 +1047,7 @@ private fun FeedbackInsetTextField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     singleLine: Boolean,
-    minHeight: Dp = 56.dp,
+    minHeight: Dp = 52.dp,
     capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences
 ) {
     val colors = ShiftlyColors.current
@@ -982,53 +1058,49 @@ private fun FeedbackInsetTextField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = TikTokSansFontFamily
+                fontFamily = TikTokSansFontFamily,
+                fontWeight = FontWeight.Medium
             ),
             color = colors.textSecondary
         )
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = colors.cardElevated,
-            shadowElevation = 0.dp,
-            tonalElevation = 0.dp,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
+                .clip(RoundedCornerShape(14.dp))
+                .background(colors.inputSurface, RoundedCornerShape(14.dp))
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp)
-            ) {
-                if (value.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
-                            lineHeight = 20.sp
-                        ),
-                        color = colors.textMuted
-                    )
-                }
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    singleLine = singleLine,
-                    keyboardOptions = KeyboardOptions(capitalization = capitalization),
-                    cursorBrush = SolidColor(colors.azureAccent),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = TikTokSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.textPrimary,
+                        fontSize = 15.sp,
                         lineHeight = 20.sp
                     ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .let { mod ->
-                            if (!singleLine) mod.heightIn(min = (minHeight - 32.dp).coerceAtLeast(64.dp)) else mod
-                        }
+                    color = colors.textMuted
                 )
             }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = singleLine,
+                keyboardOptions = KeyboardOptions(capitalization = capitalization),
+                cursorBrush = SolidColor(colors.azureAccent),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 15.sp,
+                    color = colors.textPrimary,
+                    lineHeight = 20.sp
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .let { mod ->
+                        if (!singleLine) mod.heightIn(min = (minHeight - 28.dp).coerceAtLeast(68.dp)) else mod
+                    }
+            )
         }
     }
 }
@@ -1489,7 +1561,6 @@ fun AppUpdateBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViewLogBottomSheet(
     state: ViewLogState,
@@ -1515,55 +1586,53 @@ fun ViewLogBottomSheet(
                 onBack = onDismiss
             )
 
-            Column(
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .weight(1f)
+                    .fillMaxWidth()
             ) {
-                Spacer(modifier = Modifier.height(4.dp))
-
-                when (state) {
-                    ViewLogState.Loading -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                color = colors.azurePrimary,
-                                strokeWidth = 3.dp,
-                                modifier = Modifier.size(30.dp)
-                            )
-                            Text(
-                                text = "Loading release log...",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ),
-                                color = colors.textSecondary
-                            )
-                        }
-                    }
-
-                    is ViewLogState.Loaded -> {
-                        state.entries.forEachIndexed { index, entry ->
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = colors.cardElevated,
-                                shadowElevation = 0.dp,
-                                tonalElevation = 0.dp,
-                                modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    when (state) {
+                        ViewLogState.Loading -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 40.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
+                                CircularProgressIndicator(
+                                    color = colors.azureAccent,
+                                    strokeWidth = 2.5.dp,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                                Text(
+                                    text = "Loading changelog...",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = TikTokSansFontFamily,
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    color = colors.textSecondary
+                                )
+                            }
+                        }
+
+                        is ViewLogState.Loaded -> {
+                            state.entries.forEachIndexed { index, entry ->
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(colors.card, RoundedCornerShape(18.dp))
+                                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -1576,18 +1645,18 @@ fun ViewLogBottomSheet(
                                         ) {
                                             Text(
                                                 text = "Version ${entry.versionName}",
-                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                style = MaterialTheme.typography.titleMedium.copy(
                                                     fontFamily = TikTokSansFontFamily,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    fontFeatureSettings = "tnum"
-                                                ),
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 16.sp
+                                                ).tabular(),
                                                 color = colors.textPrimary
                                             )
                                             if (index == 0) {
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(CircleShape)
-                                                        .background(colors.navActivePillFill, CircleShape)
+                                                        .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape)
                                                         .padding(horizontal = 8.dp, vertical = 3.dp),
                                                     contentAlignment = Alignment.Center
                                                 ) {
@@ -1606,55 +1675,236 @@ fun ViewLogBottomSheet(
                                         if (entry.publishedDate.isNotBlank()) {
                                             Text(
                                                 text = entry.publishedDate,
-                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                style = MaterialTheme.typography.labelSmall.copy(
                                                     fontFamily = TikTokSansFontFamily,
-                                                    fontFeatureSettings = "tnum"
-                                                ),
-                                                color = colors.textSecondary
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontSize = 12.sp
+                                                ).tabular(),
+                                                color = colors.textMuted
                                             )
                                         }
                                     }
 
-                                    entry.changes.forEach { change ->
-                                        ReleaseBulletLine(text = change)
+                                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        entry.changes.forEach { change ->
+                                            ReleaseBulletLine(text = change)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(32.dp))
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                // Smooth solid-to-clear black fade directly below sticky header
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(22.dp)
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(colors.background, Color.Transparent)
+                            )
+                        )
+                )
+            }
+        }
+    }
+}
+
+private fun formatConsistentBullet(raw: String): String {
+    val clean = raw.trim().replace(Regex("\\s+"), " ")
+    if (clean.isEmpty()) return ""
+    return if (clean.last() == '.' || clean.last() == '!' || clean.last() == '?') clean else "$clean."
+}
+
+@Composable
+private fun ReleaseBulletLine(text: String) {
+    val colors = ShiftlyColors.current
+    val formatted = remember(text) { formatConsistentBullet(text) }
+    if (formatted.isEmpty()) return
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .size(5.dp)
+                .clip(CircleShape)
+                .background(colors.azureAccent.copy(alpha = 0.85f))
+        )
+        Text(
+            text = formatted,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = TikTokSansFontFamily,
+                fontSize = 14.sp,
+                lineHeight = 21.sp
+            ),
+            color = colors.textSecondaryStrong,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExportCsvBottomSheet(
+    onExportShifts: () -> Unit,
+    onExportExpenses: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = SmokedSheetTopShape,
+        dragHandle = null
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlySheetEntrance()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Drag handle
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(colors.dragHandle)
+                    )
+                }
+
+                // Header with single top-right close button (no bottom Close button)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Export CSV",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            lineHeight = 26.sp
+                        ),
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                    )
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            onDismiss()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                ExportCsvActionRow(
+                    icon = Icons.Outlined.Schedule,
+                    title = "Shifts CSV",
+                    subtitle = "Work hours, rates, day types, and pay",
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                        onExportShifts()
+                    }
+                )
+
+                ExportCsvActionRow(
+                    icon = Icons.Outlined.TableChart,
+                    title = "Expenses CSV",
+                    subtitle = "Amounts, categories, wallets, and dates",
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                        onExportExpenses()
+                    }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ReleaseBulletLine(text: String) {
+private fun ExportCsvActionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
     val colors = ShiftlyColors.current
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 64.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.card, RoundedCornerShape(16.dp))
+            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = "•",
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = TikTokSansFontFamily,
-                fontWeight = FontWeight.SemiBold
-            ),
-            color = colors.azureAccent
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = TikTokSansFontFamily,
-                lineHeight = 20.sp
-            ),
-            color = colors.textPrimary,
-            modifier = Modifier.weight(1f)
-        )
+        SettingsIconBadge(icon = icon)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = colors.textMuted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

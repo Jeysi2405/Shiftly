@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.5.1",
+            versionName = "4.5.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Cleaned up Export CSV, Changelog, Feedback, and Legal screens",
+                "Removed borders and divider lines for a cleaner look",
+                "Made CSV options tap to export right away",
+                "Matched Feedback picker to the Settings theme bar",
+                "Updated privacy and terms notes for wallets and card details"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.5.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Cleaned up Settings with flat cards and no outlines",
                 "Added a back arrow and smooth fades around Settings",

@@ -343,18 +343,9 @@ fun ProfileScreen(
     }
 
     if (showCsvExportPicker) {
-        ShiftlyOptionPickerBottomSheet(
-            title = "Export CSV",
-            options = listOf("Shifts CSV", "Expenses CSV"),
-            selectedOption = "Shifts CSV",
-            optionLabel = { it },
-            onSelect = { choice ->
-                if (choice == "Shifts CSV") {
-                    triggerShiftsCsvShare()
-                } else {
-                    triggerExpensesCsvShare()
-                }
-            },
+        ExportCsvBottomSheet(
+            onExportShifts = triggerShiftsCsvShare,
+            onExportExpenses = triggerExpensesCsvShare,
             onDismiss = { showCsvExportPicker = false }
         )
     }
@@ -782,8 +773,8 @@ private fun SettingsScreenPreview() {
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),
-                installedVersion = "4.5.1",
-                updateState = UpdateState.UpToDate("4.5.1"),
+                installedVersion = "4.5.2",
+                updateState = UpdateState.UpToDate("4.5.2"),
                 onBack = {},
                 onOpenSheet = {},
                 onToggleAllNotifications = {},
