@@ -16,10 +16,13 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -99,6 +102,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -153,13 +158,18 @@ import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.Month
 import java.time.YearMonth
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as TimeTextStyle
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.launch
 
 private val ControlBoxShape = ShiftlyShapes.Control
@@ -712,11 +722,13 @@ fun ShiftlyDialogShell(
 
 /**
  * Shared OLED picker dialog shell used by Date and Time pickers:
- * consistent card surface, 1px hairline border, header with X close button,
- * and quiet Cancel text + primary Done pill footer.
+ * Shared rounded dark bottom-sheet shell used by ShiftlyDatePickerDialog and ShiftlyTimePickerDialog.
+ * Drag handle, Sentence case title, single subtle top-right 48.dp close button,
+ * flat borderless surface, and one clean full-width Done button.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ShiftlyPickerDialogShell(
+private fun ShiftlyPickerBottomSheetShell(
     title: String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
@@ -725,27 +737,47 @@ private fun ShiftlyPickerDialogShell(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = ShiftlyColors.current
-    Dialog(
+    val haptics = rememberShiftlyHaptics()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = SmokedSheetTopShape,
+        dragHandle = null
     ) {
-        Surface(
-            shape = ShiftlyShapes.Dialog,
-            color = colors.surface,
-            border = BorderStroke(1.dp, colors.border),
-            shadowElevation = 0.dp,
-            tonalElevation = 0.dp,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 380.dp)
-                .padding(horizontal = 20.dp)
+                .shiftlySheetEntrance()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // Drag handle
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(colors.dragHandle)
+                    )
+                }
+
+                // Title + optional extras + single subtle top-right 48.dp close button
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -756,9 +788,12 @@ private fun ShiftlyPickerDialogShell(
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
+                            fontSize = 20.sp,
+                            lineHeight = 26.sp
                         ),
                         color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
                             .semantics { heading() }
@@ -769,8 +804,11 @@ private fun ShiftlyPickerDialogShell(
                     ) {
                         headerExtra?.invoke(this)
                         IconButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.size(36.dp)
+                            onClick = {
+                                haptics.lightTick()
+                                onDismiss()
+                            },
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
@@ -784,49 +822,33 @@ private fun ShiftlyPickerDialogShell(
 
                 content()
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                // One clean full-width Done button (no redundant Cancel button)
+                Button(
+                    onClick = {
+                        haptics.lightTick()
+                        onConfirm()
+                    },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.azurePrimary,
+                        contentColor = colors.onAzurePrimary
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 50.dp)
                 ) {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
-                    ) {
-                        Text(
-                            text = "Cancel",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = TikTokSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp
-                            ),
-                            color = colors.textSecondary
+                    Text(
+                        text = confirmLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp
                         )
-                    }
-
-                    Button(
-                        onClick = onConfirm,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.azurePrimary,
-                            contentColor = colors.onAzurePrimary
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(
-                            defaultElevation = 0.dp,
-                            pressedElevation = 0.dp
-                        ),
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
-                        modifier = Modifier.defaultMinSize(minWidth = 84.dp, minHeight = 44.dp)
-                    ) {
-                        Text(
-                            text = confirmLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = TikTokSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp
-                            )
-                        )
-                    }
+                    )
                 }
             }
         }
@@ -834,7 +856,7 @@ private fun ShiftlyPickerDialogShell(
 }
 
 /**
- * Unified OLED DatePickerDialog shared across all screens and sheets.
+ * Unified OLED bottom-sheet date picker shared across all screens and sheets.
  */
 @Composable
 fun ShiftlyDatePickerDialog(
@@ -844,6 +866,7 @@ fun ShiftlyDatePickerDialog(
     title: String? = null
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
     val today = remember { LocalDate.now() }
     var selectedDate by remember(initialDate) { mutableStateOf(initialDate) }
@@ -861,38 +884,60 @@ fun ShiftlyDatePickerDialog(
         val maxY = maxOf(today.year + 10, displayedMonth.year + 5)
         (minY..maxY).toList()
     }
+    val quickChips = remember(today) {
+        listOf(
+            "Today" to today,
+            "Yesterday" to today.minusDays(1),
+            "Tomorrow" to today.plusDays(1)
+        )
+    }
 
-    ShiftlyPickerDialogShell(
-        title = title ?: "Select Date",
+    ShiftlyPickerBottomSheetShell(
+        title = title ?: "Select date",
         onDismiss = onDismiss,
-        onConfirm = { onConfirm(selectedDate) },
-        headerExtra = {
-            if (selectedDate != today || displayedMonth != YearMonth.from(today)) {
+        onConfirm = { onConfirm(selectedDate) }
+    ) {
+        // One-tap quick date chips
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            quickChips.forEach { (chipLabel, chipDate) ->
+                val isChipSelected = selectedDate == chipDate
                 Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(colors.navActivePillFill, CircleShape)
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            color = if (isChipSelected) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface,
+                            shape = RoundedCornerShape(14.dp)
+                        )
                         .shiftlyPressClickable(role = Role.Button) {
-                            selectedDate = today
-                            displayedMonth = YearMonth.from(today)
+                            haptics.lightTick()
+                            selectedDate = chipDate
+                            displayedMonth = YearMonth.from(chipDate)
                             showYearSelector = false
                         }
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Today",
-                        style = MaterialTheme.typography.labelSmall.copy(
+                        text = chipLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(
                             fontFamily = TikTokSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp
+                            fontWeight = if (isChipSelected) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 13.sp
                         ),
-                        color = colors.azureAccent
+                        color = if (isChipSelected) colors.azureAccent else colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
-    ) {
+
+        // Month & year switcher + 48.dp arrows
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -900,11 +945,13 @@ fun ShiftlyDatePickerDialog(
         ) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
                         showYearSelector = !showYearSelector
                     }
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -913,7 +960,7 @@ fun ShiftlyDatePickerDialog(
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
+                        fontSize = 16.sp
                     ).tabular(),
                     color = colors.textPrimary
                 )
@@ -921,35 +968,41 @@ fun ShiftlyDatePickerDialog(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = "Select year",
                     tint = colors.textSecondary,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
 
             if (!showYearSelector) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     IconButton(
-                        onClick = { displayedMonth = displayedMonth.minusMonths(1) },
-                        modifier = Modifier.size(36.dp)
+                        onClick = {
+                            haptics.lightTick()
+                            displayedMonth = displayedMonth.minusMonths(1)
+                        },
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.ChevronLeft,
                             contentDescription = "Previous month",
                             tint = colors.textPrimary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                     IconButton(
-                        onClick = { displayedMonth = displayedMonth.plusMonths(1) },
-                        modifier = Modifier.size(36.dp)
+                        onClick = {
+                            haptics.lightTick()
+                            displayedMonth = displayedMonth.plusMonths(1)
+                        },
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = "Next month",
                             tint = colors.textPrimary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -960,9 +1013,9 @@ fun ShiftlyDatePickerDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 260.dp)
+                    .heightIn(max = 264.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 yearOptions.chunked(3).forEach { rowYears ->
                     Row(
@@ -974,13 +1027,14 @@ fun ShiftlyDatePickerDialog(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 40.dp)
-                                    .clip(CircleShape)
+                                    .heightIn(min = 48.dp)
+                                    .clip(RoundedCornerShape(14.dp))
                                     .background(
-                                        color = if (isSelectedYear) colors.azurePrimary else colors.cardElevated,
-                                        shape = CircleShape
+                                        color = if (isSelectedYear) colors.azurePrimary else colors.inputSurface,
+                                        shape = RoundedCornerShape(14.dp)
                                     )
                                     .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
                                         displayedMonth = displayedMonth.withYear(year)
                                         showYearSelector = false
                                     },
@@ -991,11 +1045,14 @@ fun ShiftlyDatePickerDialog(
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontFamily = TikTokSansFontFamily,
                                         fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 13.sp
+                                        fontSize = 14.sp
                                     ).tabular(),
                                     color = if (isSelectedYear) colors.onAccent else colors.textPrimary
                                 )
                             }
+                        }
+                        repeat(3 - rowYears.size) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -1003,7 +1060,7 @@ fun ShiftlyDatePickerDialog(
         } else {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     weekdayLabels.forEach { dayLabel ->
@@ -1044,42 +1101,49 @@ fun ShiftlyDatePickerDialog(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .padding(2.dp)
-                                        .heightIn(min = 38.dp)
+                                        .heightIn(min = 48.dp)
                                         .clip(CircleShape)
-                                        .background(
-                                            color = if (isSelected) colors.azurePrimary else Color.Transparent,
-                                            shape = CircleShape
-                                        )
-                                        .then(
-                                            if (isToday && !isSelected) {
-                                                Modifier.border(
-                                                    width = 1.dp,
-                                                    color = colors.azureAccent.copy(alpha = 0.7f),
-                                                    shape = CircleShape
-                                                )
-                                            } else {
-                                                Modifier
-                                            }
-                                        )
                                         .shiftlyPressClickable(role = Role.Button) {
+                                            haptics.lightTick()
                                             selectedDate = cellDate
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = dayNum.toString(),
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = TikTokSansFontFamily,
-                                            fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 13.sp
-                                        ).tabular(),
-                                        color = when {
-                                            isSelected -> colors.onAccent
-                                            isToday -> colors.azureAccent
-                                            else -> colors.textPrimary
-                                        }
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                color = if (isSelected) colors.azurePrimary else Color.Transparent,
+                                                shape = CircleShape
+                                            )
+                                            .then(
+                                                if (isToday && !isSelected) {
+                                                    Modifier.border(
+                                                        width = 1.dp,
+                                                        color = colors.azureAccent.copy(alpha = 0.72f),
+                                                        shape = CircleShape
+                                                    )
+                                                } else {
+                                                    Modifier
+                                                }
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = dayNum.toString(),
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFamily = TikTokSansFontFamily,
+                                                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
+                                                fontSize = 14.sp
+                                            ).tabular(),
+                                            color = when {
+                                                isSelected -> colors.onAccent
+                                                isToday -> colors.azureAccent
+                                                else -> colors.textPrimary
+                                            }
+                                        )
+                                    }
                                 }
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))
@@ -1093,80 +1157,486 @@ fun ShiftlyDatePickerDialog(
 }
 
 /**
- * Unified theme-aware Material 3 TimePicker dialog shared across all screens and sheets.
+ * Unified OLED bottom-sheet time picker shared across all screens and sheets.
+ * Features a one-tap "Now" chip, calm rounded flat hour/minute blocks with active indicator bar,
+ * balanced AM/PM pill toggle, interactive radial dial, and direct keyboard input mode.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShiftlyTimePickerDialog(
     initialHour: Int,
     initialMinute: Int,
     onDismiss: () -> Unit,
     onConfirm: (Int, Int) -> Unit,
-    title: String = "Select Time"
+    title: String = "Select time"
 ) {
     val colors = ShiftlyColors.current
-    val timePickerState = rememberTimePickerState(
-        initialHour = initialHour.coerceIn(0, 23),
-        initialMinute = initialMinute.coerceIn(0, 59),
-        is24Hour = false
-    )
+    val haptics = rememberShiftlyHaptics()
+
+    val safeInitHour = initialHour.coerceIn(0, 23)
+    val safeInitMinute = initialMinute.coerceIn(0, 59)
+
+    var hour24 by remember(safeInitHour, safeInitMinute) { mutableIntStateOf(safeInitHour) }
+    var minute by remember(safeInitHour, safeInitMinute) { mutableIntStateOf(safeInitMinute) }
+    var editingHour by remember { mutableStateOf(true) }
     var useKeyboardInput by remember { mutableStateOf(false) }
 
-    val pickerColors = TimePickerDefaults.colors(
-        clockDialColor = colors.cardElevated,
-        clockDialSelectedContentColor = colors.onAccent,
-        clockDialUnselectedContentColor = colors.textSecondary,
-        selectorColor = colors.azurePrimary,
-        containerColor = colors.surface,
-        periodSelectorBorderColor = Color.Transparent,
-        periodSelectorSelectedContainerColor = colors.azurePrimary,
-        periodSelectorUnselectedContainerColor = colors.cardElevated,
-        periodSelectorSelectedContentColor = colors.onAccent,
-        periodSelectorUnselectedContentColor = colors.textSecondary,
-        timeSelectorSelectedContainerColor = colors.azurePrimary,
-        timeSelectorUnselectedContainerColor = colors.cardElevated,
-        timeSelectorSelectedContentColor = colors.onAccent,
-        timeSelectorUnselectedContentColor = colors.textPrimary
-    )
+    val isPm = hour24 >= 12
+    val hour12 = when {
+        hour24 % 12 == 0 -> 12
+        else -> hour24 % 12
+    }
 
-    ShiftlyPickerDialogShell(
+    var hourInputText by remember { mutableStateOf(hour12.toString().padStart(2, '0')) }
+    var minuteInputText by remember { mutableStateOf(minute.toString().padStart(2, '0')) }
+
+    fun syncInputsFromValues(h24: Int, m: Int) {
+        val h12 = if (h24 % 12 == 0) 12 else h24 % 12
+        hourInputText = h12.toString().padStart(2, '0')
+        minuteInputText = m.toString().padStart(2, '0')
+    }
+
+    fun setHour12(h12: Int, pm: Boolean) {
+        val clamped = h12.coerceIn(1, 12)
+        hour24 = when {
+            pm && clamped == 12 -> 12
+            pm -> clamped + 12
+            !pm && clamped == 12 -> 0
+            else -> clamped
+        }
+    }
+
+    fun setPeriod(targetPm: Boolean) {
+        if (targetPm == isPm) return
+        haptics.lightTick()
+        hour24 = if (targetPm) (hour24 + 12).coerceAtMost(23) else (hour24 - 12).coerceAtLeast(0)
+        syncInputsFromValues(hour24, minute)
+    }
+
+    val hourFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(useKeyboardInput) {
+        if (useKeyboardInput) {
+            syncInputsFromValues(hour24, minute)
+            runCatching { hourFocusRequester.requestFocus() }
+        }
+    }
+
+    ShiftlyPickerBottomSheetShell(
         title = title,
         onDismiss = onDismiss,
-        onConfirm = { onConfirm(timePickerState.hour, timePickerState.minute) },
+        onConfirm = {
+            if (useKeyboardInput) {
+                val parsedH = hourInputText.toIntOrNull()?.coerceIn(1, 12) ?: hour12
+                val parsedM = minuteInputText.toIntOrNull()?.coerceIn(0, 59) ?: minute
+                setHour12(parsedH, isPm)
+                minute = parsedM
+            }
+            onConfirm(hour24, minute)
+        },
         headerExtra = {
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 36.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .clip(CircleShape)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        val now = LocalTime.now()
+                        hour24 = now.hour
+                        minute = now.minute
+                        syncInputsFromValues(hour24, minute)
+                    }
+                    .padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Now",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.azureAccent
+                    )
+                }
+            }
+
             IconButton(
-                onClick = { useKeyboardInput = !useKeyboardInput },
-                modifier = Modifier.size(36.dp)
+                onClick = {
+                    haptics.lightTick()
+                    useKeyboardInput = !useKeyboardInput
+                },
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = if (useKeyboardInput) Icons.Rounded.Schedule else Icons.Outlined.Keyboard,
                     contentDescription = if (useKeyboardInput) "Switch to clock" else "Type time",
-                    tint = colors.azureAccent,
-                    modifier = Modifier.size(20.dp)
+                    tint = colors.textSecondaryStrong,
+                    modifier = Modifier.size(21.dp)
                 )
             }
         }
     ) {
-        Box(
-            modifier = Modifier
-                .padding(vertical = 4.dp)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center
+        // Calm rounded flat hour / minute selector + balanced AM/PM pill toggle
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            CompositionLocalProvider(
-                LocalTextStyle provides LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
-            ) {
-                if (useKeyboardInput) {
-                    TimeInput(
-                        state = timePickerState,
-                        colors = pickerColors
-                    )
-                } else {
-                    TimePicker(
-                        state = timePickerState,
-                        colors = pickerColors
-                    )
+            TimeValueBlock(
+                text = if (useKeyboardInput) hourInputText else hour12.toString().padStart(2, '0'),
+                isActive = editingHour,
+                isKeyboardMode = useKeyboardInput,
+                focusRequester = hourFocusRequester,
+                onClick = {
+                    if (!editingHour) {
+                        haptics.lightTick()
+                        editingHour = true
+                    }
+                },
+                onFocus = { editingHour = true },
+                onValueChange = { raw ->
+                    val digits = raw.filter { it.isDigit() }.take(2)
+                    hourInputText = digits
+                    val num = digits.toIntOrNull()
+                    if (num != null && num in 1..12) {
+                        setHour12(num, isPm)
+                    }
                 }
+            )
+
+            Text(
+                text = ":",
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp
+                ).tabular(),
+                color = colors.textMuted,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+
+            TimeValueBlock(
+                text = if (useKeyboardInput) minuteInputText else minute.toString().padStart(2, '0'),
+                isActive = !editingHour,
+                isKeyboardMode = useKeyboardInput,
+                onClick = {
+                    if (editingHour) {
+                        haptics.lightTick()
+                        editingHour = false
+                    }
+                },
+                onFocus = { editingHour = false },
+                onValueChange = { raw ->
+                    val digits = raw.filter { it.isDigit() }.take(2)
+                    minuteInputText = digits
+                    val num = digits.toIntOrNull()
+                    if (num != null && num in 0..59) {
+                        minute = num
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // Balanced AM / PM pill toggle
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(colors.inputSurface, RoundedCornerShape(16.dp))
+                    .padding(3.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                listOf("AM" to false, "PM" to true).forEach { (periodLabel, targetPm) ->
+                    val selectedPeriod = isPm == targetPm
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 52.dp, minHeight = 36.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(
+                                color = if (selectedPeriod) colors.azurePrimary else Color.Transparent,
+                                shape = RoundedCornerShape(13.dp)
+                            )
+                            .shiftlyPressClickable(role = Role.RadioButton) {
+                                setPeriod(targetPm)
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .semantics { selected = selectedPeriod },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = periodLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = TikTokSansFontFamily,
+                                fontWeight = if (selectedPeriod) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 13.sp
+                            ),
+                            color = if (selectedPeriod) colors.onAccent else colors.textSecondary
+                        )
+                    }
+                }
+            }
+        }
+
+        if (useKeyboardInput) {
+            Text(
+                text = "Tap hours or minutes to type (1–12 and 00–59)",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontSize = 12.sp
+                ).tabular(),
+                color = colors.textMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CalmRadialClockDial(
+                    value = if (editingHour) hour12 else minute,
+                    isHourMode = editingHour,
+                    onValueChange = { newVal ->
+                        if (editingHour) {
+                            if (newVal != hour12) {
+                                haptics.lightTick()
+                                setHour12(newVal, isPm)
+                                syncInputsFromValues(hour24, minute)
+                            }
+                        } else {
+                            if (newVal != minute) {
+                                haptics.lightTick()
+                                minute = newVal
+                                syncInputsFromValues(hour24, minute)
+                            }
+                        }
+                    },
+                    onInteractionEnd = {
+                        if (editingHour) {
+                            editingHour = false
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeValueBlock(
+    text: String,
+    isActive: Boolean,
+    isKeyboardMode: Boolean,
+    onClick: () -> Unit,
+    onFocus: () -> Unit,
+    onValueChange: (String) -> Unit,
+    focusRequester: FocusRequester? = null
+) {
+    val colors = ShiftlyColors.current
+    val bgColor = if (isActive) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface
+    val contentColor = if (isActive) colors.azureAccent else colors.textPrimary
+
+    Box(
+        modifier = Modifier
+            .size(width = 86.dp, height = 74.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(bgColor, RoundedCornerShape(18.dp))
+            .then(
+                if (!isKeyboardMode) {
+                    Modifier.shiftlyPressClickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (isKeyboardMode) {
+            BasicTextField(
+                value = text,
+                onValueChange = onValueChange,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                textStyle = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 34.sp,
+                    textAlign = TextAlign.Center,
+                    color = contentColor
+                ).tabular(),
+                cursorBrush = SolidColor(colors.azureAccent),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+                    .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+                    .onFocusChanged { if (it.isFocused) onFocus() }
+            )
+        } else {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 34.sp
+                ).tabular(),
+                color = contentColor
+            )
+        }
+
+        // Subtle active indicator bar so hour vs minute selection is unmistakable
+        if (isActive) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp)
+                    .size(width = 24.dp, height = 3.dp)
+                    .clip(CircleShape)
+                    .background(colors.azureAccent)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CalmRadialClockDial(
+    value: Int,
+    isHourMode: Boolean,
+    onValueChange: (Int) -> Unit,
+    onInteractionEnd: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val currentOnInteractionEnd by rememberUpdatedState(onInteractionEnd)
+    val currentIsHourMode by rememberUpdatedState(isHourMode)
+
+    val dialSize = 236.dp
+    val dialColor = colors.inputSurface
+    val handColor = colors.azurePrimary
+    val selectedTextColor = colors.onAccent
+    val unselectedTextColor = colors.textSecondaryStrong
+
+    val markerLabels = remember(isHourMode) {
+        if (isHourMode) {
+            (0 until 12).map { i -> if (i == 0) "12" else i.toString() }
+        } else {
+            (0 until 12).map { i -> (i * 5).toString().padStart(2, '0') }
+        }
+    }
+
+    val selectedAngleDeg = if (isHourMode) {
+        (value % 12) * 30.0 - 90.0
+    } else {
+        (value % 60) * 6.0 - 90.0
+    }
+
+    fun pickFromOffset(offset: Offset, center: Offset) {
+        val dx = offset.x - center.x
+        val dy = offset.y - center.y
+        var angleDeg = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())) + 90.0
+        if (angleDeg < 0.0) angleDeg += 360.0
+        if (currentIsHourMode) {
+            val step = ((angleDeg / 30.0).roundToInt()) % 12
+            currentOnValueChange(if (step == 0) 12 else step)
+        } else {
+            val step = ((angleDeg / 6.0).roundToInt()) % 60
+            currentOnValueChange(step)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .size(dialSize)
+            .clip(CircleShape)
+            .background(dialColor, CircleShape)
+            .pointerInput(Unit) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                detectTapGestures { pos ->
+                    pickFromOffset(pos, center)
+                    currentOnInteractionEnd()
+                }
+            }
+            .pointerInput(Unit) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                detectDragGestures(
+                    onDragStart = { pos -> pickFromOffset(pos, center) },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        pickFromOffset(change.position, center)
+                    },
+                    onDragEnd = { currentOnInteractionEnd() }
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        val markerRadius = 86.dp
+        val markerRadiusPx = with(LocalDensity.current) { markerRadius.toPx() }
+        val handleRadiusPx = with(LocalDensity.current) { 20.dp.toPx() }
+        val centerDotPx = with(LocalDensity.current) { 4.dp.toPx() }
+        val lineWidthPx = with(LocalDensity.current) { 2.dp.toPx() }
+
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val rad = Math.toRadians(selectedAngleDeg)
+            val tip = Offset(
+                x = center.x + (cos(rad) * markerRadiusPx).toFloat(),
+                y = center.y + (sin(rad) * markerRadiusPx).toFloat()
+            )
+            drawLine(
+                color = handColor,
+                start = center,
+                end = tip,
+                strokeWidth = lineWidthPx,
+                cap = StrokeCap.Round
+            )
+            drawCircle(
+                color = handColor,
+                radius = centerDotPx,
+                center = center
+            )
+            drawCircle(
+                color = handColor,
+                radius = handleRadiusPx,
+                center = tip
+            )
+        }
+
+        markerLabels.forEachIndexed { index, label ->
+            val angleRad = (index * 30.0 - 90.0) * (PI / 180.0)
+            val xDp = (cos(angleRad) * markerRadius.value).dp
+            val yDp = (sin(angleRad) * markerRadius.value).dp
+            val isMarkerSelected = if (isHourMode) {
+                val targetHour = if (index == 0) 12 else index
+                value == targetHour
+            } else {
+                value == index * 5
+            }
+
+            Box(
+                modifier = Modifier
+                    .offset(x = xDp, y = yDp)
+                    .size(40.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = TikTokSansFontFamily,
+                        fontWeight = if (isMarkerSelected) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 14.sp
+                    ).tabular(),
+                    color = if (isMarkerSelected) selectedTextColor else unselectedTextColor
+                )
             }
         }
     }

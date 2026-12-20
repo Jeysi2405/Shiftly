@@ -45,12 +45,14 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material.icons.outlined.RequestQuote
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
@@ -88,6 +90,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -129,6 +133,7 @@ import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.TikTokSansFontFamily
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.io.File
@@ -151,12 +156,16 @@ fun categoryMaterialIcon(category: String): ImageVector {
     return when (category.lowercase()) {
         "food" -> Icons.Outlined.Restaurant
         "transport" -> Icons.Outlined.DirectionsCar
-        "bills" -> Icons.Outlined.Receipt
+        "bills" -> Icons.Outlined.RequestQuote
         "supplies" -> Icons.Outlined.Inventory2
         "savings" -> Icons.Outlined.Savings
         "split bill" -> Icons.AutoMirrored.Outlined.CallSplit
         else -> Icons.Outlined.ShoppingBag
     }
+}
+
+fun categoryDisplayLabel(category: String): String {
+    return if (category.equals("Split Bill", ignoreCase = true)) "Split bill" else category
 }
 
 private fun categoryAccentColor(category: String, colors: ShiftlyColors): Color {
@@ -1140,6 +1149,7 @@ fun AddExpenseSheetContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryPromptSheet(
     categoryOptions: List<String>,
@@ -1147,16 +1157,163 @@ fun CategoryPromptSheet(
     onSelectCategory: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ShiftlyBoldOptionPickerSheet(
-        title = "Select Category",
-        options = categoryOptions,
-        selectedOption = selectedCategory,
-        optionLabel = { it },
-        optionIconVector = { categoryMaterialIcon(it) },
-        equalsPredicate = { a, b -> a.equals(b, ignoreCase = true) },
-        onSelect = onSelectCategory,
-        onDismiss = onDismiss
-    )
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = SmokedSheetTopShape,
+        dragHandle = null
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlySheetEntrance()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Drag handle
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(colors.dragHandle)
+                    )
+                }
+
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Select category",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            lineHeight = 26.sp
+                        ),
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                    )
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            onDismiss()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                // Compact 2-column grid of flat borderless tiles
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    categoryOptions.chunked(2).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            rowItems.forEach { category ->
+                                val isSelected = category.equals(selectedCategory, ignoreCase = true)
+                                val displayLabel = categoryDisplayLabel(category)
+                                val accent = categoryAccentColor(category, colors)
+
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minWidth = 48.dp, minHeight = 56.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            color = if (isSelected) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface,
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+                                        .shiftlyPressClickable(role = Role.RadioButton) {
+                                            haptics.lightTick()
+                                            onSelectCategory(category)
+                                            onDismiss()
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                                        .semantics(mergeDescendants = true) {
+                                            selected = isSelected
+                                            contentDescription = displayLabel
+                                        },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(accent.copy(alpha = if (isSelected) 0.22f else 0.14f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = categoryMaterialIcon(category),
+                                            contentDescription = null,
+                                            tint = accent,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = displayLabel,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = TikTokSansFontFamily,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 14.sp
+                                        ),
+                                        color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = "Selected",
+                                            tint = colors.azureAccent,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            if (rowItems.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

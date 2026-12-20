@@ -273,6 +273,8 @@ fun ShiftlyBoldSelectorField(
     value: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    subtitleColor: Color = ShiftlyColors.current.textSecondary,
     leadingIconVector: ImageVector? = null,
     leadingIconTint: Color = ShiftlyColors.current.textPrimary,
     labelColor: Color = ShiftlyColors.current.textSecondaryStrong,
@@ -333,21 +335,43 @@ fun ShiftlyBoldSelectorField(
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
+                        horizontalAlignment = if (centerContent) Alignment.CenterHorizontally else Alignment.Start
+                    ) {
+                        Text(
+                            text = value,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = TikTokSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                fontFeatureSettings = if (isTabular) "tnum" else null
+                            ),
+                            color = valueColor,
                             textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                            fontFeatureSettings = if (isTabular) "tnum" else null
-                        ),
-                        color = valueColor,
-                        textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (!subtitle.isNullOrBlank()) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.sp,
+                                    textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = subtitleColor,
+                                textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
                 if (showChevron) {
                     Spacer(modifier = Modifier.width(4.dp))
@@ -647,8 +671,11 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                             .semantics { heading() }
                     )
                     IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(40.dp)
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onDismiss()
+                        },
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
@@ -2833,6 +2860,7 @@ fun HomeLoanPaymentFormContent(
     onSave: (amountPaid: Double, datePaidMillis: Long) -> Unit,
     showLoanHeader: Boolean = true,
     submitLabel: String = "Log Payment",
+    onAmountChange: (Double) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
@@ -2849,6 +2877,9 @@ fun HomeLoanPaymentFormContent(
     var showDatePicker by remember { mutableStateOf(false) }
 
     val parsedAmount = remember(amountText) { parseDecimalAmountInput(amountText) }
+    androidx.compose.runtime.LaunchedEffect(parsedAmount) {
+        onAmountChange(parsedAmount ?: 0.0)
+    }
     val isOverRemaining = loan != null && parsedAmount != null && parsedAmount > loan.remainingBalance + 0.009
     val isValid = loan != null && parsedAmount != null && parsedAmount > 0.0 && !isOverRemaining
 

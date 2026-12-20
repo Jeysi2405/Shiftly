@@ -7,16 +7,20 @@ import java.time.ZoneId
 enum class DayType(
     val label: String,
     val holidayBadge: String? = null,
-    val shortLabel: String = label
+    val shortLabel: String = label,
+    val baseMultiplier: Double = 1.0
 ) {
-    ORDINARY("Regular Day", "Base", "Regular Day"),
-    SPECIAL_NON_WORKING("Special Non-Working Holiday", "+30%", "SNW Day"),
-    REGULAR_HOLIDAY("Regular Holiday", "2× Pay", "Regular Holiday"),
-    SPECIAL_WORKING("Special Working Holiday", null, "SW Day"),
-    SPECIAL_WORKING_REST("Special Working + Rest Day", "+30%", "SW + Rest"),
-    SPECIAL_NON_WORKING_REST("Special Non-Working + Rest Day", "+50%", "SNW + Rest"),
-    REGULAR_HOLIDAY_REST("Regular Holiday + Rest Day", "+160%", "RH + Rest"),
-    REST_DAY("Rest Day", null, "Rest Day");
+    ORDINARY("Regular day", "1x", "Regular day", 1.00),
+    SPECIAL_NON_WORKING("Special non-working holiday", "1.3x", "SNW holiday", 1.30),
+    REGULAR_HOLIDAY("Regular holiday", "2x", "Regular holiday", 2.00),
+    SPECIAL_WORKING("Special working holiday", "1x", "SW holiday", 1.00),
+    SPECIAL_WORKING_REST("Special working + rest day", "1.3x", "SW + rest day", 1.30),
+    SPECIAL_NON_WORKING_REST("Special non-working + rest day", "1.5x", "SNW + rest day", 1.50),
+    REGULAR_HOLIDAY_REST("Regular holiday + rest day", "2.6x", "RH + rest day", 2.60),
+    REST_DAY("Rest day", "1.3x", "Rest day", 1.30);
+
+    val multiplierLabel: String
+        get() = holidayBadge ?: "1x"
 
     companion object {
         val orderedForSelection: List<DayType> = listOf(
@@ -72,16 +76,7 @@ object WageCalculator {
         }
 
         // Day multipliers for base hourly rate
-        val regularMultiplier = when (type) {
-            DayType.ORDINARY -> 1.00
-            DayType.REST_DAY -> 1.30
-            DayType.SPECIAL_NON_WORKING -> 1.30
-            DayType.SPECIAL_NON_WORKING_REST -> 1.50
-            DayType.REGULAR_HOLIDAY -> 2.00
-            DayType.REGULAR_HOLIDAY_REST -> 2.60
-            DayType.SPECIAL_WORKING -> 1.00
-            DayType.SPECIAL_WORKING_REST -> 1.30
-        }
+        val regularMultiplier = type.baseMultiplier
 
         val otPremiumFactor = when (type) {
             DayType.ORDINARY, DayType.SPECIAL_WORKING -> FIXED_ORDINARY_OVERTIME_MULTIPLIER - 1.0

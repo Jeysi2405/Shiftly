@@ -106,8 +106,20 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.4.9",
+            versionName = "4.5.0",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made all Quick Add pickers match as clean rounded bottom sheets",
+                "Changed Category picker into a compact 2-column grid with a new Bills icon",
+                "Merged Expense and Loan wallets with bank cards, balances, and Add wallet",
+                "Added Today, Yesterday, and Tomorrow chips to the date picker",
+                "Refreshed the time picker with a Now chip, softer blocks, and AM/PM pill",
+                "Unified Day type pay badges and showed hourly rate and shift pay previews"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.4.9",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Cleaned up Quick Add with flat boxes and matched labels",
                 "Kept the tab bar steady when switching Expense, Shift, and Loan",
