@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.5.0",
+            versionName = "4.5.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Cleaned up Settings with flat cards and no outlines",
+                "Added a back arrow and smooth fades around Settings",
+                "Matched labels and softer icons to Home and Tools",
+                "Improved theme picker, backup prompts, and update row",
+                "Added a simple Shifty version footer at the bottom"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.5.0",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Made all Quick Add pickers match as clean rounded bottom sheets",
                 "Changed Category picker into a compact 2-column grid with a new Bills icon",

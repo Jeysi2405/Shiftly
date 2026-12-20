@@ -142,7 +142,8 @@ enum class AppThemeMode(val label: String) {
 data class ShiftlySettingsSnapshot(
     val notificationsEnabled: Boolean = true,
     val shiftTimePresets: List<ShiftTimePreset> = DEFAULT_SHIFT_TIME_PRESETS,
-    val themeMode: AppThemeMode = AppThemeMode.DARK
+    val themeMode: AppThemeMode = AppThemeMode.DARK,
+    val lastBackupMillis: Long = 0L
 ) {
     companion object {
         val DEFAULT_SHIFT_TIME_PRESETS: List<ShiftTimePreset> = emptyList()
@@ -439,6 +440,7 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_LIVE_SHIFT_START_MILLIS = longPreferencesKey("live_shift_start_millis")
         private val KEY_CARD_LOCK_PIN_HASH = stringPreferencesKey("card_lock_pin_hash")
         private val KEY_CARD_LOCK_PIN_SALT = stringPreferencesKey("card_lock_pin_salt")
+        private val KEY_LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
     }
 
     private val safeData: Flow<Preferences> = context.dataStore.data.catch { exception ->
@@ -531,9 +533,16 @@ class UserPreferencesManager(private val context: Context) {
         ShiftlySettingsSnapshot(
             notificationsEnabled = prefs[KEY_NOTIFICATIONS_ENABLED] ?: true,
             shiftTimePresets = PreferenceJsonCodec.decodeShiftTimePresets(prefs[KEY_SHIFT_TIME_PRESETS]),
-            themeMode = AppThemeMode.fromStored(prefs[KEY_THEME_MODE])
+            themeMode = AppThemeMode.fromStored(prefs[KEY_THEME_MODE]),
+            lastBackupMillis = prefs[KEY_LAST_BACKUP_MILLIS] ?: 0L
         )
     }.distinctUntilChanged()
+
+    suspend fun setLastBackupMillis(timestampMillis: Long) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_LAST_BACKUP_MILLIS] = timestampMillis
+        }
+    }
 
     suspend fun recordInAppNotification(
         eventKey: String,

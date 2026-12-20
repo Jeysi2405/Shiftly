@@ -696,6 +696,7 @@ private fun MainDashboardShell(
                         Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
                             ProfileScreen(
                                 repository = repository,
+                                onBack = onPopBack,
                                 onShowMessage = showMessage
                             )
                         }

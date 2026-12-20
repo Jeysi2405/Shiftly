@@ -61,6 +61,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,13 +81,44 @@ import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
+import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.TikTokSansFontFamily
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
+import com.example.shiftly.ui.theme.tabular
 import java.io.File
 import java.util.Locale
+
+@Composable
+private fun SettingsIconBadge(
+    icon: ImageVector,
+    highlighted: Boolean = false
+) {
+    val colors = ShiftlyColors.current
+    val badgeShape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(badgeShape)
+            .background(
+                color = if (highlighted) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface,
+                shape = badgeShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (highlighted) colors.azureAccent else colors.textSecondaryStrong,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
 
 @Composable
 fun SettingsAppearanceCard(
@@ -93,22 +127,19 @@ fun SettingsAppearanceCard(
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
-    val boxShape = RoundedCornerShape(16.dp)
-    val trackShape = RoundedCornerShape(12.dp)
-    val pillShape = RoundedCornerShape(10.dp)
+    val haptics = rememberShiftlyHaptics()
+    val trackShape = CircleShape
+    val pillShape = CircleShape
     val subtitle = when (selectedMode) {
-        AppThemeMode.DARK -> "Pitch-black OLED dark mode"
-        AppThemeMode.LIGHT -> "Soft eye-comfort light mode"
-        AppThemeMode.SYSTEM -> "Matches your device theme"
+        AppThemeMode.DARK -> "Pure black dark mode"
+        AppThemeMode.LIGHT -> "Light mode"
+        AppThemeMode.SYSTEM -> "Follows device theme"
     }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(boxShape)
-            .background(colors.sheetSurface, boxShape)
-            .border(1.dp, colors.border, boxShape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
@@ -116,13 +147,7 @@ fun SettingsAppearanceCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ShiftlyAnimatedIcon(
-                imageVector = Icons.Outlined.Palette,
-                contentDescription = null,
-                tint = colors.textPrimary,
-                animateOnMount = false,
-                modifier = Modifier.size(20.dp)
-            )
+            SettingsIconBadge(icon = Icons.Outlined.Palette)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -151,12 +176,12 @@ fun SettingsAppearanceCard(
             }
         }
 
+        // Single flat pill track with one solid active pill (zero nested borders)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(trackShape)
                 .background(colors.inputSurface, trackShape)
-                .border(1.dp, colors.border, trackShape)
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -170,30 +195,27 @@ fun SettingsAppearanceCard(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 38.dp)
+                        .heightIn(min = 40.dp)
                         .clip(pillShape)
                         .background(
-                            color = if (isSelected) colors.card else Color.Transparent,
+                            color = if (isSelected) colors.azurePrimary else Color.Transparent,
                             shape = pillShape
                         )
-                        .then(
-                            if (isSelected) {
-                                Modifier.border(1.dp, colors.azureAccent.copy(alpha = 0.35f), pillShape)
-                            } else {
-                                Modifier
-                            }
-                        )
                         .shiftlyPressClickable(role = Role.RadioButton) {
-                            onSelectMode(mode)
+                            if (!isSelected) {
+                                haptics.lightTick()
+                                onSelectMode(mode)
+                            }
                         }
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                        .semantics { selected = isSelected },
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (isSelected) colors.azureAccent else colors.textSecondary,
+                        tint = if (isSelected) colors.onAccent else colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -203,7 +225,7 @@ fun SettingsAppearanceCard(
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             fontSize = 13.sp
                         ),
-                        color = if (isSelected) colors.textPrimary else colors.textSecondary,
+                        color = if (isSelected) colors.onAccent else colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -219,13 +241,12 @@ fun SettingsOutlinedGroupBox(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val boxShape = RoundedCornerShape(16.dp)
+    val boxShape = RoundedCornerShape(18.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(boxShape)
-            .background(colors.sheetSurface, boxShape)
-            .border(1.dp, colors.border, boxShape),
+            .background(colors.card, boxShape),
         content = content
     )
 }
@@ -234,44 +255,48 @@ fun SettingsOutlinedGroupBox(
 fun ProfilePitchBlackRow(
     icon: ImageVector,
     title: String,
+    subtitle: String? = null,
     onClick: () -> Unit
 ) {
     val colors = ShiftlyColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .defaultMinSize(minHeight = 56.dp)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ShiftlyAnimatedIcon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = colors.textPrimary,
-            animateOnMount = false,
-            modifier = Modifier.size(20.dp)
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = TikTokSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            ),
-            color = colors.textPrimary,
+        SettingsIconBadge(icon = icon)
+        Column(
             modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        ShiftlyAnimatedIcon(
-            imageVector = Icons.Outlined.ChevronRight,
-            contentDescription = null,
-            tint = colors.textMuted,
-            animateOnMount = false,
-            modifier = Modifier.size(16.dp)
-        )
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = TikTokSansFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ).tabular(),
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }
 
@@ -281,44 +306,56 @@ fun ProfilePitchBlackSwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    subtitle: String = if (checked) "On" else "Off",
     onRowClick: () -> Unit = { onCheckedChange(!checked) }
 ) {
     val colors = ShiftlyColors.current
-    val boxShape = RoundedCornerShape(16.dp)
+    val haptics = rememberShiftlyHaptics()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 54.dp)
-            .clip(boxShape)
-            .background(colors.sheetSurface, boxShape)
-            .border(1.dp, colors.border, boxShape)
-            .shiftlyPressClickable(role = Role.Button, onClick = onRowClick)
-            .padding(horizontal = 14.dp, vertical = 4.dp),
+            .defaultMinSize(minHeight = 56.dp)
+            .shiftlyPressClickable(role = Role.Switch) {
+                haptics.lightTick()
+                onRowClick()
+            }
+            .padding(horizontal = 14.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ShiftlyAnimatedIcon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = colors.textPrimary,
-            animateOnMount = false,
-            modifier = Modifier.size(20.dp)
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = TikTokSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            ),
-            color = colors.textPrimary,
+        SettingsIconBadge(icon = icon, highlighted = checked)
+        Column(
             modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = if (checked) colors.azureAccent else colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         ShiftlyIosSwitch(
             checked = checked,
-            onCheckedChange = onCheckedChange
+            onCheckedChange = { next ->
+                haptics.lightTick()
+                onCheckedChange(next)
+            }
         )
     }
 }
@@ -335,10 +372,13 @@ fun SettingsInlineUpdateSection(
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val hasUpdate = state is UpdateState.Available || state is UpdateState.ReadyToInstall
     Column(
         modifier = modifier
             .fillMaxWidth()
             .shiftlyPressClickable(role = Role.Button) {
+                haptics.lightTick()
                 when (state) {
                     is UpdateState.Available,
                     is UpdateState.Downloading,
@@ -352,23 +392,17 @@ fun SettingsInlineUpdateSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 44.dp),
+                .defaultMinSize(minHeight = 48.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ShiftlyAnimatedIcon(
-                imageVector = Icons.Outlined.Refresh,
-                contentDescription = null,
-                tint = colors.textPrimary,
-                animateOnMount = false,
-                modifier = Modifier.size(20.dp)
-            )
+            SettingsIconBadge(icon = Icons.Outlined.Refresh, highlighted = hasUpdate)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "Check for Updates",
+                    text = "Check for updates",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
@@ -399,9 +433,8 @@ fun SettingsInlineUpdateSection(
                     text = statusText,
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = TikTokSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontFeatureSettings = "tnum"
-                    ),
+                        fontWeight = FontWeight.Medium
+                    ).tabular(),
                     color = statusColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -410,15 +443,23 @@ fun SettingsInlineUpdateSection(
 
             when (state) {
                 UpdateState.Checking -> {
-                    CircularProgressIndicator(
-                        color = colors.azurePrimary,
-                        strokeWidth = 2.5.dp,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    Box(
+                        modifier = Modifier.size(48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            color = colors.azureAccent,
+                            strokeWidth = 2.5.dp,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
                 UpdateState.Idle, is UpdateState.UpToDate, is UpdateState.Error -> {
                     TextButton(
-                        onClick = onCheckUpdates,
+                        onClick = {
+                            haptics.lightTick()
+                            onCheckUpdates()
+                        },
                         modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     ) {
                         Text(
@@ -1614,5 +1655,145 @@ private fun ReleaseBulletLine(text: String) {
             color = colors.textPrimary,
             modifier = Modifier.weight(1f)
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RestoreBackupConfirmSheet(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = SmokedSheetTopShape,
+        dragHandle = null
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlySheetEntrance()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Drag handle
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(colors.dragHandle)
+                    )
+                }
+
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Restore backup",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            lineHeight = 26.sp
+                        ),
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                    )
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            onDismiss()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Restoring a backup replaces or merges your current shifts, expenses, loans, and settings with the selected file.",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = TikTokSansFontFamily,
+                        lineHeight = 20.sp
+                    ),
+                    color = colors.textSecondaryStrong
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.inputSurface, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Text(
+                        text = "For your safety, full card numbers and CVVs are left out of plain JSON backups.",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            lineHeight = 18.sp
+                        ),
+                        color = colors.textMuted
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        haptics.lightTick()
+                        onConfirm()
+                    },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.azurePrimary,
+                        contentColor = colors.onAzurePrimary
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 50.dp)
+                ) {
+                    Text(
+                        text = "Choose backup file",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp
+                        )
+                    )
+                }
+            }
+        }
     }
 }

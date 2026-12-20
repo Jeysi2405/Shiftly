@@ -12,17 +12,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CloudUpload
@@ -32,7 +36,8 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.TableChart
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,11 +49,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -66,9 +74,14 @@ import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.TikTokSansFontFamily
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
+import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,6 +100,7 @@ private enum class ActiveSettingsSheet {
 @Composable
 fun ProfileScreen(
     repository: ShiftlyRepository,
+    onBack: (() -> Unit)? = null,
     onShowMessage: (String) -> Unit = {}
 ) {
     val viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory(repository))
@@ -102,6 +116,7 @@ fun ProfileScreen(
     var showUpdateSheet by remember { mutableStateOf(false) }
     var lastAutoShownUpdateVersion by remember { mutableStateOf<String?>(null) }
     var showCsvExportPicker by remember { mutableStateOf(false) }
+    var showRestoreConfirmSheet by remember { mutableStateOf(false) }
     var pendingNotificationAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     LaunchedEffect(installedVersion) {
@@ -187,7 +202,9 @@ fun ProfileScreen(
                         }
                         context.startActivity(Intent.createChooser(sendIntent, "Export Shifty Backup JSON"))
                     }.isSuccess
-                    if (!launched) {
+                    if (launched) {
+                        onShowMessage("Backup exported")
+                    } else {
                         onShowMessage("No app available to share this backup")
                     }
                 },
@@ -255,6 +272,7 @@ fun ProfileScreen(
         state = state,
         installedVersion = installedVersion,
         updateState = updateState,
+        onBack = onBack,
         onOpenSheet = onOpenSheet,
         onSelectThemeMode = { mode ->
             viewModel.setThemeMode(mode)
@@ -290,8 +308,18 @@ fun ProfileScreen(
         },
         onExportBackup = triggerJsonShare,
         onExportCsv = { showCsvExportPicker = true },
-        onRestoreBackup = { backupFilePicker.launch(BACKUP_PICKER_MIME_TYPES) }
+        onRestoreBackup = { showRestoreConfirmSheet = true }
     )
+
+    if (showRestoreConfirmSheet) {
+        RestoreBackupConfirmSheet(
+            onConfirm = {
+                showRestoreConfirmSheet = false
+                backupFilePicker.launch(BACKUP_PICKER_MIME_TYPES)
+            },
+            onDismiss = { showRestoreConfirmSheet = false }
+        )
+    }
 
     if (showUpdateSheet) {
         AppUpdateBottomSheet(
@@ -391,6 +419,7 @@ private fun SettingsScreenContent(
     installedVersion: String,
     updateState: UpdateState,
     onOpenSheet: (ActiveSettingsSheet) -> Unit,
+    onBack: (() -> Unit)? = null,
     onSelectThemeMode: (AppThemeMode) -> Unit = {},
     onToggleAllNotifications: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit,
@@ -404,195 +433,272 @@ private fun SettingsScreenContent(
     listState: LazyListState = rememberLazyListState()
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val locale = LocalConfiguration.current.locales[0]
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val lastBackupLabel = remember(state.lastBackupMillis, locale) {
+        if (state.lastBackupMillis > 0L) {
+            val formatted = Instant.ofEpochMilli(state.lastBackupMillis)
+                .atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("MMM d, yyyy", locale))
+            "Last backup: $formatted"
+        } else {
+            null
+        }
+    }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Sticky Settings header with 48.dp back arrow
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.background)
+                    .statusBarsPadding()
+                    .padding(
+                        start = if (onBack != null) 4.dp else 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = 8.dp
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (onBack != null) {
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            onBack()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = "Settings",
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontFamily = TikTokSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 28.sp,
+                        lineHeight = 34.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 12.dp,
+                        bottom = navBarBottomPadding + 148.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    // Grouped Preferences (Appearance + Notifications)
+                    item(key = "settings_preferences_group", contentType = "grouped_rows") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SettingsOutlinedGroupBox {
+                                SettingsAppearanceCard(
+                                    selectedMode = state.themeMode,
+                                    onSelectMode = onSelectThemeMode
+                                )
+                                ProfilePitchBlackSwitchRow(
+                                    icon = Icons.Outlined.Notifications,
+                                    title = "Notifications",
+                                    checked = state.notificationsEnabled,
+                                    onCheckedChange = onToggleAllNotifications,
+                                    onRowClick = { onToggleAllNotifications(!state.notificationsEnabled) }
+                                )
+                            }
+                        }
+                    }
+
+                    item(key = "settings_backup_group", contentType = "grouped_rows") {
+                        Column {
+                            Text(
+                                text = "Data",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textMuted,
+                                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                            )
+                            SettingsOutlinedGroupBox {
+                                ProfilePitchBlackRow(
+                                    icon = Icons.Outlined.CloudUpload,
+                                    title = "Export backup",
+                                    subtitle = lastBackupLabel,
+                                    onClick = onExportBackup
+                                )
+                                ProfilePitchBlackRow(
+                                    icon = Icons.Outlined.TableChart,
+                                    title = "Export CSV",
+                                    onClick = onExportCsv
+                                )
+                                ProfilePitchBlackRow(
+                                    icon = Icons.Outlined.Download,
+                                    title = "Restore backup",
+                                    onClick = onRestoreBackup
+                                )
+                            }
+                        }
+                    }
+
+                    item(key = "settings_updates_group", contentType = "grouped_rows") {
+                        Column {
+                            Text(
+                                text = "App",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textMuted,
+                                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                            )
+                            SettingsOutlinedGroupBox {
+                                SettingsInlineUpdateSection(
+                                    installedVersion = installedVersion,
+                                    state = updateState,
+                                    onCheckUpdates = onCheckUpdates,
+                                    onOpenUpdateSheet = onOpenUpdateSheet,
+                                    onDownload = onDownloadUpdate,
+                                    onCancelDownload = onCancelDownload,
+                                    onInstall = onInstallUpdate
+                                )
+                                ProfilePitchBlackRow(
+                                    icon = Icons.Outlined.AutoAwesome,
+                                    title = "View changelog",
+                                    onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
+                                )
+                                ProfilePitchBlackRow(
+                                    icon = Icons.Outlined.ChatBubbleOutline,
+                                    title = "Feedback",
+                                    onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
+                                )
+                            }
+                        }
+                    }
+
+                    item(key = "settings_legal_group", contentType = "grouped_rows") {
+                        Column {
+                            Text(
+                                text = "Legal",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textMuted,
+                                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                            )
+                            SettingsOutlinedGroupBox {
+                                ProfilePitchBlackRow(
+                                    icon = Icons.Outlined.Info,
+                                    title = "Disclaimer",
+                                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
+                                )
+                                ProfilePitchBlackRow(
+                                    icon = Icons.Outlined.Lock,
+                                    title = "Privacy",
+                                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
+                                )
+                                ProfilePitchBlackRow(
+                                    icon = Icons.Outlined.Description,
+                                    title = "Terms and conditions",
+                                    onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
+                                )
+                            }
+                        }
+                    }
+
+                    // Minimal centered footer below Legal
+                    item(key = "settings_footer", contentType = "footer") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp, bottom = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Shifty",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textMuted,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = "Version $installedVersion",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = colors.textMuted.copy(alpha = 0.72f),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+
+                // Smooth solid-to-clear black fade directly below the sticky header
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(22.dp)
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(colors.background, Color.Transparent)
+                            )
+                        )
+                )
+            }
+        }
+
+        // Stronger clear-to-black fade behind the floating bottom bar
         Box(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(colors.background)
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Text(
-                text = "Settings",
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 30.sp,
-                    lineHeight = 36.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() }
-            )
-        }
-
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 6.dp,
-                bottom = navBarBottomPadding + 112.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item(key = "settings_appearance", contentType = "appearance_card") {
-                SettingsAppearanceCard(
-                    selectedMode = state.themeMode,
-                    onSelectMode = onSelectThemeMode
+                .height(navBarBottomPadding + 132.dp)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            colors.background.copy(alpha = 0.85f),
+                            colors.background
+                        )
+                    )
                 )
-            }
-
-            item(key = "settings_notifications", contentType = "switch_row") {
-                ProfilePitchBlackSwitchRow(
-                    icon = Icons.Outlined.Notifications,
-                    title = "Notifications",
-                    checked = state.notificationsEnabled,
-                    onCheckedChange = onToggleAllNotifications,
-                    onRowClick = { onToggleAllNotifications(!state.notificationsEnabled) }
-                )
-            }
-
-            item(key = "settings_backup_group", contentType = "grouped_rows") {
-                Column {
-                    Text(
-                        text = "Data",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textMuted,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
-                    )
-                    SettingsOutlinedGroupBox {
-                        ProfilePitchBlackRow(
-                            icon = Icons.Outlined.CloudUpload,
-                            title = "Export Backup",
-                            onClick = onExportBackup
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            thickness = 1.dp,
-                            color = colors.border
-                        )
-                        ProfilePitchBlackRow(
-                            icon = Icons.Outlined.TableChart,
-                            title = "Export CSV",
-                            onClick = onExportCsv
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            thickness = 1.dp,
-                            color = colors.border
-                        )
-                        ProfilePitchBlackRow(
-                            icon = Icons.Outlined.Download,
-                            title = "Restore Backup",
-                            onClick = onRestoreBackup
-                        )
-                    }
-                }
-            }
-
-            item(key = "settings_updates_group", contentType = "grouped_rows") {
-                Column {
-                    Text(
-                        text = "App",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textMuted,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
-                    )
-                    SettingsOutlinedGroupBox {
-                        SettingsInlineUpdateSection(
-                            installedVersion = installedVersion,
-                            state = updateState,
-                            onCheckUpdates = onCheckUpdates,
-                            onOpenUpdateSheet = onOpenUpdateSheet,
-                            onDownload = onDownloadUpdate,
-                            onCancelDownload = onCancelDownload,
-                            onInstall = onInstallUpdate
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            thickness = 1.dp,
-                            color = colors.border
-                        )
-                        ProfilePitchBlackRow(
-                            icon = Icons.Outlined.AutoAwesome,
-                            title = "View Changelog",
-                            onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            thickness = 1.dp,
-                            color = colors.border
-                        )
-                        ProfilePitchBlackRow(
-                            icon = Icons.Outlined.ChatBubbleOutline,
-                            title = "Feedback",
-                            onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
-                        )
-                    }
-                }
-            }
-
-            item(key = "settings_legal_group", contentType = "grouped_rows") {
-                Column {
-                    Text(
-                        text = "Legal",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textMuted,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
-                    )
-                    SettingsOutlinedGroupBox {
-                        ProfilePitchBlackRow(
-                            icon = Icons.Outlined.Info,
-                            title = "Disclaimer",
-                            onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            thickness = 1.dp,
-                            color = colors.border
-                        )
-                        ProfilePitchBlackRow(
-                            icon = Icons.Outlined.Lock,
-                            title = "Privacy",
-                            onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            thickness = 1.dp,
-                            color = colors.border
-                        )
-                        ProfilePitchBlackRow(
-                            icon = Icons.Outlined.Description,
-                            title = "Terms and Conditions",
-                            onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
-                        )
-                    }
-                }
-            }
-        }
+        )
     }
 }
 
@@ -676,8 +782,9 @@ private fun SettingsScreenPreview() {
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),
-                installedVersion = "4.3.6",
-                updateState = UpdateState.UpToDate("4.3.6"),
+                installedVersion = "4.5.1",
+                updateState = UpdateState.UpToDate("4.5.1"),
+                onBack = {},
                 onOpenSheet = {},
                 onToggleAllNotifications = {},
                 onCheckUpdates = {},

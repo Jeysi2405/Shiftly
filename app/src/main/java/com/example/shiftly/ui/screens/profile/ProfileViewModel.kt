@@ -62,7 +62,8 @@ sealed interface ViewLogState {
 @Immutable
 data class ProfileUiState(
     val notificationsEnabled: Boolean = true,
-    val themeMode: AppThemeMode = AppThemeMode.DARK
+    val themeMode: AppThemeMode = AppThemeMode.DARK,
+    val lastBackupMillis: Long = 0L
 )
 
 class ProfileViewModel(
@@ -73,7 +74,8 @@ class ProfileViewModel(
         .map { settings ->
             ProfileUiState(
                 notificationsEnabled = settings.notificationsEnabled,
-                themeMode = settings.themeMode
+                themeMode = settings.themeMode,
+                lastBackupMillis = settings.lastBackupMillis
             )
         }
         .flowOn(Dispatchers.IO)

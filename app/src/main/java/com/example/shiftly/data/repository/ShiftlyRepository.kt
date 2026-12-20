@@ -637,7 +637,9 @@ class ShiftlyRepository(context: Context) {
 
     // Complete Offline JSON Snapshot Export
     suspend fun generateOfflineBackupSummary(): String = withContext(Dispatchers.IO) {
-        BackupCodec.encodeJson(buildCurrentBackupPayload())
+        val json = BackupCodec.encodeJson(buildCurrentBackupPayload())
+        prefs.setLastBackupMillis(System.currentTimeMillis())
+        json
     }
 
     suspend fun restoreFromBackupBytes(rawBytes: ByteArray): Result<String> = withContext(Dispatchers.IO) {
