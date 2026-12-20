@@ -636,6 +636,24 @@ class UserPreferencesManager(private val context: Context) {
         }
     }
 
+    suspend fun dismissNotification(id: String) {
+        context.dataStore.edit { prefs ->
+            val current = PreferenceJsonCodec.decodeInAppNotifications(prefs[KEY_NOTIFICATION_INBOX])
+            val updated = current.filterNot { it.id == id }
+            prefs[KEY_NOTIFICATION_INBOX] = PreferenceJsonCodec.encodeInAppNotifications(updated)
+        }
+    }
+
+    suspend fun restoreNotification(item: InAppNotificationItem) {
+        context.dataStore.edit { prefs ->
+            val current = PreferenceJsonCodec.decodeInAppNotifications(prefs[KEY_NOTIFICATION_INBOX])
+            if (current.none { it.id == item.id }) {
+                val updated = (listOf(item) + current).sortedByDescending { it.timestampMillis }
+                prefs[KEY_NOTIFICATION_INBOX] = PreferenceJsonCodec.encodeInAppNotifications(updated)
+            }
+        }
+    }
+
     suspend fun getLastShiftNotifiedDay(): Long {
         val prefs = safeData.first()
         return prefs[KEY_LAST_SHIFT_NOTIFIED_DAY] ?: 0L

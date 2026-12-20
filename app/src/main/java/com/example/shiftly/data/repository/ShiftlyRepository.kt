@@ -102,6 +102,14 @@ class ShiftlyRepository(context: Context) {
         prefs.clearNotificationInbox()
     }
 
+    suspend fun dismissNotification(id: String) = withContext(Dispatchers.IO) {
+        prefs.dismissNotification(id)
+    }
+
+    suspend fun restoreNotification(item: InAppNotificationItem) = withContext(Dispatchers.IO) {
+        prefs.restoreNotification(item)
+    }
+
     suspend fun syncInAppNotifications(now: LocalDateTime = LocalDateTime.now()) =
         withContext(Dispatchers.IO) {
             notificationMutex.withLock {

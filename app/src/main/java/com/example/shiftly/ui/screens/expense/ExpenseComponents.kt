@@ -54,6 +54,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.Button
@@ -121,13 +122,15 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.navigation.QuickAddWalletOption
+import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
-import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
 import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -154,6 +157,7 @@ private val ExpenseChipShape = RoundedCornerShape(14.dp)
 
 fun categoryMaterialIcon(category: String): ImageVector {
     return when (category.lowercase()) {
+        "all" -> Icons.Rounded.GridView
         "food" -> Icons.Outlined.Restaurant
         "transport" -> Icons.Outlined.DirectionsCar
         "bills" -> Icons.Outlined.RequestQuote
@@ -170,6 +174,7 @@ fun categoryDisplayLabel(category: String): String {
 
 private fun categoryAccentColor(category: String, colors: ShiftlyColors): Color {
     return when (category.lowercase()) {
+        "all" -> colors.azureAccent
         "food" -> colors.iosOrange
         "transport" -> colors.azureAccent
         "bills" -> colors.nightDiffPurple
@@ -187,9 +192,13 @@ fun ExpenseSummaryCard(
     totalReceiptCount: Int,
     categoryBreakdown: List<CategorySpendSummary>,
     currencySymbol: String,
-    selectedMonth: YearMonth = YearMonth.now()
+    selectedMonth: YearMonth = YearMonth.now(),
+    selectedCategory: String = "All",
+    balancesHidden: Boolean = false,
+    onSelectCategory: (String) -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
     val periodLabel = remember(selectedMonth, locale) {
         selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
@@ -201,25 +210,19 @@ fun ExpenseSummaryCard(
         val base = if (expenseCount == 1) "1 expense" else "$expenseCount expenses"
         if (totalReceiptCount > 0) "$base · $totalReceiptCount receipt${if (totalReceiptCount == 1) "" else "s"}" else base
     }
-    val topLegendCategories = remember(categoryBreakdown) { categoryBreakdown.take(4) }
-    val segmentPalette = remember(
-        colors.azureAccent,
-        colors.iosOrange,
-        colors.mintBright,
-        colors.nightDiffPurple,
-        colors.coralBright
-    ) {
-        listOf(
-            colors.azureAccent,
-            colors.iosOrange,
-            colors.mintBright,
-            colors.nightDiffPurple,
-            colors.coralBright
-        )
-    }
 
-    ShiftlyGlassCard(contentPadding = PaddingValues(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = colors.card,
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -230,10 +233,10 @@ fun ExpenseSummaryCard(
                         text = periodLabel,
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontFamily = TikTokSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
-                        ),
-                        color = colors.textSecondary
+                        ).tabular(),
+                        color = colors.textMuted
                     )
 
                     Text(
@@ -252,66 +255,92 @@ fun ExpenseSummaryCard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp
                 ).tabular()
-                Text(
-                    text = buildHeroCurrencyAnnotatedString(
-                        formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotal),
+                if (balancesHidden) {
+                    Text(
+                        text = "•••••",
                         style = heroStyle,
-                        decimalColor = decimalColor
-                    ),
-                    style = heroStyle,
-                    color = amountColor
-                )
+                        color = amountColor
+                    )
+                } else {
+                    Text(
+                        text = buildHeroCurrencyAnnotatedString(
+                            formattedAmount = formatHomeCurrency(currencySymbol, monthlyTotal),
+                            style = heroStyle,
+                            decimalColor = decimalColor
+                        ),
+                        style = heroStyle,
+                        color = amountColor
+                    )
+                }
             }
 
             if (categoryBreakdown.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(5.dp)
-                            .clip(ExpensePillShape)
-                            .background(colors.cardElevated),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        categoryBreakdown.forEachIndexed { _, item ->
-                            if (item.fraction > 0f) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(item.fraction.coerceAtLeast(0.05f))
-                                        .fillMaxHeight()
-                                        .clip(ExpensePillShape)
-                                        .background(categoryAccentColor(item.category, colors))
-                                )
-                            }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(ExpensePillShape)
+                        .background(colors.progressTrack),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    categoryBreakdown.forEach { item ->
+                        if (item.fraction > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(item.fraction.coerceAtLeast(0.05f))
+                                    .fillMaxHeight()
+                                    .clip(ExpensePillShape)
+                                    .background(categoryAccentColor(item.category, colors))
+                            )
                         }
                     }
+                }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        topLegendCategories.forEach { item ->
-                            val pct = (item.fraction * 100f).roundToInt().coerceIn(0, 100)
-                            val dotColor = categoryAccentColor(item.category, colors)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(dotColor)
+                // Clickable category legend pills that filter on tap
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    categoryBreakdown.forEach { item ->
+                        val pct = (item.fraction * 100f).roundToInt().coerceIn(0, 100)
+                        val dotColor = categoryAccentColor(item.category, colors)
+                        val isActive = selectedCategory.equals(item.category, ignoreCase = true)
+                        val amountText = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, item.totalAmount)
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(
+                                    color = if (isActive) dotColor.copy(alpha = 0.16f) else colors.inputSurface,
+                                    shape = CircleShape
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "${item.category} · ${ShiftlyFormatters.formatCurrency(currencySymbol, item.totalAmount)} (${pct}%)",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
-                                        fontWeight = FontWeight.Medium
-                                    ).tabular(),
-                                    color = colors.textSecondary
-                                )
-                            }
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    if (isActive) onSelectCategory("All") else onSelectCategory(item.category)
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(dotColor)
+                            )
+                            Text(
+                                text = "${categoryDisplayLabel(item.category)} · $amountText ($pct%)",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 11.sp
+                                ).tabular(),
+                                color = if (isActive) colors.textPrimary else colors.textSecondary,
+                                maxLines = 1
+                            )
                         }
+                    }
                 }
             }
         }
@@ -325,20 +354,20 @@ fun ExpenseEmptyCard(
     onAddExpense: () -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
     val monthLabel = remember(selectedMonth, locale) {
         selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
     }
     val emptyTitle = if (selectedCategory != "All") {
-        "No $selectedCategory expenses in $monthLabel"
+        "No ${categoryDisplayLabel(selectedCategory).lowercase()} expenses in $monthLabel"
     } else {
         "No expenses in $monthLabel"
     }
 
     Surface(
-        shape = ShiftlyShapes.Card,
+        shape = RoundedCornerShape(18.dp),
         color = colors.card,
-        border = BorderStroke(1.dp, colors.hairlineRim),
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -357,19 +386,23 @@ fun ExpenseEmptyCard(
             )
             Text(
                 text = emptyTitle,
-                style = MaterialTheme.typography.titleMedium.copy(
+                style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = TikTokSansFontFamily,
-                    fontWeight = FontWeight.Bold
-                ),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                ).tabular(),
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
             Row(
                 modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
                     .clip(CircleShape)
-                    .background(colors.navActivePillFill, CircleShape)
-                    .shiftlyPressClickable(role = Role.Button, onClick = onAddExpense)
+                    .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        onAddExpense()
+                    }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -381,7 +414,7 @@ fun ExpenseEmptyCard(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "Log Expense",
+                    text = "Log expense",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
@@ -404,9 +437,11 @@ fun ExpenseItemCard(
     onClick: () -> Unit = {},
     dateFormatter: DateTimeFormatter? = null,
     containerColor: Color = ShiftlyColors.current.card,
-    shape: Shape = ExpenseItemShape
+    shape: Shape = RoundedCornerShape(16.dp),
+    balancesHidden: Boolean = false
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val resolvedFormatter = dateFormatter ?: run {
         val locale = LocalConfiguration.current.locales[0]
         remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
@@ -420,8 +455,7 @@ fun ExpenseItemCard(
             !path.isNullOrBlank() && File(path).exists()
         }
     }
-    val isSplitItem = expense.category.equals("Split Bill", ignoreCase = true)
-    val isSavingsItem = expense.category.equals("Savings", ignoreCase = true)
+    val walletLabel = expense.walletName.trim().ifBlank { "Cash In Hand" }
 
     Surface(
         shape = shape,
@@ -432,51 +466,68 @@ fun ExpenseItemCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .shiftlyPressClickable(onClickLabel = "Edit ${expense.title}", onClick = onClick)
+                .defaultMinSize(minHeight = 60.dp)
+                .shiftlyPressClickable(onClickLabel = "Edit ${expense.title}") {
+                    haptics.lightTick()
+                    onClick()
+                }
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val iconTileBg = categoryAccentColor(expense.category, colors)
-            ShiftlyIosIconTile(
-                imageVector = categoryMaterialIcon(expense.category),
-                backgroundColor = iconTileBg,
-                size = 28.dp,
-                iconSize = 22.dp,
-                contentDescription = expense.category
-            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(iconTileBg.copy(alpha = 0.14f), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = categoryMaterialIcon(expense.category),
+                    contentDescription = expense.category,
+                    tint = iconTileBg,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = expense.title,
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = TikTokSansFontFamily,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
                     ),
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(2.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "${expense.category} · $dateLabel",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
-                        color = colors.textSecondary,
+                        text = "${categoryDisplayLabel(expense.category)} · $walletLabel · $dateLabel",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontSize = 11.sp
+                        ).tabular(),
+                        color = colors.textMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (hasReceipt) {
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(CircleShape)
+                                .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape)
                                 .shiftlyPressClickable(onClickLabel = "View receipt for ${expense.title}") {
+                                    haptics.lightTick()
                                     onViewReceipt(expense)
                                 }
-                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                                 .semantics(mergeDescendants = true) {
                                     contentDescription = "View receipt for ${expense.title}"
                                 },
@@ -486,17 +537,17 @@ fun ExpenseItemCard(
                             Icon(
                                 imageVector = Icons.Outlined.AttachFile,
                                 contentDescription = null,
-                                tint = colors.azureInk,
-                                modifier = Modifier.size(13.dp)
+                                tint = colors.azureAccent,
+                                modifier = Modifier.size(11.dp)
                             )
                             Text(
                                 text = "Receipt",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp
+                                    fontSize = 10.sp
                                 ),
-                                color = colors.azureInk
+                                color = colors.azureAccent
                             )
                         }
                     }
@@ -504,12 +555,13 @@ fun ExpenseItemCard(
             }
 
             Text(
-                text = ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount, showMinus = true),
+                text = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = TikTokSansFontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
                 ).tabular(),
-                color = colors.coralInk
+                color = colors.coralTextOnSurface
             )
         }
     }
@@ -520,7 +572,8 @@ fun ExpenseItemCard(
 fun AddExpenseBottomSheet(
     currencySymbol: String,
     availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
-    availableWallets: List<String> = listOf("Cash", "GCash", "Maya", "Bank"),
+    walletOptions: List<QuickAddWalletOption> = emptyList(),
+    onAddWallet: () -> Unit = {},
     editingExpense: ExpenseEntity? = null,
     onDelete: (() -> Unit)? = null,
     onDismiss: () -> Unit,
@@ -552,7 +605,9 @@ fun AddExpenseBottomSheet(
     }
 
     val initialAmount = remember(editingExpense?.id) {
-        editingExpense?.let { ShiftlyFormatters.formatEditableDecimal(it.amount) }.orEmpty()
+        editingExpense?.let {
+            java.math.BigDecimal.valueOf(it.amount).setScale(2, java.math.RoundingMode.DOWN).stripTrailingZeros().toPlainString()
+        }.orEmpty()
     }
     val initialDate = remember(editingExpense?.id) {
         editingExpense?.let { LocalDate.ofEpochDay(it.dateEpochDay) } ?: LocalDate.now()
@@ -599,11 +654,15 @@ fun AddExpenseBottomSheet(
                     onDismiss()
                 },
                 availableCategories = effectiveCategories,
-                availableWallets = availableWallets,
+                walletOptions = walletOptions,
+                onAddWallet = {
+                    dismissWithoutSaving()
+                    onAddWallet()
+                },
                 initialAmount = initialAmount,
                 initialTitle = editingExpense?.title.orEmpty(),
                 initialCategory = editingExpense?.category ?: "Food",
-                initialWalletName = editingExpense?.walletName ?: "Cash",
+                initialWalletName = editingExpense?.walletName ?: (walletOptions.firstOrNull()?.key ?: "Cash In Hand"),
                 initialDate = initialDate,
                 initialTime = initialTime,
                 isEditing = editingExpense != null,
@@ -632,11 +691,12 @@ fun AddExpenseSheetContent(
         walletName: String
     ) -> Unit,
     availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
-    availableWallets: List<String> = listOf("Cash", "GCash", "Maya", "Bank"),
+    walletOptions: List<QuickAddWalletOption> = emptyList(),
+    onAddWallet: () -> Unit = {},
     initialAmount: String = "",
     initialTitle: String = "",
     initialCategory: String = "Food",
-    initialWalletName: String = "Cash",
+    initialWalletName: String = "Cash In Hand",
     initialDate: LocalDate = LocalDate.now(),
     initialTime: LocalTime = LocalTime.now(),
     isEditing: Boolean = false,
@@ -667,8 +727,15 @@ fun AddExpenseSheetContent(
     var selectedCategory by remember(editKey, categoryOptions) {
         mutableStateOf(initialResolvedCategory)
     }
-    var selectedWallet by remember(editKey) {
-        mutableStateOf(initialWalletName.ifBlank { "Cash" })
+    var selectedWalletKey by remember(editKey, walletOptions) {
+        val matched = walletOptions.firstOrNull {
+            it.key.equals(initialWalletName, ignoreCase = true) ||
+                it.displayName.equals(initialWalletName, ignoreCase = true)
+        }
+        mutableStateOf(matched?.key ?: walletOptions.firstOrNull()?.key ?: initialWalletName.ifBlank { "Cash In Hand" })
+    }
+    val selectedWalletOption = remember(walletOptions, selectedWalletKey) {
+        walletOptions.firstOrNull { it.key.equals(selectedWalletKey, ignoreCase = true) } ?: walletOptions.firstOrNull()
     }
     var selectedDate by remember(editKey) { mutableStateOf(initialDate) }
     var selectedTime by remember(editKey) { mutableStateOf(initialTime) }
@@ -733,7 +800,7 @@ fun AddExpenseSheetContent(
         }
     }
 
-    val thumbSizePx = with(LocalDensity.current) { 52.dp.roundToPx() }
+    val thumbSizePx = with(LocalDensity.current) { 40.dp.roundToPx() }
     val receiptThumbRequest = remember(savedReceiptPath, thumbSizePx, context) {
         savedReceiptPath?.let { path ->
             ImageRequest.Builder(context)
@@ -758,6 +825,8 @@ fun AddExpenseSheetContent(
         initialParsedAmount,
         selectedCategory,
         initialResolvedCategory,
+        selectedWalletKey,
+        initialWalletName,
         selectedDate,
         initialDate,
         selectedTime,
@@ -772,6 +841,7 @@ fun AddExpenseSheetContent(
                 kotlin.math.abs(parsedAmount - initialParsedAmount) > 0.0001 ||
                 amountText.isBlank() != initialAmount.isBlank() ||
                 !selectedCategory.equals(initialResolvedCategory, ignoreCase = true) ||
+                !selectedWalletKey.equals(initialWalletName, ignoreCase = true) ||
                 selectedDate != initialDate ||
                 selectedTime.hour != initialTime.hour ||
                 selectedTime.minute != initialTime.minute ||
@@ -779,7 +849,7 @@ fun AddExpenseSheetContent(
         }
     }
 
-    val anyChildPickerOpen = showCategoryPrompt || showTimePicker || showDatePicker
+    val anyChildPickerOpen = showCategoryPrompt || showWalletPrompt || showTimePicker || showDatePicker
     val dragHandleAlpha by animateFloatAsState(
         targetValue = if (anyChildPickerOpen) 0f else 1f,
         animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
@@ -792,9 +862,9 @@ fun AddExpenseSheetContent(
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 20.dp)
             .padding(top = 12.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
             modifier = Modifier.fillMaxWidth(),
@@ -808,43 +878,109 @@ fun AddExpenseSheetContent(
             )
         }
 
-        ShiftlySheetHeader(
-            title = if (isEditing) "Edit Expense" else "Add Expense",
-            trailingContent = if (isEditing && onDelete != null) {
-                {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (isEditing) "Edit expense" else "Add expense",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                ),
+                color = colors.textPrimary,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() }
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isEditing && onDelete != null) {
                     IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.size(40.dp)
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onDelete()
+                        },
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
-                            contentDescription = "Delete Expense",
+                            contentDescription = "Delete expense",
                             tint = colors.coralInk,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
-            } else {
-                null
+                IconButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
-        )
+        }
 
         ShiftlyHeroAmountField(
             label = "Amount",
             value = amountText,
-            onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+            onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
             currencySymbol = currencySymbol,
-            placeholder = "0.00"
+            placeholder = "0"
         )
+
+        // Quick amount chips (+50, +100, +500) matching Quick Add
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(50, 100, 500).forEach { delta ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 38.dp)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            val updated = (parsedAmount.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0) + delta
+                            amountText = java.math.BigDecimal.valueOf(updated)
+                                .setScale(2, java.math.RoundingMode.DOWN)
+                                .stripTrailingZeros()
+                                .toPlainString()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "+$delta",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = colors.azureAccent,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top
         ) {
             ShiftlyBoldSelectorField(
                 label = "Category",
-                value = selectedCategory,
+                value = categoryDisplayLabel(selectedCategory),
                 onClick = { showCategoryPrompt = true },
                 leadingIconVector = categoryMaterialIcon(selectedCategory),
                 leadingIconTint = colors.textPrimary,
@@ -855,9 +991,11 @@ fun AddExpenseSheetContent(
 
             ShiftlyBoldSelectorField(
                 label = "Wallet",
-                value = selectedWallet,
+                value = selectedWalletOption?.displayName ?: selectedWalletKey,
+                subtitle = selectedWalletOption?.let { formatHomeCurrency(currencySymbol, it.balance) },
+                subtitleColor = if ((selectedWalletOption?.balance ?: 0.0) <= 0.0) colors.textMuted else colors.textSecondary,
                 onClick = { showWalletPrompt = true },
-                leadingIconTint = colors.textPrimary,
+                isTabular = true,
                 showChevron = true,
                 centerContent = false,
                 modifier = Modifier.weight(1f)
@@ -866,7 +1004,7 @@ fun AddExpenseSheetContent(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top
         ) {
             ShiftlyBoldSelectorField(
@@ -902,49 +1040,43 @@ fun AddExpenseSheetContent(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Compact receipt row matching Quick Add (flat borderless pills)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = "RECEIPT",
+                text = "Receipt",
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.sp,
-                    lineHeight = 14.sp,
-                    letterSpacing = 0.5.sp
+                    fontSize = 12.sp
                 ),
                 color = colors.textSecondaryStrong
             )
 
             if (receiptThumbRequest != null) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .oledFlatSurface(
-                            shape = RoundedCornerShape(16.dp),
-                            backgroundColor = colors.inputSurface,
-                            borderColor = colors.inputBorder
-                        )
-                        .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AsyncImage(
                         model = receiptThumbRequest,
                         contentDescription = "Receipt preview",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(8.dp))
                     )
                     Text(
-                        text = "Receipt attached",
-                        style = MaterialTheme.typography.titleSmall.copy(
+                        text = "Attached",
+                        style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
+                            fontSize = 12.sp
                         ),
-                        color = colors.textPrimary,
-                        modifier = Modifier.weight(1f)
+                        color = colors.mintTextOnSurface
                     )
                     IconButton(
                         onClick = {
@@ -962,16 +1094,13 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Remove receipt",
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(20.dp)
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val galleryInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = {
@@ -982,31 +1111,30 @@ fun AddExpenseSheetContent(
                         },
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = galleryInteraction,
-                        shape = ShiftlyShapes.Control,
-                        border = BorderStroke(1.dp, colors.inputBorder),
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.inputSurface,
                             contentColor = colors.textPrimary
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .heightIn(min = 38.dp)
                             .shiftlyPressEffect(galleryInteraction)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PhotoLibrary,
                             contentDescription = null,
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(18.dp)
+                            tint = colors.textSecondaryStrong,
+                            modifier = Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Gallery",
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp
+                                fontSize = 12.sp
                             )
                         )
                     }
@@ -1033,31 +1161,30 @@ fun AddExpenseSheetContent(
                         },
                         enabled = !isProcessingCameraPhoto,
                         interactionSource = cameraInteraction,
-                        shape = ShiftlyShapes.Control,
-                        border = BorderStroke(1.dp, colors.inputBorder),
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.inputSurface,
                             contentColor = colors.textPrimary
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .heightIn(min = 38.dp)
                             .shiftlyPressEffect(cameraInteraction)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PhotoCamera,
                             contentDescription = null,
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(18.dp)
+                            tint = colors.textSecondaryStrong,
+                            modifier = Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp
+                                fontSize = 12.sp
                             )
                         )
                     }
@@ -1065,41 +1192,42 @@ fun AddExpenseSheetContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        AnimatedContent(
-            targetState = isEditing && !hasChanges,
-            transitionSpec = {
-                fadeIn(tween(160, easing = FastOutSlowInEasing)) togetherWith
-                    fadeOut(tween(120, easing = FastOutSlowInEasing))
-            },
-            label = "editExpenseActionButton"
-        ) { showCloseButton ->
-            if (showCloseButton) {
-                ShiftlyRedCloseButton(
-                    text = "Close",
-                    onClick = onDismiss
-                )
-            } else {
-                ShiftlyBlueSaveButton(
-                    text = "Save",
-                    enabled = canSubmit,
-                    onClick = {
-                        if (canSubmit) {
-                            onSaveExpense(
-                                title.trim(),
-                                parsedAmount,
-                                selectedCategory,
-                                selectedDate,
-                                selectedTime,
-                                savedReceiptPath,
-                                selectedWallet
-                            )
-                        }
-                    }
+        if (!canSubmit && !isProcessingCameraPhoto) {
+            val clue = when {
+                parsedAmount <= 0.0 -> "Enter an amount above ${currencySymbol}0"
+                title.trim().isBlank() -> "Add a short description"
+                else -> ""
+            }
+            if (clue.isNotEmpty()) {
+                Text(
+                    text = clue,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = TikTokSansFontFamily,
+                        fontSize = 12.sp
+                    ),
+                    color = colors.textMuted,
+                    modifier = Modifier.padding(horizontal = 2.dp)
                 )
             }
         }
+
+        ShiftlyBlueSaveButton(
+            text = if (isEditing) "Save changes" else "Save",
+            enabled = canSubmit,
+            onClick = {
+                if (canSubmit) {
+                    onSaveExpense(
+                        title.trim(),
+                        parsedAmount,
+                        selectedCategory,
+                        selectedDate,
+                        selectedTime,
+                        savedReceiptPath,
+                        selectedWalletOption?.key ?: selectedWalletKey
+                    )
+                }
+            }
+        )
     }
 
     if (showCategoryPrompt) {
@@ -1112,14 +1240,18 @@ fun AddExpenseSheetContent(
     }
 
     if (showWalletPrompt) {
-        ShiftlyBoldOptionPickerSheet(
-            title = "Select Wallet",
-            options = availableWallets.ifEmpty { listOf("Cash") },
-            selectedOption = selectedWallet,
-            optionLabel = { it },
-            onSelect = {
-                selectedWallet = it
+        QuickAddWalletPickerSheet(
+            wallets = walletOptions,
+            selectedWalletKey = selectedWalletOption?.key ?: selectedWalletKey,
+            currencySymbol = currencySymbol,
+            enteredAmount = parsedAmount,
+            onSelect = { option ->
+                selectedWalletKey = option.key
                 showWalletPrompt = false
+            },
+            onAddWallet = {
+                showWalletPrompt = false
+                onAddWallet()
             },
             onDismiss = { showWalletPrompt = false }
         )
@@ -1127,6 +1259,7 @@ fun AddExpenseSheetContent(
 
     if (showTimePicker) {
         ShiftlyTimePickerDialog(
+            title = "Select time",
             initialHour = selectedTime.hour,
             initialMinute = selectedTime.minute,
             onDismiss = { showTimePicker = false },

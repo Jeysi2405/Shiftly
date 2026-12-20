@@ -591,7 +591,8 @@ private fun MainDashboardShell(
                                     selectedQuickTab = QuickActionTab.SHIFT
                                     isQuickActionSheetOpen = true
                                 },
-                                onShowMessage = showMessage
+                                onShowMessage = showMessage,
+                                onShowUndoMessage = showUndoMessage
                             )
                         }
                     }
@@ -639,6 +640,11 @@ private fun MainDashboardShell(
                             ExpenseScreen(
                                 repository = repository,
                                 onBack = onPopBack,
+                                onOpenWallets = {
+                                    navController.navigate(Screen.Wallets.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onShowMessage = showMessage,
                                 onShowUndoMessage = showUndoMessage
                             )
@@ -2609,7 +2615,7 @@ private fun SelectLoanGridBottomSheet(
     }
 }
 
-internal data class QuickAddWalletOption(
+data class QuickAddWalletOption(
     val key: String,
     val displayName: String,
     val balance: Double,

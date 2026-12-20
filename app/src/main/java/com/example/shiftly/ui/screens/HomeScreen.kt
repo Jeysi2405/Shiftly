@@ -54,6 +54,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit = {},
     onLogShiftClick: () -> Unit = onNavigateToDuties,
     onShowMessage: (String) -> Unit = {},
+    onShowUndoMessage: (String, () -> Unit, () -> Unit) -> Unit = { msg, _, _ -> onShowMessage(msg) },
 ) {
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,6 +89,14 @@ fun HomeScreen(
         },
         onClearAllNotifications = {
             viewModel.clearAllNotifications()
+        },
+        onDismissNotification = { item ->
+            viewModel.dismissNotification(item.id)
+            onShowUndoMessage(
+                "Notification dismissed",
+                { viewModel.restoreNotification(item) },
+                {}
+            )
         },
         onNotificationItemClick = handleNotificationItemClick,
         onDismissHeadsUpToast = { id ->
@@ -162,6 +171,7 @@ fun HomeScreenContent(
     isInboxOpen: Boolean = false,
     onDismissInbox: () -> Unit = {},
     onClearAllNotifications: () -> Unit = {},
+    onDismissNotification: (InAppNotificationItem) -> Unit = {},
     onNotificationItemClick: (InAppNotificationItem) -> Unit = {},
     onDismissHeadsUpToast: (String) -> Unit = {},
     onTimelineItemClick: (TimelineActivityItem) -> Unit = {},
@@ -318,6 +328,7 @@ fun HomeScreenContent(
                 notifications = state.notifications,
                 onDismiss = onDismissInbox,
                 onClearAll = onClearAllNotifications,
+                onDismissItem = onDismissNotification,
                 onItemClick = onNotificationItemClick,
                 referenceTimeMillis = notificationReferenceTimeMillis
             )

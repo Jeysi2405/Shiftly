@@ -2365,11 +2365,14 @@ fun ShiftlyMonthYearFilterBar(
 
     if (showYearPicker) {
         ShiftlyBoldOptionPickerSheet(
-            title = "Year",
+            title = "Select year",
             options = yearOptions,
             selectedOption = selectedMonth.year,
             optionLabel = { it.toString() },
-            onSelect = { onSelectYear(it) },
+            onSelect = {
+                onSelectYear(it)
+                showYearPicker = false
+            },
             onDismiss = { showYearPicker = false }
         )
     }
@@ -2435,7 +2438,7 @@ fun ShiftlyMonthPickerSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (selectedYear != null) "Select Month & Year" else "Month",
+                        text = if (selectedYear != null) "Select month & year" else "Month",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontFamily = TikTokSansFontFamily,
                             fontWeight = FontWeight.Bold,
@@ -2447,8 +2450,11 @@ fun ShiftlyMonthPickerSheet(
                             .semantics { heading() }
                     )
                     IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(40.dp)
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onDismiss()
+                        },
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
@@ -2469,15 +2475,10 @@ fun ShiftlyMonthPickerSheet(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 38.dp)
+                                    .heightIn(min = 44.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        color = if (isSelectedYear) colors.navActivePillFill else colors.cardElevated,
-                                        shape = CircleShape
-                                    )
-                                    .border(
-                                        width = 1.dp,
-                                        color = if (isSelectedYear) colors.azureAccent.copy(alpha = 0.5f) else colors.border,
+                                        color = if (isSelectedYear) colors.azurePrimary else colors.inputSurface,
                                         shape = CircleShape
                                     )
                                     .shiftlyPressClickable(role = Role.RadioButton) {
@@ -2493,7 +2494,7 @@ fun ShiftlyMonthPickerSheet(
                                         fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ).tabular(),
-                                    color = if (isSelectedYear) colors.azureAccent else colors.textPrimary
+                                    color = if (isSelectedYear) colors.onAccent else colors.textPrimary
                                 )
                             }
                         }
@@ -2520,12 +2521,7 @@ fun ShiftlyMonthPickerSheet(
                                         .heightIn(min = 48.dp)
                                         .clip(RoundedCornerShape(14.dp))
                                         .background(
-                                            color = if (isSelected) colors.navActivePillFill else colors.cardElevated,
-                                            shape = RoundedCornerShape(14.dp)
-                                        )
-                                        .border(
-                                            width = 1.dp,
-                                            color = if (isSelected) colors.azureAccent.copy(alpha = 0.55f) else colors.border,
+                                            color = if (isSelected) colors.azurePrimary else colors.inputSurface,
                                             shape = RoundedCornerShape(14.dp)
                                         )
                                         .shiftlyPressClickable(role = Role.RadioButton) {
@@ -2570,7 +2566,6 @@ private fun ShiftlyFilterDropdownPill(
     Surface(
         shape = ControlBoxShape,
         color = colors.card,
-        border = BorderStroke(1.dp, colors.hairlineRim),
         shadowElevation = 0.dp,
         modifier = modifier
             .heightIn(min = 48.dp)

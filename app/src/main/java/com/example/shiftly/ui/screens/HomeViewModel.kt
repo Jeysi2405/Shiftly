@@ -463,6 +463,18 @@ class HomeViewModel(
         }
     }
 
+    fun dismissNotification(id: String) {
+        viewModelScope.launch {
+            repository.dismissNotification(id)
+        }
+    }
+
+    fun restoreNotification(item: InAppNotificationItem) {
+        viewModelScope.launch {
+            repository.restoreNotification(item)
+        }
+    }
+
     fun toggleBalancesHidden(currentlyHidden: Boolean) {
         viewModelScope.launch {
             repository.setBalancesHidden(!currentlyHidden)

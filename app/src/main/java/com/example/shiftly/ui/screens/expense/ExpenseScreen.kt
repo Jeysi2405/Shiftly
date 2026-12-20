@@ -1,42 +1,61 @@
 package com.example.shiftly.ui.screens.expense
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.local.ExpenseEntity
@@ -44,20 +63,21 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyMonthYearFilterBar
-import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySectionHeader
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
-import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
-import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
+import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
+import com.example.shiftly.ui.theme.TikTokSansFontFamily
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -67,6 +87,7 @@ import java.time.format.DateTimeFormatter
 fun ExpenseScreen(
     repository: ShiftlyRepository,
     onBack: () -> Unit = {},
+    onOpenWallets: () -> Unit = {},
     onShowMessage: (String) -> Unit = {},
     onShowUndoMessage: (message: String, onUndo: () -> Unit, onDismissed: () -> Unit) -> Unit = { msg, _, onDismissed ->
         onShowMessage(msg)
@@ -75,15 +96,21 @@ fun ExpenseScreen(
 ) {
     val viewModel: ExpenseViewModel = viewModel(factory = ExpenseViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val balancesHidden by repository.balancesHidden.collectAsStateWithLifecycle(initialValue = false)
+    val walletOptions = rememberQuickAddWalletOptions(repository)
     val haptics = LocalHapticFeedback.current
 
     var showAddExpenseSheet by remember { mutableStateOf(false) }
     var editingExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
     var viewingReceiptExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
     var pendingDeleteExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
 
     ExpenseScreenContent(
         state = state,
+        balancesHidden = balancesHidden,
+        searchQuery = searchQuery,
+        onSearchQueryChange = { searchQuery = it },
         onBack = onBack,
         onOpenAddExpense = { showAddExpenseSheet = true },
         onEditExpense = { expense -> editingExpense = expense },
@@ -111,7 +138,8 @@ fun ExpenseScreen(
         AddExpenseBottomSheet(
             currencySymbol = state.currencySymbol,
             availableCategories = state.availableCategories,
-            availableWallets = state.availableWallets,
+            walletOptions = walletOptions,
+            onAddWallet = onOpenWallets,
             editingExpense = null,
             onDismiss = { showAddExpenseSheet = false },
             onSaveExpense = { title, amount, category, date, time, receiptPath, walletName ->
@@ -138,7 +166,8 @@ fun ExpenseScreen(
         AddExpenseBottomSheet(
             currencySymbol = state.currencySymbol,
             availableCategories = state.availableCategories,
-            availableWallets = state.availableWallets,
+            walletOptions = walletOptions,
+            onAddWallet = onOpenWallets,
             editingExpense = existing,
             onDelete = {
                 editingExpense = null
@@ -169,14 +198,20 @@ fun ExpenseScreen(
 
     pendingDeleteExpense?.let { expenseToDelete ->
         ShiftlyDeleteConfirmDialog(
-            title = "Delete Expense?",
+            title = "Delete expense?",
             message = "Delete \"${expenseToDelete.title}\"?",
+            confirmLabel = "Delete",
             onDismiss = { pendingDeleteExpense = null },
             onConfirm = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                viewModel.deleteExpense(expenseToDelete)
+                val backup = expenseToDelete
+                viewModel.deleteExpense(backup, deleteReceiptFile = false)
                 pendingDeleteExpense = null
-                onShowMessage("Expense deleted")
+                onShowUndoMessage(
+                    "Deleted \"${backup.title}\"",
+                    { viewModel.restoreExpense(backup) },
+                    { viewModel.cleanupReceiptFile(backup.receiptImagePath) }
+                )
             }
         )
     }
@@ -202,129 +237,236 @@ fun ExpenseScreenContent(
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
     onSwipeDeleteExpense: (ExpenseEntity) -> Unit = onDeleteExpense,
+    balancesHidden: Boolean = false,
+    searchQuery: String = "",
+    onSearchQueryChange: (String) -> Unit = {},
     listState: LazyListState = rememberLazyListState()
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
     val itemDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
     var showCategoryPickerSheet by remember { mutableStateOf(false) }
-    val listTitle = remember(state.selectedCategory) {
-        if (state.selectedCategory == "All") {
-            "Expense History"
+
+    val displayedExpenses = remember(state.filteredExpenses, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) {
+            state.filteredExpenses
         } else {
-            "${state.selectedCategory} Expenses"
+            state.filteredExpenses.filter { e ->
+                e.title.contains(q, ignoreCase = true) ||
+                    e.category.contains(q, ignoreCase = true) ||
+                    e.walletName.contains(q, ignoreCase = true)
+            }
         }
     }
+
+    val listTitle = remember(state.selectedCategory) {
+        if (state.selectedCategory == "All") {
+            "Expense history"
+        } else {
+            "${categoryDisplayLabel(state.selectedCategory)} expenses"
+        }
+    }
+
+    val showTopFade by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
+    val topFadeAlpha by animateFloatAsState(
+        targetValue = if (showTopFade) 1f else 0f,
+        animationSpec = tween(durationMillis = 160),
+        label = "expenseTopFadeAlpha"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(colors.background)
             .statusBarsPadding()
     ) {
         ShiftlySubScreenTopBar(
             title = "Expenses",
             onBack = onBack,
             trailing = {
-                ShiftlySecondaryTextButton(
-                    text = "New",
-                    onClick = onOpenAddExpense,
-                    leadingIcon = {
-                        ShiftlyAnimatedIcon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = null,
-                            tint = colors.azureAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                )
-            }
-        )
-
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
-            verticalArrangement = Arrangement.Top
-        ) {
-            item(key = "month_filter", contentType = "month_filter") {
-                ShiftlyMonthYearFilterBar(
-                    selectedMonth = state.selectedMonth,
-                    availableYears = state.availableYears,
-                    onSelectMonth = onSelectMonth,
-                    onSelectYear = onSelectYear,
-                    trailingSelectorLabel = state.selectedCategory,
-                    onTrailingSelectorClick = { showCategoryPickerSheet = true },
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
-                )
-            }
-
-            item(key = "expense_summary", contentType = "summary") {
-                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
-                    ExpenseSummaryCard(
-                        monthlyTotal = state.monthlyTotal,
-                        expenseCount = state.filteredExpenses.size,
-                        totalReceiptCount = state.totalReceiptCount,
-                        categoryBreakdown = state.categoryBreakdown,
-                        currencySymbol = state.currencySymbol,
-                        selectedMonth = state.selectedMonth
+                Row(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        .clip(CircleShape)
+                        .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            haptics.lightTick()
+                            onOpenAddExpense()
+                        }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        tint = colors.azureAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "New",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        ),
+                        color = colors.azureAccent
                     )
                 }
             }
+        )
 
-            item(key = "sheet_header", contentType = "sheet_header") {
-                ShiftlySectionHeader(
-                    title = listTitle,
-                    count = state.filteredExpenses.size,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
-                )
-            }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item(key = "month_filter", contentType = "month_filter") {
+                    ShiftlyMonthYearFilterBar(
+                        selectedMonth = state.selectedMonth,
+                        availableYears = state.availableYears,
+                        onSelectMonth = onSelectMonth,
+                        onSelectYear = onSelectYear,
+                        trailingSelectorLabel = categoryDisplayLabel(state.selectedCategory),
+                        onTrailingSelectorClick = { showCategoryPickerSheet = true },
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
+                    )
+                }
 
-            if (state.filteredExpenses.isEmpty()) {
-                item(key = "sheet_empty", contentType = "sheet_empty") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        ExpenseEmptyCard(
-                            selectedCategory = state.selectedCategory,
+                item(key = "expense_summary", contentType = "summary") {
+                    Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
+                        ExpenseSummaryCard(
+                            monthlyTotal = state.monthlyTotal,
+                            expenseCount = state.filteredExpenses.size,
+                            totalReceiptCount = state.totalReceiptCount,
+                            categoryBreakdown = state.categoryBreakdown,
+                            currencySymbol = state.currencySymbol,
                             selectedMonth = state.selectedMonth,
-                            onAddExpense = onOpenAddExpense
+                            selectedCategory = state.selectedCategory,
+                            balancesHidden = balancesHidden,
+                            onSelectCategory = onSelectCategory
                         )
                     }
                 }
-            } else {
-                itemsIndexed(
-                    items = state.filteredExpenses,
-                    key = { _, expense -> "expense_${expense.id}" },
-                    contentType = { _, _ -> "expense_item" }
-                ) { idx, expense ->
-                    val rowShape = when {
-                        state.filteredExpenses.size == 1 -> ShiftlyShapes.Card
-                        idx == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-                        idx == state.filteredExpenses.lastIndex -> RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
-                        else -> RectangleShape
-                    }
-                    Box(
+
+                // Flat borderless search bar
+                item(key = "expense_search", contentType = "search") {
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.inputSurface, RoundedCornerShape(14.dp))
+                            .padding(start = 14.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        ShiftlySwipeActionRow(
-                            shape = rowShape,
-                            endToStartAction = ShiftlySwipeAction(
-                                imageVector = Icons.Outlined.Delete,
-                                label = "Delete",
-                                backgroundColor = colors.coralBright,
-                                onTrigger = { onSwipeDeleteExpense(expense) }
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (searchQuery.isEmpty()) {
+                                Text(
+                                    text = "Search expenses, categories, or wallets...",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = TikTokSansFontFamily,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textMuted,
+                                    maxLines = 1
+                                )
+                            }
+                            BasicTextField(
+                                value = searchQuery,
+                                onValueChange = onSearchQueryChange,
+                                singleLine = true,
+                                cursorBrush = SolidColor(colors.azureAccent),
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontSize = 14.sp,
+                                    color = colors.textPrimary
+                                ),
+                                modifier = Modifier.fillMaxWidth()
                             )
+                        }
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    haptics.lightTick()
+                                    onSearchQueryChange("")
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Clear search",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.size(12.dp))
+                        }
+                    }
+                }
+
+                item(key = "sheet_header", contentType = "sheet_header") {
+                    ShiftlySectionHeader(
+                        title = listTitle,
+                        count = displayedExpenses.size,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp)
+                    )
+                }
+
+                if (displayedExpenses.isEmpty()) {
+                    item(key = "sheet_empty", contentType = "sheet_empty") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(colors.card)
+                            ExpenseEmptyCard(
+                                selectedCategory = state.selectedCategory,
+                                selectedMonth = state.selectedMonth,
+                                onAddExpense = onOpenAddExpense
+                            )
+                        }
+                    }
+                } else {
+                    items(
+                        items = displayedExpenses,
+                        key = { expense -> "expense_${expense.id}" },
+                        contentType = { "expense_item" }
+                    ) { expense ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            ShiftlySwipeActionRow(
+                                shape = RoundedCornerShape(16.dp),
+                                endToStartAction = ShiftlySwipeAction(
+                                    imageVector = Icons.Outlined.Delete,
+                                    label = "Delete",
+                                    backgroundColor = colors.coralBright,
+                                    onTrigger = { onSwipeDeleteExpense(expense) }
+                                )
                             ) {
                                 ExpenseItemCard(
                                     expense = expense,
@@ -333,31 +475,37 @@ fun ExpenseScreenContent(
                                     onDelete = { onDeleteExpense(expense) },
                                     onClick = { onEditExpense(expense) },
                                     dateFormatter = itemDateFormatter,
-                                    containerColor = Color.Transparent,
-                                    shape = RectangleShape
+                                    containerColor = colors.card,
+                                    shape = RoundedCornerShape(16.dp),
+                                    balancesHidden = balancesHidden
                                 )
-                                if (idx < state.filteredExpenses.lastIndex) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(start = 54.dp),
-                                        thickness = 1.dp,
-                                        color = colors.border
-                                    )
-                                }
                             }
                         }
                     }
                 }
             }
+
+            // Scroll-aware top black fade
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(22.dp)
+                    .graphicsLayer { alpha = topFadeAlpha }
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(colors.background, Color.Transparent)
+                        )
+                    )
+            )
         }
     }
 
     if (showCategoryPickerSheet) {
-        ShiftlyBoldOptionPickerSheet(
-            title = "Category",
-            options = state.filterCategories,
-            selectedOption = state.selectedCategory,
-            optionLabel = { it },
-            onSelect = { onSelectCategory(it) },
+        CategoryPromptSheet(
+            categoryOptions = state.filterCategories,
+            selectedCategory = state.selectedCategory,
+            onSelectCategory = { onSelectCategory(it) },
             onDismiss = { showCategoryPickerSheet = false }
         )
     }
@@ -378,127 +526,29 @@ private fun ExpenseListPreview() {
             amount = 300.0,
             category = "Split Bill",
             dateEpochDay = today.toEpochDay(),
-            linkedSplitBillId = 10L
+            linkedSplitBillId = 10L,
+            walletName = "GCash"
         ),
         ExpenseEntity(
             id = 2L,
             title = "Tapsilog & Iced Coffee",
             amount = 145.0,
             category = "Food",
-            dateEpochDay = today.toEpochDay()
-        ),
-        ExpenseEntity(
-            id = 3L,
-            title = "Jeepney & LRT Fare",
-            amount = 58.0,
-            category = "Transport",
-            dateEpochDay = today.toEpochDay()
-        ),
-        ExpenseEntity(
-            id = 4L,
-            title = "Thesis Binding & Prints",
-            amount = 180.0,
-            category = "Supplies",
-            dateEpochDay = today.minusDays(1).toEpochDay()
+            dateEpochDay = today.toEpochDay(),
+            walletName = "Cash In Hand"
         )
     )
     val state = ExpenseUiState(
         currencySymbol = "₱",
         selectedMonth = YearMonth.of(2026, 5),
         selectedCategory = "All",
-        monthlyTotal = 683.0,
+        monthlyTotal = 445.0,
         categoryBreakdown = listOf(
-            CategorySpendSummary("Split Bill", 300.0, 0.44f),
-            CategorySpendSummary("Supplies", 180.0, 0.26f),
-            CategorySpendSummary("Food", 145.0, 0.21f),
-            CategorySpendSummary("Transport", 58.0, 0.09f)
+            CategorySpendSummary("Split Bill", 300.0, 0.67f),
+            CategorySpendSummary("Food", 145.0, 0.33f)
         ),
         filteredExpenses = sampleExpenses,
-        totalReceiptCount = 1
-    )
-
-    ShiftlyTheme {
-        ShiftlyBlueGradientBackground {
-            Box(modifier = Modifier.fillMaxSize()) {
-                ExpenseScreenContent(
-                    state = state,
-                    onSelectCategory = {},
-                    onViewReceipt = {},
-                    onDeleteExpense = {}
-                )
-                FloatingPillBottomBar(
-                    items = Screen.bottomNavItems,
-                    isSelected = { it == Screen.Tools },
-                    onSelect = {},
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-            }
-        }
-    }
-}
-
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "2. Add Expense Sheet")
-@Composable
-private fun AddExpenseSheetPreview() {
-    val today = LocalDate.of(2026, 5, 16)
-    val emptyState = ExpenseUiState(
-        currencySymbol = "₱",
-        selectedMonth = YearMonth.of(2026, 5),
-        selectedCategory = "All",
-        monthlyTotal = 683.0
-    )
-
-    ShiftlyTheme {
-        val colors = ShiftlyColors.current
-        ShiftlyBlueGradientBackground {
-            Box(modifier = Modifier.fillMaxSize()) {
-                ExpenseScreenContent(
-                    state = emptyState,
-                    onSelectCategory = {},
-                    onViewReceipt = {},
-                    onDeleteExpense = {}
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(shiftlySheetScrimColor())
-                ) {
-                    Surface(
-                        shape = ShiftlyShapes.Sheet,
-                        color = colors.surface,
-                        shadowElevation = 0.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.BottomCenter)
-                    ) {
-                        Column {
-                            ShiftlySheetDragHandle()
-                            Spacer(modifier = Modifier.height(6.dp))
-                            AddExpenseSheetContent(
-                                currencySymbol = "₱",
-                                savedReceiptPath = null,
-                                onReceiptChanged = {},
-                                onDismiss = {},
-                                onSaveExpense = { _, _, _, _, _, _, _ -> },
-                                initialAmount = "145",
-                                initialTitle = "Tapsilog & Iced Coffee",
-                                initialCategory = "Food",
-                                initialDate = today
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "3. Expenses Empty")
-@Composable
-private fun ExpenseEmptyPreview() {
-    val state = ExpenseUiState(
-        currencySymbol = "₱",
-        selectedMonth = YearMonth.of(2026, 5)
+        totalReceiptCount = 0
     )
 
     ShiftlyTheme {

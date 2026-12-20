@@ -2415,6 +2415,7 @@ fun NotificationInboxBottomSheet(
     onDismiss: () -> Unit,
     onClearAll: () -> Unit,
     onItemClick: (InAppNotificationItem) -> Unit,
+    onDismissItem: (InAppNotificationItem) -> Unit = {},
     referenceTimeMillis: Long? = null
 ) {
     val colors = ShiftlyColors.current
@@ -2442,7 +2443,7 @@ fun NotificationInboxBottomSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 22.dp),
+                    .padding(top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
@@ -2474,54 +2475,77 @@ fun NotificationInboxBottomSheet(
                         modifier = Modifier.semantics { heading() }
                     )
 
-                    val clearInteraction = remember { MutableInteractionSource() }
-                    Box(
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
-                            .oledFlatSurface(
-                                shape = CircleShape,
-                                backgroundColor = if (notifications.isNotEmpty()) colors.cardElevated else colors.card,
-                                borderColor = colors.border
+                    if (notifications.isNotEmpty()) {
+                        val clearInteraction = remember { MutableInteractionSource() }
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .shiftlyPressEffect(clearInteraction)
+                                .clickable(
+                                    interactionSource = clearInteraction,
+                                    indication = null,
+                                    role = Role.Button
+                                ) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onClearAll()
+                                }
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Clear all",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = TikTokSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondaryStrong
                             )
-                            .shiftlyPressEffect(clearInteraction, enabled = notifications.isNotEmpty())
-                            .clickable(
-                                interactionSource = clearInteraction,
-                                indication = null,
-                                enabled = notifications.isNotEmpty(),
-                                role = Role.Button
-                            ) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onClearAll()
-                            }
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Clear All",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = TikTokSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = if (notifications.isNotEmpty()) colors.textPrimary else colors.textSecondary.copy(alpha = 0.5f)
-                        )
+                        }
                     }
                 }
 
                 if (notifications.isEmpty()) {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 36.dp),
-                        contentAlignment = Alignment.Center
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = colors.azureAccent,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                         Text(
-                            text = "No notifications",
-                            style = MaterialTheme.typography.bodyMedium.copy(
+                            text = "All caught up",
+                            style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = TikTokSansFontFamily,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp
                             ),
-                            color = colors.textSecondaryStrong,
+                            color = colors.textPrimary,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "You have no new reminders or alerts.",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = TikTokSansFontFamily,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textMuted,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -2530,19 +2554,35 @@ fun NotificationInboxBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 420.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         itemsIndexed(
                             items = notifications,
                             key = { _, item -> item.id },
                             contentType = { _, _ -> "inbox_notification" }
                         ) { _, item ->
-                            NotificationSheetItem(
-                                item = item,
-                                locale = locale,
-                                referenceTimeMillis = referenceTimeMillis,
-                                onClick = { onItemClick(item) }
-                            )
+                            com.example.shiftly.ui.components.ShiftlySwipeActionRow(
+                                shape = RoundedCornerShape(16.dp),
+                                endToStartAction = com.example.shiftly.ui.components.ShiftlySwipeAction(
+                                    imageVector = Icons.Rounded.Close,
+                                    label = "Dismiss",
+                                    backgroundColor = colors.coralBright,
+                                    onTrigger = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onDismissItem(item)
+                                    }
+                                )
+                            ) {
+                                NotificationSheetItem(
+                                    item = item,
+                                    locale = locale,
+                                    referenceTimeMillis = referenceTimeMillis,
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onItemClick(item)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -2571,21 +2611,31 @@ private fun NotificationSheetItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .defaultMinSize(minHeight = 60.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.card, RoundedCornerShape(16.dp))
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top
     ) {
-        ShiftlyAnimatedIcon(
-            imageVector = iconVector,
-            contentDescription = null,
-            tint = colors.textPrimary,
-            animateOnMount = false,
+        Box(
             modifier = Modifier
-                .padding(top = 2.dp)
-                .size(20.dp)
-        )
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    if (!item.isRead) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface,
+                    RoundedCornerShape(10.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = iconVector,
+                contentDescription = null,
+                tint = if (!item.isRead) colors.azureAccent else colors.textSecondaryStrong,
+                modifier = Modifier.size(18.dp)
+            )
+        }
 
         Column(
             modifier = Modifier.weight(1f),
@@ -2600,7 +2650,7 @@ private fun NotificationSheetItem(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = TikTokSansFontFamily,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = if (!item.isRead) FontWeight.Bold else FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
                     color = colors.textPrimary,
@@ -2620,10 +2670,9 @@ private fun NotificationSheetItem(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = TikTokSansFontFamily,
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 11.sp,
-                                    letterSpacing = 0.4.sp
+                                    fontSize = 11.sp
                                 ).tabular(),
-                                color = colors.textSecondary
+                                color = colors.textMuted
                             )
                         }
                         if (!item.isRead) {
@@ -2641,7 +2690,8 @@ private fun NotificationSheetItem(
                 text = item.message,
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontFamily = TikTokSansFontFamily,
-                    fontSize = 13.sp
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
                 ),
                 color = colors.textSecondary,
                 maxLines = 2,

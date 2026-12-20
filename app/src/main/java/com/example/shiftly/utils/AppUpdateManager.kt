@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.5.4",
+            versionName = "4.5.5",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned 13th month, Expenses, and Notifications with flat cards",
+                "Fixed 3-decimal amounts and tucked empty months in a toggle",
+                "Reused Quick Add form, category grid, and wallet picker in Expenses",
+                "Added search, Undo deletes, and clickable category filters",
+                "Cleaned up Notifications with tap actions and swipe dismiss"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.5.4",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Fixed the top black fade so it no longer cuts or dims top cards",
                 "Only shows the top fade after you start scrolling down",
