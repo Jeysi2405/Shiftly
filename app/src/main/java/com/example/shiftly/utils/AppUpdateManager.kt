@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.4.2",
+            versionName = "4.4.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made the Cash Flow card stand out more as the main top card with extra padding and stronger contrast.",
+                "Shrunk empty Loans and Recent Activity cards into slim single-line rows until you add entries.",
+                "Removed the duplicate Log shift button inside Estimated Pay so the bottom-right + button is the single main action for logging shifts and expenses.",
+                "Hid the View link on empty Estimated Pay, Loans, and Recent Activity cards.",
+                "Changed cutoff date ranges like Dec 16–31 to plain wording (Dec 16 to 31) and aligned date and View labels cleanly across Home cards."
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.4.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Renamed the app to Shifty on the home header, welcome screens, settings, legal text, backup sharing, and feedback emails.",
                 "Switched the app font to TikTok Sans across all screens and text styles while keeping numbers neatly aligned.",

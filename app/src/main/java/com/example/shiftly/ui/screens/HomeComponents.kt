@@ -118,6 +118,7 @@ import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -987,6 +988,27 @@ private fun HomeSectionHeaderLabel(
     )
 }
 
+@Composable
+private fun HomeHeaderDateLabel(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontFamily = TikTokSansFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            fontFeatureSettings = "tnum"
+        ),
+        color = ShiftlyColors.current.textSecondary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+    )
+}
+
 /**
  * Single clean outer Cash Flow hero container with muted uppercase section header,
  * tabular Hero balance with muted smaller decimals, and Gain/Loss separated by 1dp hairline dividers.
@@ -994,13 +1016,27 @@ private fun HomeSectionHeaderLabel(
 @Composable
 fun HomeCashFlowHeroCard(
     state: HomeUiState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onViewClick: (() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
+    val locale = LocalConfiguration.current.locales[0]
     val currency = state.currencySymbol
     val hasGain = state.totalGain > 0.004
     val hasLoss = state.totalLoss > 0.004
     val hasAnyMovement = hasGain || hasLoss
+    val shortMonthLabel = remember(state.cashFlowMonthLabel, locale) {
+        if (state.cashFlowMonthLabel.isBlank()) {
+            ""
+        } else {
+            runCatching {
+                YearMonth.parse(
+                    state.cashFlowMonthLabel,
+                    DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+                ).format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+            }.getOrDefault(state.cashFlowMonthLabel)
+        }
+    }
 
     Box(
         modifier = modifier
@@ -1008,33 +1044,38 @@ fun HomeCashFlowHeroCard(
             .padding(horizontal = 16.dp)
             .oledFlatSurface(
                 shape = CashFlowHeroShape,
-                backgroundColor = colors.card,
-                borderColor = colors.border
+                backgroundColor = colors.cardElevated,
+                borderColor = colors.inputBorder
             )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
+                .padding(horizontal = 20.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 28.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HomeSectionHeaderLabel(text = "CASH FLOW")
-                    if (state.cashFlowMonthLabel.isNotBlank()) {
-                        Text(
-                            text = state.cashFlowMonthLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 11.sp
-                            ),
-                            color = colors.textMuted,
-                            maxLines = 1
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f, fill = false)
+                    ) {
+                        HomeSectionHeaderLabel(text = "CASH FLOW")
+                        if (shortMonthLabel.isNotBlank()) {
+                            HomeHeaderDateLabel(text = shortMonthLabel)
+                        }
+                    }
+                    if (onViewClick != null) {
+                        HomeCardViewPill(
+                            onClick = onViewClick,
+                            contentDescription = "View Cash Flow"
                         )
                     }
                 }
@@ -1220,15 +1261,15 @@ fun HomeCashFlowHeroCard(
 }
 
 /**
- * Single clean outer Estimated Pay container with muted uppercase header, quiet View link,
- * shift-aware empty state with a quiet + Log shift CTA, or tabular Hero cutoff earnings.
+ * Single clean outer Estimated Pay container with muted uppercase header, quiet View link when
+ * shifts exist, shift-aware empty state, or tabular Hero cutoff earnings.
  */
 @Composable
 fun HomeShiftPayCard(
     cutoffSummary: CutoffShiftSummary,
     currencySymbol: String,
     onViewClick: () -> Unit = {},
-    onLogShiftClick: () -> Unit = onViewClick,
+    @Suppress("UNUSED_PARAMETER") onLogShiftClick: () -> Unit = onViewClick,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
@@ -1240,9 +1281,9 @@ fun HomeShiftPayCard(
         val ref = cutoffSummary.window.startDate
         val monthShort = ref.month.getDisplayName(TextStyle.SHORT, locale)
         if (ref.dayOfMonth <= 15) {
-            "$monthShort 1–15"
+            "$monthShort 1 to 15"
         } else {
-            "$monthShort 16–${ref.lengthOfMonth()}"
+            "$monthShort 16 to ${ref.lengthOfMonth()}"
         }
     }
     val daysCountLabel = if (cutoffSummary.shiftDaysCount == 1) {
@@ -1273,7 +1314,9 @@ fun HomeShiftPayCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 28.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1283,25 +1326,15 @@ fun HomeShiftPayCard(
                         modifier = Modifier.weight(1f, fill = false)
                     ) {
                         HomeSectionHeaderLabel(text = "ESTIMATED PAY")
-                        Text(
-                            text = cutoffRangeLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        HomeHeaderDateLabel(text = cutoffRangeLabel)
                     }
 
-                    HomeCardViewPill(
-                        onClick = onViewClick,
-                        contentDescription = "View Work Shift"
-                    )
+                    if (hasCutoffShifts) {
+                        HomeCardViewPill(
+                            onClick = onViewClick,
+                            contentDescription = "View Work Shift"
+                        )
+                    }
                 }
 
                 if (hasCutoffShifts) {
@@ -1323,52 +1356,18 @@ fun HomeShiftPayCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 2.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "No shifts logged for $cutoffRangeLabel",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp
-                            ),
-                            color = colors.textSecondary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
-                        Row(
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
-                                .clip(CircleShape)
-                                .background(colors.navActivePillFill, CircleShape)
-                                .shiftlyPressClickable(role = Role.Button, onClick = onLogShiftClick)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = null,
-                                tint = colors.azureAccent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "Log shift",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.azureAccent,
-                                maxLines = 1
-                            )
-                        }
-                    }
+                    Text(
+                        text = "No shifts logged for $cutoffRangeLabel",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = TikTokSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp
+                        ),
+                        color = colors.textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
                 }
             }
 
@@ -1482,32 +1481,23 @@ fun HomeActiveLoansCard(
             )
     ) {
         if (activeLoans.isEmpty()) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    HomeSectionHeaderLabel(text = "LOANS")
+                HomeSectionHeaderLabel(text = "LOANS")
 
-                    HomeCardViewPill(
-                        onClick = onViewClick,
-                        contentDescription = "View Loans"
-                    )
-                }
                 Text(
                     text = "No active loans",
-                    style = MaterialTheme.typography.titleMedium.copy(
+                    style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = TikTokSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp
                     ),
-                    color = colors.textSecondary,
+                    color = colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1520,7 +1510,9 @@ fun HomeActiveLoansCard(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 28.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1756,38 +1748,50 @@ fun HomeRecentActivityCard(
                 borderColor = colors.border
             )
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        if (recentThree.isEmpty()) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 HomeSectionHeaderLabel(text = "RECENT ACTIVITY")
 
-                HomeCardViewPill(
-                    onClick = onViewClick,
-                    contentDescription = "View Recent Activity"
-                )
-            }
-
-            if (recentThree.isEmpty()) {
                 Text(
                     text = "No recent activity yet",
-                    style = MaterialTheme.typography.titleMedium.copy(
+                    style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = TikTokSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp
                     ),
-                    color = colors.textSecondary,
+                    color = colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            } else {
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 28.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HomeSectionHeaderLabel(text = "RECENT ACTIVITY")
+
+                    HomeCardViewPill(
+                        onClick = onViewClick,
+                        contentDescription = "View Recent Activity"
+                    )
+                }
+
                 HorizontalDivider(thickness = 1.dp, color = colors.border)
 
                 Column(modifier = Modifier.fillMaxWidth()) {
