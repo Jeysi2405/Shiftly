@@ -42,6 +42,7 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.automirrored.outlined.CallSplit
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.rounded.AccessTime
@@ -117,6 +118,10 @@ import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.ShiftlyFormatters
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -835,11 +840,42 @@ private fun notificationIconFor(type: InAppNotificationType): ImageVector = when
  * Top app bar featuring the crisp pure white Shifty mark and 20sp bold title on the upper-left,
  * and a 48dp Notifications button on the upper-right.
  */
+/**
+ * Formats Home currency amounts without rounding up: truncates to at most 2 decimal places,
+ * drops `.00` on whole numbers, and strips trailing zeros.
+ */
+internal fun formatHomeCurrency(
+    symbol: String,
+    amount: Double,
+    showPlus: Boolean = false,
+    showMinus: Boolean = false
+): String {
+    val cleanSymbol = symbol.trim()
+    val safe = if (amount.isFinite()) amount else 0.0
+    val truncated = BigDecimal.valueOf(safe).setScale(2, RoundingMode.DOWN)
+    val absTruncated = truncated.abs()
+    val prefix = when {
+        truncated.compareTo(BigDecimal.ZERO) < 0 -> "-"
+        showMinus && absTruncated.compareTo(BigDecimal.ZERO) > 0 -> "-"
+        showPlus && absTruncated.compareTo(BigDecimal.ZERO) > 0 -> "+"
+        else -> ""
+    }
+    val stripped = absTruncated.stripTrailingZeros()
+    val pattern = when {
+        stripped.scale() <= 0 -> "#,##0"
+        stripped.scale() == 1 -> "#,##0.0"
+        else -> "#,##0.00"
+    }
+    val formatted = DecimalFormat(pattern, DecimalFormatSymbols(Locale.US)).format(stripped)
+    return "$prefix$cleanSymbol$formatted"
+}
+
 @Composable
 fun HomeAppBarHeader(
     unreadCount: Int = 0,
     isInboxOpen: Boolean = false,
-    onNotificationClick: () -> Unit
+    onNotificationClick: () -> Unit,
+    onSettingsClick: () -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
@@ -884,37 +920,63 @@ fun HomeAppBarHeader(
             )
         }
 
-        val bellInteraction = remember { MutableInteractionSource() }
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .iconTapScale(bellInteraction)
-                .clickable(
-                    interactionSource = bellInteraction,
-                    indication = null,
-                    role = Role.Button
-                ) {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onNotificationClick()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val bellInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .iconTapScale(bellInteraction)
+                    .clickable(
+                        interactionSource = bellInteraction,
+                        indication = null,
+                        role = Role.Button
+                    ) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onNotificationClick()
+                    }
+                    .semantics { contentDescription = notificationDescription },
+                contentAlignment = Alignment.Center
+            ) {
+                ShiftlyAnimatedIcon(
+                    imageVector = Icons.Outlined.Notifications,
+                    contentDescription = null,
+                    tint = colors.textPrimary,
+                    triggerKey = isInboxOpen,
+                    modifier = Modifier.size(22.dp)
+                )
+                if (unreadCount > 0 && !isInboxOpen) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 11.dp, end = 11.dp)
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(colors.azureAccent)
+                    )
                 }
-                .semantics { contentDescription = notificationDescription },
-            contentAlignment = Alignment.Center
-        ) {
-            ShiftlyAnimatedIcon(
-                imageVector = Icons.Outlined.Notifications,
-                contentDescription = null,
-                tint = colors.textPrimary,
-                triggerKey = isInboxOpen,
-                modifier = Modifier.size(22.dp)
-            )
-            if (unreadCount > 0 && !isInboxOpen) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 11.dp, end = 11.dp)
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(colors.azureAccent)
+            }
+
+            val settingsInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .iconTapScale(settingsInteraction)
+                    .clickable(
+                        interactionSource = settingsInteraction,
+                        indication = null,
+                        role = Role.Button
+                    ) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSettingsClick()
+                    }
+                    .semantics { contentDescription = "Settings" },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Settings,
+                    contentDescription = null,
+                    tint = colors.textPrimary,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
@@ -975,13 +1037,12 @@ private fun HomeSectionHeaderLabel(
     modifier: Modifier = Modifier
 ) {
     Text(
-        text = text.uppercase(Locale.ENGLISH),
-        style = MaterialTheme.typography.labelSmall.copy(
+        text = text,
+        style = MaterialTheme.typography.titleSmall.copy(
             fontFamily = TikTokSansFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
-            letterSpacing = 0.6.sp
+            fontSize = 13.sp,
+            lineHeight = 16.sp
         ),
         color = ShiftlyColors.current.textMuted,
         maxLines = 1,
@@ -1053,7 +1114,7 @@ fun HomeCashFlowHeroCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HomeSectionHeaderLabel(text = "CASH FLOW")
+                    HomeSectionHeaderLabel(text = "Cash flow")
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1134,9 +1195,8 @@ fun HomeCashFlowHeroCard(
                             maxLines = 1
                         )
                     } else {
-                        ShiftlyAnimatedCurrencyText(
-                            currencySymbol = currency,
-                            amount = state.netCashFlow,
+                        Text(
+                            text = formatHomeCurrency(currency, state.netCashFlow),
                             style = MaterialTheme.typography.displayMedium.copy(
                                 fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.Bold,
@@ -1146,10 +1206,9 @@ fun HomeCashFlowHeroCard(
                                 fontFeatureSettings = "tnum"
                             ),
                             color = colors.textPrimary,
-                            styleHeroDecimals = true,
-                            decimalColor = colors.textMuted,
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -1166,13 +1225,12 @@ fun HomeCashFlowHeroCard(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "GAIN",
+                            text = "Gain",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 10.sp,
-                                lineHeight = 13.sp,
-                                letterSpacing = 0.5.sp
+                                fontSize = 13.sp,
+                                lineHeight = 16.sp
                             ),
                             color = colors.textMuted,
                             maxLines = 1
@@ -1185,16 +1243,19 @@ fun HomeCashFlowHeroCard(
                                         fontFamily = TikTokSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
-                                        lineHeight = 20.sp
+                                        lineHeight = 20.sp,
+                                        fontFeatureSettings = "tnum"
                                     ),
                                     color = colors.mintTextOnSurface,
                                     maxLines = 1
                                 )
                             } else {
-                                ShiftlyAnimatedCurrencyText(
-                                    currencySymbol = currency,
-                                    amount = state.totalGain.coerceAtLeast(0.0),
-                                    showPlus = true,
+                                Text(
+                                    text = formatHomeCurrency(
+                                        symbol = currency,
+                                        amount = state.totalGain.coerceAtLeast(0.0),
+                                        showPlus = true
+                                    ),
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = TikTokSansFontFamily,
                                         fontWeight = FontWeight.Bold,
@@ -1227,13 +1288,12 @@ fun HomeCashFlowHeroCard(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "LOSS",
+                            text = "Loss",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = TikTokSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 10.sp,
-                                lineHeight = 13.sp,
-                                letterSpacing = 0.5.sp
+                                fontSize = 13.sp,
+                                lineHeight = 16.sp
                             ),
                             color = colors.textMuted,
                             maxLines = 1
@@ -1246,16 +1306,19 @@ fun HomeCashFlowHeroCard(
                                         fontFamily = TikTokSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
-                                        lineHeight = 20.sp
+                                        lineHeight = 20.sp,
+                                        fontFeatureSettings = "tnum"
                                     ),
                                     color = colors.coralTextOnSurface,
                                     maxLines = 1
                                 )
                             } else {
-                                ShiftlyAnimatedCurrencyText(
-                                    currencySymbol = currency,
-                                    amount = state.totalLoss.coerceAtLeast(0.0),
-                                    showMinus = true,
+                                Text(
+                                    text = formatHomeCurrency(
+                                        symbol = currency,
+                                        amount = state.totalLoss.coerceAtLeast(0.0),
+                                        showMinus = true
+                                    ),
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = TikTokSansFontFamily,
                                         fontWeight = FontWeight.Bold,
@@ -1333,10 +1396,11 @@ fun HomePayAndLoansRow(
         ) {
             Text(
                 text = "Pay",
-                style = MaterialTheme.typography.labelMedium.copy(
+                style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp
                 ),
                 color = colors.textMuted,
                 maxLines = 1
@@ -1346,13 +1410,13 @@ fun HomePayAndLoansRow(
                 text = if (balancesHidden) {
                     "$currencySymbol ••••"
                 } else {
-                    ShiftlyFormatters.formatCurrency(currencySymbol, cutoffSummary.totalEarnings)
+                    formatHomeCurrency(currencySymbol, cutoffSummary.totalEarnings)
                 },
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    lineHeight = 24.sp,
+                    fontSize = 18.sp,
+                    lineHeight = 22.sp,
                     fontFeatureSettings = "tnum"
                 ),
                 color = if (hasCutoffShifts) colors.textPrimary else colors.textMuted,
@@ -1367,7 +1431,7 @@ fun HomePayAndLoansRow(
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum"
                 ),
-                color = colors.textSecondary,
+                color = colors.textSecondaryStrong,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1389,10 +1453,11 @@ fun HomePayAndLoansRow(
         ) {
             Text(
                 text = "Loans",
-                style = MaterialTheme.typography.labelMedium.copy(
+                style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp
                 ),
                 color = colors.textMuted,
                 maxLines = 1
@@ -1407,28 +1472,29 @@ fun HomePayAndLoansRow(
                 val isOverdue = topLoan.dueStatus == LoanDueStatus.OVERDUE
                 Text(
                     text = topLoan.name,
-                    style = MaterialTheme.typography.titleSmall.copy(
+                    style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        lineHeight = 19.sp
+                        fontSize = 18.sp,
+                        lineHeight = 22.sp
                     ),
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (balancesHidden) {
                         "$currencySymbol •••/mo"
                     } else {
-                        "${ShiftlyFormatters.formatCurrency(currencySymbol, monthly)}/mo"
+                        "${formatHomeCurrency(currencySymbol, monthly)}/mo"
                     },
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontSize = 12.sp,
                         fontFeatureSettings = "tnum"
                     ),
-                    color = colors.textSecondary,
+                    color = colors.textSecondaryStrong,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1451,21 +1517,23 @@ fun HomePayAndLoansRow(
             } else {
                 Text(
                     text = "No loans",
-                    style = MaterialTheme.typography.titleSmall.copy(
+                    style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = TikTokSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        lineHeight = 22.sp
                     ),
                     color = colors.textMuted,
                     maxLines = 1
                 )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Track in Tools",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontSize = 12.sp
                     ),
-                    color = colors.textSecondary,
+                    color = colors.textSecondaryStrong,
                     maxLines = 1
                 )
             }
@@ -1549,7 +1617,7 @@ fun HomeLiveActionStrip(
                 text = if (balancesHidden) {
                     "$currencySymbol ••• · End"
                 } else {
-                    "${ShiftlyFormatters.formatCurrency(currencySymbol, runningPay)} · End"
+                    "${formatHomeCurrency(currencySymbol, runningPay)} · End"
                 },
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = TikTokSansFontFamily,
@@ -1605,7 +1673,7 @@ fun HomeLiveActionStrip(
                 text = if (balancesHidden) {
                     "$currencySymbol ••• · Pay"
                 } else {
-                    "${ShiftlyFormatters.formatCurrency(currencySymbol, dueSoonBill.amount)} · Pay"
+                    "${formatHomeCurrency(currencySymbol, dueSoonBill.amount)} · Pay"
                 },
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = TikTokSansFontFamily,
@@ -2197,7 +2265,7 @@ fun HomeRecentActivityCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            HomeSectionHeaderLabel(text = "RECENT ACTIVITY")
+            HomeSectionHeaderLabel(text = "Recent activity")
 
             if (recentThree.isNotEmpty()) {
                 HomeCardViewPill(
@@ -2285,7 +2353,7 @@ fun HomeRecentActivityCard(
                             text = if (balancesHidden) {
                                 "$currencySymbol ••••"
                             } else {
-                                ShiftlyFormatters.formatCurrency(
+                                formatHomeCurrency(
                                     symbol = currencySymbol,
                                     amount = amount,
                                     showPlus = isPositive,

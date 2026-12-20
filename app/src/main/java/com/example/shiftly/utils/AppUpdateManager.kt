@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.4.6",
+            versionName = "4.4.7",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Joined Home, Tools, and plus into one floating bar",
+                "Added a soft black fade behind the bottom bar",
+                "Moved Settings to a gear icon beside the top bell",
+                "Matched labels, decimals, and text sizes on Home",
+                "Added space so Recent activity never gets cut off"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.4.6",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Moved card wallet to the top above cash flow",
                 "Removed borders and dividers for a cleaner Home screen",

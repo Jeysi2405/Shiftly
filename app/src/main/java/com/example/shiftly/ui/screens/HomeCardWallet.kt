@@ -308,10 +308,10 @@ fun HomeStackedCardWallet(
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = TikTokSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        lineHeight = 18.sp
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp
                     ),
-                    color = colors.textSecondaryStrong,
+                    color = colors.textMuted,
                     modifier = Modifier.semantics { heading() }
                 )
             }
@@ -733,7 +733,7 @@ private fun FlippableBankCard(
                         text = if (balancesHidden) {
                             "$currencySymbol $MASKED_BALANCE"
                         } else {
-                            ShiftlyFormatters.formatCurrency(currencySymbol, card.balance)
+                            formatHomeCurrency(currencySymbol, card.balance)
                         },
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontFamily = TikTokSansFontFamily,

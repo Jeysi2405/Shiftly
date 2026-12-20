@@ -102,7 +102,7 @@ sealed class Screen(
 
     companion object {
         val bottomNavItems: List<Screen> by lazy {
-            listOf(Home, Tools, Profile)
+            listOf(Home, Tools)
         }
     }
 }

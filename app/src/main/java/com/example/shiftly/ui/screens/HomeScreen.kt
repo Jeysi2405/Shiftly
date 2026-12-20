@@ -51,6 +51,7 @@ fun HomeScreen(
     onNavigateToSplitBill: () -> Unit = {},
     onNavigateToRecurringBills: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onLogShiftClick: () -> Unit = onNavigateToDuties,
     onShowMessage: (String) -> Unit = {},
 ) {
@@ -98,6 +99,7 @@ fun HomeScreen(
         onNavigateToRecentActivity = onNavigateToRecentActivity,
         onNavigateToRecurringBills = onNavigateToRecurringBills,
         onOpenLoans = onOpenLoans,
+        onOpenSettings = onOpenSettings,
         onLogShiftClick = onLogShiftClick,
         onToggleBalancesHidden = { viewModel.toggleBalancesHidden(state.balancesHidden) },
         onClockInLiveShift = {
@@ -168,6 +170,7 @@ fun HomeScreenContent(
     onNavigateToRecentActivity: () -> Unit = {},
     onNavigateToRecurringBills: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onLogShiftClick: () -> Unit = onNavigateToDuties,
     onToggleBalancesHidden: () -> Unit = {},
     onClockInLiveShift: () -> Unit = {},
@@ -232,7 +235,7 @@ fun HomeScreenContent(
                 .statusBarsPadding(),
             contentPadding = PaddingValues(
                 top = 8.dp,
-                bottom = navBarBottomPadding + 124.dp
+                bottom = navBarBottomPadding + 148.dp
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -240,7 +243,8 @@ fun HomeScreenContent(
                 HomeAppBarHeader(
                     unreadCount = state.unreadNotificationCount,
                     isInboxOpen = isInboxOpen,
-                    onNotificationClick = onNotificationClick
+                    onNotificationClick = onNotificationClick,
+                    onSettingsClick = onOpenSettings
                 )
             }
 
