@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.IouEntrySetting
@@ -16,10 +17,14 @@ import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.local.actualIsCompleted
 import com.example.shiftly.data.local.actualRemainingBalance
 import com.example.shiftly.data.local.dueStatus
+import com.example.shiftly.data.local.nextDueDate
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.SplitBillMath
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +36,7 @@ import kotlinx.coroutines.launch
 @Immutable
 data class ToolsUiState(
     val currencySymbol: String = "₱",
+    val balancesHidden: Boolean = false,
     val iouEntries: List<IouEntrySetting> = emptyList(),
     val currentMonthExpensesTotal: Double = 0.0,
     val currentMonthExpensesCount: Int = 0,
@@ -41,9 +47,12 @@ data class ToolsUiState(
     val activeLoansCount: Int = 0,
     val activeLoansTotalRemaining: Double = 0.0,
     val overdueLoansCount: Int = 0,
+    val nextLoanDueLabel: String = "",
     val recurringBillsCount: Int = 0,
     val recurringBillsUnpaidCount: Int = 0,
     val recurringBillsUnpaidTotal: Double = 0.0,
+    val overdueBillsCount: Int = 0,
+    val nextBillDueLabel: String = "",
     val ytdThirteenthAccrued: Double = 0.0,
     val totalWalletBalance: Double = 0.0,
     val walletsCount: Int = 0
@@ -53,12 +62,22 @@ class ToolsViewModel(
     private val repository: ShiftlyRepository
 ) : ViewModel() {
 
+    private data class WalletsShiftsCards(
+        val shifts: List<ShiftEntity>,
+        val wallets: List<WalletEntity>,
+        val transfers: List<WalletTransferEntity>,
+        val bankCards: List<BankCardEntity>,
+        val balancesHidden: Boolean
+    )
+
     private val walletsAndShiftsFlow = combine(
         repository.allShifts,
         repository.allWallets,
-        repository.allWalletTransfers
-    ) { shifts, wallets, transfers ->
-        Triple(shifts, wallets, transfers)
+        repository.allWalletTransfers,
+        repository.allBankCards,
+        repository.balancesHidden
+    ) { shifts, wallets, transfers, cards, hidden ->
+        WalletsShiftsCards(shifts, wallets, transfers, cards, hidden)
     }
 
     val uiState: StateFlow<ToolsUiState> = combine(
@@ -81,15 +100,16 @@ class ToolsViewModel(
         val loans = values[4] as List<InstallmentLoanWithPayments>
         @Suppress("UNCHECKED_CAST")
         val recurringBills = values[5] as List<RecurringBillEntity>
-        @Suppress("UNCHECKED_CAST")
-        val triple = values[6] as Triple<List<ShiftEntity>, List<WalletEntity>, List<WalletTransferEntity>>
-        val shifts = triple.first
-        val wallets = triple.second
-        val transfers = triple.third
+        val extra = values[6] as WalletsShiftsCards
+        val shifts = extra.shifts
+        val wallets = extra.wallets
+        val transfers = extra.transfers
+        val bankCards = extra.bankCards
 
         val today = LocalDate.now()
         val currentMonth = YearMonth.from(today)
         val currentMonthKey = currentMonth.toString()
+        val dueFormatter = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
 
         var monthExpTotal = 0.0
         var monthExpCount = 0
@@ -105,17 +125,49 @@ class ToolsViewModel(
 
         val splitSummary = SplitBillMath.summarizeFriendsOwed(splitBills)
         val unpaidIous = ious.filter { !it.isSettled }
-        val activeLoans = loans.filter { !it.actualIsCompleted && it.actualRemainingBalance > 0.009 }
+        val activeLoans = loans
+            .filter { !it.actualIsCompleted && it.actualRemainingBalance > 0.009 }
+            .sortedBy { it.loan.nextDueDate() }
         val overdueLoans = activeLoans.count { it.loan.dueStatus(today) == LoanDueStatus.OVERDUE }
-        val unpaidRecurring = recurringBills.filter { bill ->
-            bill.lastPaidMonthKey != currentMonthKey && bill.id !in paidBillIds
+        val nextLoanDueLabel = activeLoans.firstOrNull()?.let { entry ->
+            val nextDue = entry.loan.nextDueDate()
+            val daysUntil = ChronoUnit.DAYS.between(today, nextDue)
+            when {
+                daysUntil < 0L -> "Overdue ${nextDue.format(dueFormatter)}"
+                daysUntil == 0L -> "Due today"
+                daysUntil == 1L -> "Due tomorrow"
+                else -> "Due ${nextDue.format(dueFormatter)}"
+            }
+        }.orEmpty()
+
+        val unpaidRecurring = recurringBills
+            .filter { bill -> bill.lastPaidMonthKey != currentMonthKey && bill.id !in paidBillIds }
+            .sortedBy { bill -> bill.dueDayOfMonth.coerceIn(1, currentMonth.lengthOfMonth()) }
+        var overdueBills = 0
+        val nextBillDueLabel = unpaidRecurring.firstOrNull()?.let { bill ->
+            val clampedDay = bill.dueDayOfMonth.coerceIn(1, currentMonth.lengthOfMonth())
+            val dueDate = currentMonth.atDay(clampedDay)
+            val daysUntil = ChronoUnit.DAYS.between(today, dueDate)
+            if (daysUntil < 0L) overdueBills++
+            when {
+                daysUntil < 0L -> "Overdue ${dueDate.format(dueFormatter)}"
+                daysUntil == 0L -> "Due today"
+                daysUntil == 1L -> "Due tomorrow"
+                else -> "Due ${dueDate.format(dueFormatter)}"
+            }
+        }.orEmpty()
+        if (overdueBills == 0 && unpaidRecurring.isNotEmpty()) {
+            overdueBills = unpaidRecurring.count { bill ->
+                val d = bill.dueDayOfMonth.coerceIn(1, currentMonth.lengthOfMonth())
+                ChronoUnit.DAYS.between(today, currentMonth.atDay(d)) < 0L
+            }
         }
 
         val ytdShifts = shifts.filter { LocalDate.ofEpochDay(it.dateEpochDay).year == today.year }
         val ytdThirteenth = ytdShifts.sumOf { it.totalEarned.coerceAtLeast(0.0) } / 12.0
 
         val allLoanPayments = loans.flatMap { it.payments }
-        val totalWalletBalance = wallets.sumOf { w ->
+        val roomWalletBalance = wallets.sumOf { w ->
             val key = w.name.trim()
             val expOut = expenses.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
             val loanOut = allLoanPayments.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amountPaid.coerceAtLeast(0.0) }
@@ -123,9 +175,13 @@ class ToolsViewModel(
             val txOut = transfers.filter { it.fromWallet.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
             w.initialBalance + txIn - expOut - loanOut - txOut
         }
+        val cardBalanceTotal = bankCards.sumOf { it.balance }
+        val totalWalletBalance = cardBalanceTotal + roomWalletBalance
+        val walletsCount = if (bankCards.isNotEmpty()) bankCards.size else wallets.size
 
         ToolsUiState(
             currencySymbol = currency,
+            balancesHidden = extra.balancesHidden,
             iouEntries = ious,
             currentMonthExpensesTotal = monthExpTotal,
             currentMonthExpensesCount = monthExpCount,
@@ -136,12 +192,15 @@ class ToolsViewModel(
             activeLoansCount = activeLoans.size,
             activeLoansTotalRemaining = activeLoans.sumOf { it.actualRemainingBalance },
             overdueLoansCount = overdueLoans,
+            nextLoanDueLabel = nextLoanDueLabel,
             recurringBillsCount = recurringBills.size,
             recurringBillsUnpaidCount = unpaidRecurring.size,
             recurringBillsUnpaidTotal = unpaidRecurring.sumOf { it.amount.coerceAtLeast(0.0) },
+            overdueBillsCount = overdueBills,
+            nextBillDueLabel = nextBillDueLabel,
             ytdThirteenthAccrued = ytdThirteenth,
             totalWalletBalance = totalWalletBalance,
-            walletsCount = wallets.size
+            walletsCount = walletsCount
         )
     }
         .flowOn(Dispatchers.IO)

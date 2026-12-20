@@ -73,7 +73,7 @@ import com.example.shiftly.utils.ShiftlyFormatters
 import java.util.UUID
 import kotlinx.coroutines.delay
 
-private val ToolsGlassCardShape = RoundedCornerShape(24.dp)
+private val ToolsGlassCardShape = RoundedCornerShape(22.dp)
 
 @Composable
 private fun Modifier.trensitToolGlassCard(
@@ -83,11 +83,6 @@ private fun Modifier.trensitToolGlassCard(
     return this
         .clip(shape)
         .background(colors.card, shape)
-        .border(
-            width = 1.dp,
-            color = colors.border,
-            shape = shape
-        )
 }
 
 @Composable
@@ -99,82 +94,127 @@ internal fun ToolActionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     summaryPrimaryColor: Color = ShiftlyColors.current.textPrimary,
-    summarySecondaryColor: Color = ShiftlyColors.current.textMuted
+    summarySecondaryColor: Color = ShiftlyColors.current.textSecondaryStrong
 ) {
     val colors = ShiftlyColors.current
-    Box(
+    Column(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 166.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 114.dp)
             .trensitToolGlassCard(shape = ToolsGlassCardShape)
             .shiftlyPressClickable(onClick = onClick)
-            .padding(16.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ShiftlyAnimatedIcon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = colors.textPrimary,
-                    animateOnMount = false,
-                    modifier = Modifier.size(26.dp)
-                )
-                Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = null,
-                    tint = colors.textMuted.copy(alpha = 0.75f),
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.textSecondaryStrong,
+                modifier = Modifier.size(18.dp)
+            )
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium.copy(
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp
+                ),
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            modifier = Modifier.padding(top = 12.dp)
+        ) {
+            Text(
+                text = summaryPrimary,
+                style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = TikTokSansFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    lineHeight = 20.sp
+                    fontSize = 18.sp,
+                    lineHeight = 22.sp
+                ).tabular(),
+                color = summaryPrimaryColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = summarySecondary,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp
+                ).tabular(),
+                color = summarySecondaryColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ToolCompactRow(
+    title: String,
+    icon: ImageVector,
+    hint: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 52.dp)
+            .trensitToolGlassCard(shape = RoundedCornerShape(18.dp))
+            .shiftlyPressClickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.textMuted,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = TikTokSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp
                 ),
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-
-            HorizontalDivider(thickness = 1.dp, color = colors.border)
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = summaryPrimary,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        lineHeight = 20.sp
-                    ).tabular(),
-                    color = summaryPrimaryColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = summarySecondary,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp
-                    ).tabular(),
-                    color = summarySecondaryColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = TikTokSansFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp
+            ),
+            color = colors.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

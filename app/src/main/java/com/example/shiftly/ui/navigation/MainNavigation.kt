@@ -585,6 +585,10 @@ private fun MainDashboardShell(
                             ToolsScreen(
                                 repository = repository,
                                 onOpenExpense = onOpenExpense,
+                                onQuickAddExpense = {
+                                    selectedQuickTab = QuickActionTab.EXPENSE
+                                    isQuickActionSheetOpen = true
+                                },
                                 onOpenSplitBill = onOpenSplitBill,
                                 onOpenLoans = { navController.navigate(Screen.ActiveLoans.route) },
                                 onOpenRecurringBills = {

@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,10 +25,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.CallSplit
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
@@ -40,7 +42,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -75,6 +79,7 @@ fun ToolsScreen(
     onOpenRecurringBills: () -> Unit = {},
     onOpenPayrollTracker: () -> Unit = {},
     onOpenWallets: () -> Unit = {},
+    onQuickAddExpense: () -> Unit = onOpenExpense,
     onShowMessage: (String) -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
@@ -96,7 +101,8 @@ fun ToolsScreen(
         onOpenInstallmentLoans = onOpenInstallmentLoans,
         onOpenRecurringBills = onOpenRecurringBills,
         onOpenPayrollTracker = onOpenPayrollTracker,
-        onOpenWallets = onOpenWallets
+        onOpenWallets = onOpenWallets,
+        onQuickAddExpense = onQuickAddExpense
     )
 
     if (showUtangSheet) {
@@ -179,6 +185,20 @@ fun ToolsScreen(
     }
 }
 
+private data class ToolTileSpec(
+    val key: String,
+    val title: String,
+    val icon: ImageVector,
+    val isActive: Boolean,
+    val priority: Int,
+    val primaryText: String,
+    val secondaryText: String,
+    val primaryColor: Color,
+    val secondaryColor: Color,
+    val emptyHint: String,
+    val onClick: () -> Unit
+)
+
 @Composable
 fun ToolsScreenContent(
     state: ToolsUiState = ToolsUiState(),
@@ -189,6 +209,7 @@ fun ToolsScreenContent(
     onOpenRecurringBills: () -> Unit = {},
     onOpenPayrollTracker: () -> Unit = {},
     onOpenWallets: () -> Unit = {},
+    onQuickAddExpense: () -> Unit = onOpenExpense,
     listState: LazyListState = rememberLazyListState()
 ) {
     val colors = ShiftlyColors.current
@@ -198,210 +219,234 @@ fun ToolsScreenContent(
         LocalDate.now().month.getDisplayName(TextStyle.SHORT, locale)
     }
     val currency = state.currencySymbol
+    val isHidden = state.balancesHidden
+    val maskedAmount = "$currency ••••"
 
     val hasExpenses = state.currentMonthExpensesTotal > 0.004 || state.currentMonthExpensesCount > 0
-    val expensePrimary = if (hasExpenses) {
-        ShiftlyFormatters.formatCurrency(currency, state.currentMonthExpensesTotal)
-    } else {
-        "No spend yet"
-    }
-    val expenseSecondary = if (state.currentMonthExpensesCount > 0) {
-        "$monthShort · ${state.currentMonthExpensesCount} ${if (state.currentMonthExpensesCount == 1) "entry" else "entries"}"
-    } else {
-        "$monthShort spending"
-    }
-
     val hasPendingSplit = state.pendingSplitAmount > 0.004 || state.pendingSplitBillCount > 0
-    val splitPrimary = if (state.pendingSplitAmount > 0.004) {
-        ShiftlyFormatters.formatCurrency(currency, state.pendingSplitAmount)
-    } else {
-        "All settled"
-    }
-    val splitSecondary = if (state.pendingSplitBillCount > 0) {
-        "${state.pendingSplitBillCount} pending ${if (state.pendingSplitBillCount == 1) "split" else "splits"}"
-    } else {
-        "Split group bills fast"
-    }
-
     val hasUnpaidUtang = state.unpaidUtangCount > 0
-    val utangPrimary = if (hasUnpaidUtang) {
-        "${state.unpaidUtangCount} unpaid"
-    } else {
-        "All settled"
-    }
-    val utangSecondary = if (hasUnpaidUtang) {
-        "${ShiftlyFormatters.formatCurrency(currency, state.unpaidUtangTotal)} open"
-    } else {
-        "Pautang & Humiram"
-    }
-
     val hasActiveLoans = state.activeLoansCount > 0
-    val loansPrimary = if (hasActiveLoans) {
-        ShiftlyFormatters.formatCurrency(currency, state.activeLoansTotalRemaining)
-    } else {
-        "No active loans"
-    }
-    val loansSecondary = when {
-        state.overdueLoansCount > 0 -> "${state.overdueLoansCount} overdue · ${state.activeLoansCount} active"
-        hasActiveLoans -> "${state.activeLoansCount} active ${if (state.activeLoansCount == 1) "plan" else "plans"}"
-        else -> "Track installments"
-    }
-
     val hasRecurring = state.recurringBillsCount > 0
-    val recurringPrimary = when {
-        state.recurringBillsUnpaidCount > 0 -> ShiftlyFormatters.formatCurrency(currency, state.recurringBillsUnpaidTotal)
-        hasRecurring -> "All paid"
-        else -> "No bills yet"
-    }
-    val recurringSecondary = when {
-        state.recurringBillsUnpaidCount > 0 -> "${state.recurringBillsUnpaidCount} due in $monthShort"
-        hasRecurring -> "${state.recurringBillsCount} monthly ${if (state.recurringBillsCount == 1) "bill" else "bills"}"
-        else -> "Monthly bills & rent"
-    }
+    val hasThirteenth = state.ytdThirteenthAccrued > 0.0005
+    val hasWallets = state.walletsCount > 0 || kotlin.math.abs(state.totalWalletBalance) > 0.004
 
-    Column(
+    val loanNeedsAttention = state.overdueLoansCount > 0 || state.nextLoanDueLabel.startsWith("Due today") || state.nextLoanDueLabel.startsWith("Due tomorrow")
+    val billNeedsAttention = state.overdueBillsCount > 0 || state.nextBillDueLabel.startsWith("Due today") || state.nextBillDueLabel.startsWith("Due tomorrow")
+
+    val allTools = listOf(
+        ToolTileSpec(
+            key = "expenses",
+            title = "Expenses",
+            icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+            isActive = hasExpenses,
+            priority = 30,
+            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.currentMonthExpensesTotal),
+            secondaryText = "$monthShort · ${state.currentMonthExpensesCount} ${if (state.currentMonthExpensesCount == 1) "entry" else "entries"}",
+            primaryColor = colors.coralTextOnSurface,
+            secondaryColor = colors.textSecondaryStrong,
+            emptyHint = "Add spend",
+            onClick = if (hasExpenses) onOpenExpense else onQuickAddExpense
+        ),
+        ToolTileSpec(
+            key = "loans",
+            title = "Loans",
+            icon = Icons.Outlined.CreditCard,
+            isActive = hasActiveLoans,
+            priority = if (loanNeedsAttention) 5 else 25,
+            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.activeLoansTotalRemaining),
+            secondaryText = state.nextLoanDueLabel.ifBlank { "${state.activeLoansCount} active" },
+            primaryColor = colors.textPrimary,
+            secondaryColor = if (state.overdueLoansCount > 0) colors.coralTextOnSurface else colors.textSecondaryStrong,
+            emptyHint = "Add loan",
+            onClick = onOpenInstallmentLoans
+        ),
+        ToolTileSpec(
+            key = "recurring",
+            title = "Recurring bills",
+            icon = Icons.Outlined.EventRepeat,
+            isActive = hasRecurring,
+            priority = if (billNeedsAttention) 4 else if (state.recurringBillsUnpaidCount > 0) 15 else 40,
+            primaryText = when {
+                state.recurringBillsUnpaidCount > 0 -> if (isHidden) maskedAmount else formatHomeCurrency(currency, state.recurringBillsUnpaidTotal)
+                else -> "All paid"
+            },
+            secondaryText = when {
+                state.nextBillDueLabel.isNotBlank() -> state.nextBillDueLabel
+                else -> "${state.recurringBillsCount} monthly ${if (state.recurringBillsCount == 1) "bill" else "bills"}"
+            },
+            primaryColor = if (state.recurringBillsUnpaidCount > 0) colors.coralTextOnSurface else colors.mintTextOnSurface,
+            secondaryColor = if (state.overdueBillsCount > 0) colors.coralTextOnSurface else colors.textSecondaryStrong,
+            emptyHint = "Add bill",
+            onClick = onOpenRecurringBills
+        ),
+        ToolTileSpec(
+            key = "split",
+            title = "Split bill",
+            icon = Icons.AutoMirrored.Outlined.CallSplit,
+            isActive = hasPendingSplit,
+            priority = if (hasPendingSplit) 20 else 60,
+            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.pendingSplitAmount),
+            secondaryText = "${state.pendingSplitBillCount} pending ${if (state.pendingSplitBillCount == 1) "split" else "splits"}",
+            primaryColor = colors.mintTextOnSurface,
+            secondaryColor = colors.textSecondaryStrong,
+            emptyHint = "Split a bill",
+            onClick = onOpenSplitBill
+        ),
+        ToolTileSpec(
+            key = "utang",
+            title = "Utang",
+            icon = Icons.Outlined.Payments,
+            isActive = hasUnpaidUtang,
+            priority = if (hasUnpaidUtang) 22 else 65,
+            primaryText = "${state.unpaidUtangCount} unpaid",
+            secondaryText = if (isHidden) "$currency •••• open" else "${formatHomeCurrency(currency, state.unpaidUtangTotal)} open",
+            primaryColor = colors.textPrimary,
+            secondaryColor = colors.textSecondaryStrong,
+            emptyHint = "Borrowed & lent",
+            onClick = onOpenUtangTracker
+        ),
+        ToolTileSpec(
+            key = "thirteenth",
+            title = "13th month",
+            icon = Icons.Outlined.CalendarMonth,
+            isActive = hasThirteenth,
+            priority = 35,
+            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.ytdThirteenthAccrued),
+            secondaryText = "Pay & deductions",
+            primaryColor = colors.mintTextOnSurface,
+            secondaryColor = colors.textSecondaryStrong,
+            emptyHint = "Pay & deductions",
+            onClick = onOpenPayrollTracker
+        ),
+        ToolTileSpec(
+            key = "wallets",
+            title = "Wallets",
+            icon = Icons.Outlined.AccountBalanceWallet,
+            isActive = hasWallets,
+            priority = 38,
+            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.totalWalletBalance),
+            secondaryText = "${state.walletsCount} ${if (state.walletsCount == 1) "wallet" else "wallets"}",
+            primaryColor = if (state.totalWalletBalance > 0.004) colors.textPrimary else colors.textMuted,
+            secondaryColor = colors.textSecondaryStrong,
+            emptyHint = "Add wallet",
+            onClick = onOpenWallets
+        )
+    )
+
+    val activeTools = allTools.filter { it.isActive }.sortedBy { it.priority }
+    val emptyTools = allTools.filter { !it.isActive }.sortedBy { it.priority }
+    val activePairs = activeTools.chunked(2)
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.background)
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Text(
-                text = "Tools",
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 30.sp,
-                    lineHeight = 36.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() }
-            )
-        }
-
         LazyColumn(
             state = listState,
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxSize()
+                .statusBarsPadding(),
             contentPadding = PaddingValues(
                 start = 16.dp,
-                top = 6.dp,
+                top = 74.dp,
                 end = 16.dp,
-                bottom = navBarBottomPadding + 112.dp
+                bottom = navBarBottomPadding + 148.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item(key = "tools_trackers_group", contentType = "tool_group") {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+            activePairs.forEachIndexed { rowIndex, pair ->
+                item(key = "active_row_$rowIndex", contentType = "active_pair") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        ToolActionCard(
-                            title = "Expenses",
-                            icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                            summaryPrimary = expensePrimary,
-                            summarySecondary = expenseSecondary,
-                            summaryPrimaryColor = if (hasExpenses) colors.coralTextOnSurface else colors.textMuted,
-                            onClick = onOpenExpense,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ToolActionCard(
-                            title = "Split Bill",
-                            icon = Icons.AutoMirrored.Outlined.CallSplit,
-                            summaryPrimary = splitPrimary,
-                            summarySecondary = splitSecondary,
-                            summaryPrimaryColor = if (hasPendingSplit) colors.mintTextOnSurface else colors.textMuted,
-                            onClick = onOpenSplitBill,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        ToolActionCard(
-                            title = "Utang",
-                            icon = Icons.Outlined.Payments,
-                            summaryPrimary = utangPrimary,
-                            summarySecondary = utangSecondary,
-                            summaryPrimaryColor = if (hasUnpaidUtang) colors.textPrimary else colors.textMuted,
-                            onClick = onOpenUtangTracker,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ToolActionCard(
-                            title = "Loans",
-                            icon = Icons.Outlined.CreditCard,
-                            summaryPrimary = loansPrimary,
-                            summarySecondary = loansSecondary,
-                            summaryPrimaryColor = if (hasActiveLoans) colors.textPrimary else colors.textMuted,
-                            summarySecondaryColor = if (state.overdueLoansCount > 0) colors.coralTextOnSurface else colors.textMuted,
-                            onClick = onOpenInstallmentLoans,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    ToolActionCard(
-                        title = "Recurring Bills",
-                        icon = Icons.Outlined.EventRepeat,
-                        summaryPrimary = recurringPrimary,
-                        summarySecondary = recurringSecondary,
-                        summaryPrimaryColor = when {
-                            state.recurringBillsUnpaidCount > 0 -> colors.coralTextOnSurface
-                            hasRecurring -> colors.mintTextOnSurface
-                            else -> colors.textMuted
-                        },
-                        onClick = onOpenRecurringBills,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        ToolActionCard(
-                            title = "13th Month",
-                            icon = Icons.Outlined.ReceiptLong,
-                            summaryPrimary = if (state.ytdThirteenthAccrued > 0.0005) {
-                                ShiftlyFormatters.formatCurrency(currency, state.ytdThirteenthAccrued)
-                            } else {
-                                "No accrual yet"
-                            },
-                            summarySecondary = "13th month & deductions",
-                            summaryPrimaryColor = if (state.ytdThirteenthAccrued > 0.0005) colors.mintTextOnSurface else colors.textMuted,
-                            onClick = onOpenPayrollTracker,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ToolActionCard(
-                            title = "Wallets",
-                            icon = Icons.Outlined.AccountBalanceWallet,
-                            summaryPrimary = if (state.walletsCount > 0) {
-                                ShiftlyFormatters.formatCurrency(currency, state.totalWalletBalance)
-                            } else {
-                                "Cash, GCash, Maya"
-                            },
-                            summarySecondary = if (state.walletsCount > 0) {
-                                "${state.walletsCount} wallets"
-                            } else {
-                                "Track balances"
-                            },
-                            summaryPrimaryColor = if (state.totalWalletBalance > 0.0005) colors.textPrimary else colors.textMuted,
-                            onClick = onOpenWallets,
-                            modifier = Modifier.weight(1f)
-                        )
+                        pair.forEach { spec ->
+                            ToolActionCard(
+                                title = spec.title,
+                                icon = spec.icon,
+                                summaryPrimary = spec.primaryText,
+                                summarySecondary = spec.secondaryText,
+                                summaryPrimaryColor = spec.primaryColor,
+                                summarySecondaryColor = spec.secondaryColor,
+                                onClick = spec.onClick,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (pair.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
+
+            emptyTools.forEach { spec ->
+                item(key = "empty_${spec.key}", contentType = "empty_row") {
+                    ToolCompactRow(
+                        title = spec.title,
+                        icon = spec.icon,
+                        hint = spec.emptyHint,
+                        onClick = spec.onClick
+                    )
+                }
+            }
         }
+
+        // Sticky header with smooth solid-to-clear black fade directly below
+        Column(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.background)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    text = "Tools",
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontFamily = TikTokSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        lineHeight = 36.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(22.dp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                colors.background,
+                                colors.background.copy(alpha = 0.7f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+        }
+
+        // Bottom clear-to-black fade behind floating bar
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(navBarBottomPadding + 100.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            colors.background.copy(alpha = 0.78f),
+                            colors.background
+                        )
+                    )
+                )
+        )
     }
 }
 
