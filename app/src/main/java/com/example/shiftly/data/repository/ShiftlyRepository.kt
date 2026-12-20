@@ -338,6 +338,17 @@ class ShiftlyRepository(context: Context) {
         }
     }
 
+    suspend fun restoreLoanPayment(loanId: Long, payment: LoanPaymentEntity) = withContext(Dispatchers.IO) {
+        installmentLoanMutex.withLock {
+            db.withTransaction {
+                installmentLoanDao.insertLoanPayment(payment.copy(id = 0))
+                val existingLoan = installmentLoanDao.getLoanByIdOnce(loanId) ?: return@withTransaction
+                val updatedPaidMonths = (existingLoan.paidMonths + 1).coerceAtMost(existingLoan.termsInMonths)
+                installmentLoanDao.updateInstallmentLoan(existingLoan.copy(paidMonths = updatedPaidMonths))
+            }
+        }
+    }
+
     suspend fun deleteInstallmentLoan(loan: InstallmentLoanEntity) = withContext(Dispatchers.IO) {
         installmentLoanMutex.withLock {
             db.withTransaction {

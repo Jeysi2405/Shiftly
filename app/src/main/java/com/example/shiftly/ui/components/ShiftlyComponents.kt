@@ -374,9 +374,22 @@ fun ShiftlyToolSheetContainer(
                     .navigationBarsPadding()
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // Drag handle
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(ShiftlyColors.current.dragHandle)
+                    )
+                }
                 ShiftlySheetHeader(
                     title = title,
                     trailingContent = trailingContent
@@ -2836,8 +2849,7 @@ fun ShiftlyDeleteConfirmDialog(
         ) {
             Surface(
                 shape = DialogCardShape,
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.hairlineRim),
+                color = colors.card,
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = 360.dp)
@@ -3101,7 +3113,8 @@ fun ShiftlyFormTextField(
     formatThousands: Boolean = (keyboardType == KeyboardType.Decimal && !leadingPrefix.isNullOrEmpty()),
     cursorColor: Color = ShiftlyColors.current.azureAccent,
     containerColor: Color = ShiftlyColors.current.inputSurface,
-    focusRequester: FocusRequester? = null
+    focusRequester: FocusRequester? = null,
+    showBorder: Boolean = true
 ) {
     val colors = ShiftlyColors.current
     val baseStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -3137,7 +3150,7 @@ fun ShiftlyFormTextField(
         Surface(
             shape = ControlBoxShape,
             color = containerColor,
-            border = BorderStroke(1.dp, colors.inputBorder),
+            border = if (showBorder) BorderStroke(1.dp, colors.inputBorder) else null,
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
             modifier = Modifier
@@ -3219,7 +3232,8 @@ fun ShiftlyFormSelectorField(
     containerColor: Color = ShiftlyColors.current.inputSurface,
     horizontalPadding: Dp = 16.dp,
     iconSpacing: Dp = 10.dp,
-    valueFontSize: TextUnit = 16.sp
+    valueFontSize: TextUnit = 16.sp,
+    showBorder: Boolean = true
 ) {
     val colors = ShiftlyColors.current
     val valueStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -3245,7 +3259,7 @@ fun ShiftlyFormSelectorField(
         Surface(
             shape = ControlBoxShape,
             color = containerColor,
-            border = BorderStroke(1.dp, colors.inputBorder),
+            border = if (showBorder) BorderStroke(1.dp, colors.inputBorder) else null,
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
             modifier = Modifier

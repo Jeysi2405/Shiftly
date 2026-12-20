@@ -731,7 +731,13 @@ private fun MainDashboardShell(
                                 onEditLoan = { loan ->
                                     navController.navigate(Screen.EditLoan.createRoute(loan.id))
                                 },
-                                onShowMessage = showMessage
+                                onOpenWallets = {
+                                    navController.navigate(Screen.Wallets.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onShowMessage = showMessage,
+                                onShowUndoMessage = showUndoMessage
                             )
                         }
                     }
@@ -2603,7 +2609,7 @@ private fun SelectLoanGridBottomSheet(
     }
 }
 
-private data class QuickAddWalletOption(
+internal data class QuickAddWalletOption(
     val key: String,
     val displayName: String,
     val balance: Double,
@@ -2611,6 +2617,83 @@ private data class QuickAddWalletOption(
     val last4: String = "",
     val cardAccentColor: Color? = null
 )
+
+@Composable
+internal fun rememberQuickAddWalletOptions(repository: ShiftlyRepository): List<QuickAddWalletOption> {
+    val allLoans by repository.allInstallmentLoans.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allWallets by repository.allWallets.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allBankCards by repository.allBankCards.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allExpenses by repository.allExpenses.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allTransfers by repository.allWalletTransfers.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    return remember(allWallets, allBankCards, allExpenses, allLoans, allTransfers) {
+        val allPayments = allLoans.flatMap { it.payments }
+        fun netBalanceFor(key: String, startingBalance: Double): Double {
+            val expOut = allExpenses.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
+            val loanOut = allPayments.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amountPaid.coerceAtLeast(0.0) }
+            val txIn = allTransfers.filter { it.toWallet.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
+            val txOut = allTransfers.filter { it.fromWallet.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
+            return startingBalance + txIn - expOut - loanOut - txOut
+        }
+
+        val list = mutableListOf<QuickAddWalletOption>()
+        val usedKeys = mutableSetOf<String>()
+
+        if (allWallets.isEmpty()) {
+            val fallbackName = "Cash In Hand"
+            list.add(
+                QuickAddWalletOption(
+                    key = fallbackName,
+                    displayName = fallbackName,
+                    balance = netBalanceFor(fallbackName, 0.0),
+                    isCard = false
+                )
+            )
+            usedKeys.add(fallbackName.lowercase(Locale.ROOT))
+        } else {
+            allWallets.forEach { w ->
+                val cleanName = w.name.trim().ifBlank { "Cash In Hand" }
+                list.add(
+                    QuickAddWalletOption(
+                        key = cleanName,
+                        displayName = cleanName,
+                        balance = netBalanceFor(cleanName, w.initialBalance),
+                        isCard = false
+                    )
+                )
+                usedKeys.add(cleanName.lowercase(Locale.ROOT))
+            }
+        }
+
+        allBankCards.forEach { card ->
+            val baseName = card.bankName.trim().ifBlank { "Bank Card" }
+            val last4 = card.last4.trim().takeLast(4)
+            val candidateKey = if (usedKeys.contains(baseName.lowercase(Locale.ROOT)) && last4.isNotEmpty()) {
+                "$baseName ••$last4"
+            } else {
+                baseName
+            }
+            val finalKey = if (usedKeys.contains(candidateKey.lowercase(Locale.ROOT))) {
+                "$candidateKey #${card.id}"
+            } else {
+                candidateKey
+            }
+            usedKeys.add(finalKey.lowercase(Locale.ROOT))
+            list.add(
+                QuickAddWalletOption(
+                    key = finalKey,
+                    displayName = baseName,
+                    balance = netBalanceFor(finalKey, card.balance),
+                    isCard = true,
+                    last4 = last4,
+                    cardAccentColor = BankCardTheme.fromKey(card.colorTheme).accent
+                )
+            )
+        }
+
+        list
+    }
+}
 
 private fun walletIconFor(option: QuickAddWalletOption): ImageVector {
     if (option.isCard) return Icons.Rounded.CreditCard
@@ -2625,7 +2708,7 @@ private fun walletIconFor(option: QuickAddWalletOption): ImageVector {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuickAddWalletPickerSheet(
+internal fun QuickAddWalletPickerSheet(
     wallets: List<QuickAddWalletOption>,
     selectedWalletKey: String,
     currencySymbol: String,

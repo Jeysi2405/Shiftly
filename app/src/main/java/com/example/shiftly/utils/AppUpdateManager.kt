@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.5.2",
+            versionName = "4.5.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Cleaned up Loans screens with flat cards and no outlines",
+                "Fixed wrapped interest rate and added clearer due labels",
+                "Put Pay loan and Simulator side by side with wallet history",
+                "Turned Due day picker into a sheet and fixed the slider",
+                "Connected Log payment to the shared wallet picker"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.5.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Cleaned up Export CSV, Changelog, Feedback, and Legal screens",
                 "Removed borders and divider lines for a cleaner look",
