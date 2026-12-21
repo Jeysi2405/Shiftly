@@ -496,7 +496,7 @@ private fun SettingsScreenContent(
                         start = 16.dp,
                         end = 16.dp,
                         top = 12.dp,
-                        bottom = navBarBottomPadding + 148.dp
+                        bottom = navBarBottomPadding + 96.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
@@ -759,8 +759,8 @@ private fun SettingsScreenPreview() {
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),
-                installedVersion = "4.6.0",
-                updateState = UpdateState.UpToDate("4.6.0"),
+                installedVersion = "4.6.1",
+                updateState = UpdateState.UpToDate("4.6.1"),
                 onBack = {},
                 onOpenSheet = {},
                 onToggleAllNotifications = {},

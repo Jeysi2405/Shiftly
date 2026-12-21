@@ -14,7 +14,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -53,8 +53,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -121,7 +126,9 @@ enum class BankCardTheme(
     }
 }
 
-private val BankCardShape = RoundedCornerShape(22.dp)
+private val BankCardShape = RoundedCornerShape(18.dp)
+private val CompactCardHeight = 132.dp
+private val StackPeekOffset = 11.dp
 private const val MASKED_BALANCE = "•••••"
 
 private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
@@ -266,13 +273,35 @@ fun HomeStackedCardWallet(
     val clipboard = LocalClipboardManager.current
     val haptics = rememberShiftlyHaptics()
 
-    var isFanned by remember { mutableStateOf(false) }
+    var activeCardIndex by rememberSaveable { mutableIntStateOf(0) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    var isDragging by remember { mutableStateOf(false) }
     var flippedCardId by remember { mutableStateOf<Long?>(null) }
     var revealedCardId by remember { mutableStateOf<Long?>(null) }
     var editingCard by remember { mutableStateOf<BankCardEntity?>(null) }
     var showAddEditSheet by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<PendingCardAction?>(null) }
     var showPinSheet by remember { mutableStateOf(false) }
+
+    val safeActiveIndex = if (cards.isNotEmpty()) {
+        ((activeCardIndex % cards.size) + cards.size) % cards.size
+    } else {
+        0
+    }
+    val latestActiveIndex by rememberUpdatedState(safeActiveIndex)
+    val latestCardCount by rememberUpdatedState(cards.size)
+
+    val switchToCard: (Int) -> Unit = { newIndex ->
+        if (cards.isNotEmpty()) {
+            val wrapped = ((newIndex % cards.size) + cards.size) % cards.size
+            if (wrapped != safeActiveIndex) {
+                activeCardIndex = wrapped
+                flippedCardId = null
+                revealedCardId = null
+                haptics.lightTick()
+            }
+        }
+    }
 
     val executeCardAction: (PendingCardAction) -> Unit = { action ->
         val (number, cvv, validThru) = onDecryptCard(action.card)
@@ -361,6 +390,25 @@ fun HomeStackedCardWallet(
                     color = colors.textMuted,
                     modifier = Modifier.semantics { heading() }
                 )
+                if (cards.size > 1) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(colors.inputSurface)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "${safeActiveIndex + 1} / ${cards.size}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = DmSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = colors.textSecondary
+                        )
+                    }
+                }
             }
 
             Row(
@@ -443,170 +491,182 @@ fun HomeStackedCardWallet(
                     color = colors.textSecondary
                 )
             }
-        } else if (isFanned && cards.size > 1) {
-            val pagerState = rememberPagerState(pageCount = { cards.size })
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                HorizontalPager(
-                    state = pagerState,
-                    contentPadding = PaddingValues(end = 24.dp),
-                    pageSpacing = 12.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) { index ->
-                    val card = cards[index]
-                    val isFlipped = flippedCardId == card.id
-                    val isRevealed = revealedCardId == card.id
-                    val decrypted = remember(card, isRevealed) {
-                        if (isRevealed) onDecryptCard(card) else Triple("", "", "")
-                    }
-                    FlippableBankCard(
-                        card = card,
-                        currencySymbol = currencySymbol,
-                        balancesHidden = balancesHidden,
-                        isFlipped = isFlipped,
-                        isRevealed = isRevealed,
-                        revealedNumber = decrypted.first,
-                        revealedCvv = decrypted.second,
-                        revealedValidThru = decrypted.third,
-                        onTapCard = {
-                            haptics.lightTick()
-                            if (flippedCardId == card.id) {
-                                flippedCardId = null
-                                revealedCardId = null
-                            } else {
-                                flippedCardId = card.id
-                            }
-                        },
-                        onEditClick = {
-                            haptics.lightTick()
-                            editingCard = card
-                            showAddEditSheet = true
-                        },
-                        onRevealToggle = {
-                            requestProtectedAction(card, PendingCardActionType.REVEAL)
-                        },
-                        onCopyNumber = {
-                            requestProtectedAction(card, PendingCardActionType.COPY_NUMBER)
-                        },
-                        onCopyCvv = {
-                            requestProtectedAction(card, PendingCardActionType.COPY_CVV)
-                        },
-                        onCopyExpiry = {
-                            requestProtectedAction(card, PendingCardActionType.COPY_EXPIRY)
-                        }
-                    )
-                }
+        } else {
+            val density = LocalDensity.current
+            val swipeThresholdPx = remember(density) { with(density) { 42.dp.toPx() } }
+            val maxDragUpPx = remember(density) { with(density) { 128.dp.toPx() } }
+            val maxDragDownPx = remember(density) { with(density) { 48.dp.toPx() } }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    cards.forEachIndexed { i, _ ->
-                        val active = pagerState.currentPage == i
-                        Box(
-                            modifier = Modifier
-                                .padding(horizontal = 3.dp)
-                                .height(5.dp)
-                                .width(if (active) 16.dp else 5.dp)
-                                .clip(CircleShape)
-                                .background(if (active) colors.azureAccent else colors.textMuted.copy(alpha = 0.35f))
-                        )
-                    }
+            val visibleCount = cards.size.coerceAtMost(3)
+            val totalHeight = CompactCardHeight + StackPeekOffset * (visibleCount - 1)
+            val dragProgress = if (cards.size > 1 && dragOffsetY < 0f) {
+                (-dragOffsetY / (swipeThresholdPx * 2f)).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+
+            // Build visible deck ordered from back (highest depth) to front (depth = 0)
+            val deckEntries = remember(cards, safeActiveIndex, visibleCount) {
+                (visibleCount - 1 downTo 0).map { depth ->
+                    val actualIndex = (safeActiveIndex + depth) % cards.size
+                    Triple(depth, actualIndex, cards[actualIndex])
                 }
             }
-        } else {
-            val stackCount = cards.size.coerceAtMost(4)
-            val peekOffset = 18.dp
-            val totalHeight = 186.dp + peekOffset * (stackCount - 1)
-            val visibleCards = cards.takeLast(stackCount)
+
+            val animatedReleaseOffsetY by animateFloatAsState(
+                targetValue = if (isDragging) dragOffsetY else 0f,
+                animationSpec = if (isDragging) {
+                    spring(dampingRatio = 1f, stiffness = 1800f)
+                } else {
+                    spring(dampingRatio = 0.78f, stiffness = 460f)
+                },
+                label = "cardSwipeOffsetY"
+            )
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(totalHeight)
-                    .pointerInput(cards.size) {
+                    .then(
                         if (cards.size > 1) {
-                            var dragged = 0f
-                            detectHorizontalDragGestures(
-                                onDragEnd = {
-                                    if (kotlin.math.abs(dragged) > 48f) {
-                                        isFanned = true
+                            Modifier.pointerInput(cards.size) {
+                                detectVerticalDragGestures(
+                                    onDragStart = {
+                                        isDragging = true
+                                    },
+                                    onDragEnd = {
+                                        val count = latestCardCount
+                                        val current = latestActiveIndex
+                                        if (count > 1) {
+                                            when {
+                                                dragOffsetY <= -swipeThresholdPx -> {
+                                                    activeCardIndex = (current + 1) % count
+                                                    flippedCardId = null
+                                                    revealedCardId = null
+                                                    haptics.lightTick()
+                                                }
+                                                dragOffsetY >= swipeThresholdPx -> {
+                                                    activeCardIndex = (current - 1 + count) % count
+                                                    flippedCardId = null
+                                                    revealedCardId = null
+                                                    haptics.lightTick()
+                                                }
+                                            }
+                                        }
+                                        dragOffsetY = 0f
+                                        isDragging = false
+                                    },
+                                    onDragCancel = {
+                                        dragOffsetY = 0f
+                                        isDragging = false
+                                    },
+                                    onVerticalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        dragOffsetY = (dragOffsetY + dragAmount)
+                                            .coerceIn(-maxDragUpPx, maxDragDownPx)
                                     }
-                                    dragged = 0f
-                                },
-                                onDragCancel = { dragged = 0f }
-                            ) { _, dragAmount ->
-                                dragged += dragAmount
+                                )
                             }
+                        } else {
+                            Modifier
                         }
-                    }
+                    )
             ) {
-                visibleCards.forEachIndexed { stackPos, card ->
-                    val reversePos = visibleCards.lastIndex - stackPos
-                    val isTopCard = stackPos == visibleCards.lastIndex
-                    val yOffset by animateDpAsState(
-                        targetValue = peekOffset * reversePos,
-                        animationSpec = spring(dampingRatio = 0.8f, stiffness = 420f),
-                        label = "cardStackOffset"
-                    )
-                    val scale by animateFloatAsState(
-                        targetValue = 1f - (reversePos * 0.035f),
-                        animationSpec = spring(dampingRatio = 0.8f, stiffness = 420f),
-                        label = "cardStackScale"
-                    )
-                    val isFlipped = isTopCard && flippedCardId == card.id
-                    val isRevealed = isTopCard && revealedCardId == card.id
-                    val decrypted = remember(card, isRevealed) {
-                        if (isRevealed) onDecryptCard(card) else Triple("", "", "")
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .offset(y = yOffset)
-                            .zIndex(stackPos.toFloat())
-                            .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
-                            }
-                    ) {
-                        FlippableBankCard(
-                            card = card,
-                            currencySymbol = currencySymbol,
-                            balancesHidden = balancesHidden,
-                            isFlipped = isFlipped,
-                            isRevealed = isRevealed,
-                            revealedNumber = decrypted.first,
-                            revealedCvv = decrypted.second,
-                            revealedValidThru = decrypted.third,
-                            onTapCard = {
-                                haptics.lightTick()
-                                if (cards.size > 1 && !isTopCard) {
-                                    isFanned = true
-                                } else if (flippedCardId == card.id) {
-                                    flippedCardId = null
-                                    revealedCardId = null
-                                } else {
-                                    flippedCardId = card.id
-                                }
-                            },
-                            onEditClick = {
-                                haptics.lightTick()
-                                editingCard = card
-                                showAddEditSheet = true
-                            },
-                            onRevealToggle = {
-                                requestProtectedAction(card, PendingCardActionType.REVEAL)
-                            },
-                            onCopyNumber = {
-                                requestProtectedAction(card, PendingCardActionType.COPY_NUMBER)
-                            },
-                            onCopyCvv = {
-                                requestProtectedAction(card, PendingCardActionType.COPY_CVV)
-                            },
-                            onCopyExpiry = {
-                                requestProtectedAction(card, PendingCardActionType.COPY_EXPIRY)
-                            }
+                deckEntries.forEach { (depth, actualIndex, card) ->
+                    key(card.id) {
+                        val isFrontCard = depth == 0
+                        val targetBaseOffsetY = StackPeekOffset * (visibleCount - 1 - depth)
+                        val animatedBaseOffsetY by animateDpAsState(
+                            targetValue = targetBaseOffsetY,
+                            animationSpec = spring(dampingRatio = 0.8f, stiffness = 420f),
+                            label = "cardStackOffset"
                         )
+                        val targetScale = 1f - (depth * 0.045f)
+                        val animatedBaseScale by animateFloatAsState(
+                            targetValue = targetScale,
+                            animationSpec = spring(dampingRatio = 0.8f, stiffness = 420f),
+                            label = "cardStackScale"
+                        )
+
+                        val peekLiftPx = if (!isFrontCard) {
+                            dragProgress * with(density) { StackPeekOffset.toPx() }
+                        } else {
+                            0f
+                        }
+                        val effectiveScale = when {
+                            isFrontCard && animatedReleaseOffsetY < 0f -> {
+                                (animatedBaseScale - dragProgress * 0.06f).coerceAtLeast(0.88f)
+                            }
+                            !isFrontCard -> {
+                                (animatedBaseScale + dragProgress * 0.045f).coerceAtMost(1f)
+                            }
+                            else -> animatedBaseScale
+                        }
+                        val effectiveAlpha = if (isFrontCard && animatedReleaseOffsetY < 0f) {
+                            (1f - dragProgress * 0.25f).coerceAtLeast(0.75f)
+                        } else {
+                            1f
+                        }
+
+                        val isFlipped = isFrontCard && flippedCardId == card.id
+                        val isRevealed = isFrontCard && revealedCardId == card.id
+                        val decrypted = remember(card, isRevealed) {
+                            if (isRevealed) onDecryptCard(card) else Triple("", "", "")
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .offset(y = animatedBaseOffsetY)
+                                .zIndex((visibleCount - depth).toFloat())
+                                .graphicsLayer {
+                                    translationY = if (isFrontCard) animatedReleaseOffsetY else peekLiftPx
+                                    scaleX = effectiveScale
+                                    scaleY = effectiveScale
+                                    alpha = effectiveAlpha
+                                }
+                        ) {
+                            FlippableBankCard(
+                                card = card,
+                                currencySymbol = currencySymbol,
+                                balancesHidden = balancesHidden,
+                                isFlipped = isFlipped,
+                                isRevealed = isRevealed,
+                                revealedNumber = decrypted.first,
+                                revealedCvv = decrypted.second,
+                                revealedValidThru = decrypted.third,
+                                onTapCard = {
+                                    if (!isFrontCard && cards.size > 1) {
+                                        switchToCard(actualIndex)
+                                    } else {
+                                        haptics.lightTick()
+                                        if (flippedCardId == card.id) {
+                                            flippedCardId = null
+                                            revealedCardId = null
+                                        } else {
+                                            flippedCardId = card.id
+                                        }
+                                    }
+                                },
+                                onEditClick = {
+                                    haptics.lightTick()
+                                    editingCard = card
+                                    showAddEditSheet = true
+                                },
+                                onRevealToggle = {
+                                    requestProtectedAction(card, PendingCardActionType.REVEAL)
+                                },
+                                onCopyNumber = {
+                                    requestProtectedAction(card, PendingCardActionType.COPY_NUMBER)
+                                },
+                                onCopyCvv = {
+                                    requestProtectedAction(card, PendingCardActionType.COPY_CVV)
+                                },
+                                onCopyExpiry = {
+                                    requestProtectedAction(card, PendingCardActionType.COPY_EXPIRY)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -731,7 +791,7 @@ private fun FlippableBankCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(186.dp)
+            .height(CompactCardHeight)
             .graphicsLayer {
                 rotationY = rotation
                 cameraDistance = 12f * density
@@ -751,7 +811,7 @@ private fun FlippableBankCard(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 18.dp, top = 8.dp, end = 6.dp, bottom = 18.dp),
+                    .padding(start = 16.dp, top = 4.dp, end = 4.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -764,7 +824,8 @@ private fun FlippableBankCard(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
+                            fontSize = 15.sp,
+                            lineHeight = 18.sp
                         ),
                         color = contentColor,
                         maxLines = 1,
@@ -779,7 +840,7 @@ private fun FlippableBankCard(
                             imageVector = PhosphorIcons.Edit,
                             contentDescription = "Edit ${card.bankName}",
                             tint = secondaryColor,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -800,7 +861,8 @@ private fun FlippableBankCard(
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 26.sp,
+                            fontSize = 22.sp,
+                            lineHeight = 26.sp,
                             fontFeatureSettings = "tnum"
                         ),
                         color = contentColor,
@@ -813,7 +875,7 @@ private fun FlippableBankCard(
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp,
+                            fontSize = 12.sp,
                             fontFeatureSettings = "tnum"
                         ),
                         color = secondaryColor
@@ -825,7 +887,7 @@ private fun FlippableBankCard(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { rotationY = 180f }
-                    .padding(18.dp),
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -835,21 +897,22 @@ private fun FlippableBankCard(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.Lock,
                             contentDescription = null,
                             tint = accentColor,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(13.dp)
                         )
                         Text(
                             text = card.bankName,
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp
+                                fontSize = 13.sp,
+                                lineHeight = 16.sp
                             ),
                             color = contentColor,
                             maxLines = 1,
@@ -859,11 +922,11 @@ private fun FlippableBankCard(
 
                     Row(
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 32.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .defaultMinSize(minHeight = 26.dp)
+                            .clip(RoundedCornerShape(8.dp))
                             .background(pillFill)
                             .clickable(role = Role.Button, onClick = onRevealToggle)
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -871,21 +934,21 @@ private fun FlippableBankCard(
                             imageVector = if (isRevealed) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
                             contentDescription = if (isRevealed) "Hide details" else "Unlock details",
                             tint = contentColor,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(12.dp)
                         )
                         Text(
                             text = if (isRevealed) "Hide" else "Unlock",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp
+                                fontSize = 10.sp
                             ),
                             color = contentColor
                         )
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     CardSecretRow(
                         label = "Card number",
                         value = if (isRevealed && revealedNumber.isNotBlank()) {
@@ -900,7 +963,7 @@ private fun FlippableBankCard(
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CardSecretRow(
                             label = "Valid thru",
@@ -947,10 +1010,10 @@ private fun CardSecretRow(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(containerColor)
             .clickable(role = Role.Button, onClick = onCopy)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = 9.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -959,7 +1022,8 @@ private fun CardSecretRow(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = DmSansFontFamily,
-                    fontSize = 10.sp
+                    fontSize = 9.sp,
+                    lineHeight = 11.sp
                 ),
                 color = secondaryColor
             )
@@ -968,7 +1032,8 @@ private fun CardSecretRow(
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
                     fontFeatureSettings = "tnum"
                 ),
                 color = contentColor,
@@ -981,8 +1046,8 @@ private fun CardSecretRow(
             contentDescription = "Copy $label",
             tint = secondaryColor,
             modifier = Modifier
-                .padding(start = 6.dp)
-                .size(14.dp)
+                .padding(start = 5.dp)
+                .size(12.dp)
         )
     }
 }

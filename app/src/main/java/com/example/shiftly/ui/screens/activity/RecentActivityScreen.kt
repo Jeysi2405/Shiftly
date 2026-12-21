@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -84,7 +87,7 @@ import com.example.shiftly.ui.theme.DmSansFontFamily
 @Composable
 fun RecentActivityScreen(
     repository: ShiftlyRepository,
-    onBack: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
     onOpenQuickAdd: () -> Unit = {},
     onLogShiftClick: () -> Unit = onOpenQuickAdd,
     onAddExpenseClick: () -> Unit = onOpenQuickAdd,
@@ -153,7 +156,7 @@ fun RecentActivityScreen(
 @Composable
 fun RecentActivityScreenContent(
     state: RecentActivityUiState,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenNew: () -> Unit,
     onLogShiftClick: () -> Unit,
     onAddExpenseClick: () -> Unit,
@@ -165,6 +168,7 @@ fun RecentActivityScreenContent(
 ) {
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
+    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Column(
         modifier = Modifier
@@ -172,37 +176,62 @@ fun RecentActivityScreenContent(
             .background(colors.background)
             .statusBarsPadding()
     ) {
-        ShiftlySubScreenTopBar(
-            title = "Recent activity",
-            onBack = onBack,
-            trailing = {
-                Row(
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .clip(CircleShape)
-                        .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
-                        .shiftlyPressClickable(role = Role.Button, onClick = onOpenNew)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    ShiftlyAnimatedIcon(
-                        imageVector = PhosphorIcons.Add,
-                        contentDescription = null,
-                        tint = colors.azureAccent,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "New",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = colors.azureAccent
-                    )
+        if (onBack != null) {
+            ShiftlySubScreenTopBar(
+                title = "Recent activity",
+                onBack = onBack,
+                trailing = {
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clip(CircleShape)
+                            .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
+                            .shiftlyPressClickable(role = Role.Button, onClick = onOpenNew)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        ShiftlyAnimatedIcon(
+                            imageVector = PhosphorIcons.Add,
+                            contentDescription = null,
+                            tint = colors.azureAccent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "New",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = DmSansFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = colors.azureAccent
+                        )
+                    }
                 }
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.background)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Activity",
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontFamily = SpaceGroteskFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        lineHeight = 36.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
             }
-        )
+        }
 
         Box(
             modifier = Modifier
@@ -213,8 +242,11 @@ fun RecentActivityScreenContent(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 108.dp),
+                .then(if (onBack != null) Modifier.navigationBarsPadding() else Modifier),
+            contentPadding = PaddingValues(
+                top = if (onBack != null) 12.dp else 4.dp,
+                bottom = if (onBack != null) 108.dp else navBarBottomPadding + 96.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "search_and_filters", contentType = "search_and_filters") {

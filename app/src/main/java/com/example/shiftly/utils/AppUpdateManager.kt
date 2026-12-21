@@ -106,8 +106,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.6.0",
+            versionName = "4.6.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned the bottom bar with Home, Tools, a center + button, Activity, and Profile",
+                "Moved Recent Activity from Home into its own Activity tab",
+                "Made the Wallet cards on Home smaller so they take up less space",
+                "Added swipe up and down on the card stack to switch cards (or tap a peeking card)"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.6.0",
+            publishedDate = "Dec 21, 2026",
             changes = listOf(
                 "Made Light mode cards crisp white with soft shadows and refined Dark mode sheets",
                 "Fixed unreadable selected months and low-contrast buttons in pickers and menus",

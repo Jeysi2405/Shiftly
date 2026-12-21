@@ -259,7 +259,7 @@ fun HomeScreenContent(
                 .statusBarsPadding(),
             contentPadding = PaddingValues(
                 top = 8.dp,
-                bottom = navBarBottomPadding + 148.dp
+                bottom = navBarBottomPadding + 96.dp
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -317,16 +317,6 @@ fun HomeScreenContent(
                     onClockInClick = onClockInLiveShift,
                     onStopShiftClick = onStopLiveShift,
                     onBillClick = onNavigateToRecurringBills
-                )
-            }
-
-            item(key = "recent_activity_card", contentType = "recent_activity_card") {
-                HomeRecentActivityCard(
-                    timelineItems = state.timelineItems,
-                    currencySymbol = currency,
-                    balancesHidden = state.balancesHidden,
-                    onViewClick = onNavigateToRecentActivity,
-                    onItemClick = onTimelineItemClick
                 )
             }
 

@@ -262,7 +262,7 @@ fun ToolsScreenContent(
                 start = 16.dp,
                 top = 74.dp,
                 end = 16.dp,
-                bottom = navBarBottomPadding + 148.dp
+                bottom = navBarBottomPadding + 96.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

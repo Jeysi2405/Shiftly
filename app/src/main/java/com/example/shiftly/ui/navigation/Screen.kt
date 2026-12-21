@@ -7,7 +7,8 @@ sealed class Screen(
     val route: String,
     val label: String,
     val icon: ImageVector,
-    val activeIcon: ImageVector = icon
+    val activeIcon: ImageVector = icon,
+    val navLabel: String = label
 ) {
     data object Home : Screen(
         route = "home",
@@ -38,7 +39,9 @@ sealed class Screen(
     data object RecentActivity : Screen(
         route = "recent_activity",
         label = "Recent activity",
-        icon = PhosphorIcons.History
+        icon = PhosphorIcons.History,
+        activeIcon = PhosphorIcons.HistoryActive,
+        navLabel = "Activity"
     )
 
     data object SplitBill : Screen(
@@ -50,8 +53,9 @@ sealed class Screen(
     data object Profile : Screen(
         route = "profile",
         label = "Settings",
-        icon = PhosphorIcons.SettingsInactive,
-        activeIcon = PhosphorIcons.SettingsActive
+        icon = PhosphorIcons.Person,
+        activeIcon = PhosphorIcons.PersonActive,
+        navLabel = "Profile"
     )
 
     data object ActiveLoans : Screen(
@@ -102,7 +106,7 @@ sealed class Screen(
 
     companion object {
         val bottomNavItems: List<Screen> by lazy {
-            listOf(Home, Tools, Profile)
+            listOf(Home, Tools, RecentActivity, Profile)
         }
     }
 }

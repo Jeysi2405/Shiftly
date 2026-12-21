@@ -311,7 +311,6 @@ private fun MainDashboardShell(
     val currentRoute = currentDestination?.route
     val isSubScreen = currentRoute == Screen.Duties.route ||
         currentRoute == Screen.Expense.route ||
-        currentRoute == Screen.RecentActivity.route ||
         currentRoute == Screen.SplitBill.route ||
         currentRoute == Screen.ActiveLoans.route ||
         currentRoute == Screen.RecurringBills.route ||
@@ -329,6 +328,7 @@ private fun MainDashboardShell(
 
     var homeNavBounds by remember { mutableStateOf(Rect.Zero) }
     var toolsNavBounds by remember { mutableStateOf(Rect.Zero) }
+    var activityNavBounds by remember { mutableStateOf(Rect.Zero) }
     var settingsNavBounds by remember { mutableStateOf(Rect.Zero) }
     var fabNavBounds by remember { mutableStateOf(Rect.Zero) }
 
@@ -516,6 +516,7 @@ private fun MainDashboardShell(
                                 when (screen) {
                                     Screen.Home -> homeNavBounds = bounds
                                     Screen.Tools -> toolsNavBounds = bounds
+                                    Screen.RecentActivity -> activityNavBounds = bounds
                                     Screen.Profile -> settingsNavBounds = bounds
                                     else -> Unit
                                 }
@@ -559,9 +560,7 @@ private fun MainDashboardShell(
                                 onNavigateToDuties = onNavigateToDuties,
                                 onNavigateToExpense = onNavigateToExpense,
                                 onNavigateToRecentActivity = {
-                                    navController.navigate(Screen.RecentActivity.route) {
-                                        launchSingleTop = true
-                                    }
+                                    navigateToTab(Screen.RecentActivity)
                                 },
                                 onNavigateToSplitBill = onNavigateToSplitBill,
                                 onNavigateToRecurringBills = {
@@ -643,29 +642,11 @@ private fun MainDashboardShell(
                             )
                         }
                     }
-                    composable(
-                        route = Screen.RecentActivity.route,
-                        enterTransition = {
-                            fadeIn(tween(180, easing = FastOutSlowInEasing)) +
-                                slideInHorizontally(tween(180, easing = FastOutSlowInEasing)) { it / 16 }
-                        },
-                        exitTransition = {
-                            fadeOut(tween(150, easing = FastOutSlowInEasing)) +
-                                slideOutHorizontally(tween(150, easing = FastOutSlowInEasing)) { -it / 24 }
-                        },
-                        popEnterTransition = {
-                            fadeIn(tween(180, easing = FastOutSlowInEasing)) +
-                                slideInHorizontally(tween(180, easing = FastOutSlowInEasing)) { -it / 16 }
-                        },
-                        popExitTransition = {
-                            fadeOut(tween(150, easing = FastOutSlowInEasing)) +
-                                slideOutHorizontally(tween(150, easing = FastOutSlowInEasing)) { it / 24 }
-                        }
-                    ) {
+                    composable(route = Screen.RecentActivity.route) {
                         Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
                             RecentActivityScreen(
                                 repository = repository,
-                                onBack = onPopBack,
+                                onBack = null,
                                 onOpenQuickAdd = {
                                     selectedQuickTab = QuickActionTab.EXPENSE
                                     isQuickActionSheetOpen = true
@@ -802,6 +783,7 @@ private fun MainDashboardShell(
                 BottomNavSpotlightTutorialOverlay(
                     homeBounds = homeNavBounds,
                     toolsBounds = toolsNavBounds,
+                    activityBounds = activityNavBounds,
                     settingsBounds = settingsNavBounds,
                     fabBounds = fabNavBounds,
                     onFinish = onSpotlightTutorialFinished
@@ -3314,25 +3296,13 @@ private fun QuickAddDayTypePickerSheet(
     }
 }
 
-val FloatingGlassNavBarHeight = 66.dp
-private val FloatingGlassNavBarShape = CircleShape
-private val FloatingGlassNavIndicatorShape = CircleShape
-
-@Composable
-private fun Modifier.trensitFrostedNavBarGlass(): Modifier {
-    val colors = ShiftlyColors.current
-    return this.oledFlatSurface(
-        shape = FloatingGlassNavBarShape,
-        backgroundColor = colors.card,
-        borderColor = Color.Transparent,
-        shadowElevation = if (colors.isDark) 0.dp else 6.dp
-    )
-}
+val FloatingGlassNavBarHeight = 72.dp
+private val NavActiveItemShape = RoundedCornerShape(14.dp)
 
 /**
- * Floating 66dp navigation capsule with 3 even tabs (Home, Tools, Settings) paired
- * with a separated circular Quick Add (+) button of matching height on the right.
- * Includes a single smooth clear-to-background fade covering the capsule, gap, and bottom edge.
+ * Full-width docked bottom navigation bar with subtle top divider:
+ * 5 even slots (Home, Tools, center dark circular +, Activity, Profile).
+ * Active tab sits inside a soft neutral rounded rectangle pill with filled/bold icon and bold label.
  */
 @Composable
 fun FloatingPillBottomBar(
@@ -3348,68 +3318,118 @@ fun FloatingPillBottomBar(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val reduceMotion = rememberReduceMotionEnabled()
-    val selectedIndex = items.indexOfFirst { isSelected(it) }.coerceAtLeast(0)
+    val splitIndex = (items.size / 2).coerceAtLeast(1)
+    val leftItems = remember(items, splitIndex) { items.take(splitIndex) }
+    val rightItems = remember(items, splitIndex) { items.drop(splitIndex) }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                brush = Brush.verticalGradient(
-                    0.0f to Color.Transparent,
-                    0.28f to colors.background.copy(alpha = 0.30f),
-                    0.56f to colors.background.copy(alpha = 0.78f),
-                    0.80f to colors.background.copy(alpha = 0.96f),
-                    1.0f to colors.background
-                )
+    val fabInteraction = remember { MutableInteractionSource() }
+    val fabPressed by fabInteraction.collectIsPressedAsState()
+    val fabScale by animateFloatAsState(
+        targetValue = if (!reduceMotion && fabPressed) ShiftlyMotion.PRESS_SCALE else 1f,
+        animationSpec = spring(
+            dampingRatio = 0.72f,
+            stiffness = 620f
+        ),
+        label = "centerFabScale"
+    )
+    val fabRotation by animateFloatAsState(
+        targetValue = if (isFabActive) 45f else 0f,
+        animationSpec = if (reduceMotion) {
+            tween(durationMillis = 0)
+        } else {
+            spring(
+                dampingRatio = 0.72f,
+                stiffness = 520f
             )
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp)
-            .padding(top = 42.dp, bottom = 14.dp),
-        contentAlignment = Alignment.Center
+        },
+        label = "centerFabRotate"
+    )
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = colors.card,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 420.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Floating navigation capsule with 3 even tabs and concentric inner padding
-            BoxWithConstraints(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Subtle hairline top divider
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(FloatingGlassNavBarHeight)
-                    .trensitFrostedNavBarGlass()
-                    .padding(6.dp)
-                    .selectableGroup()
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.border.copy(alpha = if (colors.isDark) 0.7f else 0.65f))
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
+                contentAlignment = Alignment.Center
             ) {
-                val itemCount = items.size.coerceAtLeast(1)
-                val slotWidth = maxWidth / itemCount
-                val indicatorOffsetX by animateDpAsState(
-                    targetValue = slotWidth * selectedIndex,
-                    animationSpec = if (reduceMotion) {
-                        tween(durationMillis = 0)
-                    } else {
-                        tween(durationMillis = ShiftlyMotion.TAB_SWITCH_DURATION_MS, easing = FastOutSlowInEasing)
-                    },
-                    label = "floatingNavIndicatorSlide"
-                )
-
-                // Active highlight pill with equal 6.dp inner padding on all four sides
-                Box(
-                    modifier = Modifier
-                        .offset(x = indicatorOffsetX)
-                        .width(slotWidth)
-                        .fillMaxHeight()
-                        .clip(FloatingGlassNavIndicatorShape)
-                        .background(colors.navActivePillFill, FloatingGlassNavIndicatorShape)
-                )
-
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp)
+                        .height(FloatingGlassNavBarHeight)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .selectableGroup(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    items.forEach { screen ->
+                    leftItems.forEach { screen ->
+                        val onClick = remember(screen, onSelect) { { onSelect(screen) } }
+                        BottomNavItemSlot(
+                            screen = screen,
+                            selected = isSelected(screen),
+                            onClick = onClick,
+                            modifier = Modifier
+                                .weight(1f)
+                                .onGloballyPositioned { onItemBoundsChanged(screen, it.boundsInRoot()) }
+                        )
+                    }
+
+                    // Center solid circular Quick Add (+) button
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
+                                .graphicsLayer {
+                                    scaleX = fabScale
+                                    scaleY = fabScale
+                                }
+                                .clip(CircleShape)
+                                .background(colors.textPrimary, CircleShape)
+                                .clickable(
+                                    interactionSource = fabInteraction,
+                                    indication = null,
+                                    role = Role.Button
+                                ) {
+                                    haptics.lightTick()
+                                    onFabClick()
+                                }
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = if (isFabActive) "Close quick actions" else "Open quick actions"
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ShiftlyAnimatedIcon(
+                                imageVector = PhosphorIcons.Add,
+                                contentDescription = null,
+                                tint = colors.card,
+                                animateOnMount = false,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .graphicsLayer { rotationZ = fabRotation }
+                            )
+                        }
+                    }
+
+                    rightItems.forEach { screen ->
                         val onClick = remember(screen, onSelect) { { onSelect(screen) } }
                         BottomNavItemSlot(
                             screen = screen,
@@ -3421,66 +3441,6 @@ fun FloatingPillBottomBar(
                         )
                     }
                 }
-            }
-
-            // Separated circular Quick Add (+) button matching capsule height
-            val fabInteraction = remember { MutableInteractionSource() }
-            val fabPressed by fabInteraction.collectIsPressedAsState()
-            val fabScale by animateFloatAsState(
-                targetValue = if (!reduceMotion && fabPressed) ShiftlyMotion.PRESS_SCALE else 1f,
-                animationSpec = spring(
-                    dampingRatio = 0.72f,
-                    stiffness = 620f
-                ),
-                label = "flatBlueFabScale"
-            )
-            val fabRotation by animateFloatAsState(
-                targetValue = if (isFabActive) 45f else 0f,
-                animationSpec = if (reduceMotion) {
-                    tween(durationMillis = 0)
-                } else {
-                    spring(
-                        dampingRatio = 0.72f,
-                        stiffness = 520f
-                    )
-                },
-                label = "flatBlueFabRotate"
-            )
-
-            Box(
-                modifier = Modifier
-                    .size(FloatingGlassNavBarHeight)
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
-                    .graphicsLayer {
-                        scaleX = fabScale
-                        scaleY = fabScale
-                    }
-                    .shiftlyLightCardElevation(shape = CircleShape, elevation = 6.dp)
-                    .clip(CircleShape)
-                    .background(colors.azurePrimary, CircleShape)
-                    .clickable(
-                        interactionSource = fabInteraction,
-                        indication = null,
-                        role = Role.Button
-                    ) {
-                        haptics.lightTick()
-                        onFabClick()
-                    }
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = if (isFabActive) "Close quick actions" else "Open quick actions"
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    imageVector = PhosphorIcons.Add,
-                    contentDescription = null,
-                    tint = colors.onAccent,
-                    animateOnMount = false,
-                    modifier = Modifier
-                        .size(26.dp)
-                        .graphicsLayer { rotationZ = fabRotation }
-                )
             }
         }
     }
@@ -3506,25 +3466,31 @@ private fun BottomNavItemSlot(
         ),
         label = "navItemSlotScale"
     )
+    val animDuration = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS
     val itemTint by animateColorAsState(
-        targetValue = if (selected) colors.azureAccent else colors.textSecondary,
-        animationSpec = tween(
-            durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
-            easing = FastOutSlowInEasing
-        ),
+        targetValue = if (selected) colors.textPrimary else colors.textSecondary,
+        animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
         label = "navItemContentTint"
+    )
+    val activePillFill = if (colors.isDark) colors.inputSurface else Color(0xFFF0F2F5)
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) activePillFill else Color.Transparent,
+        animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
+        label = "navItemContainerColor"
     )
     val displayIcon = if (selected) screen.activeIcon else screen.icon
 
     Box(
         modifier = modifier
             .fillMaxHeight()
+            .padding(horizontal = 4.dp)
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .graphicsLayer {
                 scaleX = slotScale
                 scaleY = slotScale
             }
-            .clip(CircleShape)
+            .clip(NavActiveItemShape)
+            .background(containerColor, NavActiveItemShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -3535,9 +3501,8 @@ private fun BottomNavItemSlot(
             }
             .semantics(mergeDescendants = true) {
                 this.selected = selected
-                contentDescription = screen.label
-            }
-            .padding(horizontal = 4.dp),
+                contentDescription = screen.navLabel
+            },
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -3548,11 +3513,11 @@ private fun BottomNavItemSlot(
                 imageVector = displayIcon,
                 contentDescription = null,
                 tint = itemTint,
-                modifier = Modifier.size(21.dp)
+                modifier = Modifier.size(22.dp)
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
-                text = screen.label,
+                text = screen.navLabel,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = DmSansFontFamily,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
@@ -3570,7 +3535,7 @@ private fun BottomNavItemSlot(
     }
 }
 
-@Preview(showBackground = false, widthDp = 393, heightDp = 852, name = "Trensit Frosted Floating Bottom Bar")
+@Preview(showBackground = false, widthDp = 393, heightDp = 120, name = "Docked 5-Slot Bottom Bar")
 @Composable
 private fun FloatingPillBottomBarPreview() {
     ShiftlyTheme {
@@ -3578,7 +3543,7 @@ private fun FloatingPillBottomBarPreview() {
         Box(
             modifier = Modifier
                 .background(colors.background)
-                .padding(vertical = 8.dp)
+                .padding(top = 16.dp)
         ) {
             FloatingPillBottomBar(
                 items = Screen.bottomNavItems,

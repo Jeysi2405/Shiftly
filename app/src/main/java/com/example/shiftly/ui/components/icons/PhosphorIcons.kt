@@ -226,6 +226,23 @@ object PhosphorIcons {
         phosphorIcon("History", "M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z")
     }
 
+    /** Phosphor clock-counter-clockwise:bold (active nav tab state) */
+    val HistoryActive: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "HistoryActive",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f
+        ).addPath(
+            pathData = addPathNodes("M128,78L128,128L164,150M40,54L40,92L78,92M40,92L65.8,65.8A88,88,0,1,1,65.8,190.2"),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 22f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+            strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
+        ).build()
+    }
+
     /** Phosphor house:fill */
     val HomeActive: ImageVector by lazy {
         phosphorIcon("HomeActive", "M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z")
@@ -299,6 +316,11 @@ object PhosphorIcons {
     /** Phosphor user:regular */
     val Person: ImageVector by lazy {
         phosphorIcon("Person", "M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z")
+    }
+
+    /** Phosphor user:fill */
+    val PersonActive: ImageVector by lazy {
+        phosphorIcon("PersonActive", "M230.93,220a8,8,0,0,1-6.93,4H32a8,8,0,0,1-6.92-12c15.23-26.33,38.7-45.21,66.09-54.16a72,72,0,1,1,73.66,0c27.39,8.95,50.86,27.83,66.09,54.16A8,8,0,0,1,230.93,220Z")
     }
 
     /** Phosphor receipt:regular */

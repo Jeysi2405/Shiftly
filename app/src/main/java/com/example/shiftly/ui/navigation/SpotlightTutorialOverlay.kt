@@ -69,7 +69,7 @@ private data class SpotlightStepItem(
 private val SPOTLIGHT_STEPS = listOf(
     SpotlightStepItem(
         title = "Home",
-        description = "Home shows all your summary preview cards at a glance.",
+        description = "Home shows your wallet cards and summary previews at a glance.",
         isCircle = false
     ),
     SpotlightStepItem(
@@ -78,14 +78,19 @@ private val SPOTLIGHT_STEPS = listOf(
         isCircle = false
     ),
     SpotlightStepItem(
-        title = "Settings",
-        description = "Settings manages backups, preferences, and app updates.",
-        isCircle = false
-    ),
-    SpotlightStepItem(
         title = "Quick add (+)",
         description = "Tap + anytime to log expenses, shifts, and loans.",
         isCircle = true
+    ),
+    SpotlightStepItem(
+        title = "Activity",
+        description = "Activity shows your full timeline of shifts, expenses, and loan payments.",
+        isCircle = false
+    ),
+    SpotlightStepItem(
+        title = "Profile",
+        description = "Profile manages settings, backups, preferences, and app updates.",
+        isCircle = false
     )
 )
 
@@ -93,6 +98,7 @@ private val SPOTLIGHT_STEPS = listOf(
 internal fun BottomNavSpotlightTutorialOverlay(
     homeBounds: Rect,
     toolsBounds: Rect,
+    activityBounds: Rect,
     settingsBounds: Rect,
     fabBounds: Rect,
     onFinish: () -> Unit
@@ -106,8 +112,9 @@ internal fun BottomNavSpotlightTutorialOverlay(
     val rawTargetBounds = when (stepIndex) {
         0 -> homeBounds
         1 -> toolsBounds
-        2 -> settingsBounds
-        else -> fabBounds
+        2 -> fabBounds
+        3 -> activityBounds
+        else -> settingsBounds
     }
 
     val paddingPx = with(density) { 6.dp.toPx() }
@@ -170,7 +177,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                 val cornerRadiusPx = if (currentStep.isCircle) {
                     cutoutSize.minDimension / 2f
                 } else {
-                    cutoutSize.height / 2f
+                    with(density) { 16.dp.toPx() }
                 }
 
                 // Punch out clear window over the highlighted nav item
@@ -210,7 +217,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                 modifier = Modifier
                     .offset { IntOffset(animLeft.roundToInt(), animTop.roundToInt()) }
                     .size(width = targetWidthDp, height = targetHeightDp)
-                    .clip(CircleShape)
+                    .clip(if (currentStep.isCircle) CircleShape else RoundedCornerShape(16.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
