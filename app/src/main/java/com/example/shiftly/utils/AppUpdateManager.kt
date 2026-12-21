@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.5.5",
+            versionName = "4.5.6",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added a full custom color picker for bank cards",
+                "Added a live card preview while adding or editing",
+                "Supported solid colors, gradients, and card finishes",
+                "Cleaned up card inputs with auto formatting and CVV toggle",
+                "Moved delete away from Save with a confirmation prompt"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.5.5",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Redesigned 13th month, Expenses, and Notifications with flat cards",
                 "Fixed 3-decimal amounts and tucked empty months in a toggle",

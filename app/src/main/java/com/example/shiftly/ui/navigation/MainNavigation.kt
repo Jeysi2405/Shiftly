@@ -164,7 +164,9 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.BankCardStyleSpec
 import com.example.shiftly.ui.screens.BankCardTheme
+import com.example.shiftly.ui.screens.CardFinishOverlay
 import com.example.shiftly.ui.screens.FirstLaunchFlowScreen
 import com.example.shiftly.ui.screens.HomeActiveLoanItem
 import com.example.shiftly.ui.screens.HomeLoanPaymentFormContent
@@ -925,6 +927,7 @@ private fun UnifiedQuickActionBottomSheet(
                 candidateKey
             }
             usedKeys.add(finalKey.lowercase(Locale.ROOT))
+            val style = BankCardStyleSpec.fromCard(card)
             list.add(
                 QuickAddWalletOption(
                     key = finalKey,
@@ -932,7 +935,8 @@ private fun UnifiedQuickActionBottomSheet(
                     balance = netBalanceFor(finalKey, card.balance),
                     isCard = true,
                     last4 = last4,
-                    cardAccentColor = BankCardTheme.fromKey(card.colorTheme).accent
+                    cardAccentColor = style.accentColor(),
+                    cardStyle = style
                 )
             )
         }
@@ -2621,7 +2625,8 @@ data class QuickAddWalletOption(
     val balance: Double,
     val isCard: Boolean = false,
     val last4: String = "",
-    val cardAccentColor: Color? = null
+    val cardAccentColor: Color? = null,
+    val cardStyle: BankCardStyleSpec? = null
 )
 
 @Composable
@@ -2685,6 +2690,7 @@ internal fun rememberQuickAddWalletOptions(repository: ShiftlyRepository): List<
                 candidateKey
             }
             usedKeys.add(finalKey.lowercase(Locale.ROOT))
+            val style = BankCardStyleSpec.fromCard(card)
             list.add(
                 QuickAddWalletOption(
                     key = finalKey,
@@ -2692,7 +2698,8 @@ internal fun rememberQuickAddWalletOptions(repository: ShiftlyRepository): List<
                     balance = netBalanceFor(finalKey, card.balance),
                     isCard = true,
                     last4 = last4,
-                    cardAccentColor = BankCardTheme.fromKey(card.colorTheme).accent
+                    cardAccentColor = style.accentColor(),
+                    cardStyle = style
                 )
             )
         }
@@ -2842,7 +2849,20 @@ internal fun QuickAddWalletPickerSheet(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                if (option.isCard && option.cardAccentColor != null) {
+                                if (option.isCard && option.cardStyle != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(width = 38.dp, height = 26.dp)
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(option.cardStyle.resolvedBrush()),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CardFinishOverlay(
+                                            finish = option.cardStyle.cardFinish,
+                                            useDarkText = option.cardStyle.useDarkText()
+                                        )
+                                    }
+                                } else if (option.isCard && option.cardAccentColor != null) {
                                     Box(
                                         modifier = Modifier
                                             .size(34.dp)

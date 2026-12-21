@@ -119,14 +119,16 @@ fun HomeScreen(
             viewModel.stopLiveShift()
             onLogShiftClick()
         },
-        onSaveCard = { id, bank, balance, holder, number, cvv, validThru, themeKey, existing ->
-            viewModel.saveBankCard(id, bank, balance, holder, number, cvv, validThru, themeKey, existing)
+        onSaveCard = { id, bank, balance, holder, number, cvv, validThru, style, existing ->
+            viewModel.saveBankCard(id, bank, balance, holder, number, cvv, validThru, style, existing)
         },
         onDeleteCard = { card -> viewModel.deleteBankCard(card) },
+        onRestoreCard = { card -> viewModel.restoreBankCard(card) },
         onDecryptCard = { card -> viewModel.decryptCardDetails(card) },
         onSetCardPin = { pin, onDone -> viewModel.setCardVaultPin(pin, onDone) },
         onVerifyCardPin = { pin, onResult -> viewModel.verifyCardVaultPin(pin, onResult) },
         onShowMessage = onShowMessage,
+        onShowUndoMessage = onShowUndoMessage,
         onTimelineItemClick = { item ->
             when (item) {
                 is TimelineActivityItem.ShiftActivity -> onNavigateToDuties()
@@ -193,14 +195,16 @@ fun HomeScreenContent(
         plainCardNumber: String,
         plainCvv: String,
         plainValidThru: String,
-        colorTheme: String,
+        style: BankCardStyleSpec,
         existing: BankCardEntity?
     ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
     onDeleteCard: (BankCardEntity) -> Unit = {},
+    onRestoreCard: (BankCardEntity) -> Unit = {},
     onDecryptCard: (BankCardEntity) -> Triple<String, String, String> = { Triple("", "", "") },
     onSetCardPin: (String, () -> Unit) -> Unit = { _, done -> done() },
     onVerifyCardPin: (String, (Boolean) -> Unit) -> Unit = { _, res -> res(false) },
     onShowMessage: (String) -> Unit = {},
+    onShowUndoMessage: (String, () -> Unit, () -> Unit) -> Unit = { msg, _, _ -> onShowMessage(msg) },
     notificationReferenceTimeMillis: Long? = null,
     listState: LazyListState = rememberLazyListState()
 ) {
@@ -266,10 +270,12 @@ fun HomeScreenContent(
                     hasCardVaultPin = state.hasCardVaultPin,
                     onSaveCard = onSaveCard,
                     onDeleteCard = onDeleteCard,
+                    onRestoreCard = onRestoreCard,
                     onDecryptCard = onDecryptCard,
                     onSetPin = onSetCardPin,
                     onVerifyPin = onVerifyCardPin,
-                    onShowMessage = onShowMessage
+                    onShowMessage = onShowMessage,
+                    onShowUndoMessage = onShowUndoMessage
                 )
             }
 

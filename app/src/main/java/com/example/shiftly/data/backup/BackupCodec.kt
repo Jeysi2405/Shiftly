@@ -41,6 +41,18 @@ data class BackupExpenseRecord(
     val receiptFileName: String? = null
 )
 
+data class BackupBankCardStyle(
+    val bankName: String,
+    val last4: String = "",
+    val colorTheme: String = "NAVY",
+    val styleMode: String = "GRADIENT",
+    val primaryColorHex: String = "",
+    val secondaryColorHex: String = "",
+    val gradientDirection: String = "DIAGONAL",
+    val cardFinish: String = "MATTE",
+    val textColorMode: String = "AUTO"
+)
+
 data class BackupPayload(
     val version: Int = CURRENT_VERSION,
     val exportedAtMillis: Long = System.currentTimeMillis(),
@@ -56,10 +68,11 @@ data class BackupPayload(
     val recurringBills: List<RecurringBillEntity> = emptyList(),
     val wallets: List<WalletEntity> = emptyList(),
     val walletTransfers: List<WalletTransferEntity> = emptyList(),
+    val cardStyles: List<BackupBankCardStyle> = emptyList(),
     val receiptFiles: Map<String, ByteArray> = emptyMap()
 ) {
     companion object {
-        const val CURRENT_VERSION = 8
+        const val CURRENT_VERSION = 9
     }
 }
 
@@ -282,6 +295,29 @@ object BackupCodec {
                     }
                 }
             )
+
+            if (payload.cardStyles.isNotEmpty()) {
+                put(
+                    "bankCardStyles",
+                    JSONArray().apply {
+                        payload.cardStyles.forEach { cs ->
+                            put(
+                                JSONObject().apply {
+                                    put("bankName", cs.bankName)
+                                    put("last4", cs.last4.takeLast(4))
+                                    put("colorTheme", cs.colorTheme)
+                                    put("styleMode", cs.styleMode)
+                                    put("primaryColorHex", cs.primaryColorHex)
+                                    put("secondaryColorHex", cs.secondaryColorHex)
+                                    put("gradientDirection", cs.gradientDirection)
+                                    put("cardFinish", cs.cardFinish)
+                                    put("textColorMode", cs.textColorMode)
+                                }
+                            )
+                        }
+                    }
+                )
+            }
         }
         return root.toString(2)
     }
@@ -552,6 +588,32 @@ object BackupCodec {
             }
         }
 
+        val cardStylesArray = root.optJSONArray("bankCardStyles") ?: JSONArray()
+        val cardStyles = buildList {
+            for (i in 0 until cardStylesArray.length()) {
+                val obj = cardStylesArray.optJSONObject(i) ?: continue
+                val bankName = obj.optString("bankName", "").trim()
+                if (bankName.isEmpty()) continue
+                add(
+                    BackupBankCardStyle(
+                        bankName = bankName,
+                        last4 = obj.optString("last4", "").filter { it.isDigit() }.takeLast(4),
+                        colorTheme = obj.optString("colorTheme", "NAVY").trim().ifBlank { "NAVY" },
+                        styleMode = obj.optString("styleMode", "GRADIENT").trim().uppercase(Locale.US)
+                            .takeIf { it == "SOLID" || it == "GRADIENT" } ?: "GRADIENT",
+                        primaryColorHex = sanitizeHexColor(obj.optString("primaryColorHex", "")),
+                        secondaryColorHex = sanitizeHexColor(obj.optString("secondaryColorHex", "")),
+                        gradientDirection = obj.optString("gradientDirection", "DIAGONAL").trim().uppercase(Locale.US)
+                            .takeIf { it == "DIAGONAL" || it == "HORIZONTAL" || it == "VERTICAL" } ?: "DIAGONAL",
+                        cardFinish = obj.optString("cardFinish", "MATTE").trim().uppercase(Locale.US)
+                            .takeIf { it == "MATTE" || it == "GLASS" || it == "MINIMAL" } ?: "MATTE",
+                        textColorMode = obj.optString("textColorMode", "AUTO").trim().uppercase(Locale.US)
+                            .takeIf { it == "AUTO" || it == "LIGHT" || it == "DARK" } ?: "AUTO"
+                    )
+                )
+            }
+        }
+
         return BackupPayload(
             version = version,
             exportedAtMillis = exportedAt,
@@ -566,7 +628,8 @@ object BackupCodec {
             splitBills = splitBills,
             recurringBills = recurringBills,
             wallets = wallets,
-            walletTransfers = walletTransfers
+            walletTransfers = walletTransfers,
+            cardStyles = cardStyles
         )
     }
 
@@ -602,6 +665,13 @@ object BackupCodec {
         }
         val text = rawBytes.toString(Charsets.UTF_8)
         return decodeJson(text)
+    }
+
+    fun sanitizeHexColor(raw: String?): String {
+        if (raw.isNullOrBlank()) return ""
+        val hex = raw.trim().removePrefix("#").uppercase(Locale.US)
+        if (hex.length != 6 || !hex.all { it in '0'..'9' || it in 'A'..'F' }) return ""
+        return "#$hex"
     }
 
     fun sanitizeReceiptFileName(rawName: String?): String? {

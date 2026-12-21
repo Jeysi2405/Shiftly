@@ -501,7 +501,7 @@ class HomeViewModel(
         plainCardNumber: String,
         plainCvv: String,
         plainValidThru: String,
-        colorTheme: String,
+        style: BankCardStyleSpec,
         existing: BankCardEntity? = null,
         onDone: () -> Unit = {}
     ) {
@@ -514,7 +514,13 @@ class HomeViewModel(
                 plainCardNumber = plainCardNumber,
                 plainCvv = plainCvv,
                 plainValidThru = plainValidThru,
-                colorTheme = colorTheme,
+                colorTheme = style.themeKey,
+                styleMode = style.styleMode.key,
+                primaryColorHex = style.primaryColorHex,
+                secondaryColorHex = style.secondaryColorHex,
+                gradientDirection = style.gradientDirection.key,
+                cardFinish = style.cardFinish.key,
+                textColorMode = style.textColorMode.key,
                 existing = existing
             )
             onDone()
@@ -524,6 +530,13 @@ class HomeViewModel(
     fun deleteBankCard(card: BankCardEntity, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             repository.deleteBankCard(card)
+            onDone()
+        }
+    }
+
+    fun restoreBankCard(card: BankCardEntity, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.restoreBankCard(card)
             onDone()
         }
     }

@@ -137,5 +137,11 @@ data class BankCardEntity(
     val encryptedCardNumber: String = "",
     val encryptedCvv: String = "",
     val encryptedValidThru: String = "",
-    val createdAtMillis: Long = 0L
+    val createdAtMillis: Long = 0L,
+    val styleMode: String = "GRADIENT",
+    val primaryColorHex: String = "",
+    val secondaryColorHex: String = "",
+    val gradientDirection: String = "DIAGONAL",
+    val cardFinish: String = "MATTE",
+    val textColorMode: String = "AUTO"
 )

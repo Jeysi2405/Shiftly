@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
+import com.example.shiftly.data.backup.BackupBankCardStyle
 import com.example.shiftly.data.backup.BackupCodec
 import com.example.shiftly.data.backup.BackupExpenseRecord
 import com.example.shiftly.data.backup.BackupInstallmentLoan
@@ -607,6 +608,7 @@ class ShiftlyRepository(context: Context) {
         val recurringBills = recurringBillDao.getAllRecurringBillsOnce()
         val wallets = walletDao.getAllWalletsOnce()
         val walletTransfers = walletDao.getAllTransfersOnce()
+        val bankCards = bankCardDao.getAllBankCardsOnce()
         val settings = settingsSnapshot.first()
         val ious = iouEntries.first()
         val currency = currencySymbol.first()
@@ -638,6 +640,20 @@ class ShiftlyRepository(context: Context) {
             )
         }
 
+        val backupCardStyles = bankCards.map { card ->
+            BackupBankCardStyle(
+                bankName = card.bankName,
+                last4 = card.last4.takeLast(4),
+                colorTheme = card.colorTheme,
+                styleMode = card.styleMode,
+                primaryColorHex = card.primaryColorHex,
+                secondaryColorHex = card.secondaryColorHex,
+                gradientDirection = card.gradientDirection,
+                cardFinish = card.cardFinish,
+                textColorMode = card.textColorMode
+            )
+        }
+
         BackupPayload(
             currencySymbol = currency,
             defaultHourlyRate = rate,
@@ -650,7 +666,8 @@ class ShiftlyRepository(context: Context) {
             splitBills = backupBills,
             recurringBills = recurringBills,
             wallets = wallets,
-            walletTransfers = walletTransfers
+            walletTransfers = walletTransfers,
+            cardStyles = backupCardStyles
         )
     }
 
@@ -806,6 +823,30 @@ class ShiftlyRepository(context: Context) {
                     walletDao.insertTransfer(transfer.copy(id = 0L))
                 }
             }
+
+            if (payload.cardStyles.isNotEmpty()) {
+                val existingCards = bankCardDao.getAllBankCardsOnce()
+                payload.cardStyles.forEach { cs ->
+                    val targetName = cs.bankName.trim().lowercase()
+                    val match = existingCards.firstOrNull { card ->
+                        card.bankName.trim().lowercase() == targetName &&
+                            (cs.last4.isBlank() || card.last4.takeLast(4) == cs.last4.takeLast(4))
+                    }
+                    if (match != null) {
+                        bankCardDao.updateBankCard(
+                            match.copy(
+                                colorTheme = cs.colorTheme.trim().ifBlank { "NAVY" },
+                                styleMode = cs.styleMode,
+                                primaryColorHex = cs.primaryColorHex,
+                                secondaryColorHex = cs.secondaryColorHex,
+                                gradientDirection = cs.gradientDirection,
+                                cardFinish = cs.cardFinish,
+                                textColorMode = cs.textColorMode
+                            )
+                        )
+                    }
+                }
+            }
         }
 
         receiptsToWrite.forEach { (target, bytes) ->
@@ -922,6 +963,12 @@ class ShiftlyRepository(context: Context) {
         plainCvv: String,
         plainValidThru: String,
         colorTheme: String,
+        styleMode: String = "GRADIENT",
+        primaryColorHex: String = "",
+        secondaryColorHex: String = "",
+        gradientDirection: String = "DIAGONAL",
+        cardFinish: String = "MATTE",
+        textColorMode: String = "AUTO",
         existing: BankCardEntity? = null
     ) = withContext(Dispatchers.IO) {
         val cleanNumber = CardCrypto.digitsOnly(plainCardNumber)
@@ -959,13 +1006,23 @@ class ShiftlyRepository(context: Context) {
             encryptedCardNumber = encryptedNumber,
             encryptedCvv = encryptedCvv,
             encryptedValidThru = encryptedValidThru,
-            createdAtMillis = existing?.createdAtMillis ?: System.currentTimeMillis()
+            createdAtMillis = existing?.createdAtMillis ?: System.currentTimeMillis(),
+            styleMode = styleMode.takeIf { it == "SOLID" || it == "GRADIENT" } ?: "GRADIENT",
+            primaryColorHex = BackupCodec.sanitizeHexColor(primaryColorHex),
+            secondaryColorHex = BackupCodec.sanitizeHexColor(secondaryColorHex),
+            gradientDirection = gradientDirection.takeIf { it == "DIAGONAL" || it == "HORIZONTAL" || it == "VERTICAL" } ?: "DIAGONAL",
+            cardFinish = cardFinish.takeIf { it == "MATTE" || it == "GLASS" || it == "MINIMAL" } ?: "MATTE",
+            textColorMode = textColorMode.takeIf { it == "AUTO" || it == "LIGHT" || it == "DARK" } ?: "AUTO"
         )
         if (id == 0L) {
             bankCardDao.insertBankCard(entity)
         } else {
             bankCardDao.updateBankCard(entity)
         }
+    }
+
+    suspend fun restoreBankCard(card: BankCardEntity) = withContext(Dispatchers.IO) {
+        bankCardDao.insertBankCard(card)
     }
 
     suspend fun deleteBankCard(card: BankCardEntity) = withContext(Dispatchers.IO) {
