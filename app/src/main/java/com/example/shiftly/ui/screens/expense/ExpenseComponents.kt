@@ -394,6 +394,120 @@ fun ExpenseEmptyCard(
 }
 
 @Composable
+fun ExpenseDayGroupRow(
+    expense: ExpenseEntity,
+    currencySymbol: String,
+    onViewReceipt: (ExpenseEntity) -> Unit,
+    onClick: () -> Unit = {},
+    balancesHidden: Boolean = false
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val hasReceipt by produceState(initialValue = false, expense.receiptImagePath) {
+        value = withContext(Dispatchers.IO) {
+            val path = expense.receiptImagePath
+            !path.isNullOrBlank() && File(path).exists()
+        }
+    }
+    val walletLabel = expense.walletName.trim().ifBlank { "Cash In Hand" }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.card)
+            .defaultMinSize(minHeight = 60.dp)
+            .shiftlyPressClickable(onClickLabel = "Edit ${expense.title}") {
+                haptics.lightTick()
+                onClick()
+            }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        val iconTileBg = categoryAccentColor(expense.category, colors)
+        Icon(
+            imageVector = categoryMaterialIcon(expense.category),
+            contentDescription = expense.category,
+            tint = iconTileBg,
+            modifier = Modifier.size(20.dp)
+        )
+
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = expense.title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = DmSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "${categoryDisplayLabel(expense.category)} · $walletLabel",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontSize = 11.sp
+                    ).tabular(),
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (hasReceipt) {
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape)
+                            .shiftlyPressClickable(onClickLabel = "View receipt for ${expense.title}") {
+                                haptics.lightTick()
+                                onViewReceipt(expense)
+                            }
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = "View receipt for ${expense.title}"
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.AttachFile,
+                            contentDescription = null,
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(11.dp)
+                        )
+                        Text(
+                            text = "Receipt",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = DmSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp
+                            ),
+                            color = colors.azureAccent
+                        )
+                    }
+                }
+            }
+        }
+
+        Text(
+            text = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFamily = DmSansFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            ).tabular(),
+            color = colors.coralTextOnSurface
+        )
+    }
+}
+
+@Composable
 fun ExpenseItemCard(
     expense: ExpenseEntity,
     currencySymbol: String,

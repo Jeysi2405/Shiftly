@@ -1,11 +1,15 @@
 package com.example.shiftly.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -881,8 +885,21 @@ private fun ShiftlyPickerBottomSheetShell(
     }
 }
 
+private enum class DatePickerViewMode {
+    CALENDAR,
+    YEAR,
+    MONTH
+}
+
+private enum class MonthYearStep {
+    YEAR,
+    MONTH
+}
+
 /**
  * Unified OLED bottom-sheet date picker shared across all screens and sheets.
+ * Displays the current month & year calendar; tapping the month/year header smoothly fades
+ * through Year -> Month -> Calendar.
  */
 @Composable
 fun ShiftlyDatePickerDialog(
@@ -893,11 +910,13 @@ fun ShiftlyDatePickerDialog(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
     val locale = LocalConfiguration.current.locales[0]
     val today = remember { LocalDate.now() }
     var selectedDate by remember(initialDate) { mutableStateOf(initialDate) }
     var displayedMonth by remember(initialDate) { mutableStateOf(YearMonth.from(initialDate)) }
-    var showYearSelector by remember { mutableStateOf(false) }
+    var pickerMode by remember { mutableStateOf(DatePickerViewMode.CALENDAR) }
+    var pendingYear by remember(initialDate) { mutableIntStateOf(initialDate.year) }
 
     val monthYearLabel = remember(displayedMonth, locale) {
         displayedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
@@ -910,6 +929,7 @@ fun ShiftlyDatePickerDialog(
         val maxY = maxOf(today.year + 10, displayedMonth.year + 5)
         (minY..maxY).toList()
     }
+    val months = remember { (1..12).toList() }
     val quickChips = remember(today) {
         listOf(
             "Today" to today,
@@ -943,7 +963,8 @@ fun ShiftlyDatePickerDialog(
                             haptics.lightTick()
                             selectedDate = chipDate
                             displayedMonth = YearMonth.from(chipDate)
-                            showYearSelector = false
+                            pendingYear = chipDate.year
+                            pickerMode = DatePickerViewMode.CALENDAR
                         }
                         .padding(horizontal = 10.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
@@ -969,20 +990,32 @@ fun ShiftlyDatePickerDialog(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val headerText = when (pickerMode) {
+                DatePickerViewMode.CALENDAR -> monthYearLabel
+                DatePickerViewMode.YEAR -> "Select year"
+                DatePickerViewMode.MONTH -> pendingYear.toString()
+            }
             Row(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
-                        showYearSelector = !showYearSelector
+                        pickerMode = when (pickerMode) {
+                            DatePickerViewMode.CALENDAR -> {
+                                pendingYear = displayedMonth.year
+                                DatePickerViewMode.YEAR
+                            }
+                            DatePickerViewMode.YEAR -> DatePickerViewMode.CALENDAR
+                            DatePickerViewMode.MONTH -> DatePickerViewMode.YEAR
+                        }
                     }
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = monthYearLabel,
+                    text = headerText,
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
@@ -992,13 +1025,13 @@ fun ShiftlyDatePickerDialog(
                 )
                 Icon(
                     imageVector = PhosphorIcons.ArrowDown,
-                    contentDescription = "Select year",
+                    contentDescription = "Change year or month",
                     tint = colors.textSecondary,
                     modifier = Modifier.size(20.dp)
                 )
             }
 
-            if (!showYearSelector) {
+            if (pickerMode == DatePickerViewMode.CALENDAR) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(0.dp)
@@ -1035,137 +1068,200 @@ fun ShiftlyDatePickerDialog(
             }
         }
 
-        if (showYearSelector) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 264.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                yearOptions.chunked(3).forEach { rowYears ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        AnimatedContent(
+            targetState = pickerMode,
+            transitionSpec = {
+                val enterMs = if (reduceMotion) 0 else 150
+                val exitMs = if (reduceMotion) 0 else 120
+                fadeIn(animationSpec = tween(durationMillis = enterMs)) togetherWith
+                    fadeOut(animationSpec = tween(durationMillis = exitMs))
+            },
+            label = "datePickerModeFade"
+        ) { mode ->
+            when (mode) {
+                DatePickerViewMode.YEAR -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 264.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        rowYears.forEach { year ->
-                            val isSelectedYear = year == displayedMonth.year
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(
-                                        color = if (isSelectedYear) colors.azurePrimary else colors.inputSurface,
-                                        shape = RoundedCornerShape(14.dp)
-                                    )
-                                    .shiftlyPressClickable(role = Role.Button) {
-                                        haptics.lightTick()
-                                        displayedMonth = displayedMonth.withYear(year)
-                                        showYearSelector = false
-                                    },
-                                contentAlignment = Alignment.Center
+                        yearOptions.chunked(3).forEach { rowYears ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = year.toString(),
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DmSansFontFamily,
-                                        fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 14.sp
-                                    ).tabular(),
-                                    color = if (isSelectedYear) colors.onAccent else colors.textPrimary
-                                )
-                            }
-                        }
-                        repeat(3 - rowYears.size) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    weekdayLabels.forEach { dayLabel ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = dayLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = DmSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp
-                                ),
-                                color = colors.textSecondary
-                            )
-                        }
-                    }
-                }
-
-                val firstOfMonth = displayedMonth.atDay(1)
-                val leadingEmpty = firstOfMonth.dayOfWeek.value % 7 // Sun = 0 .. Sat = 6
-                val daysInMonth = displayedMonth.lengthOfMonth()
-                val totalCells = leadingEmpty + daysInMonth
-                val rowCount = (totalCells + 6) / 7
-
-                for (row in 0 until rowCount) {
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        for (col in 0 until 7) {
-                            val cellIndex = row * 7 + col
-                            val dayNum = cellIndex - leadingEmpty + 1
-                            if (dayNum in 1..daysInMonth) {
-                                val cellDate = displayedMonth.atDay(dayNum)
-                                val isSelected = cellDate == selectedDate
-                                val isToday = cellDate == today
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                        .clip(CircleShape)
-                                        .shiftlyPressClickable(role = Role.Button) {
-                                            haptics.lightTick()
-                                            selectedDate = cellDate
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
+                                rowYears.forEach { year ->
+                                    val isSelectedYear = year == pendingYear
                                     Box(
                                         modifier = Modifier
-                                            .size(40.dp)
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
                                             .clip(ControlBoxShape)
                                             .background(
-                                                color = when {
-                                                    isSelected -> colors.azurePrimary
-                                                    isToday -> colors.azureAccent.copy(alpha = 0.14f)
-                                                    else -> Color.Transparent
-                                                },
+                                                color = if (isSelectedYear) colors.azurePrimary else colors.inputSurface,
                                                 shape = ControlBoxShape
-                                            ),
+                                            )
+                                            .shiftlyPressClickable(role = Role.Button) {
+                                                haptics.lightTick()
+                                                pendingYear = year
+                                                pickerMode = DatePickerViewMode.MONTH
+                                            },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = dayNum.toString(),
-                                            style = MaterialTheme.typography.bodySmall.copy(
+                                            text = year.toString(),
+                                            style = MaterialTheme.typography.labelLarge.copy(
                                                 fontFamily = DmSansFontFamily,
-                                                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
+                                                fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
                                                 fontSize = 14.sp
                                             ).tabular(),
-                                            color = when {
-                                                isSelected -> colors.onAccent
-                                                isToday -> colors.azureAccent
-                                                else -> colors.textPrimary
-                                            }
+                                            color = if (isSelectedYear) colors.onAccent else colors.textPrimary
                                         )
                                     }
                                 }
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
+                                repeat(3 - rowYears.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                DatePickerViewMode.MONTH -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        months.chunked(3).forEach { rowMonths ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                rowMonths.forEach { monthNum ->
+                                    val isSelectedMonth = pendingYear == displayedMonth.year && monthNum == displayedMonth.monthValue
+                                    val label = remember(monthNum, locale) {
+                                        Month.of(monthNum).getDisplayName(TimeTextStyle.SHORT, locale)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .clip(ControlBoxShape)
+                                            .background(
+                                                color = if (isSelectedMonth) colors.azurePrimary else colors.inputSurface,
+                                                shape = ControlBoxShape
+                                            )
+                                            .shiftlyPressClickable(role = Role.Button) {
+                                                haptics.lightTick()
+                                                displayedMonth = YearMonth.of(pendingYear, monthNum)
+                                                pickerMode = DatePickerViewMode.CALENDAR
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = DmSansFontFamily,
+                                                fontWeight = if (isSelectedMonth) FontWeight.Bold else FontWeight.Medium,
+                                                fontSize = 14.sp
+                                            ),
+                                            color = if (isSelectedMonth) colors.onAccent else colors.textPrimary,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                DatePickerViewMode.CALENDAR -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            weekdayLabels.forEach { dayLabel ->
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(vertical = 4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = dayLabel,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = DmSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.sp
+                                        ),
+                                        color = colors.textSecondary
+                                    )
+                                }
+                            }
+                        }
+
+                        val firstOfMonth = displayedMonth.atDay(1)
+                        val leadingEmpty = firstOfMonth.dayOfWeek.value % 7 // Sun = 0 .. Sat = 6
+                        val daysInMonth = displayedMonth.lengthOfMonth()
+                        val totalCells = leadingEmpty + daysInMonth
+                        val rowCount = (totalCells + 6) / 7
+
+                        for (row in 0 until rowCount) {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                for (col in 0 until 7) {
+                                    val cellIndex = row * 7 + col
+                                    val dayNum = cellIndex - leadingEmpty + 1
+                                    if (dayNum in 1..daysInMonth) {
+                                        val cellDate = displayedMonth.atDay(dayNum)
+                                        val isSelected = cellDate == selectedDate
+                                        val isToday = cellDate == today
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .clip(CircleShape)
+                                                .shiftlyPressClickable(role = Role.Button) {
+                                                    haptics.lightTick()
+                                                    selectedDate = cellDate
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(40.dp)
+                                                    .clip(ControlBoxShape)
+                                                    .background(
+                                                        color = when {
+                                                            isSelected -> colors.azurePrimary
+                                                            isToday -> colors.azureAccent.copy(alpha = 0.14f)
+                                                            else -> Color.Transparent
+                                                        },
+                                                        shape = ControlBoxShape
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = dayNum.toString(),
+                                                    style = MaterialTheme.typography.bodySmall.copy(
+                                                        fontFamily = DmSansFontFamily,
+                                                        fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
+                                                        fontSize = 14.sp
+                                                    ).tabular(),
+                                                    color = when {
+                                                        isSelected -> colors.onAccent
+                                                        isToday -> colors.azureAccent
+                                                        else -> colors.textPrimary
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
                             }
                         }
                     }
@@ -2061,6 +2157,210 @@ fun ShiftlyMonthYearFilterBar(
 /**
  * Compact 3x4 zero-scroll Month picker bottom sheet (Jan–Dec) with optional year switcher.
  */
+/**
+ * Two-step Year -> Month picker sheet with mini fade-in/out transition.
+ * Used by single calendar-icon month/year triggers on Expenses and Split Bill.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShiftlyMonthYearPickerSheet(
+    selectedMonth: YearMonth,
+    availableYears: List<Int>,
+    onSelectMonthYear: (year: Int, monthValue: Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
+    val locale = LocalConfiguration.current.locales[0]
+    val months = remember { (1..12).toList() }
+    val yearOptions = remember(availableYears, selectedMonth) {
+        val currentYear = LocalDate.now().year
+        (availableYears + selectedMonth.year + (currentYear - 4..currentYear + 2)).distinct().sortedDescending()
+    }
+
+    var step by remember { mutableStateOf(MonthYearStep.YEAR) }
+    var pickedYear by remember(selectedMonth) { mutableIntStateOf(selectedMonth.year) }
+
+    ShiftlyModalBottomSheet(onDismiss = onDismiss) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (step == MonthYearStep.MONTH) {
+                            Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    step = MonthYearStep.YEAR
+                                }
+                                .padding(vertical = 4.dp)
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
+                if (step == MonthYearStep.MONTH) {
+                    Icon(
+                        imageVector = PhosphorIcons.ChevronLeft,
+                        contentDescription = "Back to year",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Text(
+                    text = if (step == MonthYearStep.YEAR) "Select year" else "Select month · $pickedYear",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    ).tabular(),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
+            IconButton(
+                onClick = {
+                    haptics.lightTick()
+                    onDismiss()
+                },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = PhosphorIcons.Close,
+                    contentDescription = "Close",
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+
+        AnimatedContent(
+            targetState = step,
+            transitionSpec = {
+                val enterMs = if (reduceMotion) 0 else 150
+                val exitMs = if (reduceMotion) 0 else 120
+                fadeIn(animationSpec = tween(durationMillis = enterMs)) togetherWith
+                    fadeOut(animationSpec = tween(durationMillis = exitMs))
+            },
+            label = "monthYearStepFade"
+        ) { activeStep ->
+            when (activeStep) {
+                MonthYearStep.YEAR -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 264.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        yearOptions.chunked(3).forEach { rowYears ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                rowYears.forEach { yr ->
+                                    val isSelectedYear = yr == pickedYear
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .clip(ControlBoxShape)
+                                            .background(
+                                                color = if (isSelectedYear) colors.azurePrimary else colors.inputSurface,
+                                                shape = ControlBoxShape
+                                            )
+                                            .shiftlyPressClickable(role = Role.RadioButton) {
+                                                haptics.lightTick()
+                                                pickedYear = yr
+                                                step = MonthYearStep.MONTH
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = yr.toString(),
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = DmSansFontFamily,
+                                                fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
+                                                fontSize = 14.sp
+                                            ).tabular(),
+                                            color = if (isSelectedYear) colors.onAccent else colors.textPrimary,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                repeat(3 - rowYears.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                MonthYearStep.MONTH -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        months.chunked(3).forEach { rowMonths ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                rowMonths.forEach { monthNum ->
+                                    val isSelected = pickedYear == selectedMonth.year && monthNum == selectedMonth.monthValue
+                                    val label = remember(monthNum, locale) {
+                                        Month.of(monthNum).getDisplayName(TimeTextStyle.SHORT, locale)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .clip(ControlBoxShape)
+                                            .background(
+                                                color = if (isSelected) colors.azurePrimary else colors.inputSurface,
+                                                shape = ControlBoxShape
+                                            )
+                                            .shiftlyPressClickable(role = Role.RadioButton) {
+                                                haptics.lightTick()
+                                                onSelectMonthYear(pickedYear, monthNum)
+                                                onDismiss()
+                                            }
+                                            .semantics(mergeDescendants = true) {
+                                                selected = isSelected
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = DmSansFontFamily,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                fontSize = 14.sp
+                                            ),
+                                            color = if (isSelected) colors.onAccent else colors.textPrimary,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShiftlyMonthPickerSheet(
@@ -2368,6 +2668,7 @@ fun ShiftlyConfirmDialog(
     noLabel: String = "No",
     yesLabel: String = "Yes",
     isDestructive: Boolean = true,
+    confirmButtonColor: Color = if (isDestructive) ShiftlyColors.current.coralBright else ShiftlyColors.current.azurePrimary,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
@@ -2440,7 +2741,7 @@ fun ShiftlyConfirmDialog(
                         onAction = onConfirm,
                         cancelLabel = noLabel,
                         actionLabel = yesLabel,
-                        actionContainerColor = if (isDestructive) colors.coralBright else colors.azurePrimary,
+                        actionContainerColor = confirmButtonColor,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }

@@ -73,6 +73,7 @@ import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
+import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.AddEditBankCardSheet
 import com.example.shiftly.ui.screens.BankCardStyleSpec
@@ -498,7 +499,10 @@ fun WalletsScreen(
 
             item(key = "accounts_list") {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shiftlyCard(shape = ShiftlyShapes.Card)
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     state.accounts.forEach { item ->
@@ -523,7 +527,7 @@ fun WalletsScreen(
                                         editingWallet = wallet
                                     }
                                 }
-                                .padding(horizontal = 2.dp, vertical = 10.dp),
+                                .padding(vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -556,17 +560,14 @@ fun WalletsScreen(
                                         else -> PhosphorIcons.AccountBalanceWallet
                                     }
                                     Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(colors.card),
+                                        modifier = Modifier.size(width = 38.dp, height = 26.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = icon,
                                             contentDescription = null,
                                             tint = colors.textSecondary,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(22.dp)
                                         )
                                     }
                                 }

@@ -158,6 +158,10 @@ class ExpenseViewModel(
         _selectedMonth.value = YearMonth.of(year, current.monthValue)
     }
 
+    fun selectMonthYear(year: Int, monthValue: Int) {
+        _selectedMonth.value = YearMonth.of(year, monthValue.coerceIn(1, 12))
+    }
+
     fun addExpense(
         title: String,
         amount: Double,

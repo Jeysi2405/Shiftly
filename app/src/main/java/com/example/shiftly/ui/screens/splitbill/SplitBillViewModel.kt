@@ -94,13 +94,17 @@ class SplitBillViewModel(
         _selectedMonth.value = YearMonth.of(year, current.monthValue)
     }
 
+    fun selectMonthYear(year: Int, monthValue: Int) {
+        _selectedMonth.value = YearMonth.of(year, monthValue.coerceIn(1, 12))
+    }
+
     fun createSplitBill(
         rawTitle: String,
         totalAmount: Double,
         personCount: Int,
-        participantNames: List<String>,
+        participantNames: List<String> = emptyList(),
         participantPaidStates: List<Boolean> = emptyList(),
-        alsoLogMyShareAsExpense: Boolean
+        alsoLogMyShareAsExpense: Boolean = false
     ) {
         if (totalAmount <= 0.0 || personCount < 2) return
 
@@ -122,7 +126,7 @@ class SplitBillViewModel(
             val fallbackName = if (index == 0) "You" else "Person ${index + 1}"
             val label = participantNames.getOrNull(index)?.trim().orEmpty().ifBlank { fallbackName }
             val isSelf = index == 0
-            val isPaid = participantPaidStates.getOrElse(index) { isSelf }
+            val isPaid = participantPaidStates.getOrElse(index) { false }
             SplitParticipantEntity(
                 billId = 0L,
                 personLabel = label,
@@ -140,19 +144,28 @@ class SplitBillViewModel(
         }
     }
 
-    fun toggleParticipantPaid(participant: SplitParticipantEntity) {
+    fun toggleParticipantPaid(bill: SplitBillEntity, participant: SplitParticipantEntity) {
+        val newPaid = !participant.hasPaid
         viewModelScope.launch {
             repository.toggleParticipantPaid(
                 participantId = participant.id,
-                hasPaid = !participant.hasPaid
+                hasPaid = newPaid
             )
+            if (participant.isCurrentUser) {
+                if (newPaid) {
+                    repository.logSplitShareAsExpense(bill)
+                } else {
+                    repository.unlogSplitShareExpense(bill.id)
+                }
+            }
         }
     }
 
-    fun logBillShareAsExpense(bill: SplitBillEntity) {
-        if (bill.isLoggedToExpense) return
+    fun renameParticipant(participantId: Long, newLabel: String) {
+        val cleaned = newLabel.trim()
+        if (cleaned.isEmpty()) return
         viewModelScope.launch {
-            repository.logSplitShareAsExpense(bill)
+            repository.updateParticipantLabel(participantId, cleaned)
         }
     }
 

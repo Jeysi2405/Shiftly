@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,13 +21,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -38,13 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,21 +55,19 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyDialogShell
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
-import com.example.shiftly.ui.components.ShiftlyMonthPickerSheet
+import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
-import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyPressEffect
-import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
+import com.example.shiftly.ui.theme.DmSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle as TimeTextStyle
-import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
 
 @Composable
 fun SplitBillScreen(
@@ -94,17 +88,19 @@ fun SplitBillScreen(
         state = state,
         onBack = onBack,
         listState = listState,
-        onSelectMonth = { viewModel.selectMonth(it) },
-        onSelectYear = { viewModel.selectYear(it) },
+        onSelectMonthYear = { year, month -> viewModel.selectMonthYear(year, month) },
         onOpenNewSplit = { showNewSplitSheet = true },
-        onToggleParticipantPaid = { participant ->
+        onToggleParticipantPaid = { bill, participant ->
             haptics.lightTick()
-            viewModel.toggleParticipantPaid(participant)
+            val willBePaid = !participant.hasPaid
+            viewModel.toggleParticipantPaid(bill, participant)
+            if (participant.isCurrentUser && willBePaid) {
+                onShowMessage("Marked paid & logged to Expenses")
+            }
         },
-        onLogAsExpense = { bill ->
+        onRenameParticipant = { participant, newName ->
             haptics.lightTick()
-            viewModel.logBillShareAsExpense(bill)
-            onShowMessage("Share logged to Expenses")
+            viewModel.renameParticipant(participant.id, newName)
         },
         onDeleteBill = { pendingDeleteBill = it }
     )
@@ -113,15 +109,12 @@ fun SplitBillScreen(
         NewSplitBillBottomSheet(
             currencySymbol = state.currencySymbol,
             onDismiss = { showNewSplitSheet = false },
-            onSaveSplitBill = { title, totalAmount, personCount, names, paidStates ->
+            onSaveSplitBill = { title, totalAmount, personCount ->
                 haptics.lightTick()
                 viewModel.createSplitBill(
                     rawTitle = title,
                     totalAmount = totalAmount,
-                    personCount = personCount,
-                    participantNames = names,
-                    participantPaidStates = paidStates,
-                    alsoLogMyShareAsExpense = true
+                    personCount = personCount
                 )
                 showNewSplitSheet = false
                 onShowMessage("Split bill saved")
@@ -219,28 +212,26 @@ fun SplitBillScreen(
 fun SplitBillScreenContent(
     state: SplitBillUiState,
     onOpenNewSplit: () -> Unit,
-    onToggleParticipantPaid: (SplitParticipantEntity) -> Unit,
-    onLogAsExpense: (SplitBillEntity) -> Unit,
+    onToggleParticipantPaid: (SplitBillEntity, SplitParticipantEntity) -> Unit,
+    onRenameParticipant: (SplitParticipantEntity, String) -> Unit,
     onDeleteBill: (SplitBillEntity) -> Unit,
     onBack: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
-    onSelectMonth: (Int) -> Unit = {},
-    onSelectYear: (Int) -> Unit = {}
+    onSelectMonthYear: (Int, Int) -> Unit = { _, _ -> }
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
-    val itemDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
+    val dayHeaderFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM d, yyyy", locale) }
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    var showMonthPicker by remember { mutableStateOf(false) }
-    var showYearPicker by remember { mutableStateOf(false) }
+    var showMonthYearPicker by remember { mutableStateOf(false) }
 
-    val monthLabel = remember(state.selectedMonth, locale) {
-        state.selectedMonth.month.getDisplayName(TimeTextStyle.SHORT, locale)
-    }
-    val yearOptions = remember(state.availableYears, state.selectedMonth) {
-        (state.availableYears + state.selectedMonth.year).distinct().sortedDescending()
+    val groupedByDay = remember(state.billsWithParticipants) {
+        state.billsWithParticipants
+            .groupBy { LocalDate.ofEpochDay(it.bill.dateEpochDay) }
+            .entries
+            .sortedByDescending { it.key }
     }
 
     Box(
@@ -261,77 +252,6 @@ fun SplitBillScreenContent(
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Flat borderless Month & Year chips (no trailing arrows)
-            item(key = "month_filter", contentType = "month_filter") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = colors.card,
-                        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .shiftlyPressClickable(role = Role.Button) {
-                                haptics.lightTick()
-                                showMonthPicker = true
-                            }
-                            .semantics { contentDescription = "Select month" }
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                        ) {
-                            Text(
-                                text = monthLabel,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                ),
-                                color = colors.textPrimary,
-                                maxLines = 1
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = colors.card,
-                        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .shiftlyPressClickable(role = Role.Button) {
-                                haptics.lightTick()
-                                showYearPicker = true
-                            }
-                            .semantics { contentDescription = "Select year" }
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                        ) {
-                            Text(
-                                text = state.selectedMonth.year.toString(),
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                ).tabular(),
-                                color = colors.textPrimary,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-
             // Flat Pending hero card
             item(key = "split_summary", contentType = "summary") {
                 SplitBillSummaryCard(
@@ -376,28 +296,48 @@ fun SplitBillScreenContent(
                 }
             }
 
-            if (state.billsWithParticipants.isEmpty()) {
+            if (groupedByDay.isEmpty()) {
                 item(key = "sheet_empty", contentType = "sheet_empty") {
                     SplitBillEmptyCard()
                 }
             } else {
-                itemsIndexed(
-                    items = state.billsWithParticipants,
-                    key = { _, item -> "split_${item.bill.id}" },
-                    contentType = { _, _ -> "split_bill_item" }
-                ) { idx, billWithParticipants ->
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        SplitBillLogItemCard(
-                            item = billWithParticipants,
-                            currencySymbol = state.currencySymbol,
-                            balancesHidden = state.balancesHidden,
-                            onToggleParticipantPaid = onToggleParticipantPaid,
-                            onLogAsExpense = onLogAsExpense,
-                            onDeleteBill = onDeleteBill,
-                            dateFormatter = itemDateFormatter
+                items(
+                    items = groupedByDay,
+                    key = { (date, _) -> "split_day_${date.toEpochDay()}" },
+                    contentType = { "split_bill_day_group" }
+                ) { (date, dayBills) ->
+                    val dayHeaderLabel = remember(date, dayHeaderFormatter) {
+                        date.format(dayHeaderFormatter)
+                    }
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = dayHeaderLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = DmSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .semantics { heading() }
                         )
-                        if (idx < state.billsWithParticipants.lastIndex) {
-                            Spacer(modifier = Modifier.height(18.dp))
+
+                        dayBills.forEach { billWithParticipants ->
+                            SplitBillLogItemCard(
+                                item = billWithParticipants,
+                                currencySymbol = state.currencySymbol,
+                                balancesHidden = state.balancesHidden,
+                                onToggleParticipantPaid = { participant ->
+                                    onToggleParticipantPaid(billWithParticipants.bill, participant)
+                                },
+                                onRenameParticipant = onRenameParticipant,
+                                onDeleteBill = onDeleteBill
+                            )
                         }
                     }
                 }
@@ -415,6 +355,20 @@ fun SplitBillScreenContent(
                 onBack = onBack,
                 modifier = Modifier.statusBarsPadding(),
                 trailing = {
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            showMonthYearPicker = true
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.CalendarToday,
+                            contentDescription = "Select month and year",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                     ShiftlyTopBarActionPill(
                         label = "New",
                         leadingIcon = PhosphorIcons.Add,
@@ -445,28 +399,15 @@ fun SplitBillScreenContent(
         }
     }
 
-    if (showMonthPicker) {
-        ShiftlyMonthPickerSheet(
-            selectedMonth = state.selectedMonth.monthValue,
-            onSelectMonth = {
-                onSelectMonth(it)
-                showMonthPicker = false
+    if (showMonthYearPicker) {
+        ShiftlyMonthYearPickerSheet(
+            selectedMonth = state.selectedMonth,
+            availableYears = state.availableYears,
+            onSelectMonthYear = { year, month ->
+                onSelectMonthYear(year, month)
+                showMonthYearPicker = false
             },
-            onDismiss = { showMonthPicker = false }
-        )
-    }
-
-    if (showYearPicker) {
-        ShiftlyBoldOptionPickerSheet(
-            title = "Select year",
-            options = yearOptions,
-            selectedOption = state.selectedMonth.year,
-            optionLabel = { it.toString() },
-            onSelect = {
-                onSelectYear(it)
-                showYearPicker = false
-            },
-            onDismiss = { showYearPicker = false }
+            onDismiss = { showMonthYearPicker = false }
         )
     }
 }

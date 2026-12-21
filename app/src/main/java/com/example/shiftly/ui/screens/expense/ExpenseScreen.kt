@@ -3,6 +3,7 @@ package com.example.shiftly.ui.screens.expense
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
@@ -43,6 +46,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,16 +60,19 @@ import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
-import com.example.shiftly.ui.components.ShiftlyMonthYearFilterBar
+import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlySectionHeader
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
+import com.example.shiftly.ui.components.shiftlyCard
+import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.time.LocalDate
@@ -102,8 +113,7 @@ fun ExpenseScreen(
         onBack = onBack,
         onOpenAddExpense = { showAddExpenseSheet = true },
         onEditExpense = { expense -> editingExpense = expense },
-        onSelectMonth = { viewModel.selectMonth(it) },
-        onSelectYear = { viewModel.selectYear(it) },
+        onSelectMonthYear = { year, month -> viewModel.selectMonthYear(year, month) },
         onSelectCategory = { viewModel.selectCategory(it) },
         onViewReceipt = { viewingReceiptExpense = it },
         onDeleteExpense = { pendingDeleteExpense = it },
@@ -222,8 +232,7 @@ fun ExpenseScreenContent(
     onEditExpense: (ExpenseEntity) -> Unit = {},
     onOpenAddExpense: () -> Unit = {},
     onBack: () -> Unit = {},
-    onSelectMonth: (Int) -> Unit = {},
-    onSelectYear: (Int) -> Unit = {},
+    onSelectMonthYear: (Int, Int) -> Unit = { _, _ -> },
     onSwipeDeleteExpense: (ExpenseEntity) -> Unit = onDeleteExpense,
     balancesHidden: Boolean = false,
     searchQuery: String = "",
@@ -233,8 +242,8 @@ fun ExpenseScreenContent(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
-    val itemDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
-    var showCategoryPickerSheet by remember { mutableStateOf(false) }
+    val dayHeaderFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM d, yyyy", locale) }
+    var showMonthYearPicker by remember { mutableStateOf(false) }
 
     val displayedExpenses = remember(state.filteredExpenses, searchQuery) {
         val q = searchQuery.trim()
@@ -247,6 +256,13 @@ fun ExpenseScreenContent(
                     e.walletName.contains(q, ignoreCase = true)
             }
         }
+    }
+
+    val groupedByDay = remember(displayedExpenses) {
+        displayedExpenses
+            .groupBy { LocalDate.ofEpochDay(it.dateEpochDay) }
+            .entries
+            .sortedByDescending { it.key }
     }
 
     val listTitle = remember(state.selectedCategory) {
@@ -276,6 +292,20 @@ fun ExpenseScreenContent(
             title = "Expenses",
             onBack = onBack,
             trailing = {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        showMonthYearPicker = true
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.CalendarToday,
+                        contentDescription = "Select month and year",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
                 ShiftlyTopBarActionPill(
                     label = "New",
                     leadingIcon = PhosphorIcons.Add,
@@ -295,22 +325,11 @@ fun ExpenseScreenContent(
                     .fillMaxSize()
                     .navigationBarsPadding(),
                 contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item(key = "month_filter", contentType = "month_filter") {
-                    ShiftlyMonthYearFilterBar(
-                        selectedMonth = state.selectedMonth,
-                        availableYears = state.availableYears,
-                        onSelectMonth = onSelectMonth,
-                        onSelectYear = onSelectYear,
-                        trailingSelectorLabel = categoryDisplayLabel(state.selectedCategory),
-                        onTrailingSelectorClick = { showCategoryPickerSheet = true },
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
-                    )
-                }
-
+                // 1. Dec 2026 summary card at the very top
                 item(key = "expense_summary", contentType = "summary") {
-                    Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                         ExpenseSummaryCard(
                             monthlyTotal = state.monthlyTotal,
                             expenseCount = state.filteredExpenses.size,
@@ -325,15 +344,15 @@ fun ExpenseScreenContent(
                     }
                 }
 
-                // Flat borderless search bar
+                // 2. Flat borderless search bar
                 item(key = "expense_search", contentType = "search") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(colors.inputSurface, RoundedCornerShape(14.dp))
+                            .clip(ShiftlyShapes.Control)
+                            .background(colors.inputSurface, ShiftlyShapes.Control)
                             .padding(start = 14.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -390,15 +409,58 @@ fun ExpenseScreenContent(
                     }
                 }
 
+                // 3. Category picker buttons with labels
+                item(key = "category_buttons", contentType = "category_buttons") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        state.filterCategories.forEach { category ->
+                            val isSelected = state.selectedCategory.equals(category, ignoreCase = true)
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = 38.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        color = if (isSelected) colors.azurePrimary else colors.card,
+                                        shape = CircleShape
+                                    )
+                                    .shiftlyPressClickable(role = Role.RadioButton) {
+                                        haptics.lightTick()
+                                        onSelectCategory(category)
+                                    }
+                                    .semantics(mergeDescendants = true) { selected = isSelected }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = categoryDisplayLabel(category),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = DmSansFontFamily,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = if (isSelected) colors.onAccent else colors.textSecondary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
                 item(key = "sheet_header", contentType = "sheet_header") {
                     ShiftlySectionHeader(
                         title = listTitle,
                         count = displayedExpenses.size,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp)
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp)
                     )
                 }
 
-                if (displayedExpenses.isEmpty()) {
+                if (groupedByDay.isEmpty()) {
                     item(key = "sheet_empty", contentType = "sheet_empty") {
                         Box(
                             modifier = Modifier
@@ -414,35 +476,59 @@ fun ExpenseScreenContent(
                     }
                 } else {
                     items(
-                        items = displayedExpenses,
-                        key = { expense -> "expense_${expense.id}" },
-                        contentType = { "expense_item" }
-                    ) { expense ->
-                        Box(
+                        items = groupedByDay,
+                        key = { (date, _) -> "expense_day_${date.toEpochDay()}" },
+                        contentType = { "expense_day_group" }
+                    ) { (date, dayExpenses) ->
+                        val dayHeaderLabel = remember(date, dayHeaderFormatter) {
+                            date.format(dayHeaderFormatter)
+                        }
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            ShiftlySwipeActionRow(
-                                shape = RoundedCornerShape(16.dp),
-                                endToStartAction = ShiftlySwipeAction(
-                                    imageVector = PhosphorIcons.Delete,
-                                    label = "Delete",
-                                    backgroundColor = colors.coralBright,
-                                    onTrigger = { onSwipeDeleteExpense(expense) }
-                                )
+                            Text(
+                                text = dayHeaderLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = DmSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textMuted,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .semantics { heading() }
+                            )
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .shiftlyCard(shape = ShiftlyShapes.Card)
+                                    .padding(vertical = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                ExpenseItemCard(
-                                    expense = expense,
-                                    currencySymbol = state.currencySymbol,
-                                    onViewReceipt = onViewReceipt,
-                                    onDelete = { onDeleteExpense(expense) },
-                                    onClick = { onEditExpense(expense) },
-                                    dateFormatter = itemDateFormatter,
-                                    containerColor = colors.card,
-                                    shape = RoundedCornerShape(16.dp),
-                                    balancesHidden = balancesHidden
-                                )
+                                dayExpenses.forEach { expense ->
+                                    ShiftlySwipeActionRow(
+                                        shape = ShiftlyShapes.Control,
+                                        endToStartAction = ShiftlySwipeAction(
+                                            imageVector = PhosphorIcons.Delete,
+                                            label = "Delete",
+                                            backgroundColor = colors.coralBright,
+                                            onTrigger = { onSwipeDeleteExpense(expense) }
+                                        )
+                                    ) {
+                                        ExpenseDayGroupRow(
+                                            expense = expense,
+                                            currencySymbol = state.currencySymbol,
+                                            onViewReceipt = onViewReceipt,
+                                            onClick = { onEditExpense(expense) },
+                                            balancesHidden = balancesHidden
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -465,12 +551,15 @@ fun ExpenseScreenContent(
         }
     }
 
-    if (showCategoryPickerSheet) {
-        CategoryPromptSheet(
-            categoryOptions = state.filterCategories,
-            selectedCategory = state.selectedCategory,
-            onSelectCategory = { onSelectCategory(it) },
-            onDismiss = { showCategoryPickerSheet = false }
+    if (showMonthYearPicker) {
+        ShiftlyMonthYearPickerSheet(
+            selectedMonth = state.selectedMonth,
+            availableYears = state.availableYears,
+            onSelectMonthYear = { year, month ->
+                onSelectMonthYear(year, month)
+                showMonthYearPicker = false
+            },
+            onDismiss = { showMonthYearPicker = false }
         )
     }
 }

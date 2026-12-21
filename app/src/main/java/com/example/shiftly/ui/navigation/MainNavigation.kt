@@ -3241,8 +3241,8 @@ private fun QuickAddDayTypePickerSheet(
     }
 }
 
-val FloatingGlassNavBarHeight = 88.dp
-private val NavActiveItemShape = RoundedCornerShape(13.dp)
+val FloatingGlassNavBarHeight = 84.dp
+private val NavActiveItemShape = ShiftlyShapes.Control
 
 /**
  * Full-width docked bottom navigation bar with subtle top divider:
@@ -3316,7 +3316,7 @@ fun FloatingPillBottomBar(
                         .fillMaxWidth()
                         .widthIn(max = 520.dp)
                         .height(FloatingGlassNavBarHeight)
-                        .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 16.dp)
+                        .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)
                         .selectableGroup(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -3416,7 +3416,7 @@ private fun BottomNavItemSlot(
     )
     val animDuration = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS
     val itemTint by animateColorAsState(
-        targetValue = colors.textSecondary,
+        targetValue = if (selected) colors.textPrimary else colors.textSecondary,
         animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
         label = "navItemContentTint"
     )
@@ -3446,22 +3446,40 @@ private fun BottomNavItemSlot(
             },
         contentAlignment = Alignment.Center
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .size(46.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp)
                 .graphicsLayer {
                     scaleX = slotScale
                     scaleY = slotScale
                 }
                 .clip(NavActiveItemShape)
-                .background(containerColor, NavActiveItemShape),
-            contentAlignment = Alignment.Center
+                .background(containerColor, NavActiveItemShape)
+                .padding(vertical = 7.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Icon(
                 imageVector = displayIcon,
                 contentDescription = null,
                 tint = itemTint,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = screen.navLabel,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = DmSansFontFamily,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp
+                ),
+                color = itemTint,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

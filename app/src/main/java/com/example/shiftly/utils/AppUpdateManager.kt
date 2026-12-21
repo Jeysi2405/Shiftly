@@ -105,8 +105,20 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.6.9",
+            versionName = "4.7.0",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Fixed the active nav bar highlight box and added small labels under each icon",
+                "Grouped Wallets accounts into one clean card without dividers or icon boxes",
+                "Put the monthly Expenses summary at the top with labeled category buttons and day-grouped history cards",
+                "Updated date and month-year pickers to a single calendar icon with smooth Year-to-Month fade",
+                "Redesigned Add Split Bill with a bigger amount input and matching People and Per Person cards",
+                "Upgraded Split Bill cards with tap-to-edit names, green/red paid states, check/X icons with firework burst, and auto-logging your share to Expenses"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.6.9",
+            publishedDate = "",
             changes = listOf(
                 "Made #0057E7 the single primary blue color across the whole app",
                 "Unified all text and headings to DM Sans with matching title sizes",

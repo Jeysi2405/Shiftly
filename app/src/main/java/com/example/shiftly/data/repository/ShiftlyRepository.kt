@@ -528,6 +528,13 @@ class ShiftlyRepository(context: Context) {
         splitBillDao.updateParticipantPaidStatus(participantId, hasPaid)
     }
 
+    suspend fun updateParticipantLabel(participantId: Long, personLabel: String) = withContext(Dispatchers.IO) {
+        val cleaned = personLabel.trim()
+        if (cleaned.isNotEmpty()) {
+            splitBillDao.updateParticipantLabel(participantId, cleaned)
+        }
+    }
+
     suspend fun logSplitShareAsExpense(bill: SplitBillEntity) = withContext(Dispatchers.IO) {
         if (bill.isLoggedToExpense) return@withContext
         db.withTransaction {
@@ -542,6 +549,13 @@ class ShiftlyRepository(context: Context) {
                 )
             )
             splitBillDao.setBillLoggedToExpense(bill.id, isLogged = true)
+        }
+    }
+
+    suspend fun unlogSplitShareExpense(billId: Long) = withContext(Dispatchers.IO) {
+        db.withTransaction {
+            expenseDao.deleteExpensesByLinkedSplitBillId(billId)
+            splitBillDao.setBillLoggedToExpense(billId, isLogged = false)
         }
     }
 

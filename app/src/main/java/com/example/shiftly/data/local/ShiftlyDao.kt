@@ -82,6 +82,9 @@ interface SplitBillDao {
     @Query("UPDATE split_participants SET hasPaid = :hasPaid WHERE id = :participantId")
     suspend fun updateParticipantPaidStatus(participantId: Long, hasPaid: Boolean)
 
+    @Query("UPDATE split_participants SET personLabel = :personLabel WHERE id = :participantId")
+    suspend fun updateParticipantLabel(participantId: Long, personLabel: String)
+
     @Query("UPDATE split_bills SET isLoggedToExpense = :isLogged WHERE id = :billId")
     suspend fun setBillLoggedToExpense(billId: Long, isLogged: Boolean)
 

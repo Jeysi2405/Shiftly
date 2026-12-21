@@ -51,6 +51,11 @@ object PhosphorIcons {
         phosphorIcon("Add", "M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z")
     }
 
+    /** Phosphor minus:regular */
+    val Remove: ImageVector by lazy {
+        phosphorIcon("Remove", "M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z")
+    }
+
     /** Phosphor arrow-left:regular */
     val ArrowBack: ImageVector by lazy {
         phosphorIcon("ArrowBack", "M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z")
