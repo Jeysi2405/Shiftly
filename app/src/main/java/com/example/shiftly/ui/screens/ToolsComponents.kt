@@ -37,9 +37,104 @@ private fun Modifier.trensitToolGlassCard(
 ): Modifier {
     val colors = ShiftlyColors.current
     return this
-        .shiftlyLightCardElevation(shape = shape, elevation = 2.dp)
+        .shiftlyLightCardElevation(shape = shape, elevation = 4.dp)
         .clip(shape)
         .background(colors.card, shape)
+}
+
+@Composable
+internal fun ToolGroupCard(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .trensitToolGlassCard(shape = RoundedCornerShape(20.dp))
+            .padding(vertical = 4.dp),
+        content = content
+    )
+}
+
+@Composable
+internal fun ToolGroupRow(
+    title: String,
+    icon: ImageVector,
+    isActive: Boolean,
+    primaryText: String,
+    secondaryText: String,
+    emptyHint: String,
+    primaryColor: Color,
+    secondaryColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 60.dp)
+            .shiftlyPressClickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (isActive) colors.textPrimary else colors.textMuted,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        lineHeight = 19.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (isActive) secondaryText else emptyHint,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp
+                    ).tabular(),
+                    color = if (isActive) secondaryColor else colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (isActive) {
+            Text(
+                text = primaryText,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = SpaceGroteskFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp
+                ).tabular(),
+                color = primaryColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 @Composable

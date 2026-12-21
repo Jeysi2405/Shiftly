@@ -103,7 +103,7 @@ fun SplitBillSummaryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shiftlyLightCardElevation(shape = RoundedCornerShape(22.dp), elevation = 2.dp)
+            .shiftlyLightCardElevation(shape = RoundedCornerShape(22.dp), elevation = 4.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(colors.card)
             .padding(18.dp),

@@ -272,7 +272,7 @@ fun SettingsOutlinedGroupBox(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shiftlyLightCardElevation(shape = boxShape, elevation = 2.dp)
+            .shiftlyLightCardElevation(shape = boxShape, elevation = 4.dp)
             .clip(boxShape)
             .background(colors.card, boxShape),
         content = content
@@ -756,7 +756,7 @@ fun LegalInfoBottomSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 600.dp)
-                                .shiftlyLightCardElevation(shape = RoundedCornerShape(18.dp), elevation = 2.dp)
+                                .shiftlyLightCardElevation(shape = RoundedCornerShape(18.dp), elevation = 4.dp)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(colors.card, RoundedCornerShape(18.dp))
                                 .padding(horizontal = 18.dp, vertical = 18.dp),
@@ -1700,7 +1700,7 @@ fun ViewLogBottomSheet(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .shiftlyLightCardElevation(shape = RoundedCornerShape(18.dp), elevation = 2.dp)
+                                        .shiftlyLightCardElevation(shape = RoundedCornerShape(18.dp), elevation = 4.dp)
                                         .clip(RoundedCornerShape(18.dp))
                                         .background(colors.card, RoundedCornerShape(18.dp))
                                         .padding(horizontal = 18.dp, vertical = 16.dp),

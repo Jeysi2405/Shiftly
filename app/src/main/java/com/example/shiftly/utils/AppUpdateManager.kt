@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.6.2",
+            versionName = "4.6.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made cards stand out more across the app in both Dark and Light modes",
+                "Made the bottom navigation bar taller with a slightly larger + button",
+                "Moved saved shift presets and + Save preset directly onto the Quick Add Shift tab",
+                "Matched the height of Expense, Shift, and Loan tabs in Quick Add so it stays steady",
+                "Grouped Tools into three clean card boxes (Money, Debt & splits, Pay) with no dividers"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.6.2",
+            publishedDate = "Dec 21, 2026",
             changes = listOf(
                 "Updated the app icon to the new crisp white and blue logo on pitch black",
                 "Changed the center + button in the bottom bar to a dark blue gradient",

@@ -249,7 +249,7 @@ fun HomeScreenContent(
                 .statusBarsPadding(),
             contentPadding = PaddingValues(
                 top = 8.dp,
-                bottom = navBarBottomPadding + 96.dp
+                bottom = navBarBottomPadding + 108.dp
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {

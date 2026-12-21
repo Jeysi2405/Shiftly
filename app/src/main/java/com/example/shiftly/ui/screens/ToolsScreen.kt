@@ -244,9 +244,22 @@ fun ToolsScreenContent(
         )
     )
 
-    val activeTools = allTools.filter { it.isActive }.sortedBy { it.priority }
-    val emptyTools = allTools.filter { !it.isActive }.sortedBy { it.priority }
-    val activePairs = activeTools.chunked(2)
+    val toolByKey = allTools.associateBy { it.key }
+    val toolGroups = listOf(
+        "Money" to listOfNotNull(
+            toolByKey["wallets"],
+            toolByKey["expenses"],
+            toolByKey["recurring"]
+        ),
+        "Debt & splits" to listOfNotNull(
+            toolByKey["loans"],
+            toolByKey["utang"],
+            toolByKey["split"]
+        ),
+        "Pay" to listOfNotNull(
+            toolByKey["thirteenth"]
+        )
+    )
 
     Box(
         modifier = Modifier
@@ -262,43 +275,42 @@ fun ToolsScreenContent(
                 start = 16.dp,
                 top = 74.dp,
                 end = 16.dp,
-                bottom = navBarBottomPadding + 96.dp
+                bottom = navBarBottomPadding + 108.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            activePairs.forEachIndexed { rowIndex, pair ->
-                item(key = "active_row_$rowIndex", contentType = "active_pair") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        pair.forEach { spec ->
-                            ToolActionCard(
-                                title = spec.title,
-                                icon = spec.icon,
-                                summaryPrimary = spec.primaryText,
-                                summarySecondary = spec.secondaryText,
-                                summaryPrimaryColor = spec.primaryColor,
-                                summarySecondaryColor = spec.secondaryColor,
-                                onClick = spec.onClick,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        if (pair.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
+            toolGroups.forEach { (groupLabel, groupItems) ->
+                item(key = "group_$groupLabel", contentType = "tool_group") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = groupLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = SpaceGroteskFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp,
+                                lineHeight = 16.sp
+                            ),
+                            color = colors.textMuted,
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .semantics { heading() }
+                        )
+                        ToolGroupCard {
+                            groupItems.forEach { spec ->
+                                ToolGroupRow(
+                                    title = spec.title,
+                                    icon = spec.icon,
+                                    isActive = spec.isActive,
+                                    primaryText = spec.primaryText,
+                                    secondaryText = spec.secondaryText,
+                                    emptyHint = spec.emptyHint,
+                                    primaryColor = spec.primaryColor,
+                                    secondaryColor = spec.secondaryColor,
+                                    onClick = spec.onClick
+                                )
+                            }
                         }
                     }
-                }
-            }
-
-            emptyTools.forEach { spec ->
-                item(key = "empty_${spec.key}", contentType = "empty_row") {
-                    ToolCompactRow(
-                        title = spec.title,
-                        icon = spec.icon,
-                        hint = spec.emptyHint,
-                        onClick = spec.onClick
-                    )
                 }
             }
         }

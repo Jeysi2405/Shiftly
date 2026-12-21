@@ -317,7 +317,7 @@ fun PayrollTrackerScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shiftlyLightCardElevation(shape = RoundedCornerShape(20.dp), elevation = 2.dp)
+                            .shiftlyLightCardElevation(shape = RoundedCornerShape(20.dp), elevation = 4.dp)
                             .clip(RoundedCornerShape(20.dp))
                             .background(colors.card, RoundedCornerShape(20.dp))
                             .padding(18.dp),
@@ -585,7 +585,7 @@ fun PayrollTrackerScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .shiftlyLightCardElevation(shape = RoundedCornerShape(16.dp), elevation = 2.dp)
+                                    .shiftlyLightCardElevation(shape = RoundedCornerShape(16.dp), elevation = 4.dp)
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(colors.card, RoundedCornerShape(16.dp))
                                     .padding(vertical = 24.dp, horizontal = 16.dp),

@@ -148,7 +148,7 @@ fun Modifier.smokedGlassSheet(
 @Composable
 fun Modifier.shiftlyLightCardElevation(
     shape: Shape,
-    elevation: Dp = 2.dp
+    elevation: Dp = 4.dp
 ): Modifier {
     val colors = ShiftlyColors.current
     return if (!colors.isDark && elevation > 0.dp) {
@@ -156,8 +156,8 @@ fun Modifier.shiftlyLightCardElevation(
             elevation = elevation,
             shape = shape,
             clip = false,
-            ambientColor = Color(0x141A1F2B),
-            spotColor = Color(0x1C1A1F2B)
+            ambientColor = Color(0x1C1A1F2B),
+            spotColor = Color(0x281A1F2B)
         )
     } else {
         this
@@ -165,14 +165,14 @@ fun Modifier.shiftlyLightCardElevation(
 }
 
 /**
- * Flat themed surface card (crisp white with subtle elevation in Light mode, flat dark gray in Dark mode).
+ * Flat themed surface card (crisp white with soft elevation in Light mode, distinct dark slate in Dark mode).
  */
 @Composable
 fun Modifier.oledFlatSurface(
     shape: Shape = GlassSubMetricShape,
     backgroundColor: Color = ShiftlyColors.current.card,
     borderColor: Color = Color.Transparent,
-    shadowElevation: Dp = if (!ShiftlyColors.current.isDark && backgroundColor == ShiftlyColors.current.card) 2.dp else 0.dp
+    shadowElevation: Dp = if (!ShiftlyColors.current.isDark && backgroundColor == ShiftlyColors.current.card) 4.dp else 0.dp
 ): Modifier = this
     .shiftlyLightCardElevation(shape = shape, elevation = shadowElevation)
     .clip(shape)
@@ -2222,6 +2222,7 @@ fun HomeLoanPaymentFormContent(
     onSave: (amountPaid: Double, datePaidMillis: Long) -> Unit,
     showLoanHeader: Boolean = true,
     submitLabel: String = "Log payment",
+    minHeight: Dp = 0.dp,
     onAmountChange: (Double) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -2246,9 +2247,15 @@ fun HomeLoanPaymentFormContent(
     val isValid = loan != null && parsedAmount != null && parsedAmount > 0.0 && !isOverRemaining
 
     Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (minHeight > 0.dp) Modifier.heightIn(min = minHeight) else Modifier),
+        verticalArrangement = if (minHeight > 0.dp) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp)
     ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         if (showLoanHeader && loan != null) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -2330,9 +2337,13 @@ fun HomeLoanPaymentFormContent(
                 modifier = Modifier.padding(horizontal = 2.dp)
             )
         }
+        }
 
-        Spacer(modifier = Modifier.height(4.dp))
-
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = if (minHeight > 0.dp) 12.dp else 4.dp)
+        ) {
         ShiftlyBlueSaveButton(
             text = submitLabel,
             enabled = isValid,
@@ -2345,6 +2356,7 @@ fun HomeLoanPaymentFormContent(
                 onSave(amount, paymentMillis)
             }
         )
+        }
     }
 
     if (showDatePicker) {

@@ -24,6 +24,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -983,7 +984,7 @@ private fun UnifiedQuickActionBottomSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 416.dp)
+                        .heightIn(min = 528.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
                     AnimatedContent(
@@ -1373,9 +1374,15 @@ private fun QuickExpenseFormContent(
         !isProcessingCameraPhoto
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 528.dp),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
         ShiftlyHeroAmountField(
             label = "Amount",
             value = amountText,
@@ -1661,7 +1668,13 @@ private fun QuickExpenseFormContent(
                 )
             }
         }
+        }
 
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        ) {
         ShiftlyBlueSaveButton(
             text = "Save",
             enabled = canSubmit,
@@ -1682,6 +1695,7 @@ private fun QuickExpenseFormContent(
                 }
             }
         )
+        }
     }
 
     if (showCategoryPrompt) {
@@ -1833,9 +1847,15 @@ private fun QuickShiftFormContent(
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 528.dp),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1871,12 +1891,132 @@ private fun QuickShiftFormContent(
             )
         }
 
+        // Saved presets & + Save preset moved directly onto the Shift quick-add tab
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Saved presets",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp
+                    ),
+                    color = colors.textMuted,
+                    modifier = Modifier.padding(horizontal = 2.dp)
+                )
+                TextButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showAddPresetSheet = true
+                    },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                ) {
+                    Text(
+                        text = "+ Save preset",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = DmSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.azureAccent
+                    )
+                }
+            }
+
+            if (availablePresets.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.inputSurface)
+                        .shiftlyPressClickable(role = Role.Button) { showAddPresetSheet = true }
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Text(
+                        text = "No saved shift times yet — tap to add one",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = DmSansFontFamily,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    availablePresets.forEach { preset ->
+                        val isSelected = displayedMatchedPreset?.id == preset.id
+                        Row(
+                            modifier = Modifier
+                                .heightIn(min = 44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isSelected) colors.navActivePillFill else colors.inputSurface
+                                )
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    startHour = preset.startHour24
+                                    startMinute = preset.startMinute
+                                    endHour = preset.endHour24
+                                    endMinute = preset.endMinute
+                                    hasSelectedPreset = true
+                                }
+                                .padding(start = 12.dp, end = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = preset.label,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                maxLines = 1
+                            )
+                            IconButton(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onDeletePreset(preset.id)
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Close,
+                                    contentDescription = "Delete preset",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         val shiftDurationLabel = remember(computedShiftPreview.first) {
             ShiftlyFormatters.formatHours(computedShiftPreview.first / 60.0, compact = true)
         }
-    val cleanDayTypeLabel = remember(selectedDayType) {
-        "${selectedDayType.label} (${selectedDayType.multiplierLabel})"
-    }
+        val cleanDayTypeLabel = remember(selectedDayType) {
+            "${selectedDayType.label} (${selectedDayType.multiplierLabel})"
+        }
 
         ShiftlyBoldSelectorField(
             label = "Day type",
@@ -1940,7 +2080,13 @@ private fun QuickShiftFormContent(
                 modifier = Modifier.padding(horizontal = 2.dp)
             )
         }
+        }
 
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        ) {
         ShiftlyBlueSaveButton(
             text = "Save shift",
             enabled = canSaveShift,
@@ -1958,6 +2104,7 @@ private fun QuickShiftFormContent(
                 }
             }
         )
+        }
     }
 
     if (showDatePicker) {
@@ -2019,20 +2166,10 @@ private fun QuickShiftFormContent(
 
     if (showPresetTimePicker) {
         QuickShiftTimeSheet(
-            presets = availablePresets,
-            selectedPreset = displayedMatchedPreset,
             startHour = startHour,
             startMinute = startMinute,
             endHour = endHour,
             endMinute = endMinute,
-            onSelectPreset = { preset ->
-                startHour = preset.startHour24
-                startMinute = preset.startMinute
-                endHour = preset.endHour24
-                endMinute = preset.endMinute
-                hasSelectedPreset = true
-                showPresetTimePicker = false
-            },
             onPickManualStart = {
                 showPresetTimePicker = false
                 showStartTimePicker = true
@@ -2045,11 +2182,6 @@ private fun QuickShiftFormContent(
                 hasPickedTime = true
                 showPresetTimePicker = false
             },
-            onSavePreset = {
-                showPresetTimePicker = false
-                showAddPresetSheet = true
-            },
-            onDeletePreset = onDeletePreset,
             onDismiss = { showPresetTimePicker = false }
         )
     }
@@ -2077,18 +2209,13 @@ private fun QuickShiftFormContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuickShiftTimeSheet(
-    presets: List<ShiftTimePreset>,
-    selectedPreset: ShiftTimePreset?,
     startHour: Int,
     startMinute: Int,
     endHour: Int,
     endMinute: Int,
-    onSelectPreset: (ShiftTimePreset) -> Unit,
     onPickManualStart: () -> Unit,
     onPickManualEnd: () -> Unit,
     onApplyManual: () -> Unit,
-    onSavePreset: () -> Unit,
-    onDeletePreset: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -2149,20 +2276,6 @@ private fun QuickShiftTimeSheet(
                             .weight(1f)
                             .semantics { heading() }
                     )
-                    TextButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onSavePreset()
-                        },
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Text(
-                            text = "+ Save preset",
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.azureAccent
-                        )
-                    }
                     IconButton(
                         onClick = {
                             haptics.lightTick()
@@ -2176,60 +2289,6 @@ private fun QuickShiftTimeSheet(
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
                         )
-                    }
-                }
-
-                if (presets.isNotEmpty()) {
-                    Text(
-                        text = "Saved presets",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textMuted
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        presets.forEach { preset ->
-                            val isSelected = selectedPreset?.id == preset.id
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .oledFlatSurface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        backgroundColor = if (isSelected) colors.navActivePillFill else colors.inputSurface,
-                                        borderColor = Color.Transparent
-                                    )
-                                    .shiftlyPressClickable(role = Role.Button) { onSelectPreset(preset) }
-                                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = preset.label,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = SpaceGroteskFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = if (isSelected) colors.azureAccent else colors.textPrimary
-                                )
-                                IconButton(
-                                    onClick = {
-                                        haptics.lightTick()
-                                        onDeletePreset(preset.id)
-                                    },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = PhosphorIcons.Close,
-                                        contentDescription = "Delete preset",
-                                        tint = colors.textMuted,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
 
@@ -2298,9 +2357,13 @@ private fun QuickLoanFormContent(
 
     if (activeLoans.isEmpty()) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 528.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
+            Spacer(modifier = Modifier.height(1.dp))
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2353,114 +2416,122 @@ private fun QuickLoanFormContent(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 528.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "Log loan payment",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    lineHeight = 15.sp
-                ),
-                color = colors.textMuted,
-                modifier = Modifier.padding(horizontal = 2.dp)
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Log loan payment",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp
+                    ),
+                    color = colors.textMuted,
+                    modifier = Modifier.padding(horizontal = 2.dp)
+                )
 
-            selectedLoan?.let { loanItem ->
-                val isOverdue = loanItem.dueStatus == LoanDueStatus.OVERDUE
-                val cleanDueLabel = loanItem.nextDueDateLabel.replaceFirst("Starts ", "Due ")
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .oledFlatSurface(
-                            shape = RoundedCornerShape(14.dp),
-                            backgroundColor = colors.inputSurface,
-                            borderColor = Color.Transparent
-                        )
-                        .then(
-                            if (activeLoans.size > 1) {
-                                Modifier.shiftlyPressClickable(role = Role.Button) { showLoanPicker = true }
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                selectedLoan?.let { loanItem ->
+                    val isOverdue = loanItem.dueStatus == LoanDueStatus.OVERDUE
+                    val cleanDueLabel = loanItem.nextDueDateLabel.replaceFirst("Starts ", "Due ")
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .oledFlatSurface(
+                                shape = RoundedCornerShape(14.dp),
+                                backgroundColor = colors.inputSurface,
+                                borderColor = Color.Transparent
+                            )
+                            .then(
+                                if (activeLoans.size > 1) {
+                                    Modifier.shiftlyPressClickable(role = Role.Button) { showLoanPicker = true }
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = loanItem.name,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = SpaceGroteskFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
+                                    ),
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (activeLoans.size > 1) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.ArrowDown,
+                                        contentDescription = "Switch loan",
+                                        tint = colors.textSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                             Text(
-                                text = loanItem.name,
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = SpaceGroteskFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
+                                text = "Remaining ${formatHomeCurrency(currencySymbol, loanItem.remainingBalance)}",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = DmSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp,
+                                    fontFeatureSettings = "tnum"
                                 ),
-                                color = colors.textPrimary,
+                                color = colors.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            if (activeLoans.size > 1) {
-                                Icon(
-                                    imageVector = PhosphorIcons.ArrowDown,
-                                    contentDescription = "Switch loan",
-                                    tint = colors.textSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
                         }
                         Text(
-                            text = "Remaining ${formatHomeCurrency(currencySymbol, loanItem.remainingBalance)}",
-                            style = MaterialTheme.typography.bodySmall.copy(
+                            text = cleanDueLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = DmSansFontFamily,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
                                 fontFeatureSettings = "tnum"
                             ),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = if (isOverdue) colors.coralBright else colors.textSecondaryStrong
                         )
                     }
-                    Text(
-                        text = cleanDueLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = if (isOverdue) colors.coralBright else colors.textSecondaryStrong
-                    )
                 }
-            }
 
-            ShiftlyBoldSelectorField(
-                label = "Wallet",
-                value = selectedWalletOption?.displayName ?: selectedWalletKey,
-                subtitle = selectedWalletOption?.let { formatHomeCurrency(currencySymbol, it.balance) },
-                subtitleColor = if ((selectedWalletOption?.balance ?: 0.0) <= 0.0) colors.textMuted else colors.textSecondary,
-                onClick = { showWalletPicker = true },
-                isTabular = true,
-                showChevron = true,
-                centerContent = false,
-                modifier = Modifier.fillMaxWidth()
-            )
+                ShiftlyBoldSelectorField(
+                    label = "Wallet",
+                    value = selectedWalletOption?.displayName ?: selectedWalletKey,
+                    subtitle = selectedWalletOption?.let { formatHomeCurrency(currencySymbol, it.balance) },
+                    subtitleColor = if ((selectedWalletOption?.balance ?: 0.0) <= 0.0) colors.textMuted else colors.textSecondary,
+                    onClick = { showWalletPicker = true },
+                    isTabular = true,
+                    showChevron = true,
+                    centerContent = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             HomeLoanPaymentFormContent(
                 loan = selectedLoan,
                 currencySymbol = currencySymbol,
                 showLoanHeader = false,
                 submitLabel = "Log payment",
+                minHeight = 332.dp,
                 onAmountChange = { enteredLoanAmount = it },
                 onSave = { amountPaid, datePaidMillis ->
                     val targetLoan = selectedLoan ?: return@HomeLoanPaymentFormContent
@@ -3296,7 +3367,7 @@ private fun QuickAddDayTypePickerSheet(
     }
 }
 
-val FloatingGlassNavBarHeight = 72.dp
+val FloatingGlassNavBarHeight = 84.dp
 private val NavActiveItemShape = RoundedCornerShape(14.dp)
 
 /**
@@ -3371,7 +3442,7 @@ fun FloatingPillBottomBar(
                         .fillMaxWidth()
                         .widthIn(max = 520.dp)
                         .height(FloatingGlassNavBarHeight)
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
                         .selectableGroup(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -3396,7 +3467,7 @@ fun FloatingPillBottomBar(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(52.dp)
                                 .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
                                 .graphicsLayer {
                                     scaleX = fabScale
@@ -3431,7 +3502,7 @@ fun FloatingPillBottomBar(
                                 tint = Color.White,
                                 animateOnMount = false,
                                 modifier = Modifier
-                                    .size(22.dp)
+                                    .size(24.dp)
                                     .graphicsLayer { rotationZ = fabRotation }
                             )
                         }
@@ -3480,7 +3551,7 @@ private fun BottomNavItemSlot(
         animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
         label = "navItemContentTint"
     )
-    val activePillFill = if (colors.isDark) colors.inputSurface else Color(0xFFF0F2F5)
+    val activePillFill = if (colors.isDark) colors.inputSurface else Color(0xFFEBEFF5)
     val containerColor by animateColorAsState(
         targetValue = if (selected) activePillFill else Color.Transparent,
         animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),

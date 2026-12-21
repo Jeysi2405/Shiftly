@@ -245,7 +245,7 @@ fun RecentActivityScreenContent(
                 .then(if (onBack != null) Modifier.navigationBarsPadding() else Modifier),
             contentPadding = PaddingValues(
                 top = if (onBack != null) 12.dp else 4.dp,
-                bottom = if (onBack != null) 108.dp else navBarBottomPadding + 96.dp
+                bottom = if (onBack != null) 108.dp else navBarBottomPadding + 108.dp
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
