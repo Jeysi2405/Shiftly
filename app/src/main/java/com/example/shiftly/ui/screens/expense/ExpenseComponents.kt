@@ -3,13 +3,9 @@ package com.example.shiftly.ui.screens.expense
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -23,7 +19,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -48,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -76,7 +70,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -90,11 +83,8 @@ import coil.size.Scale
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
-import com.example.shiftly.ui.components.ShiftlyIosIconTile
-import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
-import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
@@ -125,12 +115,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private val ExpensePillShape = RoundedCornerShape(14.dp)
 private val ExpenseItemShape = ShiftlyShapes.Card
-private val ExpenseChipShape = RoundedCornerShape(14.dp)
 
 fun categoryMaterialIcon(category: String): ImageVector {
     return when (category.lowercase()) {
@@ -228,7 +216,7 @@ fun ExpenseSummaryCard(
                 }
 
                 val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp
                 ).tabular()
@@ -343,7 +331,7 @@ fun ExpenseEmptyCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = ShiftlyShapes.Card,
         color = colors.card,
         shadowElevation = if (colors.isDark) 0.dp else 2.dp,
         modifier = Modifier.fillMaxWidth()
@@ -364,7 +352,7 @@ fun ExpenseEmptyCard(
             Text(
                 text = emptyTitle,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ).tabular(),
@@ -464,7 +452,7 @@ fun ExpenseItemCard(
                 Text(
                     text = expense.title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -526,7 +514,7 @@ fun ExpenseItemCard(
             Text(
                 text = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 ).tabular(),
@@ -784,39 +772,6 @@ fun AddExpenseSheetContent(
     val parsedAmount = amountText.toDoubleOrNull() ?: 0.0
     val isValid = title.trim().isNotBlank() && parsedAmount.isFinite() && parsedAmount > 0.0
     val canSubmit = isValid && !isProcessingCameraPhoto
-    val hasChanges = remember(
-        isEditing,
-        title,
-        initialTitle,
-        amountText,
-        initialAmount,
-        parsedAmount,
-        initialParsedAmount,
-        selectedCategory,
-        initialResolvedCategory,
-        selectedWalletKey,
-        initialWalletName,
-        selectedDate,
-        initialDate,
-        selectedTime,
-        initialTime,
-        savedReceiptPath,
-        originalReceiptPath
-    ) {
-        if (!isEditing) {
-            true
-        } else {
-            title.trim() != initialTitle.trim() ||
-                kotlin.math.abs(parsedAmount - initialParsedAmount) > 0.0001 ||
-                amountText.isBlank() != initialAmount.isBlank() ||
-                !selectedCategory.equals(initialResolvedCategory, ignoreCase = true) ||
-                !selectedWalletKey.equals(initialWalletName, ignoreCase = true) ||
-                selectedDate != initialDate ||
-                selectedTime.hour != initialTime.hour ||
-                selectedTime.minute != initialTime.minute ||
-                savedReceiptPath != originalReceiptPath
-        }
-    }
 
     val anyChildPickerOpen = showCategoryPrompt || showWalletPrompt || showTimePicker || showDatePicker
     val dragHandleAlpha by animateFloatAsState(
@@ -855,7 +810,7 @@ fun AddExpenseSheetContent(
             Text(
                 text = if (isEditing) "Edit expense" else "Add expense",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
                 ),
@@ -1308,7 +1263,7 @@ fun CategoryPromptSheet(
                     Text(
                         text = "Select category",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -1471,7 +1426,7 @@ fun ReceiptViewerDialog(
                         Text(
                             text = expense.title,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = colors.textPrimary,

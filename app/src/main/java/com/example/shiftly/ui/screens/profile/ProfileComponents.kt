@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,9 +73,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
-import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
-import com.example.shiftly.ui.components.ShiftlySheetCloseButton
-import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
@@ -88,12 +84,12 @@ import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import java.io.File
 import java.util.Locale
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 @Composable
@@ -237,7 +233,7 @@ fun SettingsOutlinedGroupBox(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val boxShape = RoundedCornerShape(18.dp)
+    val boxShape = ShiftlyShapes.Card
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -680,16 +676,16 @@ fun LegalInfoBottomSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 600.dp)
-                                .shiftlyLightCardElevation(shape = RoundedCornerShape(18.dp), elevation = 4.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(colors.card, RoundedCornerShape(18.dp))
+                                .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
+                                .clip(ShiftlyShapes.Card)
+                                .background(colors.card, ShiftlyShapes.Card)
                                 .padding(horizontal = 18.dp, vertical = 18.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 text = clause.heading,
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 16.sp,
                                     lineHeight = 22.sp
@@ -803,7 +799,7 @@ fun FeedbackBottomSheet(
                     Text(
                         text = "Send feedback",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -1149,7 +1145,7 @@ fun AppUpdateBottomSheet(
                         else -> "Check for updates"
                     },
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1217,7 +1213,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "You are up to date",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.textPrimary
@@ -1265,7 +1261,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.latestVersion}",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum"
                             ),
@@ -1349,7 +1345,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "Downloading version ${state.latestVersion}",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -1358,7 +1354,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "${state.percent}%",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -1453,7 +1449,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.latestVersion} is ready",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum"
                             ),
@@ -1503,7 +1499,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "Update failed",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.textPrimary
@@ -1625,9 +1621,9 @@ fun ViewLogBottomSheet(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .shiftlyLightCardElevation(shape = RoundedCornerShape(18.dp), elevation = 4.dp)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(colors.card, RoundedCornerShape(18.dp))
+                                        .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
+                                        .clip(ShiftlyShapes.Card)
+                                        .background(colors.card, ShiftlyShapes.Card)
                                         .padding(horizontal = 18.dp, vertical = 16.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
@@ -1643,7 +1639,7 @@ fun ViewLogBottomSheet(
                                             Text(
                                                 text = "Version ${entry.versionName}",
                                                 style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontFamily = SpaceGroteskFontFamily,
+                                                    fontFamily = DmSansFontFamily,
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 16.sp
                                                 ).tabular(),
@@ -1805,7 +1801,7 @@ fun ExportCsvBottomSheet(
                     Text(
                         text = "Export CSV",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -1961,7 +1957,7 @@ fun RestoreBackupConfirmSheet(
                     Text(
                         text = "Restore backup",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp

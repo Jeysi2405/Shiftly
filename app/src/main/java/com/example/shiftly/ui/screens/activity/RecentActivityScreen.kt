@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,6 +70,7 @@ import com.example.shiftly.ui.components.ShiftlyMonthPickerSheet
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySheetCloseIconButton
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.shiftlyPressClickable
@@ -86,7 +86,6 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 @Composable
@@ -207,31 +206,11 @@ fun RecentActivityScreenContent(
                 title = "Recent activity",
                 onBack = onBack,
                 trailing = {
-                    Row(
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .clip(CircleShape)
-                            .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
-                            .shiftlyPressClickable(role = Role.Button, onClick = onOpenNew)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.Add,
-                            contentDescription = null,
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "New",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colors.azureAccent
-                        )
-                    }
+                    ShiftlyTopBarActionPill(
+                        label = "New",
+                        leadingIcon = PhosphorIcons.Add,
+                        onClick = onOpenNew
+                    )
                 }
             )
         } else {
@@ -239,18 +218,13 @@ fun RecentActivityScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(colors.background)
-                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Activity",
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 30.sp,
-                        lineHeight = 36.sp
-                    ),
+                    style = MaterialTheme.typography.headlineLarge,
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -333,7 +307,7 @@ fun RecentActivityScreenContent(
                 top = if (onBack != null) 12.dp else 4.dp,
                 bottom = if (onBack != null) 108.dp else navBarBottomPadding + 108.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item(key = "search_and_filters", contentType = "search_and_filters") {
                 Column(
@@ -630,7 +604,7 @@ private fun RecentActivityRow(
         Text(
             text = formattedAmount,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 fontFeatureSettings = "tnum"
@@ -681,7 +655,7 @@ private fun RecentActivityEmptyState(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -749,7 +723,7 @@ private fun RecentActivityDetailBottomSheet(
         }
     }
     val amountStyle = MaterialTheme.typography.headlineMedium.copy(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontFeatureSettings = "tnum"
     )
@@ -768,7 +742,7 @@ private fun RecentActivityDetailBottomSheet(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = colors.textPrimary,
@@ -795,7 +769,7 @@ private fun RecentActivityDetailBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .oledFlatSurface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = ShiftlyShapes.Card,
                     backgroundColor = colors.inputSurface,
                     borderColor = Color.Transparent
                 )

@@ -437,7 +437,6 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_GOV_DEDUCTIONS = stringPreferencesKey("government_deductions_serialized")
         private val KEY_THEME_MODE = stringPreferencesKey("app_theme_mode")
         private val KEY_BALANCES_HIDDEN = booleanPreferencesKey("balances_hidden")
-        private val KEY_LIVE_SHIFT_START_MILLIS = longPreferencesKey("live_shift_start_millis")
         private val KEY_CARD_LOCK_PIN_HASH = stringPreferencesKey("card_lock_pin_hash")
         private val KEY_CARD_LOCK_PIN_SALT = stringPreferencesKey("card_lock_pin_salt")
         private val KEY_LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
@@ -672,13 +671,6 @@ class UserPreferencesManager(private val context: Context) {
         }
     }
 
-    suspend fun setMinimumWagePerDay(amount: Double) {
-        if (!amount.isFinite()) return
-        context.dataStore.edit { prefs ->
-            prefs[KEY_MINIMUM_WAGE_PER_DAY] = amount.coerceAtLeast(0.0)
-        }
-    }
-
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.dataStore.edit { prefs ->
             prefs[KEY_ONBOARDING_COMPLETED] = completed
@@ -704,16 +696,6 @@ class UserPreferencesManager(private val context: Context) {
     suspend fun setBalancesHidden(hidden: Boolean) {
         context.dataStore.edit { prefs ->
             prefs[KEY_BALANCES_HIDDEN] = hidden
-        }
-    }
-
-    val liveShiftStartMillis: Flow<Long> = safeData.map { prefs ->
-        prefs[KEY_LIVE_SHIFT_START_MILLIS] ?: 0L
-    }.distinctUntilChanged()
-
-    suspend fun setLiveShiftStartMillis(startMillis: Long) {
-        context.dataStore.edit { prefs ->
-            prefs[KEY_LIVE_SHIFT_START_MILLIS] = startMillis.coerceAtLeast(0L)
         }
     }
 

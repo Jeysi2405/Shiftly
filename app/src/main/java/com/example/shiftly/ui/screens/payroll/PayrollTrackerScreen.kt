@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,13 +15,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +52,7 @@ import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
@@ -80,7 +78,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private const val PAYROLL_MASKED_AMOUNT = "•••••"
@@ -263,36 +260,12 @@ fun PayrollTrackerScreen(
             title = "13th month & deductions",
             onBack = onBack,
             trailing = {
-                Row(
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            showYearPicker = true
-                        }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = state.selectedYear.toString(),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ).tabular(),
-                        color = colors.textPrimary,
-                        maxLines = 1
-                    )
-                    Icon(
-                        imageVector = PhosphorIcons.ArrowDown,
-                        contentDescription = "Select year",
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                ShiftlyTopBarActionPill(
+                    label = state.selectedYear.toString(),
+                    trailingIcon = PhosphorIcons.ArrowDown,
+                    isAccent = false,
+                    onClick = { showYearPicker = true }
+                )
             }
         )
 
@@ -335,7 +308,7 @@ fun PayrollTrackerScreen(
                             )
 
                             val heroStyle = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 32.sp,
                                 lineHeight = 38.sp
@@ -380,7 +353,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = formatPayrollAmount(state.currencySymbol, state.ytdBasicPay, balancesHidden),
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = SpaceGroteskFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ).tabular(),
@@ -402,7 +375,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = formatPayrollAmount(state.currencySymbol, state.projectedYearEndPayout, balancesHidden),
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = SpaceGroteskFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ).tabular(),
@@ -619,7 +592,7 @@ fun PayrollTrackerScreen(
                                             Text(
                                                 text = item.monthName,
                                                 style = MaterialTheme.typography.titleSmall.copy(
-                                                    fontFamily = SpaceGroteskFontFamily,
+                                                    fontFamily = DmSansFontFamily,
                                                     fontWeight = FontWeight.SemiBold,
                                                     fontSize = 14.sp
                                                 ),
@@ -639,7 +612,7 @@ fun PayrollTrackerScreen(
                                         Text(
                                             text = formatPayrollAmount(state.currencySymbol, item.accruedShare, balancesHidden),
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = SpaceGroteskFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 14.sp
                                             ).tabular(),

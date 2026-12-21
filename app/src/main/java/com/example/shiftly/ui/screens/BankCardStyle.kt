@@ -1,30 +1,22 @@
 package com.example.shiftly.ui.screens
 
-import android.graphics.Color as AndroidColor
+import androidx.core.graphics.toColorInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,46 +24,37 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.BankCardEntity
-import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.util.Locale
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 enum class CardStyleMode(val key: String, val label: String) {
@@ -138,14 +121,6 @@ data class BankCardStyleSpec(
         } else {
             parseHexColor(secondaryColorHex) ?: presetTheme.end
         }
-
-    val isCustom: Boolean
-        get() = parseHexColor(primaryColorHex) != null ||
-            (styleMode == CardStyleMode.GRADIENT && parseHexColor(secondaryColorHex) != null) ||
-            styleMode == CardStyleMode.SOLID ||
-            gradientDirection != CardGradientDirection.DIAGONAL ||
-            cardFinish != CardFinish.MATTE ||
-            textColorMode != CardTextColorMode.AUTO
 
     fun resolvedBrush(): Brush {
         val c1 = startColor
@@ -222,21 +197,8 @@ internal fun parseHexColor(raw: String?): Color? {
     val cleaned = raw.trim().removePrefix("#").uppercase(Locale.US)
     if (cleaned.length != 6 || !cleaned.all { it in '0'..'9' || it in 'A'..'F' }) return null
     return runCatching {
-        Color(AndroidColor.parseColor("#$cleaned"))
+        Color("#$cleaned".toColorInt())
     }.getOrNull()
-}
-
-internal fun colorToHsv(color: Color): FloatArray {
-    val hsv = FloatArray(3)
-    AndroidColor.colorToHSV(color.toArgb(), hsv)
-    return hsv
-}
-
-internal fun hsvToColor(hue: Float, saturation: Float, value: Float): Color {
-    val argb = AndroidColor.HSVToColor(
-        floatArrayOf(hue.coerceIn(0f, 360f), saturation.coerceIn(0f, 1f), value.coerceIn(0f, 1f))
-    )
-    return Color(argb)
 }
 
 @Composable
@@ -330,7 +292,7 @@ internal fun BankCardPreviewFace(
                 Text(
                     text = displayBank,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     ),
@@ -363,7 +325,7 @@ internal fun BankCardPreviewFace(
                 Text(
                     text = balanceDisplay,
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
                         fontFeatureSettings = "tnum"
@@ -432,29 +394,17 @@ internal fun CardColorPickerSheet(
         textColorMode = CardTextColorMode.AUTO
     )
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = sheetBackground,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 4.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle)
-            )
-        },
-        shape = SmokedSheetTopShape
+        scrollable = false,
+        horizontalPadding = 0.dp,
+        topPadding = 12.dp,
+        bottomPadding = 0.dp,
+        verticalSpacing = 0.dp
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
+            modifier = Modifier.fillMaxWidth()
         ) {
             // Sticky header with smooth fade
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -468,7 +418,7 @@ internal fun CardColorPickerSheet(
                     Text(
                         text = "Card color",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -613,188 +563,6 @@ internal fun CardColorPickerSheet(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun <T> FlatOptionStrip(
-    title: String,
-    options: List<T>,
-    selected: T,
-    labelFor: (T) -> String,
-    flatFill: Color,
-    activeFill: Color,
-    onSelect: (T) -> Unit
-) {
-    val colors = ShiftlyColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = DmSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp
-            ),
-            color = colors.textSecondary
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(flatFill)
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            options.forEach { option ->
-                val isSelected = option == selected
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (isSelected) activeFill else Color.Transparent)
-                        .clickable(role = Role.Tab) { onSelect(option) }
-                        .semantics { this.selected = isSelected },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = labelFor(option),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 12.sp
-                        ),
-                        color = if (isSelected) colors.textPrimary else colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HueSaturationPad(
-    hue: Float,
-    saturation: Float,
-    value: Float,
-    onChange: (hue: Float, saturation: Float) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val hueColors = remember {
-        listOf(
-            Color(0xFFFF0000),
-            Color(0xFFFFFF00),
-            Color(0xFF00FF00),
-            Color(0xFF00FFFF),
-            Color(0xFF0000FF),
-            Color(0xFFFF00FF),
-            Color(0xFFFF0000)
-        )
-    }
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .semantics { contentDescription = "Hue and saturation picker" }
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    val h = (offset.x / size.width).coerceIn(0f, 1f) * 360f
-                    val s = (1f - (offset.y / size.height)).coerceIn(0f, 1f)
-                    onChange(h, s)
-                }
-            }
-            .pointerInput(Unit) {
-                detectDragGestures { change, _ ->
-                    change.consume()
-                    val h = (change.position.x / size.width).coerceIn(0f, 1f) * 360f
-                    val s = (1f - (change.position.y / size.height)).coerceIn(0f, 1f)
-                    onChange(h, s)
-                }
-            }
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRoundRect(
-                brush = Brush.horizontalGradient(hueColors),
-                cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx())
-            )
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    listOf(Color.Transparent, Color.White)
-                ),
-                cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx())
-            )
-            if (value < 1f) {
-                drawRoundRect(
-                    color = Color.Black.copy(alpha = (1f - value).coerceIn(0f, 0.92f)),
-                    cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx())
-                )
-            }
-            val thumbX = (hue / 360f).coerceIn(0f, 1f) * size.width
-            val thumbY = (1f - saturation).coerceIn(0f, 1f) * size.height
-            val center = Offset(thumbX, thumbY)
-            val preview = hsvToColor(hue, saturation, value)
-            drawCircle(
-                color = preview,
-                radius = 11.dp.toPx(),
-                center = center
-            )
-            drawCircle(
-                color = if (preview.luminance() > 0.55f) Color.Black else Color.White,
-                radius = 11.dp.toPx(),
-                center = center,
-                style = Stroke(width = 2.5.dp.toPx())
-            )
-        }
-    }
-}
-
-@Composable
-private fun BrightnessBar(
-    hue: Float,
-    saturation: Float,
-    value: Float,
-    onChange: (Float) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .semantics { contentDescription = "Brightness slider" }
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    onChange((offset.x / size.width).coerceIn(0f, 1f))
-                }
-            }
-            .pointerInput(Unit) {
-                detectDragGestures { change, _ ->
-                    change.consume()
-                    onChange((change.position.x / size.width).coerceIn(0f, 1f))
-                }
-            }
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val fullColor = hsvToColor(hue, saturation, 1f)
-            drawRoundRect(
-                brush = Brush.horizontalGradient(listOf(Color(0xFF0A0A0D), fullColor)),
-                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
-            )
-            val thumbX = value.coerceIn(0f, 1f) * size.width
-            val clampedX = thumbX.coerceIn(size.height / 2f, size.width - size.height / 2f)
-            val center = Offset(clampedX, size.height / 2f)
-            val current = hsvToColor(hue, saturation, value)
-            drawCircle(
-                color = current,
-                radius = size.height / 2f - 2.dp.toPx(),
-                center = center
-            )
-            drawCircle(
-                color = if (current.luminance() > 0.55f) Color.Black else Color.White,
-                radius = size.height / 2f - 2.dp.toPx(),
-                center = center,
-                style = Stroke(width = 2.5.dp.toPx())
-            )
         }
     }
 }

@@ -251,7 +251,7 @@ fun HomeScreenContent(
                 top = 8.dp,
                 bottom = navBarBottomPadding + 108.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item(key = "app_bar_header", contentType = "app_bar_header") {
                 HomeAppBarHeader(

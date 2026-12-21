@@ -76,14 +76,8 @@ interface SplitBillDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBill(bill: SplitBillEntity): Long
 
-    @Update
-    suspend fun updateBill(bill: SplitBillEntity)
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertParticipants(participants: List<SplitParticipantEntity>)
-
-    @Update
-    suspend fun updateParticipant(participant: SplitParticipantEntity)
 
     @Query("UPDATE split_participants SET hasPaid = :hasPaid WHERE id = :participantId")
     suspend fun updateParticipantPaidStatus(participantId: Long, hasPaid: Boolean)

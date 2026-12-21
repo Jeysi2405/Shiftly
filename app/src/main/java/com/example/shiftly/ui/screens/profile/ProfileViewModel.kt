@@ -282,7 +282,6 @@ class ProfileViewModel(
     }
 
     override fun onCleared() {
-        super.onCleared()
         updateCheckJob?.cancel()
         updateDownloadJob?.cancel()
         viewLogJob?.cancel()

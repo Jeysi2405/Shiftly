@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -51,8 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.ui.components.shiftlyPressClickable
-import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
 import com.example.shiftly.ui.screens.expense.categoryMaterialIcon
@@ -60,13 +55,14 @@ import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.loans.LoanDueDayPickerDialog
 import com.example.shiftly.ui.screens.loans.formatOrdinalDayOfMonth
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.math.BigDecimal
 import java.math.RoundingMode
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private fun formatBillEditableAmount(value: Double): String {
@@ -90,8 +86,8 @@ fun RecurringBillsSummaryCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shiftlyLightCardElevation(shape = RoundedCornerShape(22.dp), elevation = 4.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
+            .clip(ShiftlyShapes.Card)
             .background(colors.card)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -130,7 +126,7 @@ fun RecurringBillsSummaryCard(
                 formatHomeCurrency(cleanSymbol, state.monthlyTotal)
             },
             style = MaterialTheme.typography.displaySmall.copy(
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 32.sp
             ).tabular(),
@@ -160,7 +156,7 @@ fun RecurringBillsSummaryCard(
                         formatHomeCurrency(cleanSymbol, state.unpaidTotal)
                     },
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ).tabular(),
@@ -183,7 +179,7 @@ fun RecurringBillsSummaryCard(
                 Text(
                     text = "${state.paidCount} paid · ${state.unpaidCount} due",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ).tabular(),
@@ -235,7 +231,7 @@ fun RecurringBillRowItem(
             Text(
                 text = bill.title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ),
@@ -278,7 +274,7 @@ fun RecurringBillRowItem(
                     formatHomeCurrency(cleanSymbol, bill.amount)
                 },
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 ).tabular(),
@@ -380,29 +376,17 @@ fun AddEditRecurringBillSheet(
         else -> null
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = sheetBg,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 4.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle)
-            )
-        },
-        shape = SmokedSheetTopShape
+        scrollable = false,
+        horizontalPadding = 0.dp,
+        topPadding = 12.dp,
+        bottomPadding = 0.dp,
+        verticalSpacing = 0.dp
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
+            modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier = Modifier
@@ -414,7 +398,7 @@ fun AddEditRecurringBillSheet(
                 Text(
                     text = if (editingBill == null) "Add recurring bill" else "Edit recurring bill",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),

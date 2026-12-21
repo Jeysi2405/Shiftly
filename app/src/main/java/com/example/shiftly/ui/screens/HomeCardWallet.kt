@@ -20,21 +20,16 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,7 +42,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -68,7 +62,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -93,15 +86,14 @@ import androidx.compose.ui.zIndex
 import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.data.local.CardCrypto
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
-import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.math.BigDecimal
 import java.math.RoundingMode
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 enum class BankCardTheme(
@@ -383,7 +375,7 @@ fun HomeStackedCardWallet(
                 Text(
                     text = "Wallet",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
                         lineHeight = 16.sp
@@ -793,7 +785,7 @@ private fun FlippableBankCard(
                     Text(
                         text = card.bankName,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             lineHeight = 18.sp
@@ -830,7 +822,7 @@ private fun FlippableBankCard(
                             formatHomeCurrency(currencySymbol, card.balance)
                         },
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 22.sp,
                             lineHeight = 26.sp,
@@ -880,7 +872,7 @@ private fun FlippableBankCard(
                         Text(
                             text = card.bankName,
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,
                                 lineHeight = 16.sp
@@ -1084,34 +1076,22 @@ internal fun AddEditBankCardSheet(
     val previewLast4 = remember(cardNumberDigits, existingCard) {
         when {
             cardNumberDigits.isNotEmpty() -> cardNumberDigits.takeLast(4)
-            !existingCard?.last4.isNullOrBlank() -> existingCard!!.last4
+            !existingCard?.last4.isNullOrBlank() -> existingCard.last4
             else -> ""
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = sheetBackground,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 4.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle)
-            )
-        },
-        shape = SmokedSheetTopShape
+        scrollable = false,
+        horizontalPadding = 0.dp,
+        topPadding = 12.dp,
+        bottomPadding = 0.dp,
+        verticalSpacing = 0.dp
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
+            modifier = Modifier.fillMaxWidth()
         ) {
             // Sticky Header
             Row(
@@ -1124,7 +1104,7 @@ internal fun AddEditBankCardSheet(
                 Text(
                     text = if (existingCard == null) "Add card" else "Edit card",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1651,30 +1631,14 @@ private fun CardVaultPinSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = sheetBackground,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 4.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle)
-            )
-        },
-        shape = SmokedSheetTopShape
+        scrollable = false,
+        verticalSpacing = 16.dp
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(top = 4.dp, bottom = 24.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -1686,7 +1650,7 @@ private fun CardVaultPinSheet(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1801,7 +1765,7 @@ private fun CardVaultPinSheet(
                                         Text(
                                             text = key,
                                             style = MaterialTheme.typography.titleLarge.copy(
-                                                fontFamily = SpaceGroteskFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontFeatureSettings = "tnum"
                                             ),

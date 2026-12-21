@@ -23,7 +23,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,15 +77,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -121,7 +115,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 data class FirstLaunchSetupResult(
@@ -603,7 +596,7 @@ private fun RateAndScheduleStepContent(
             Text(
                 text = "Set up Shifty",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -748,7 +741,7 @@ private fun ActiveLoansStepContent(
             Text(
                 text = "Do you have active loans?",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -896,7 +889,7 @@ private fun ActiveLoansStepContent(
                         Text(
                             text = formatHomeCurrency("₱", totalPayable),
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Bold
                             ).tabular(),
                             color = colors.textPrimary
@@ -1042,7 +1035,7 @@ private fun NotificationsStepContent(
             Text(
                 text = "Notifications",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -1105,7 +1098,7 @@ private fun NotificationsStepContent(
                     Text(
                         text = "Enable notifications",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -1155,7 +1148,7 @@ private fun LegalAgreementsStepContent(
         Text(
             text = "Legal agreements",
             style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Bold
             ),
             color = colors.textPrimary,
@@ -1537,7 +1530,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 Text(
                     text = "Welcome to Shifty",
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp
                     ),

@@ -1,20 +1,11 @@
 package com.example.shiftly.ui.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,7 +20,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,7 +27,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,10 +36,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -62,18 +51,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -90,6 +77,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -112,6 +100,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
@@ -129,7 +118,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
-import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.DarkShiftlyColors
@@ -137,17 +125,16 @@ import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.ShiftlySpacing
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.Month
 import java.time.YearMonth
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as TimeTextStyle
 import kotlin.math.PI
@@ -158,19 +145,244 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private val ControlBoxShape = ShiftlyShapes.Control
-private val PrimaryButtonShape = CircleShape
+private val PrimaryButtonShape = ShiftlyShapes.Button
 private val DialogCardShape = ShiftlyShapes.Dialog
-private val SheetHorizontalPadding = 20.dp
-private val SheetTopPadding = 12.dp
-private val SheetBottomPadding = 24.dp
-private val SheetFieldSpacing = 12.dp
-private val SheetFieldLabelSpacing = 6.dp
-private val SheetInputHeight = 52.dp
-private val SheetButtonHeight = 52.dp
+private val SheetHorizontalPadding = ShiftlySpacing.SheetHorizontal
+private val SheetTopPadding = ShiftlySpacing.SheetTop
+private val SheetBottomPadding = ShiftlySpacing.SheetBottom
+private val SheetFieldSpacing = ShiftlySpacing.FieldGap
+private val SheetFieldLabelSpacing = ShiftlySpacing.LabelGap
+private val SheetInputHeight = ShiftlySpacing.InputHeight
+private val SheetButtonHeight = ShiftlySpacing.ButtonHeight
+
+/**
+ * Canonical flat borderless Shiftly card surface with consistent light-mode elevation.
+ */
+@Composable
+fun Modifier.shiftlyCard(
+    shape: Shape = ShiftlyShapes.Card,
+    containerColor: Color = ShiftlyColors.current.card,
+    lightElevation: Dp = 3.dp
+): Modifier {
+    return this
+        .shiftlyLightCardElevation(shape = shape, elevation = lightElevation)
+        .clip(shape)
+        .background(containerColor, shape)
+}
+
+/**
+ * Canonical section heading label used above grouped cards and lists across all screens.
+ */
+@Composable
+fun ShiftlySectionHeader(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontFamily = DmSansFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+            lineHeight = 16.sp
+        ),
+        color = ShiftlyColors.current.textMuted,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .padding(horizontal = 4.dp)
+            .semantics { heading() }
+    )
+}
+
+/**
+ * Canonical pinned top header for main bottom-nav tab screens (30sp bold title + smooth scroll fade).
+ */
+@Composable
+fun ShiftlyTabScreenHeader(
+    title: String,
+    showTopFade: Boolean,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable RowScope.() -> Unit)? = null
+) {
+    val colors = ShiftlyColors.current
+    val topFadeAlpha by animateFloatAsState(
+        targetValue = if (showTopFade) 1f else 0f,
+        animationSpec = tween(durationMillis = 160),
+        label = "tabTopFadeAlpha"
+    )
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.background)
+                .statusBarsPadding()
+                .padding(horizontal = ShiftlySpacing.ScreenHorizontal, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineLarge,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() }
+            )
+            if (trailing != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    content = trailing
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+                .graphicsLayer { alpha = topFadeAlpha }
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            colors.background,
+                            colors.background.copy(alpha = 0.7f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+    }
+}
+
+/**
+ * Canonical 48dp touch-target pill button for sub-screen top bar trailing actions (+ New, year picker, etc.).
+ */
+@Composable
+fun ShiftlyTopBarActionPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
+    isAccent: Boolean = true
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val containerColor = if (isAccent) colors.navActivePillFill else colors.inputSurface
+    val contentColor = if (isAccent) colors.azureAccent else colors.textPrimary
+    Row(
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(CircleShape)
+            .background(containerColor, CircleShape)
+            .shiftlyPressClickable(role = Role.Button) {
+                haptics.lightTick()
+                onClick()
+            }
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = DmSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            ).tabular(),
+            color = contentColor,
+            maxLines = 1
+        )
+        if (trailingIcon != null) {
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Canonical Shiftly modal bottom sheet wrapper used across the entire app:
+ * 24dp top corners, theme sheetSurface, centered 36x4dp drag pill, spring entrance,
+ * uniform horizontal/top/bottom padding, and keyboard/navigation-bar insets.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShiftlyModalBottomSheet(
+    onDismiss: () -> Unit,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    scrollable: Boolean = true,
+    horizontalPadding: Dp = ShiftlySpacing.SheetHorizontal,
+    topPadding: Dp = ShiftlySpacing.SheetTop,
+    bottomPadding: Dp = ShiftlySpacing.SheetBottom,
+    verticalSpacing: Dp = ShiftlySpacing.FieldGap,
+    showDragHandle: Boolean = true,
+    dragHandleAlpha: Float = 1f,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = ShiftlyColors.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        dragHandle = null,
+        shape = ShiftlyShapes.Sheet
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlySheetEntrance()
+                .smokedGlassSheet(shape = ShiftlyShapes.Sheet)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    .padding(horizontal = horizontalPadding)
+                    .padding(top = topPadding, bottom = bottomPadding),
+                verticalArrangement = Arrangement.spacedBy(verticalSpacing)
+            ) {
+                if (showDragHandle) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer { alpha = dragHandleAlpha },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 36.dp, height = 4.dp)
+                                .clip(CircleShape)
+                                .background(colors.dragHandle)
+                        )
+                    }
+                }
+                content()
+            }
+        }
+    }
+}
 
 /**
  * Tactile spring press micro-interaction: subtle 0.97x scale bounce and opacity feedback
@@ -317,7 +529,7 @@ fun ShiftlySheetHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Bold
             ),
             color = colors.textPrimary,
@@ -348,171 +560,12 @@ fun ShiftlyToolSheetContainer(
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = null,
-        shape = SmokedSheetTopShape
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = SheetHorizontalPadding)
-                    .padding(top = SheetTopPadding, bottom = SheetBottomPadding),
-                verticalArrangement = Arrangement.spacedBy(SheetFieldSpacing)
-            ) {
-                // Drag handle
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(ShiftlyColors.current.dragHandle)
-                    )
-                }
-                ShiftlySheetHeader(
-                    title = title,
-                    trailingContent = trailingContent
-                )
-                content()
-            }
-        }
-    }
-}
-
-/**
- * Sliding pill segmented toggle matching the Quick Action (+) bottom sheet switcher style.
- */
-@Composable
-fun <T> ShiftlySegmentedToggle(
-    options: List<T>,
-    selectedOption: T,
-    optionLabel: (T) -> String,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    optionIconVector: ((T) -> ImageVector?)? = null
-) {
-    if (options.isEmpty()) return
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    val reduceMotion = rememberReduceMotionEnabled()
-    val selectedIndex = options.indexOf(selectedOption).coerceAtLeast(0)
-
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(SheetInputHeight)
-            .oledFlatSurface(
-                shape = ControlBoxShape,
-                backgroundColor = colors.inputSurface,
-                borderColor = Color.Transparent
-            )
-            .padding(4.dp)
-            .selectableGroup()
-    ) {
-        val slotWidth = maxWidth / options.size
-        val thumbOffsetX by animateDpAsState(
-            targetValue = slotWidth * selectedIndex,
-            animationSpec = tween(
-                durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
-                easing = FastOutSlowInEasing
-            ),
-            label = "shiftlySegmentedThumbOffset"
+    ShiftlyModalBottomSheet(onDismiss = onDismiss) {
+        ShiftlySheetHeader(
+            title = title,
+            trailingContent = trailingContent
         )
-
-        Box(
-            modifier = Modifier
-                .offset(x = thumbOffsetX)
-                .width(slotWidth)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(10.dp))
-                .background(colors.azurePrimary, RoundedCornerShape(10.dp))
-        )
-
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            options.forEach { option ->
-                val isSelected = option == selectedOption
-                val label = optionLabel(option)
-                val iconVector = optionIconVector?.invoke(option)
-                val interactionSource = remember { MutableInteractionSource() }
-                val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) colors.onAccent else colors.textSecondary,
-                    animationSpec = tween(
-                        durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
-                        easing = FastOutSlowInEasing
-                    ),
-                    label = "shiftlySegmentedContentColor"
-                )
-
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(10.dp))
-                        .shiftlyPressEffect(interactionSource)
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            role = Role.Tab
-                        ) {
-                            if (!isSelected) {
-                                haptics.lightTick()
-                                onSelect(option)
-                            }
-                        }
-                        .padding(horizontal = 8.dp)
-                        .semantics(mergeDescendants = true) {
-                            selected = isSelected
-                            contentDescription = label
-                        },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (iconVector != null) {
-                        Icon(
-                            imageVector = iconVector,
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                    }
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
-                            lineHeight = 18.sp,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                        ),
-                        color = contentColor,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
+        content()
     }
 }
 
@@ -689,7 +742,7 @@ fun ShiftlyDialogShell(
         ) {
             Surface(
                 shape = DialogCardShape,
-                color = colors.surface,
+                color = colors.sheetSurface,
                 shadowElevation = if (colors.isDark) 0.dp else 8.dp,
                 modifier = Modifier
                     .widthIn(max = maxWidth)
@@ -750,120 +803,80 @@ private fun ShiftlyPickerBottomSheetShell(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
+    ShiftlyModalBottomSheet(onDismiss = onDismiss) {
+        // Title + optional extras + single subtle top-right 48.dp close button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = DmSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    lineHeight = 26.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = SheetHorizontalPadding)
-                    .padding(top = SheetTopPadding, bottom = SheetBottomPadding),
-                verticalArrangement = Arrangement.spacedBy(SheetFieldSpacing)
+                    .weight(1f)
+                    .semantics { heading() }
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                // Drag handle
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                // Title + optional extras + single subtle top-right 48.dp close button
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 26.sp
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        headerExtra?.invoke(this)
-                        IconButton(
-                            onClick = {
-                                haptics.lightTick()
-                                onDismiss()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Close",
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                }
-
-                content()
-
-                // One clean full-width Done button (no redundant Cancel button)
-                Button(
+                headerExtra?.invoke(this)
+                IconButton(
                     onClick = {
                         haptics.lightTick()
-                        onConfirm()
+                        onDismiss()
                     },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.azurePrimary,
-                        contentColor = colors.onAzurePrimary
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(
-                        defaultElevation = 0.dp,
-                        pressedElevation = 0.dp
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(SheetButtonHeight)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Text(
-                        text = confirmLabel,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Close",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
+        }
+
+        content()
+
+        // One clean full-width Done button (no redundant Cancel button)
+        Button(
+            onClick = {
+                haptics.lightTick()
+                onConfirm()
+            },
+            shape = PrimaryButtonShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.azurePrimary,
+                contentColor = colors.onAzurePrimary
+            ),
+            elevation = ButtonDefaults.buttonElevation(
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(SheetButtonHeight)
+        ) {
+            Text(
+                text = confirmLabel,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = DmSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                )
+            )
         }
     }
 }
@@ -971,7 +984,7 @@ fun ShiftlyDatePickerDialog(
                 Text(
                     text = monthYearLabel,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp
                     ).tabular(),
@@ -1321,7 +1334,7 @@ fun ShiftlyTimePickerDialog(
             Text(
                 text = ":",
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp
                 ).tabular(),
@@ -1475,7 +1488,7 @@ private fun TimeValueBlock(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 textStyle = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp,
                     textAlign = TextAlign.Center,
@@ -1492,7 +1505,7 @@ private fun TimeValueBlock(
             Text(
                 text = text,
                 style = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp
                 ).tabular(),
@@ -1844,131 +1857,6 @@ fun buildHeroCurrencyAnnotatedString(
 }
 
 /**
- * Tabular numeric readout with direction-aware rolling vertical spring transition.
- */
-@Composable
-fun ShiftlyRollingNumericText(
-    text: String,
-    numericOrderKey: Double,
-    style: TextStyle,
-    color: Color,
-    modifier: Modifier = Modifier,
-    styleHeroDecimals: Boolean = false,
-    decimalColor: Color = ShiftlyColors.current.textMuted,
-    maxLines: Int = 1,
-    softWrap: Boolean = true,
-    overflow: TextOverflow = TextOverflow.Ellipsis
-) {
-    AnimatedContent(
-        targetState = Pair(text, numericOrderKey),
-        contentKey = { it.first },
-        transitionSpec = {
-            val rollingUp = targetState.second >= initialState.second
-            val enterOffset: (Int) -> Int = { fullHeight ->
-                if (rollingUp) (fullHeight * 0.55f).roundToInt() else -(fullHeight * 0.55f).roundToInt()
-            }
-            val exitOffset: (Int) -> Int = { fullHeight ->
-                if (rollingUp) -(fullHeight * 0.55f).roundToInt() else (fullHeight * 0.55f).roundToInt()
-            }
-            (fadeIn(animationSpec = tween(160, easing = FastOutSlowInEasing)) +
-                slideInVertically(
-                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 520f),
-                    initialOffsetY = enterOffset
-                ))
-                .togetherWith(
-                    fadeOut(animationSpec = tween(120, easing = FastOutSlowInEasing)) +
-                        slideOutVertically(
-                            animationSpec = spring(dampingRatio = 0.85f, stiffness = 560f),
-                            targetOffsetY = exitOffset
-                        )
-                )
-                .using(SizeTransform(clip = true))
-        },
-        modifier = modifier,
-        label = "shiftlyRollingNumericText"
-    ) { (displayText, _) ->
-        val tabularStyle = style.tabular()
-        if (styleHeroDecimals && displayText.contains('.')) {
-            Text(
-                text = buildHeroCurrencyAnnotatedString(
-                    formattedAmount = displayText,
-                    style = tabularStyle,
-                    decimalColor = decimalColor
-                ),
-                style = tabularStyle,
-                color = color,
-                maxLines = maxLines,
-                softWrap = softWrap,
-                overflow = overflow
-            )
-        } else {
-            Text(
-                text = displayText,
-                style = tabularStyle,
-                color = color,
-                maxLines = maxLines,
-                softWrap = softWrap,
-                overflow = overflow
-            )
-        }
-    }
-}
-
-/**
- * Full-width primary action button with tactile spring feedback.
- */
-@Composable
-fun ShiftlyPrimaryPillButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    leadingIcon: (@Composable () -> Unit)? = null
-) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Button(
-        onClick = {
-            haptics.confirm()
-            onClick()
-        },
-        enabled = enabled,
-        interactionSource = interactionSource,
-        shape = PrimaryButtonShape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = colors.azurePrimary,
-            contentColor = colors.onAzurePrimary,
-            disabledContainerColor = colors.inputSurface,
-            disabledContentColor = colors.disabledContent
-        ),
-        elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 0.dp,
-            pressedElevation = 0.dp
-        ),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .shiftlyPressEffect(interactionSource = interactionSource, enabled = enabled)
-    ) {
-        if (leadingIcon != null) {
-            leadingIcon()
-            Spacer(modifier = Modifier.width(10.dp))
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = DmSansFontFamily,
-                fontWeight = FontWeight.SemiBold
-            ),
-            color = if (enabled) colors.onAzurePrimary else colors.onAzurePrimary.copy(alpha = 0.72f)
-        )
-    }
-}
-
-/**
  * Plain iOS-style blue text secondary button.
  */
 @Composable
@@ -2008,73 +1896,6 @@ fun ShiftlySecondaryTextButton(
             ),
             color = if (enabled) colors.azureAccent else colors.disabledContent
         )
-    }
-}
-
-/**
- * Centered empty state: subtle neutral icon badge, bold title, optional subtitle, and one clear action.
- */
-@Composable
-fun ShiftlyEmptyState(
-    imageVector: ImageVector,
-    title: String,
-    subtitle: String? = null,
-    actionText: String,
-    onAction: () -> Unit,
-    modifier: Modifier = Modifier,
-    iconBackgroundColor: Color = ShiftlyColors.current.iconNeutral,
-    containerColor: Color = ShiftlyColors.current.card
-) {
-    val colors = ShiftlyColors.current
-    Surface(
-        shape = ShiftlyShapes.Card,
-        color = containerColor,
-        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(ShiftlyShapes.Control)
-                    .background(colors.iconNeutralContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    imageVector = imageVector,
-                    contentDescription = null,
-                    tint = iconBackgroundColor,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = SpaceGroteskFontFamily,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = colors.textPrimary,
-                textAlign = TextAlign.Center
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center
-                )
-            }
-            ShiftlySecondaryTextButton(
-                text = actionText,
-                onClick = onAction
-            )
-        }
     }
 }
 
@@ -2124,8 +1945,8 @@ fun ShiftlySubScreenTopBar(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = SpaceGroteskFontFamily,
-                    fontWeight = FontWeight.SemiBold
+                    fontFamily = DmSansFontFamily,
+                    fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
                 maxLines = 1,
@@ -2299,7 +2120,7 @@ fun ShiftlyMonthPickerSheet(
                     Text(
                         text = if (selectedYear != null) "Select month & year" else "Month",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -2569,7 +2390,7 @@ fun ShiftlyConfirmDialog(
         ) {
             Surface(
                 shape = DialogCardShape,
-                color = colors.surface,
+                color = colors.sheetSurface,
                 shadowElevation = if (colors.isDark) 0.dp else 8.dp,
                 modifier = Modifier
                     .widthIn(max = 380.dp)
@@ -2584,21 +2405,22 @@ fun ShiftlyConfirmDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .padding(top = 16.dp, bottom = 20.dp),
+                        .padding(top = 20.dp, bottom = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp
+                            fontSize = 18.sp
                         ),
                         color = colors.textPrimary,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
                     )
                     ShiftlyIosIconTile(
                         imageVector = imageVector,
@@ -2613,58 +2435,14 @@ fun ShiftlyConfirmDialog(
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = PrimaryButtonShape,
-                            color = colors.cardElevated,
-                            shadowElevation = 0.dp,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp)
-                                .clip(PrimaryButtonShape)
-                                .shiftlyPressClickable(onClick = onDismiss)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = noLabel,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DmSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 15.sp
-                                    ),
-                                    color = colors.textPrimary
-                                )
-                            }
-                        }
-                        Surface(
-                            shape = PrimaryButtonShape,
-                            color = if (isDestructive) colors.coralBright else colors.azurePrimary,
-                            shadowElevation = 0.dp,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp)
-                                .clip(PrimaryButtonShape)
-                                .shiftlyPressClickable(onClick = onConfirm)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = yesLabel,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DmSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 15.sp
-                                    ),
-                                    color = PureWhite
-                                )
-                            }
-                        }
-                    }
+                    ShiftlySheetBottomButtons(
+                        onCancel = onDismiss,
+                        onAction = onConfirm,
+                        cancelLabel = noLabel,
+                        actionLabel = yesLabel,
+                        actionContainerColor = if (isDestructive) colors.coralBright else colors.azurePrimary,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
                 }
             }
         }
@@ -2702,10 +2480,10 @@ fun ShiftlyDeleteConfirmDialog(
         ) {
             Surface(
                 shape = DialogCardShape,
-                color = colors.card,
-                shadowElevation = 0.dp,
+                color = colors.sheetSurface,
+                shadowElevation = if (colors.isDark) 0.dp else 8.dp,
                 modifier = Modifier
-                    .widthIn(max = 360.dp)
+                    .widthIn(max = 380.dp)
                     .fillMaxWidth()
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -2723,7 +2501,7 @@ fun ShiftlyDeleteConfirmDialog(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
@@ -2733,66 +2511,20 @@ fun ShiftlyDeleteConfirmDialog(
                     )
                     Text(
                         text = message,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = DmSansFontFamily
                         ),
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = PrimaryButtonShape,
-                            color = colors.cardElevated,
-                            shadowElevation = 0.dp,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .clip(PrimaryButtonShape)
-                                .shiftlyPressClickable(onClick = onDismiss)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = "Cancel",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DmSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 15.sp
-                                    ),
-                                    color = colors.textPrimary
-                                )
-                            }
-                        }
-                        Surface(
-                            shape = PrimaryButtonShape,
-                            color = confirmButtonColor,
-                            shadowElevation = 0.dp,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .clip(PrimaryButtonShape)
-                                .shiftlyPressClickable(onClick = onConfirm)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = confirmLabel,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DmSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
-                                    ),
-                                    color = PureWhite
-                                )
-                            }
-                        }
-                    }
+                    ShiftlySheetBottomButtons(
+                        onCancel = onDismiss,
+                        onAction = onConfirm,
+                        cancelLabel = "Cancel",
+                        actionLabel = confirmLabel,
+                        actionContainerColor = confirmButtonColor,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
                 }
             }
         }
@@ -2960,8 +2692,12 @@ fun ShiftlyFormTextField(
     modifier: Modifier = Modifier,
     leadingPrefix: String? = null,
     prefixColor: Color = ShiftlyColors.current.textSecondary,
+    labelColor: Color = ShiftlyColors.current.textSecondary,
+    valueColor: Color = ShiftlyColors.current.textPrimary,
     trailingSuffix: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
+    singleLine: Boolean = true,
     isTabular: Boolean = keyboardType != KeyboardType.Text,
     formatThousands: Boolean = (keyboardType == KeyboardType.Decimal && !leadingPrefix.isNullOrEmpty()),
     cursorColor: Color = ShiftlyColors.current.azureAccent,
@@ -2975,7 +2711,7 @@ fun ShiftlyFormTextField(
         fontWeight = FontWeight.Medium,
         fontSize = 15.sp,
         lineHeight = 20.sp,
-        color = colors.textPrimary,
+        color = valueColor,
         textAlign = TextAlign.Start,
         platformStyle = PlatformTextStyle(includeFontPadding = false)
     )
@@ -3002,7 +2738,7 @@ fun ShiftlyFormTextField(
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
-            color = colors.textSecondary
+            color = labelColor
         )
         Surface(
             shape = ControlBoxShape,
@@ -3026,7 +2762,7 @@ fun ShiftlyFormTextField(
                         text = leadingPrefix.trim(),
                         style = resolvedStyle.copy(
                             fontWeight = FontWeight.SemiBold,
-                            color = prefixColor
+                            color = if (value.isEmpty()) colors.textMuted else prefixColor
                         )
                     )
                     Spacer(modifier = Modifier.width(prefixSpacing))
@@ -3034,8 +2770,11 @@ fun ShiftlyFormTextField(
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                    singleLine = singleLine,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = keyboardType,
+                        capitalization = capitalization
+                    ),
                     visualTransformation = visualTransformation,
                     cursorBrush = SolidColor(cursorColor),
                     textStyle = resolvedStyle,
@@ -3044,8 +2783,13 @@ fun ShiftlyFormTextField(
                             if (value.isEmpty()) {
                                 Text(
                                     text = placeholder,
-                                    style = resolvedStyle.copy(color = colors.textMuted),
-                                    textAlign = TextAlign.Start
+                                    style = resolvedStyle.copy(
+                                        fontWeight = FontWeight.Normal,
+                                        color = colors.textMuted
+                                    ),
+                                    textAlign = TextAlign.Start,
+                                    maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             inner()

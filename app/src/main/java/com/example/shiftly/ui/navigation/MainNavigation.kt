@@ -4,7 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
@@ -14,10 +13,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -85,7 +82,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -103,7 +99,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -127,7 +122,6 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.size.Scale
 import com.example.shiftly.data.local.AppThemeMode
-import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.LoanDueStatus
@@ -144,15 +138,12 @@ import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.BankCardStyleSpec
-import com.example.shiftly.ui.screens.BankCardTheme
-import com.example.shiftly.ui.screens.CardFinishOverlay
 import com.example.shiftly.ui.screens.FirstLaunchFlowScreen
 import com.example.shiftly.ui.screens.HomeActiveLoanItem
 import com.example.shiftly.ui.screens.HomeLoanPaymentFormContent
 import com.example.shiftly.ui.screens.HomeScreen
 import com.example.shiftly.ui.screens.activity.RecentActivityScreen
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
-import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
@@ -161,9 +152,6 @@ import com.example.shiftly.ui.screens.ToolsScreen
 import com.example.shiftly.ui.screens.duties.AddScheduledTimeBottomSheet
 import com.example.shiftly.ui.screens.duties.DutiesScreen
 import com.example.shiftly.ui.screens.duties.DutiesViewModel
-import com.example.shiftly.ui.screens.duties.EstimatedPayBreakdownCard
-import com.example.shiftly.ui.screens.duties.ManualTimeEntryBottomSheet
-import com.example.shiftly.ui.screens.duties.ScheduledTimePickerBottomSheet
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
 import com.example.shiftly.ui.screens.expense.ExpenseScreen
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
@@ -175,7 +163,6 @@ import com.example.shiftly.ui.screens.loans.EditLoanScreen
 import com.example.shiftly.ui.screens.loans.LoanDetailScreen
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.oledFlatSurface
-import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.payroll.PayrollTrackerScreen
 import com.example.shiftly.ui.screens.profile.ProfileScreen
 import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
@@ -208,7 +195,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private enum class QuickActionTab(
@@ -1949,7 +1935,7 @@ private fun QuickShiftFormContent(
                             Text(
                                 text = preset.label,
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,
                                     fontFeatureSettings = "tnum"
@@ -2027,7 +2013,7 @@ private fun QuickShiftFormContent(
                 Text(
                     text = formatHomeCurrency(currencySymbol, computedShiftPreview.second.totalEarned),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         fontFeatureSettings = "tnum"
@@ -2235,7 +2221,7 @@ private fun QuickShiftTimeSheet(
                     Text(
                         text = "Shift time",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -2341,7 +2327,7 @@ private fun QuickLoanFormContent(
                 Text(
                     text = "No active loans",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -2438,7 +2424,7 @@ private fun QuickLoanFormContent(
                                 Text(
                                     text = loanItem.name,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = SpaceGroteskFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ),
@@ -2609,7 +2595,7 @@ private fun SelectLoanGridBottomSheet(
                     Text(
                         text = "Select loan",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -2796,17 +2782,6 @@ internal fun rememberQuickAddWalletOptions(repository: ShiftlyRepository): List<
     }
 }
 
-private fun walletIconFor(option: QuickAddWalletOption): ImageVector {
-    if (option.isCard) return PhosphorIcons.CreditCard
-    val n = option.displayName.lowercase(Locale.ROOT)
-    return when {
-        "cash" in n -> PhosphorIcons.Payments
-        "gcash" in n || "maya" in n || "pay" in n || "wallet" in n -> PhosphorIcons.Smartphone
-        "bank" in n || "bdo" in n || "bpi" in n || "union" in n || "metro" in n -> PhosphorIcons.AccountBalance
-        else -> PhosphorIcons.AccountBalanceWallet
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun QuickAddWalletPickerSheet(
@@ -2867,7 +2842,7 @@ internal fun QuickAddWalletPickerSheet(
                     Text(
                         text = "Select wallet",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -3108,7 +3083,7 @@ private fun QuickAddDayTypePickerSheet(
                     Text(
                         text = "Day type",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -3374,7 +3349,7 @@ fun FloatingPillBottomBar(
                                 }
                                 .clip(CircleShape)
                                 .background(
-                                    color = Color(0xFF0057E7),
+                                    color = colors.azurePrimary,
                                     shape = CircleShape
                                 )
                                 .clickable(
@@ -3445,7 +3420,7 @@ private fun BottomNavItemSlot(
         animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
         label = "navItemContentTint"
     )
-    val activePillFill = if (colors.isDark) colors.inputSurface else Color(0xFFEBEFF5)
+    val activePillFill = colors.navBarActivePill
     val containerColor by animateColorAsState(
         targetValue = if (selected) activePillFill else Color.Transparent,
         animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),

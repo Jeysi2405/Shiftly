@@ -70,14 +70,10 @@ import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private const val DEVELOPER_FEEDBACK_EMAIL = "jameschristian.huelar24@gmail.com"
@@ -437,8 +433,8 @@ private fun SettingsScreenContent(
                     .padding(
                         start = if (onBack != null) 4.dp else 16.dp,
                         end = 16.dp,
-                        top = 8.dp,
-                        bottom = 8.dp
+                        top = 12.dp,
+                        bottom = 12.dp
                     ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -461,12 +457,7 @@ private fun SettingsScreenContent(
                 }
                 Text(
                     text = "Settings",
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 28.sp,
-                        lineHeight = 34.sp
-                    ),
+                    style = MaterialTheme.typography.headlineLarge,
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -488,7 +479,7 @@ private fun SettingsScreenContent(
                         top = 12.dp,
                         bottom = navBarBottomPadding + 108.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Grouped Preferences (Appearance + Notifications)
                     item(key = "settings_preferences_group", contentType = "grouped_rows") {

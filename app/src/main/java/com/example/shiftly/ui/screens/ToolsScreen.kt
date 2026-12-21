@@ -1,69 +1,45 @@
 package com.example.shiftly.ui.screens
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.repository.ShiftlyRepository
-import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
-import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.ShiftlySectionHeader
+import com.example.shiftly.ui.components.ShiftlyTabScreenHeader
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlySpacing
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.format.TextStyle
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 
 @Composable
 fun ToolsScreen(
@@ -272,29 +248,17 @@ fun ToolsScreenContent(
                 .fillMaxSize()
                 .statusBarsPadding(),
             contentPadding = PaddingValues(
-                start = 16.dp,
+                start = ShiftlySpacing.ScreenHorizontal,
                 top = 74.dp,
-                end = 16.dp,
+                end = ShiftlySpacing.ScreenHorizontal,
                 bottom = navBarBottomPadding + 108.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(ShiftlySpacing.SectionGap)
         ) {
             toolGroups.forEach { (groupLabel, groupItems) ->
                 item(key = "group_$groupLabel", contentType = "tool_group") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = groupLabel,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = SpaceGroteskFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                lineHeight = 16.sp
-                            ),
-                            color = colors.textMuted,
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .semantics { heading() }
-                        )
+                        ShiftlySectionHeader(text = groupLabel)
                         ToolGroupCard {
                             groupItems.forEach { spec ->
                                 ToolGroupRow(
@@ -315,53 +279,14 @@ fun ToolsScreenContent(
             }
         }
 
-        // Sticky header with smooth solid-to-clear black fade directly below
-        Column(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.background)
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-            ) {
-                Text(
-                    text = "Tools",
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 30.sp,
-                        lineHeight = 36.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
-            }
-            val showTopFade by remember(listState) {
-                derivedStateOf { listState.canScrollBackward }
-            }
-            val topFadeAlpha by animateFloatAsState(
-                targetValue = if (showTopFade) 1f else 0f,
-                animationSpec = tween(durationMillis = 160),
-                label = "toolsTopFadeAlpha"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(22.dp)
-                    .graphicsLayer { alpha = topFadeAlpha }
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                colors.background,
-                                colors.background.copy(alpha = 0.7f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
+        val showTopFade by remember(listState) {
+            derivedStateOf { listState.canScrollBackward }
         }
+        ShiftlyTabScreenHeader(
+            title = "Tools",
+            showTopFade = showTopFade,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 }
 

@@ -164,7 +164,6 @@ data class HomeUiState(
     val totalLoss: Double = 0.0,
     val balancesHidden: Boolean = false,
     val defaultHourlyRate: Double = 0.0,
-    val liveShiftStartMillis: Long = 0L,
     val dueSoonBill: HomeUpcomingBillItem? = null,
     val bankCards: List<BankCardEntity> = emptyList(),
     val hasCardVaultPin: Boolean = false,
@@ -217,7 +216,6 @@ class HomeViewModel(
         val settings: ShiftlySettingsSnapshot,
         val inbox: List<InAppNotificationItem>,
         val balancesHidden: Boolean,
-        val liveShiftStartMillis: Long,
         val defaultHourlyRate: Double,
         val recurringBills: List<RecurringBillEntity>,
         val bankCards: List<BankCardEntity>,
@@ -226,12 +224,11 @@ class HomeViewModel(
 
     private val cardAndPrivacyFlow = combine(
         repository.balancesHidden,
-        repository.liveShiftStartMillis,
         repository.defaultHourlyRate,
         repository.allBankCards,
         repository.hasCardVaultPin
-    ) { hidden, liveStart, rate, cards, hasPin ->
-        arrayOf(hidden, liveStart, rate, cards, hasPin)
+    ) { hidden, rate, cards, hasPin ->
+        arrayOf(hidden, rate, cards, hasPin)
     }
 
     private val settingsAndInboxFlow = combine(
@@ -245,11 +242,10 @@ class HomeViewModel(
             settings = settings,
             inbox = inbox,
             balancesHidden = extra[0] as Boolean,
-            liveShiftStartMillis = extra[1] as Long,
-            defaultHourlyRate = extra[2] as Double,
+            defaultHourlyRate = extra[1] as Double,
             recurringBills = bills,
-            bankCards = extra[3] as List<BankCardEntity>,
-            hasCardVaultPin = extra[4] as Boolean
+            bankCards = extra[2] as List<BankCardEntity>,
+            hasCardVaultPin = extra[3] as Boolean
         )
     }
 
@@ -402,7 +398,6 @@ class HomeViewModel(
             totalLoss = totalLoss,
             balancesHidden = extra.balancesHidden,
             defaultHourlyRate = extra.defaultHourlyRate,
-            liveShiftStartMillis = extra.liveShiftStartMillis,
             dueSoonBill = dueSoonBill,
             bankCards = extra.bankCards,
             hasCardVaultPin = extra.hasCardVaultPin,

@@ -12,23 +12,8 @@ import com.example.shiftly.R
 private val sansSerifFallback = DeviceFontFamilyName("sans-serif")
 
 /**
- * DM Sans bundled offline for all text, headings, labels, and numbers across the app.
- * Aliased as SpaceGroteskFontFamily to preserve call-site compatibility.
- */
-val SpaceGroteskFontFamily = FontFamily(
-    Font(resId = R.font.dm_sans_regular, weight = FontWeight.Normal),
-    Font(resId = R.font.dm_sans_medium, weight = FontWeight.Medium),
-    Font(resId = R.font.dm_sans_semibold, weight = FontWeight.SemiBold),
-    Font(resId = R.font.dm_sans_bold, weight = FontWeight.Bold),
-    Font(familyName = sansSerifFallback, weight = FontWeight.Normal),
-    Font(familyName = sansSerifFallback, weight = FontWeight.Medium),
-    Font(familyName = sansSerifFallback, weight = FontWeight.SemiBold),
-    Font(familyName = sansSerifFallback, weight = FontWeight.Bold)
-)
-
-/**
- * DM Sans bundled offline for body text, small labels, captions, chips, inputs,
- * tabs, and buttons across Normal, Medium, SemiBold, and Bold weights.
+ * DM Sans bundled offline for all text, headings, labels, and numbers across the app
+ * across Normal, Medium, SemiBold, and Bold weights.
  */
 val DmSansFontFamily = FontFamily(
     Font(resId = R.font.dm_sans_regular, weight = FontWeight.Normal),
@@ -66,8 +51,8 @@ val ShiftlyTypography = Typography(
     headlineLarge = TextStyle(
         fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
         letterSpacing = (-0.3).sp
     ),
     headlineMedium = TextStyle(

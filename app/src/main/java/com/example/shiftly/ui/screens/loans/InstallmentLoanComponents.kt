@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -101,14 +100,10 @@ import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyFormSelectorField
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyProgressBar
-import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
-import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
-import com.example.shiftly.ui.components.ShiftlySheetCloseIconButton
-import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
-import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
@@ -120,12 +115,12 @@ import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
-import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -135,7 +130,6 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -144,7 +138,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private const val LOAN_MASKED_AMOUNT = "•••••"
@@ -231,7 +224,7 @@ private fun LoanDueReminderBanner(
                 Text(
                     text = headline,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -279,12 +272,12 @@ private fun InstallmentLoanSummaryCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = ShiftlyShapes.Card,
         color = colors.card,
         shadowElevation = if (colors.isDark) 0.dp else 2.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(ShiftlyShapes.Card)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -304,7 +297,7 @@ private fun InstallmentLoanSummaryCard(
                 Text(
                     text = loan.gadgetName,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp
                     ),
@@ -329,7 +322,7 @@ private fun InstallmentLoanSummaryCard(
             }
 
             val remainingAmountStyle = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp
             ).tabular()
@@ -523,7 +516,7 @@ private fun LoanBreakdownCell(
         Text(
             text = item.value,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = if (item.singleLine) 13.sp else 14.sp
             ).tabular(),
@@ -628,7 +621,7 @@ private fun LoanPaymentEditorBottomSheet(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -812,7 +805,7 @@ fun AddEditInstallmentLoanSheet(
                     Text(
                         text = if (editingLoan == null) "Add loan" else "Edit loan",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -1306,7 +1299,7 @@ private fun LoanEditorFormContent(
                                         Text(
                                             text = previewLoan.contractEndDate().format(dateFormatter),
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = SpaceGroteskFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 13.sp
                                             ).tabular(),
@@ -1392,7 +1385,7 @@ private fun LoanSummaryGridCell(
 ) {
     val colors = ShiftlyColors.current
     val valueStyle = MaterialTheme.typography.titleMedium.copy(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = if (item.singleLine) 13.sp else 15.sp
     ).tabular()
@@ -1487,35 +1480,11 @@ fun ActiveLoansScreen(
             title = "Active loans",
             onBack = onBack,
             trailing = {
-                Row(
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .clip(CircleShape)
-                        .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            showAddLoanSheet = true
-                        }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Add,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "New",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.azureAccent
-                    )
-                }
+                ShiftlyTopBarActionPill(
+                    label = "New",
+                    leadingIcon = PhosphorIcons.Add,
+                    onClick = { showAddLoanSheet = true }
+                )
             }
         )
 
@@ -1585,7 +1554,7 @@ fun ActiveLoansScreen(
                             verticalAlignment = Alignment.Bottom
                         ) {
                             val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 30.sp
                             ).tabular()
@@ -1651,7 +1620,7 @@ fun ActiveLoansScreen(
                 } else {
                     sortedLoans.forEach { entry ->
                         ShiftlySwipeActionRow(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = ShiftlyShapes.Card,
                             startToEndAction = ShiftlySwipeAction(
                                 imageVector = PhosphorIcons.Edit,
                                 label = "Edit",
@@ -1785,7 +1754,7 @@ private fun LoanPaymentRowItem(
                     Text(
                         text = formatLoanAmount(currencySymbol, payment.amountPaid, balancesHidden),
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         ).tabular(),
@@ -1984,7 +1953,7 @@ fun LoanDetailScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             val heroStyle = MaterialTheme.typography.headlineLarge.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 30.sp
                             ).tabular()
@@ -2125,7 +2094,7 @@ fun LoanDetailScreen(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = ShiftlyShapes.Card,
                         color = colors.card,
                         shadowElevation = if (colors.isDark) 0.dp else 2.dp,
                         modifier = Modifier.fillMaxWidth()
@@ -2593,7 +2562,7 @@ internal fun LoanDueDayPickerDialog(
                     Text(
                         text = "Due day of month",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -2918,7 +2887,7 @@ private fun SimulatorMetricRow(
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Bold
             ).tabular(),
             color = valueColor

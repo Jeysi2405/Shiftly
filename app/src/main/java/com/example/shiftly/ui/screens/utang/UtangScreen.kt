@@ -18,9 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -40,7 +38,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -58,7 +55,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -80,12 +76,14 @@ import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
+import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.shiftlyPressClickable
-import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -103,7 +101,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private enum class UtangTab(val label: String, val isLent: Boolean) {
@@ -224,8 +221,8 @@ fun UtangScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shiftlyLightCardElevation(shape = RoundedCornerShape(22.dp), elevation = 4.dp)
-                        .clip(RoundedCornerShape(22.dp))
+                        .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
+                        .clip(ShiftlyShapes.Card)
                         .background(colors.card)
                         .padding(18.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -250,7 +247,7 @@ fun UtangScreen(
                                 formatHomeCurrency(cleanSymbol, state.pautangUnpaidTotal)
                             },
                             style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 24.sp
                             ).tabular(),
@@ -288,7 +285,7 @@ fun UtangScreen(
                                 formatHomeCurrency(cleanSymbol, state.humiramUnpaidTotal)
                             },
                             style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 24.sp
                             ).tabular(),
@@ -367,7 +364,7 @@ fun UtangScreen(
                         Text(
                             text = if (activeTab == UtangTab.PAUTANG) "No pautang yet" else "No humiram yet",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
@@ -457,7 +454,7 @@ fun UtangScreen(
                                     Text(
                                         text = entry.personName,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = SpaceGroteskFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 15.sp,
                                             textDecoration = if (entry.isSettled) TextDecoration.LineThrough else TextDecoration.None
@@ -505,7 +502,7 @@ fun UtangScreen(
                                     formatHomeCurrency(cleanSymbol, entry.amount)
                                 },
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
                                 ).tabular(),
@@ -528,76 +525,18 @@ fun UtangScreen(
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.background)
-                    .statusBarsPadding()
-                    .padding(start = 6.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onBack()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.ArrowBack,
-                            contentDescription = "Back",
-                            tint = colors.textSecondary
-                        )
-                    }
-                    Text(
-                        text = "Utang",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = SpaceGroteskFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() }
+            ShiftlySubScreenTopBar(
+                title = "Utang",
+                onBack = onBack,
+                modifier = Modifier.statusBarsPadding(),
+                trailing = {
+                    ShiftlyTopBarActionPill(
+                        label = "New",
+                        leadingIcon = PhosphorIcons.Add,
+                        onClick = { showAddSheet = true }
                     )
                 }
-
-                Row(
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .clip(CircleShape)
-                        .background(colors.navActivePillFill)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            showAddSheet = true
-                        }
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Add,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "New",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.azureAccent
-                    )
-                }
-            }
+            )
 
             val showTopFade by remember(listState) {
                 derivedStateOf { listState.canScrollBackward }
@@ -744,29 +683,17 @@ private fun AddEditUtangSheet(
         else -> null
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = sheetBg,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 4.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle)
-            )
-        },
-        shape = SmokedSheetTopShape
+        scrollable = false,
+        horizontalPadding = 0.dp,
+        topPadding = 12.dp,
+        bottomPadding = 0.dp,
+        verticalSpacing = 0.dp
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
+            modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier = Modifier
@@ -778,7 +705,7 @@ private fun AddEditUtangSheet(
                 Text(
                     text = if (existingEntry == null) "Add utang" else "Edit utang",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),

@@ -17,28 +17,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -75,16 +70,18 @@ import com.example.shiftly.data.local.WalletEntity
 import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
+import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.shiftlyPressClickable
-import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.AddEditBankCardSheet
 import com.example.shiftly.ui.screens.BankCardStyleSpec
 import com.example.shiftly.ui.screens.CardFinishOverlay
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
-import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -101,7 +98,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 @Immutable
@@ -409,15 +405,15 @@ fun WalletsScreen(
                 end = 16.dp,
                 bottom = navBarBottomPadding + 96.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Flat hero card (no border, no divider)
             item(key = "total_balance_card") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shiftlyLightCardElevation(shape = RoundedCornerShape(22.dp), elevation = 4.dp)
-                        .clip(RoundedCornerShape(22.dp))
+                        .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
+                        .clip(ShiftlyShapes.Card)
                         .background(colors.card)
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -439,7 +435,7 @@ fun WalletsScreen(
                             formatHomeCurrency(cleanSymbol, state.totalBalance)
                         },
                         style = MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp,
                             lineHeight = 38.sp
@@ -489,7 +485,7 @@ fun WalletsScreen(
                 Text(
                     text = "Accounts and wallets",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     ),
@@ -579,7 +575,7 @@ fun WalletsScreen(
                                     Text(
                                         text = item.displayName,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = SpaceGroteskFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 15.sp
                                         ),
@@ -613,7 +609,7 @@ fun WalletsScreen(
                                     formatHomeCurrency(cleanSymbol, item.currentBalance)
                                 },
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
                                 ).tabular(),
@@ -631,7 +627,7 @@ fun WalletsScreen(
                     Text(
                         text = "Recent transfers",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -670,7 +666,7 @@ fun WalletsScreen(
                                     Text(
                                         text = "${tx.fromWallet} to ${tx.toWallet}",
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = SpaceGroteskFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 14.sp
                                         ),
@@ -696,7 +692,7 @@ fun WalletsScreen(
                                         formatHomeCurrency(cleanSymbol, tx.amount)
                                     },
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = SpaceGroteskFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp
                                     ).tabular(),
@@ -715,76 +711,18 @@ fun WalletsScreen(
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.background)
-                    .statusBarsPadding()
-                    .padding(start = 6.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onBack()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.ArrowBack,
-                            contentDescription = "Back",
-                            tint = colors.textSecondary
-                        )
-                    }
-                    Text(
-                        text = "Wallets",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = SpaceGroteskFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() }
+            ShiftlySubScreenTopBar(
+                title = "Wallets",
+                onBack = onBack,
+                modifier = Modifier.statusBarsPadding(),
+                trailing = {
+                    ShiftlyTopBarActionPill(
+                        label = "New",
+                        leadingIcon = PhosphorIcons.Add,
+                        onClick = { showNewChoiceSheet = true }
                     )
                 }
-
-                Row(
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .clip(CircleShape)
-                        .background(colors.navActivePillFill)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            showNewChoiceSheet = true
-                        }
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Add,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "New",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.azureAccent
-                    )
-                }
-            }
+            )
 
             val showTopFade by remember(listState) {
                 derivedStateOf { listState.canScrollBackward }
@@ -985,30 +923,13 @@ private fun NewAccountChoiceSheet(
     val sheetBg = colors.sheetSurface
     val flatFill = colors.inputSurface
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = sheetBg,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 4.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle)
-            )
-        },
-        shape = SmokedSheetTopShape
+        scrollable = false
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(top = 4.dp, bottom = 24.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -1019,7 +940,7 @@ private fun NewAccountChoiceSheet(
                 Text(
                     text = "Add to wallets",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1063,7 +984,7 @@ private fun NewAccountChoiceSheet(
                     Text(
                         text = "Bank card",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -1103,7 +1024,7 @@ private fun NewAccountChoiceSheet(
                     Text(
                         text = "Cash or wallet",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -1147,33 +1068,13 @@ private fun CashInHandSheet(
     val parsedAddAmount = addAmountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let(::truncate2) ?: 0.0
     val parsedBalance = balanceText.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(::truncate2) ?: 0.0
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = sheetBg,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 4.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle)
-            )
-        },
-        shape = SmokedSheetTopShape
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
+        sheetState = sheetState
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(top = 4.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1183,7 +1084,7 @@ private fun CashInHandSheet(
                 Text(
                     text = "Cash in hand",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1216,7 +1117,7 @@ private fun CashInHandSheet(
                 Text(
                     text = if (balancesHidden) "$currencySymbol ••••" else formatHomeCurrency(currencySymbol, currentBalance),
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp
                     ).tabular(),
@@ -1328,33 +1229,13 @@ private fun AddEditWalletSheet(
     val parsedBalance = balanceText.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(::truncate2) ?: 0.0
     val isValid = nameText.trim().isNotEmpty()
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = sheetBg,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 4.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle)
-            )
-        },
-        shape = SmokedSheetTopShape
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
+        sheetState = sheetState
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(top = 4.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1364,7 +1245,7 @@ private fun AddEditWalletSheet(
                 Text(
                     text = if (editingWallet == null) "Add wallet" else "Edit wallet",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1492,33 +1373,13 @@ private fun WalletTransferSheet(
     val parsedAmount = amountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let(::truncate2) ?: 0.0
     val isValid = fromWallet != toWallet && parsedAmount > 0.0
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = sheetBg,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 4.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle)
-            )
-        },
-        shape = SmokedSheetTopShape
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
+        sheetState = sheetState
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(top = 4.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1528,7 +1389,7 @@ private fun WalletTransferSheet(
                 Text(
                     text = "Transfer between wallets",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),

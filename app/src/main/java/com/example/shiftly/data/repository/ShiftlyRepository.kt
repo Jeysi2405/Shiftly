@@ -75,7 +75,6 @@ class ShiftlyRepository(context: Context) {
     val hasCompletedOnboarding: Flow<Boolean> = prefs.hasCompletedOnboarding
     val themeMode: Flow<AppThemeMode> = prefs.themeMode
     val balancesHidden: Flow<Boolean> = prefs.balancesHidden
-    val liveShiftStartMillis: Flow<Long> = prefs.liveShiftStartMillis
     val hasCardVaultPin: Flow<Boolean> = prefs.hasCardVaultPin
     val allBankCards: Flow<List<BankCardEntity>> = bankCardDao.getAllBankCards()
     val settingsSnapshot: Flow<ShiftlySettingsSnapshot> = prefs.settingsSnapshot
@@ -158,10 +157,6 @@ class ShiftlyRepository(context: Context) {
         prefs.setDefaultHourlyRate(rate)
     }
 
-    suspend fun updateMinimumWagePerDay(amount: Double) = withContext(Dispatchers.IO) {
-        prefs.setMinimumWagePerDay(amount)
-    }
-
     suspend fun setOnboardingCompleted(completed: Boolean) = withContext(Dispatchers.IO) {
         prefs.setOnboardingCompleted(completed)
     }
@@ -227,34 +222,6 @@ class ShiftlyRepository(context: Context) {
                 } else {
                     installmentLoanDao.insertInstallmentLoan(normalized.copy(id = 0L))
                 }
-            }
-        }
-    }
-
-    /** Records the next unpaid month as paid and advances `paidMonths`. Returns false when nothing changed. */
-    suspend fun markLoanMonthAsPaid(
-        loanId: Long,
-        amountPaid: Double? = null,
-        datePaidMillis: Long = System.currentTimeMillis(),
-        walletName: String = "Cash"
-    ): Boolean = withContext(Dispatchers.IO) {
-        installmentLoanMutex.withLock {
-            db.withTransaction {
-                val loan = installmentLoanDao.getLoanByIdOnce(loanId) ?: return@withTransaction false
-                val paid = loan.paidMonthsClamped
-                if (paid >= loan.termsInMonths) return@withTransaction false
-                val resolvedAmount = amountPaid?.takeIf { it.isFinite() && it > 0.0 } ?: loan.monthlyPay
-                installmentLoanDao.insertLoanPayment(
-                    LoanPaymentEntity(
-                        loanId = loan.id,
-                        monthNumber = paid + 1,
-                        amountPaid = resolvedAmount,
-                        datePaidMillis = datePaidMillis,
-                        walletName = walletName.trim().ifBlank { "Cash" }
-                    )
-                )
-                installmentLoanDao.updateInstallmentLoan(loan.copy(paidMonths = paid + 1))
-                true
             }
         }
     }
@@ -926,21 +893,9 @@ class ShiftlyRepository(context: Context) {
         csvFile
     }
 
-    // Privacy toggle, Live Shift & Encrypted Bank Cards
+    // Privacy toggle & Encrypted Bank Cards
     suspend fun setBalancesHidden(hidden: Boolean) = withContext(Dispatchers.IO) {
         prefs.setBalancesHidden(hidden)
-    }
-
-    suspend fun clockInLiveShift(nowMillis: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
-        prefs.setLiveShiftStartMillis(nowMillis)
-    }
-
-    suspend fun clearLiveShift() = withContext(Dispatchers.IO) {
-        prefs.setLiveShiftStartMillis(0L)
-    }
-
-    suspend fun hasCardVaultPinOnce(): Boolean = withContext(Dispatchers.IO) {
-        prefs.getCardVaultPinCredentials() != null
     }
 
     suspend fun setCardVaultPin(pin: String) = withContext(Dispatchers.IO) {

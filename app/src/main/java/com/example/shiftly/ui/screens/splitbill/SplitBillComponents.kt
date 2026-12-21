@@ -28,7 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -58,11 +57,10 @@ import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.ui.components.ShiftlyConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.shiftlyPressClickable
-import com.example.shiftly.ui.components.shiftlySheetScrimColor
-import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -71,8 +69,8 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private data class SplitParticipantSummary(
@@ -103,8 +101,8 @@ fun SplitBillSummaryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shiftlyLightCardElevation(shape = RoundedCornerShape(22.dp), elevation = 4.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
+            .clip(ShiftlyShapes.Card)
             .background(colors.card)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -142,7 +140,7 @@ fun SplitBillSummaryCard(
                 formatHomeCurrency(cleanSymbol, totalPendingAmount)
             },
             style = MaterialTheme.typography.displaySmall.copy(
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 32.sp
             ).tabular(),
@@ -182,23 +180,14 @@ fun NewSplitBillBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetBg = colors.sheetSurface
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = sheetBg,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 4.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle)
-            )
-        },
-        shape = SmokedSheetTopShape
+        scrollable = false,
+        horizontalPadding = 0.dp,
+        topPadding = 12.dp,
+        bottomPadding = 0.dp,
+        verticalSpacing = 0.dp
     ) {
         NewSplitBillSheetContent(
             currencySymbol = currencySymbol,
@@ -295,7 +284,7 @@ fun NewSplitBillSheetContent(
             Text(
                 text = "Add split bill",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
                 ),
@@ -512,7 +501,7 @@ fun NewSplitBillSheetContent(
                 Text(
                     text = "Per person",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Medium
                     ),
                     color = colors.textSecondary
@@ -520,7 +509,7 @@ fun NewSplitBillSheetContent(
                 Text(
                     text = formatHomeCurrency(cleanSymbol, perPersonShare),
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp
                     ).tabular(),
@@ -688,7 +677,7 @@ fun SplitBillEmptyCard() {
         Text(
             text = "No split bills this month",
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -767,7 +756,7 @@ fun SplitBillLogItemCard(
                     Text(
                         text = bill.title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 16.sp
                         ),

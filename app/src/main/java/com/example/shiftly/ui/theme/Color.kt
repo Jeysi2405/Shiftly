@@ -25,8 +25,7 @@ internal val DarkSwitchOffTrack = Color(0xFF2E2E38)
 internal val DarkTextPrimary = Color(0xFFF3F4F6)
 internal val DarkTextSecondary = Color(0xFF8A8A93)
 internal val DarkTextSecondaryStrong = Color(0xFFA8ABB5)
-internal val DarkPrimaryBlue = Color(0xFF1D4ED8)
-internal val DarkPrimaryBlueBorder = Color(0xFF275CE0)
+internal val DarkPrimaryBlue = Color(0xFF0057E7)
 internal val DarkSoftBlue = Color(0xFF5A8DF0)
 internal val DarkAzureContainer = Color(0xFF0F1B30)
 internal val DarkPositiveGreen = Color(0xFF1F9D68)
@@ -57,8 +56,7 @@ internal val LightSwitchOffTrack = Color(0xFFC5CCD9)
 internal val LightTextPrimary = Color(0xFF1A1F2B)
 internal val LightTextSecondary = Color(0xFF5A6374)
 internal val LightTextSecondaryStrong = Color(0xFF424B5C)
-internal val LightPrimaryBlue = Color(0xFF1E54D6)
-internal val LightPrimaryBlueBorder = Color(0xFF1A49BF)
+internal val LightPrimaryBlue = Color(0xFF0057E7)
 internal val LightSoftBlue = Color(0xFF1B52C6)
 internal val LightAzureContainer = Color(0xFFE6EEFC)
 internal val LightPositiveGreen = Color(0xFF137A50)
@@ -90,11 +88,11 @@ data class ShiftlyColors(
     val textSecondaryStrong: Color,
     val textMuted: Color,
     val azurePrimary: Color,
-    val azurePrimaryBorder: Color,
     val azureAccent: Color,
     val azureInk: Color,
     val azureContainer: Color,
     val navActivePillFill: Color,
+    val navBarActivePill: Color,
     val mintBright: Color,
     val mintInk: Color,
     val mintTextOnSurface: Color,
@@ -113,7 +111,9 @@ data class ShiftlyColors(
     val onAccent: Color = PureWhite,
     val scrim: Color,
     val dragHandle: Color,
-    val progressTrack: Color
+    val progressTrack: Color,
+    val shadowAmbient: Color,
+    val shadowSpot: Color
 ) {
     companion object {
         val current: ShiftlyColors
@@ -140,11 +140,11 @@ val DarkShiftlyColors = ShiftlyColors(
     textSecondaryStrong = DarkTextSecondaryStrong,
     textMuted = DarkTextSecondary,
     azurePrimary = DarkPrimaryBlue,
-    azurePrimaryBorder = DarkPrimaryBlueBorder,
     azureAccent = DarkSoftBlue,
     azureInk = DarkSoftBlue,
     azureContainer = DarkAzureContainer,
     navActivePillFill = DarkSoftBlue.copy(alpha = 0.14f),
+    navBarActivePill = DarkInputSurface,
     mintBright = DarkPositiveGreen,
     mintInk = DarkPositiveGreen,
     mintTextOnSurface = DarkPositiveGreen,
@@ -163,7 +163,9 @@ val DarkShiftlyColors = ShiftlyColors(
     onAccent = PureWhite,
     scrim = Color.Black.copy(alpha = 0.60f),
     dragHandle = Color.White.copy(alpha = 0.28f),
-    progressTrack = Color.White.copy(alpha = 0.14f)
+    progressTrack = Color.White.copy(alpha = 0.14f),
+    shadowAmbient = Color.Transparent,
+    shadowSpot = Color.Transparent
 )
 
 val LightShiftlyColors = ShiftlyColors(
@@ -183,11 +185,11 @@ val LightShiftlyColors = ShiftlyColors(
     textSecondaryStrong = LightTextSecondaryStrong,
     textMuted = LightTextSecondary,
     azurePrimary = LightPrimaryBlue,
-    azurePrimaryBorder = LightPrimaryBlueBorder,
     azureAccent = LightSoftBlue,
     azureInk = LightSoftBlue,
     azureContainer = LightAzureContainer,
     navActivePillFill = LightSoftBlue.copy(alpha = 0.12f),
+    navBarActivePill = Color(0xFFEBEFF5),
     mintBright = LightPositiveGreen,
     mintInk = LightPositiveGreen,
     mintTextOnSurface = LightPositiveGreen,
@@ -206,7 +208,9 @@ val LightShiftlyColors = ShiftlyColors(
     onAccent = PureWhite,
     scrim = Color(0xFF0F141F).copy(alpha = 0.36f),
     dragHandle = LightTextPrimary.copy(alpha = 0.18f),
-    progressTrack = LightTextPrimary.copy(alpha = 0.10f)
+    progressTrack = LightTextPrimary.copy(alpha = 0.10f),
+    shadowAmbient = Color(0x1C1A1F2B),
+    shadowSpot = Color(0x281A1F2B)
 )
 
 val LocalShiftlyColors = staticCompositionLocalOf { DarkShiftlyColors }

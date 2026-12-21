@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,7 +80,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private val WEEK_HEADERS = listOf("M", "T", "W", "T", "F", "S", "S")
@@ -103,18 +101,6 @@ internal fun formatDurationCompact(totalMinutes: Long): String {
         h > 0L -> "${h}h"
         else -> "${m}m"
     }
-}
-
-internal fun formatDurationHoursTitle(totalMinutes: Long): String {
-    val safe = totalMinutes.coerceAtLeast(0L)
-    if (safe < 60L) {
-        return if (safe == 1L) "1 Min" else "$safe Mins"
-    }
-    val hours = safe / 60.0
-    val formatted = ShiftlyFormatters.formatHours(hours, compact = false)
-    return formatted
-        .replace(" hours", " Hours")
-        .replace(" hour", " Hour")
 }
 
 @Composable
@@ -208,7 +194,7 @@ fun TimeBreakdownCard(
                 }
 
                 val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp
                 ).tabular()
@@ -413,7 +399,7 @@ private fun CutoffIncomeColumn(
     val valueColor = if (hasEarnings) accentColor else colors.textPrimary
     val decimalColor = if (hasEarnings) accentColor.copy(alpha = 0.62f) else colors.textMuted
     val amountStyle = MaterialTheme.typography.titleLarge.copy(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp
     ).tabular()
@@ -619,7 +605,7 @@ private fun TimeBreakdownTile(
         Text(
             text = ShiftlyFormatters.formatHours(hours, compact = true).removeSuffix("h"),
             style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp
             ).tabular(),
@@ -726,7 +712,7 @@ fun ShiftCalendarCard(
                     Text(
                         text = monthYearLabel,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ).tabular(),
@@ -1013,7 +999,7 @@ fun ShiftHistoryItemCard(
                     Text(
                         text = dateWeekdayText,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         ).tabular(),
@@ -1050,7 +1036,7 @@ fun ShiftHistoryItemCard(
                         Text(
                             text = durationTitleText,
                             style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 19.sp
                             ).tabular(),
@@ -1086,7 +1072,7 @@ fun ShiftHistoryItemCard(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         val payStyle = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ).tabular()

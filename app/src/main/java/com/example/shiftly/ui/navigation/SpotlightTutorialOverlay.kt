@@ -57,7 +57,6 @@ import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import kotlin.math.roundToInt
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private data class SpotlightStepItem(
@@ -277,7 +276,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                         Text(
                             text = currentStep.title,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp
                             ),

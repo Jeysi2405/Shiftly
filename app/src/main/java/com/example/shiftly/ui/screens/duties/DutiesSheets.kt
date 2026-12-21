@@ -92,7 +92,6 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private fun to12HourParts(hour24: Int): Pair<Int, Boolean> {
@@ -481,7 +480,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = "Estimated pay",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
@@ -523,7 +522,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = "Total",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
@@ -532,7 +531,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = formatHomeCurrency(currencySymbol, wageDetails.totalEarned),
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ).tabular(),
@@ -567,7 +566,7 @@ private fun EstimatedPayBreakdownRow(
         Text(
             text = amountText,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             ).tabular(),
@@ -691,7 +690,7 @@ fun ScheduledTimePickerBottomSheet(
                 )
 
                 if (presets.isEmpty()) {
-                    val emptyShape = RoundedCornerShape(18.dp)
+                    val emptyShape = ShiftlyShapes.Card
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1434,7 +1433,7 @@ fun ShiftDayPreviewBottomSheet(
                         Text(
                             text = fullDateText,
                             style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Bold
                             ).tabular(),
                             color = colors.textPrimary,
@@ -1501,7 +1500,7 @@ fun ShiftDayPreviewBottomSheet(
                     Text(
                         text = timeRangeText,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = SpaceGroteskFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ).tabular(),

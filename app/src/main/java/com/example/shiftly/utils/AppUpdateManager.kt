@@ -2,10 +2,9 @@ package com.example.shiftly.utils
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import com.example.shiftly.BuildConfig
 import java.io.File
 import java.io.FileOutputStream
@@ -106,8 +105,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.6.8",
+            versionName = "4.6.9",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made #0057E7 the single primary blue color across the whole app",
+                "Unified all text and headings to DM Sans with matching title sizes",
+                "Matched top headers, back buttons, and New buttons across every screen",
+                "Standardized bottom sheets, popup dialogs, cards, and section spacing",
+                "Cleaned up unused fonts, icons, old files, and leftover code for a lighter app"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.6.8",
+            publishedDate = "",
             changes = listOf(
                 "Made every bottom sheet use the same #0e1111 background and #222222 flat boxes",
                 "Unified headers, close buttons, drag handles, spacing, and bottom padding across all sheets",
@@ -1414,23 +1424,17 @@ object AppUpdateManager {
     }
 
     fun canRequestPackageInstalls(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.packageManager.canRequestPackageInstalls()
-        } else {
-            true
-        }
+        return context.packageManager.canRequestPackageInstalls()
     }
 
     fun openUnknownAppSourcesSettings(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}")
-            ).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
+        val intent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            "package:${context.packageName}".toUri()
+        ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+        context.startActivity(intent)
     }
 
     fun installApk(context: Context, apkFile: File): Boolean {
