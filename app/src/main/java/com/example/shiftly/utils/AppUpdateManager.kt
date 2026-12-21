@@ -106,8 +106,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.6.4",
+            versionName = "4.6.5",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made today's date and shift days stand out clearly on the calendar",
+                "Simplified the bottom bar to icons only, made the active box smaller, and shifted icons up slightly",
+                "Removed the date next to the category preview in the Activity list"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.6.4",
+            publishedDate = "Dec 21, 2026",
             changes = listOf(
                 "Fixed spacing, top drag handle, and labels on the Log shift sheet",
                 "Removed the \"h\" after the hours numbers on the Work shift month summary card",

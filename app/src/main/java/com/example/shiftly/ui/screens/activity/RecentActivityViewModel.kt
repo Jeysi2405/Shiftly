@@ -157,7 +157,7 @@ class RecentActivityViewModel(
                 ?.takeIf { it.isNotBlank() }
                 ?: "Regular"
             val title = shift.overtimeNote.trim().ifBlank { "Duty shift" }
-            val meta = listOf("Shift", dateLabel, dayTypeLabel, dur)
+            val meta = listOf("Shift", dayTypeLabel, dur)
                 .filter { it.isNotBlank() }
                 .joinToString(" · ")
             val ym = YearMonth.from(localDate)
@@ -187,7 +187,7 @@ class RecentActivityViewModel(
                 ?: (exp.dateEpochDay * 86_400_000L + exp.id)
             val timeLabel = Instant.ofEpochMilli(createdMillis).atZone(zone).toLocalTime().format(timeFormatter)
             val category = exp.category.trim().ifBlank { "Expense" }
-            val meta = "$category · $dateLabel"
+            val meta = category
             val ym = YearMonth.from(localDate)
             RecentActivityItem.Expense(
                 entity = exp,
@@ -225,7 +225,7 @@ class RecentActivityViewModel(
                     dateLabel = dateLabel,
                     monthGroupKey = ym,
                     monthGroupLabel = ym.format(monthYearFormatter),
-                    metadataLine = "Loan payment · $dateLabel",
+                    metadataLine = "Loan payment",
                     searchBlob = "${entry.loan.gadgetName} loan payment $dateLabel".lowercase(locale)
                 )
             }

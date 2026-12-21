@@ -3368,7 +3368,7 @@ private fun QuickAddDayTypePickerSheet(
 }
 
 val FloatingGlassNavBarHeight = 84.dp
-private val NavActiveItemShape = RoundedCornerShape(14.dp)
+private val NavActiveItemShape = RoundedCornerShape(13.dp)
 
 /**
  * Full-width docked bottom navigation bar with subtle top divider:
@@ -3442,7 +3442,7 @@ fun FloatingPillBottomBar(
                         .fillMaxWidth()
                         .widthIn(max = 520.dp)
                         .height(FloatingGlassNavBarHeight)
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                        .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 16.dp)
                         .selectableGroup(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -3562,14 +3562,7 @@ private fun BottomNavItemSlot(
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .padding(horizontal = 4.dp)
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .graphicsLayer {
-                scaleX = slotScale
-                scaleY = slotScale
-            }
-            .clip(NavActiveItemShape)
-            .background(containerColor, NavActiveItemShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -3584,31 +3577,22 @@ private fun BottomNavItemSlot(
             },
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .graphicsLayer {
+                    scaleX = slotScale
+                    scaleY = slotScale
+                }
+                .clip(NavActiveItemShape)
+                .background(containerColor, NavActiveItemShape),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = displayIcon,
                 contentDescription = null,
                 tint = itemTint,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = screen.navLabel,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = 11.sp,
-                    lineHeight = 13.sp,
-                    letterSpacing = 0.1.sp
-                ),
-                color = itemTint,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
+                modifier = Modifier.size(24.dp)
             )
         }
     }

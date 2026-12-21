@@ -784,9 +784,15 @@ fun ShiftCalendarCard(
                                 val cellDescription = cellDescriptions[dayIdx]
 
                                 val dayTextColor = when {
-                                    isToday -> colors.azureAccent
+                                    isToday -> colors.onAccent
                                     else -> colors.textPrimary
                                 }
+                                val dayBoxColor = when {
+                                    isToday -> colors.azurePrimary
+                                    hasLoggedShift -> colors.inputSurface
+                                    else -> Color.Transparent
+                                }
+                                val dayBoxShape = RoundedCornerShape(10.dp)
 
                                 Box(
                                     modifier = Modifier
@@ -805,9 +811,9 @@ fun ShiftCalendarCard(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(32.dp)
-                                                .clip(CircleShape)
-                                                .background(if (isToday) colors.navActivePillFill else Color.Transparent),
+                                                .size(34.dp)
+                                                .clip(dayBoxShape)
+                                                .background(dayBoxColor, dayBoxShape),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
