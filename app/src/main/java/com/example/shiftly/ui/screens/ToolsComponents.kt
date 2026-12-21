@@ -16,11 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -67,11 +62,13 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.util.UUID
 import kotlinx.coroutines.delay
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private val ToolsGlassCardShape = RoundedCornerShape(22.dp)
 
@@ -118,7 +115,7 @@ internal fun ToolActionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     lineHeight = 16.sp
@@ -136,7 +133,7 @@ internal fun ToolActionCard(
             Text(
                 text = summaryPrimary,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     lineHeight = 22.sp
@@ -148,7 +145,7 @@ internal fun ToolActionCard(
             Text(
                 text = summarySecondary,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp,
                     lineHeight = 15.sp
@@ -194,7 +191,7 @@ internal fun ToolCompactRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
                     lineHeight = 18.sp
@@ -207,7 +204,7 @@ internal fun ToolCompactRow(
         Text(
             text = hint,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.sp
             ),
@@ -379,7 +376,7 @@ fun UtangHistoryBottomSheet(
                                     UtangHistoryFilter.HUMIRAM -> "No Humiram records yet"
                                 },
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ),
                                 color = colors.textSecondary,
@@ -393,7 +390,7 @@ fun UtangHistoryBottomSheet(
                                 ShiftlySwipeActionRow(
                                     shape = rowShape,
                                     startToEndAction = ShiftlySwipeAction(
-                                        imageVector = if (entry.isSettled) Icons.Outlined.Refresh else Icons.Outlined.Check,
+                                        imageVector = if (entry.isSettled) ShiftlyIcons.Refresh else ShiftlyIcons.Check,
                                         label = if (entry.isSettled) "Reopen" else "Settle",
                                         backgroundColor = if (entry.isSettled) colors.azurePrimary else colors.mintBright,
                                         onTrigger = {
@@ -407,7 +404,7 @@ fun UtangHistoryBottomSheet(
                                         }
                                     ),
                                     endToStartAction = ShiftlySwipeAction(
-                                        imageVector = Icons.Outlined.Delete,
+                                        imageVector = ShiftlyIcons.Delete,
                                         label = "Delete",
                                         backgroundColor = colors.coralBright,
                                         onTrigger = {
@@ -442,7 +439,7 @@ fun UtangHistoryBottomSheet(
                                                 Text(
                                                     text = entry.personName,
                                                     style = MaterialTheme.typography.titleMedium.copy(
-                                                        fontFamily = TikTokSansFontFamily,
+                                                        fontFamily = SpaceGroteskFontFamily,
                                                         fontWeight = FontWeight.SemiBold,
                                                         fontSize = 15.sp
                                                     ),
@@ -482,7 +479,7 @@ fun UtangHistoryBottomSheet(
                                                     showMinus = !entry.isLent
                                                 ),
                                                 style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontFamily = TikTokSansFontFamily,
+                                                    fontFamily = SpaceGroteskFontFamily,
                                                     fontWeight = FontWeight.Bold
                                                 ).tabular(),
                                                 color = when {
@@ -508,7 +505,7 @@ fun UtangHistoryBottomSheet(
                                                 modifier = Modifier.size(48.dp)
                                             ) {
                                                 ShiftlyAnimatedIcon(
-                                                    imageVector = Icons.Outlined.Delete,
+                                                    imageVector = ShiftlyIcons.Delete,
                                                     contentDescription = "Delete entry",
                                                     tint = colors.coralInk,
                                                     modifier = Modifier.size(18.dp)
@@ -555,7 +552,7 @@ fun UtangHistoryBottomSheet(
                                     Text(
                                         text = "Undo",
                                         style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = TikTokSansFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontWeight = FontWeight.SemiBold
                                         ),
                                         color = colors.azureAccent

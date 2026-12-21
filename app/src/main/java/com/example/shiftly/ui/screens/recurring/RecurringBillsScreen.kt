@@ -21,10 +21,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,8 +53,10 @@ import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 @Composable
 fun RecurringBillsScreen(
@@ -214,7 +212,7 @@ fun RecurringBillsScreenContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.EventRepeat,
+                            imageVector = ShiftlyIcons.EventRepeat,
                             contentDescription = null,
                             tint = colors.textMuted.copy(alpha = 0.7f),
                             modifier = Modifier.size(28.dp)
@@ -222,7 +220,7 @@ fun RecurringBillsScreenContent(
                         Text(
                             text = "No recurring bills yet",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
@@ -232,7 +230,7 @@ fun RecurringBillsScreenContent(
                         Text(
                             text = "Tap + New to track monthly bills.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontSize = 13.sp
                             ),
                             color = colors.textMuted,
@@ -296,7 +294,7 @@ fun RecurringBillsScreenContent(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = ShiftlyIcons.ArrowBack,
                             contentDescription = "Back",
                             tint = colors.textPrimary
                         )
@@ -304,7 +302,7 @@ fun RecurringBillsScreenContent(
                     Text(
                         text = "Recurring bills",
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 24.sp
                         ),
@@ -329,7 +327,7 @@ fun RecurringBillsScreenContent(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Add,
+                        imageVector = ShiftlyIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)
@@ -337,7 +335,7 @@ fun RecurringBillsScreenContent(
                     Text(
                         text = "New",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -386,7 +384,7 @@ private fun RecurringBillsGroupSection(
         Text(
             text = header,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = SpaceGroteskFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
             ),

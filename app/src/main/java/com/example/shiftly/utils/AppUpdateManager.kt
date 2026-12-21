@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.5.7",
+            versionName = "4.5.8",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Brought Settings back to the bottom bar and separated the plus button",
+                "Added a soft black fade behind the bottom bar and removed the top gear icon",
+                "Switched app fonts to Space Grotesk and DM Sans",
+                "Updated app icons to the rounded Iconsax Bulk style",
+                "Cleaned up unused old icon and font files"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.5.7",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Turned Utang into a full screen matching other tools",
                 "Made Split bill, Recurring bills, and Wallets flat and uniform",

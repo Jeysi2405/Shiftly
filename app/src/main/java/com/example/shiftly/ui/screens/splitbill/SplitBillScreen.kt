@@ -27,10 +27,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -75,11 +71,13 @@ import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as TimeTextStyle
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 @Composable
 fun SplitBillScreen(
@@ -159,7 +157,7 @@ fun SplitBillScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ShiftlyIosIconTile(
-                        imageVector = Icons.Outlined.Delete,
+                        imageVector = ShiftlyIcons.Delete,
                         backgroundColor = colors.coralBright,
                         size = 36.dp,
                         iconSize = 24.dp
@@ -188,7 +186,7 @@ fun SplitBillScreen(
                         Text(
                             text = "Delete both",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -295,7 +293,7 @@ fun SplitBillScreenContent(
                             Text(
                                 text = monthLabel,
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp
                                 ),
@@ -326,7 +324,7 @@ fun SplitBillScreenContent(
                             Text(
                                 text = state.selectedMonth.year.toString(),
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp
                                 ).tabular(),
@@ -362,7 +360,7 @@ fun SplitBillScreenContent(
                     Text(
                         text = "History",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -373,7 +371,7 @@ fun SplitBillScreenContent(
                         Text(
                             text = "${state.totalBillsCount}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontSize = 12.sp
                             ).tabular(),
                             color = colors.textMuted
@@ -437,7 +435,7 @@ fun SplitBillScreenContent(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = ShiftlyIcons.ArrowBack,
                             contentDescription = "Back",
                             tint = colors.textPrimary
                         )
@@ -445,7 +443,7 @@ fun SplitBillScreenContent(
                     Text(
                         text = "Split bill",
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 24.sp
                         ),
@@ -470,7 +468,7 @@ fun SplitBillScreenContent(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Add,
+                        imageVector = ShiftlyIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)
@@ -478,7 +476,7 @@ fun SplitBillScreenContent(
                     Text(
                         text = "New",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),

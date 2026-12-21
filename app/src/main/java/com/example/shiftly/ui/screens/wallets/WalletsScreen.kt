@@ -32,17 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.AccountBalance
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -93,7 +82,6 @@ import com.example.shiftly.ui.screens.CardFinishOverlay
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -109,6 +97,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 @Immutable
 data class WalletBalanceItem(
@@ -430,7 +421,7 @@ fun WalletsScreen(
                     Text(
                         text = "Total wallet balance",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ),
@@ -444,7 +435,7 @@ fun WalletsScreen(
                             formatHomeCurrency(cleanSymbol, state.totalBalance)
                         },
                         style = MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp,
                             lineHeight = 38.sp
@@ -471,7 +462,7 @@ fun WalletsScreen(
                                 .heightIn(min = 48.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.SwapHoriz,
+                                imageVector = ShiftlyIcons.SwapHoriz,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -479,7 +470,7 @@ fun WalletsScreen(
                             Text(
                                 text = "Transfer between wallets",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp
                                 )
@@ -494,7 +485,7 @@ fun WalletsScreen(
                 Text(
                     text = "Accounts and wallets",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     ),
@@ -559,10 +550,10 @@ fun WalletsScreen(
                                 } else {
                                     val n = item.displayName.lowercase(Locale.ROOT)
                                     val icon = when {
-                                        item.isCashInHand || "cash" in n -> Icons.Outlined.Payments
-                                        "gcash" in n || "maya" in n || "pay" in n -> Icons.Outlined.Smartphone
-                                        "bank" in n || "bdo" in n || "bpi" in n -> Icons.Outlined.AccountBalance
-                                        else -> Icons.Outlined.AccountBalanceWallet
+                                        item.isCashInHand || "cash" in n -> ShiftlyIcons.Payments
+                                        "gcash" in n || "maya" in n || "pay" in n -> ShiftlyIcons.Smartphone
+                                        "bank" in n || "bdo" in n || "bpi" in n -> ShiftlyIcons.AccountBalance
+                                        else -> ShiftlyIcons.AccountBalanceWallet
                                     }
                                     Box(
                                         modifier = Modifier
@@ -584,7 +575,7 @@ fun WalletsScreen(
                                     Text(
                                         text = item.displayName,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = TikTokSansFontFamily,
+                                            fontFamily = SpaceGroteskFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 15.sp
                                         ),
@@ -601,7 +592,7 @@ fun WalletsScreen(
                                     Text(
                                         text = subtitle,
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = TikTokSansFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontSize = 12.sp
                                         ).tabular(),
                                         color = colors.textMuted,
@@ -618,7 +609,7 @@ fun WalletsScreen(
                                     formatHomeCurrency(cleanSymbol, item.currentBalance)
                                 },
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = SpaceGroteskFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
                                 ).tabular(),
@@ -636,7 +627,7 @@ fun WalletsScreen(
                     Text(
                         text = "Recent transfers",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -675,7 +666,7 @@ fun WalletsScreen(
                                     Text(
                                         text = "${tx.fromWallet} to ${tx.toWallet}",
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = TikTokSansFontFamily,
+                                            fontFamily = SpaceGroteskFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 14.sp
                                         ),
@@ -686,7 +677,7 @@ fun WalletsScreen(
                                     Text(
                                         text = if (tx.note.isNotBlank()) "$dateStr · ${tx.note}" else dateStr,
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = TikTokSansFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontSize = 12.sp
                                         ),
                                         color = colors.textMuted,
@@ -701,7 +692,7 @@ fun WalletsScreen(
                                         formatHomeCurrency(cleanSymbol, tx.amount)
                                     },
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = SpaceGroteskFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp
                                     ).tabular(),
@@ -741,7 +732,7 @@ fun WalletsScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = ShiftlyIcons.ArrowBack,
                             contentDescription = "Back",
                             tint = colors.textPrimary
                         )
@@ -749,7 +740,7 @@ fun WalletsScreen(
                     Text(
                         text = "Wallets",
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 24.sp
                         ),
@@ -774,7 +765,7 @@ fun WalletsScreen(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Add,
+                        imageVector = ShiftlyIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)
@@ -782,7 +773,7 @@ fun WalletsScreen(
                     Text(
                         text = "New",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -1022,7 +1013,7 @@ private fun NewAccountChoiceSheet(
                 Text(
                     text = "Add to wallets",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1036,7 +1027,7 @@ private fun NewAccountChoiceSheet(
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Close,
+                        imageVector = ShiftlyIcons.Close,
                         contentDescription = "Close",
                         tint = colors.textSecondary
                     )
@@ -1057,7 +1048,7 @@ private fun NewAccountChoiceSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.CreditCard,
+                    imageVector = ShiftlyIcons.CreditCard,
                     contentDescription = null,
                     tint = colors.azureAccent,
                     modifier = Modifier.size(22.dp)
@@ -1066,7 +1057,7 @@ private fun NewAccountChoiceSheet(
                     Text(
                         text = "Bank card",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -1075,7 +1066,7 @@ private fun NewAccountChoiceSheet(
                     Text(
                         text = "Custom color, balance, encrypted details",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontSize = 12.sp
                         ),
                         color = colors.textMuted
@@ -1097,7 +1088,7 @@ private fun NewAccountChoiceSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.AccountBalanceWallet,
+                    imageVector = ShiftlyIcons.AccountBalanceWallet,
                     contentDescription = null,
                     tint = colors.textSecondary,
                     modifier = Modifier.size(22.dp)
@@ -1106,7 +1097,7 @@ private fun NewAccountChoiceSheet(
                     Text(
                         text = "Cash or wallet",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -1115,7 +1106,7 @@ private fun NewAccountChoiceSheet(
                     Text(
                         text = "Track savings, e-wallets, or cash",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontSize = 12.sp
                         ),
                         color = colors.textMuted
@@ -1184,7 +1175,7 @@ private fun CashInHandSheet(
                 Text(
                     text = "Cash in hand",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1198,7 +1189,7 @@ private fun CashInHandSheet(
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Close,
+                        imageVector = ShiftlyIcons.Close,
                         contentDescription = "Close",
                         tint = colors.textSecondary
                     )
@@ -1209,7 +1200,7 @@ private fun CashInHandSheet(
                 Text(
                     text = "Current balance",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted
@@ -1217,7 +1208,7 @@ private fun CashInHandSheet(
                 Text(
                     text = if (balancesHidden) "$currencySymbol ••••" else formatHomeCurrency(currencySymbol, currentBalance),
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp
                     ).tabular(),
@@ -1254,7 +1245,7 @@ private fun CashInHandSheet(
                 Text(
                     text = "Add cash",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -1289,7 +1280,7 @@ private fun CashInHandSheet(
                 Text(
                     text = "Update balance",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -1355,7 +1346,7 @@ private fun AddEditWalletSheet(
                 Text(
                     text = if (editingWallet == null) "Add wallet" else "Edit wallet",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1372,7 +1363,7 @@ private fun AddEditWalletSheet(
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.DeleteOutline,
+                                imageVector = ShiftlyIcons.DeleteOutline,
                                 contentDescription = "Delete wallet",
                                 tint = colors.coralBright.copy(alpha = 0.85f),
                                 modifier = Modifier.size(21.dp)
@@ -1387,7 +1378,7 @@ private fun AddEditWalletSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Close,
+                            imageVector = ShiftlyIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary
                         )
@@ -1419,7 +1410,7 @@ private fun AddEditWalletSheet(
                 Text(
                     text = "Enter a wallet name to save.",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted
@@ -1444,7 +1435,7 @@ private fun AddEditWalletSheet(
                 Text(
                     text = if (editingWallet == null) "Save wallet" else "Save changes",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -1512,7 +1503,7 @@ private fun WalletTransferSheet(
                 Text(
                     text = "Transfer between wallets",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1526,7 +1517,7 @@ private fun WalletTransferSheet(
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Close,
+                        imageVector = ShiftlyIcons.Close,
                         contentDescription = "Close",
                         tint = colors.textSecondary
                     )
@@ -1582,7 +1573,7 @@ private fun WalletTransferSheet(
                 Text(
                     text = if (fromWallet == toWallet) "Choose two different wallets." else "Enter an amount greater than 0.",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted
@@ -1607,7 +1598,7 @@ private fun WalletTransferSheet(
                 Text(
                     text = "Transfer",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -1661,7 +1652,7 @@ private fun WalletSelectorChip(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -1680,7 +1671,7 @@ private fun WalletSelectorChip(
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 15.sp
                 ),
@@ -1708,7 +1699,7 @@ private fun WalletFlatField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -1727,7 +1718,7 @@ private fun WalletFlatField(
                 Text(
                     text = prefix,
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabular) "tnum" else null
@@ -1746,7 +1737,7 @@ private fun WalletFlatField(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabular) "tnum" else null
                         ),
@@ -1759,7 +1750,7 @@ private fun WalletFlatField(
                     onValueChange = onValueChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabular) "tnum" else null,

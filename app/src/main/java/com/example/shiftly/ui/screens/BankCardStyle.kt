@@ -26,10 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,9 +67,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.util.Locale
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 enum class CardStyleMode(val key: String, val label: String) {
     SOLID("SOLID", "Solid"),
@@ -331,7 +329,7 @@ internal fun BankCardPreviewFace(
                 Text(
                     text = displayBank,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     ),
@@ -344,7 +342,7 @@ internal fun BankCardPreviewFace(
                     Text(
                         text = cardholderName.trim(),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ),
@@ -364,7 +362,7 @@ internal fun BankCardPreviewFace(
                 Text(
                     text = balanceDisplay,
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
                         fontFeatureSettings = "tnum"
@@ -377,7 +375,7 @@ internal fun BankCardPreviewFace(
                 Text(
                     text = "•••• $displayLast4",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
                         fontFeatureSettings = "tnum"
@@ -495,7 +493,7 @@ internal fun CardColorPickerSheet(
                     Text(
                         text = "Card color",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -509,7 +507,7 @@ internal fun CardColorPickerSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Close,
+                            imageVector = ShiftlyIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary
                         )
@@ -569,7 +567,7 @@ internal fun CardColorPickerSheet(
                                 Text(
                                     text = mode.label,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ),
@@ -613,7 +611,7 @@ internal fun CardColorPickerSheet(
                                         Text(
                                             text = label,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontSize = 11.sp
                                             ),
                                             color = colors.textSecondary
@@ -621,7 +619,7 @@ internal fun CardColorPickerSheet(
                                         Text(
                                             text = swatchColor.toHexString(),
                                             style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 12.sp,
                                                 fontFeatureSettings = "tnum"
@@ -654,7 +652,7 @@ internal fun CardColorPickerSheet(
                         Text(
                             text = "Brightness",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp
                             ),
@@ -679,7 +677,7 @@ internal fun CardColorPickerSheet(
                         Text(
                             text = "Hex code",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp
                             ),
@@ -727,7 +725,7 @@ internal fun CardColorPickerSheet(
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 15.sp,
                                     fontFeatureSettings = "tnum",
@@ -746,7 +744,7 @@ internal fun CardColorPickerSheet(
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.ContentCopy,
+                                    imageVector = ShiftlyIcons.Copy,
                                     contentDescription = "Copy hex color",
                                     tint = colors.textSecondary,
                                     modifier = Modifier.size(18.dp)
@@ -771,7 +769,7 @@ internal fun CardColorPickerSheet(
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.ContentPaste,
+                                    imageVector = ShiftlyIcons.Paste,
                                     contentDescription = "Paste hex color",
                                     tint = colors.textSecondary,
                                     modifier = Modifier.size(18.dp)
@@ -864,7 +862,7 @@ internal fun CardColorPickerSheet(
                     Text(
                         text = "Apply color",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         )
@@ -890,7 +888,7 @@ private fun <T> FlatOptionStrip(
         Text(
             text = title,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.sp
             ),
@@ -919,7 +917,7 @@ private fun <T> FlatOptionStrip(
                     Text(
                         text = labelFor(option),
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             fontSize = 12.sp
                         ),

@@ -22,15 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -69,7 +60,6 @@ import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -78,6 +68,9 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private data class SplitParticipantSummary(
     val trackedCount: Int,
@@ -120,7 +113,7 @@ fun SplitBillSummaryCard(
             Text(
                 text = "Pending",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp
                 ),
@@ -130,7 +123,7 @@ fun SplitBillSummaryCard(
             Text(
                 text = "$activeSplitBillCount active",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp
                 ).tabular(),
@@ -145,7 +138,7 @@ fun SplitBillSummaryCard(
                 formatHomeCurrency(cleanSymbol, totalPendingAmount)
             },
             style = MaterialTheme.typography.displaySmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = SpaceGroteskFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 32.sp
             ).tabular(),
@@ -296,7 +289,7 @@ fun NewSplitBillSheetContent(
             Text(
                 text = "Add split bill",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
                 ),
@@ -310,7 +303,7 @@ fun NewSplitBillSheetContent(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Close,
+                    imageVector = ShiftlyIcons.Close,
                     contentDescription = "Close",
                     tint = colors.textSecondary
                 )
@@ -357,7 +350,7 @@ fun NewSplitBillSheetContent(
                     Text(
                         text = "Persons ($personCount)",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp
                         ).tabular(),
@@ -382,7 +375,7 @@ fun NewSplitBillSheetContent(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Add,
+                            imageVector = ShiftlyIcons.Add,
                             contentDescription = null,
                             tint = colors.azureAccent,
                             modifier = Modifier.size(15.dp)
@@ -390,7 +383,7 @@ fun NewSplitBillSheetContent(
                         Text(
                             text = "Add person",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             ),
@@ -428,7 +421,7 @@ fun NewSplitBillSheetContent(
                                 singleLine = true,
                                 cursorBrush = SolidColor(colors.azureAccent),
                                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.textPrimary
                                 ),
@@ -437,7 +430,7 @@ fun NewSplitBillSheetContent(
                                         Text(
                                             text = if (isSelf) "You" else "Person ${index + 1}",
                                             style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 color = colors.textMuted
                                             ),
                                             maxLines = 1
@@ -463,7 +456,7 @@ fun NewSplitBillSheetContent(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (isPaid) Icons.Outlined.Check else Icons.Outlined.Close,
+                                    imageVector = if (isPaid) ShiftlyIcons.Check else ShiftlyIcons.Close,
                                     contentDescription = null,
                                     tint = if (isPaid) colors.mintInk else colors.textSecondary,
                                     modifier = Modifier.size(13.dp)
@@ -471,7 +464,7 @@ fun NewSplitBillSheetContent(
                                 Text(
                                     text = if (isPaid) "Paid" else "Unpaid",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.sp
                                     ),
@@ -490,7 +483,7 @@ fun NewSplitBillSheetContent(
                                     modifier = Modifier.size(32.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Close,
+                                        imageVector = ShiftlyIcons.Close,
                                         contentDescription = "Remove person",
                                         tint = colors.textSecondary,
                                         modifier = Modifier.size(16.dp)
@@ -513,7 +506,7 @@ fun NewSplitBillSheetContent(
                 Text(
                     text = "Per person",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Medium
                     ),
                     color = colors.textSecondary
@@ -521,7 +514,7 @@ fun NewSplitBillSheetContent(
                 Text(
                     text = formatHomeCurrency(cleanSymbol, perPersonShare),
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp
                     ).tabular(),
@@ -533,7 +526,7 @@ fun NewSplitBillSheetContent(
                 Text(
                     text = "Enter a total amount greater than 0 to save.",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted
@@ -574,7 +567,7 @@ fun NewSplitBillSheetContent(
                 Text(
                     text = "Save split",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -600,7 +593,7 @@ private fun SplitFlatField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -619,7 +612,7 @@ private fun SplitFlatField(
                 Text(
                     text = prefix,
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabular) "tnum" else null
@@ -638,7 +631,7 @@ private fun SplitFlatField(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabular) "tnum" else null
                         ),
@@ -651,7 +644,7 @@ private fun SplitFlatField(
                     onValueChange = onValueChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabular) "tnum" else null,
@@ -677,7 +670,7 @@ fun SplitBillEmptyCard() {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
+            imageVector = ShiftlyIcons.ReceiptLong,
             contentDescription = null,
             tint = colors.textMuted.copy(alpha = 0.7f),
             modifier = Modifier.size(28.dp)
@@ -685,7 +678,7 @@ fun SplitBillEmptyCard() {
         Text(
             text = "No split bills this month",
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = SpaceGroteskFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -695,7 +688,7 @@ fun SplitBillEmptyCard() {
         Text(
             text = "Tap + New to split a bill.",
             style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontSize = 13.sp
             ),
             color = colors.textMuted,
@@ -764,7 +757,7 @@ fun SplitBillLogItemCard(
                     Text(
                         text = bill.title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 16.sp
                         ),
@@ -776,7 +769,7 @@ fun SplitBillLogItemCard(
                     Text(
                         text = if (allPaid) "Paid" else "$paidCount/${summary.trackedCount} paid",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp
                         ).tabular(),
@@ -807,7 +800,7 @@ fun SplitBillLogItemCard(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.DeleteOutline,
+                    imageVector = ShiftlyIcons.DeleteOutline,
                     contentDescription = "Delete ${bill.title}",
                     tint = colors.textMuted,
                     modifier = Modifier.size(20.dp)
@@ -860,7 +853,7 @@ fun SplitBillLogItemCard(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Person,
+                                imageVector = ShiftlyIcons.Person,
                                 contentDescription = null,
                                 tint = if (participant.hasPaid) colors.mintTextOnSurface else colors.textSecondary,
                                 modifier = Modifier.size(16.dp)
@@ -870,7 +863,7 @@ fun SplitBillLogItemCard(
                             Text(
                                 text = displayLabel,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.textPrimary,
@@ -880,7 +873,7 @@ fun SplitBillLogItemCard(
                             Text(
                                 text = if (balancesHidden) maskedText else formatHomeCurrency(cleanSymbol, participant.amountOwed),
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ).tabular(),
                                 color = if (participant.hasPaid) colors.mintTextOnSurface else colors.textMuted
@@ -891,7 +884,7 @@ fun SplitBillLogItemCard(
                     Text(
                         text = if (participant.hasPaid) "Paid" else "Mark paid",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ),
@@ -916,7 +909,7 @@ fun SplitBillLogItemCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.CheckCircle,
+                    imageVector = ShiftlyIcons.CheckCircle,
                     contentDescription = null,
                     tint = colors.mintTextOnSurface,
                     modifier = Modifier.size(16.dp)
@@ -929,7 +922,7 @@ fun SplitBillLogItemCard(
                         "Logged to expenses (${formatHomeCurrency(cleanSymbol, bill.perPersonAmount)})"
                     },
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
                     color = colors.mintTextOnSurface
@@ -958,7 +951,7 @@ fun SplitBillLogItemCard(
                         "Log share to expenses (${formatHomeCurrency(cleanSymbol, bill.perPersonAmount)})"
                     },
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
                     color = colors.onAzurePrimary
@@ -978,7 +971,7 @@ fun SplitBillLogItemCard(
         ShiftlyConfirmDialog(
             title = "Payment status",
             message = "Mark $personName as $targetStatus?",
-            imageVector = if (participant.hasPaid) Icons.Outlined.Close else Icons.Outlined.Check,
+            imageVector = if (participant.hasPaid) ShiftlyIcons.Close else ShiftlyIcons.Check,
             iconBgColor = if (participant.hasPaid) colors.textSecondary else colors.mintBright,
             iconTint = if (participant.hasPaid) colors.textSecondary else colors.mintBright,
             noLabel = "No",

@@ -44,12 +44,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -115,7 +109,6 @@ import com.example.shiftly.ui.screens.profile.LegalInfoBottomSheet
 import com.example.shiftly.ui.screens.profile.LegalTopic
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
@@ -127,6 +120,9 @@ import kotlin.math.sin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 data class FirstLaunchSetupResult(
     val hourlyRate: Double,
@@ -607,7 +603,7 @@ private fun RateAndScheduleStepContent(
             Text(
                 text = "Set Up Shifty",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -615,7 +611,7 @@ private fun RateAndScheduleStepContent(
             )
             Text(
                 text = "Enter your hourly rate and regular shift schedule.",
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                 color = colors.textSecondary
             )
         }
@@ -639,7 +635,7 @@ private fun RateAndScheduleStepContent(
             Text(
                 text = "Scheduled Time",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp
                 ),
@@ -655,7 +651,7 @@ private fun RateAndScheduleStepContent(
                     label = "Start Time",
                     value = startLocal.format(timeFormatter),
                     onClick = onPickStartTime,
-                    leadingIconVector = Icons.Rounded.AccessTime,
+                    leadingIconVector = ShiftlyIcons.AccessTime,
                     leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
@@ -667,7 +663,7 @@ private fun RateAndScheduleStepContent(
                     value = endLocal.format(timeFormatter),
                     onClick = onPickEndTime,
                     labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
-                    leadingIconVector = Icons.Rounded.AccessTime,
+                    leadingIconVector = ShiftlyIcons.AccessTime,
                     leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
@@ -680,7 +676,7 @@ private fun RateAndScheduleStepContent(
         if (!validationError.isNullOrBlank()) {
             Text(
                 text = validationError,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                 color = colors.coralTextOnSurface
             )
         }
@@ -752,7 +748,7 @@ private fun ActiveLoansStepContent(
             Text(
                 text = "You have active loans?",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -769,7 +765,7 @@ private fun ActiveLoansStepContent(
                     Text(
                         text = "$addedLoansCount added",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ).tabular(),
                         color = colors.azureAccent,
@@ -848,7 +844,7 @@ private fun ActiveLoansStepContent(
                 label = "Avail Date",
                 value = startDate.format(dateFormatter),
                 onClick = onPickStartDate,
-                leadingIcon = Icons.Outlined.CalendarToday,
+                leadingIcon = ShiftlyIcons.CalendarToday,
                 showTrailingIcon = false,
                 isTabular = true,
                 horizontalPadding = 12.dp,
@@ -860,7 +856,7 @@ private fun ActiveLoansStepContent(
                 label = "Due Date",
                 value = formatOrdinalDayOfMonth(dueDayOfMonth),
                 onClick = onPickDueDate,
-                leadingIcon = Icons.Outlined.CalendarToday,
+                leadingIcon = ShiftlyIcons.CalendarToday,
                 showTrailingIcon = false,
                 isTabular = true,
                 horizontalPadding = 12.dp,
@@ -896,13 +892,13 @@ private fun ActiveLoansStepContent(
                     ) {
                         Text(
                             text = "Total Payable",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                             color = colors.textSecondary
                         )
                         Text(
                             text = ShiftlyFormatters.formatCurrency("₱", totalPayable),
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold
                             ).tabular(),
                             color = colors.textPrimary
@@ -915,14 +911,14 @@ private fun ActiveLoansStepContent(
                     ) {
                         Text(
                             text = "Total Interest",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                             color = colors.textSecondary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = ShiftlyFormatters.formatCurrency("₱", totalInterest),
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ).tabular(),
                             color = colors.textPrimary,
@@ -936,14 +932,14 @@ private fun ActiveLoansStepContent(
                     ) {
                         Text(
                             text = "Interest Rate",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                             color = colors.textSecondary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = rateSummary,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textSecondary,
@@ -957,14 +953,14 @@ private fun ActiveLoansStepContent(
                     ) {
                         Text(
                             text = "End of Contract",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                             color = colors.textSecondary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = endOfContractDate.format(dateFormatter),
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ).tabular(),
                             color = colors.textPrimary,
@@ -985,7 +981,7 @@ private fun ActiveLoansStepContent(
                     modifier = Modifier.defaultMinSize(minHeight = 40.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Add,
+                        imageVector = ShiftlyIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)
@@ -994,7 +990,7 @@ private fun ActiveLoansStepContent(
                     Text(
                         text = "Save & Add Another",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.azureAccent
@@ -1048,7 +1044,7 @@ private fun NotificationsStepContent(
             Text(
                 text = "Notifications",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -1057,7 +1053,7 @@ private fun NotificationsStepContent(
             Text(
                 text = "Stay on top of work shifts, upcoming loan due dates, and pending split bills with local reminders.",
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     lineHeight = 20.sp
                 ),
                 color = colors.textSecondary
@@ -1098,9 +1094,9 @@ private fun NotificationsStepContent(
                 ) {
                     Icon(
                         imageVector = if (notificationsEnabled) {
-                            Icons.Rounded.NotificationsActive
+                            ShiftlyIcons.NotificationsActive
                         } else {
-                            Icons.Rounded.NotificationsNone
+                            ShiftlyIcons.NotificationsNone
                         },
                         contentDescription = null,
                         tint = if (notificationsEnabled) colors.azureAccent else colors.textPrimary,
@@ -1115,7 +1111,7 @@ private fun NotificationsStepContent(
                     Text(
                         text = "Enable Notifications",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -1127,7 +1123,7 @@ private fun NotificationsStepContent(
                         } else {
                             "Offline reminders only. Never sent to servers."
                         },
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                         color = if (notificationsEnabled) colors.mintTextOnSurface else colors.textSecondary
                     )
                 }
@@ -1165,7 +1161,7 @@ private fun LegalAgreementsStepContent(
         Text(
             text = "Legal Agreements",
             style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = SpaceGroteskFontFamily,
                 fontWeight = FontWeight.Bold
             ),
             color = colors.textPrimary,
@@ -1225,7 +1221,7 @@ private fun LegalPreviewBox(
         Text(
             text = sectionLabel,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
             ),
@@ -1249,7 +1245,7 @@ private fun LegalPreviewBox(
                 Text(
                     text = previewSentence.trim(),
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontSize = 12.5.sp,
                         lineHeight = 19.sp
                     ),
@@ -1258,7 +1254,7 @@ private fun LegalPreviewBox(
                 Text(
                     text = linkText,
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.5.sp,
                         textDecoration = TextDecoration.Underline
@@ -1312,7 +1308,7 @@ private fun FirstLaunchBottomButtonRow(
             Text(
                 text = leftLabel,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -1339,7 +1335,7 @@ private fun FirstLaunchBottomButtonRow(
             Text(
                 text = rightLabel,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -1550,7 +1546,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 Text(
                     text = "Welcome to Shifty",
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp
                     ),
@@ -1560,7 +1556,7 @@ private fun ShiftlyClockMorphWelcomeOverlay(
                 Text(
                     text = "Your workspace is ready.",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = TikTokSansFontFamily
+                        fontFamily = DmSansFontFamily
                     ),
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center

@@ -27,17 +27,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,7 +66,6 @@ import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.AppUpdateManager
@@ -89,6 +77,9 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private const val DEVELOPER_FEEDBACK_EMAIL = "jameschristian.huelar24@gmail.com"
 private val BACKUP_PICKER_MIME_TYPES = arrayOf("application/zip", "application/json", "text/plain", "*/*")
@@ -472,7 +463,7 @@ private fun SettingsScreenContent(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = ShiftlyIcons.ArrowBack,
                             contentDescription = "Back",
                             tint = colors.textPrimary,
                             modifier = Modifier.size(22.dp)
@@ -482,7 +473,7 @@ private fun SettingsScreenContent(
                 Text(
                     text = "Settings",
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 28.sp,
                         lineHeight = 34.sp
@@ -519,7 +510,7 @@ private fun SettingsScreenContent(
                                     onSelectMode = onSelectThemeMode
                                 )
                                 ProfilePitchBlackSwitchRow(
-                                    icon = Icons.Outlined.Notifications,
+                                    icon = ShiftlyIcons.Notifications,
                                     title = "Notifications",
                                     checked = state.notificationsEnabled,
                                     onCheckedChange = onToggleAllNotifications,
@@ -534,7 +525,7 @@ private fun SettingsScreenContent(
                             Text(
                                 text = "Data",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -543,18 +534,18 @@ private fun SettingsScreenContent(
                             )
                             SettingsOutlinedGroupBox {
                                 ProfilePitchBlackRow(
-                                    icon = Icons.Outlined.CloudUpload,
+                                    icon = ShiftlyIcons.CloudUpload,
                                     title = "Export backup",
                                     subtitle = lastBackupLabel,
                                     onClick = onExportBackup
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = Icons.Outlined.TableChart,
+                                    icon = ShiftlyIcons.TableChart,
                                     title = "Export CSV",
                                     onClick = onExportCsv
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = Icons.Outlined.Download,
+                                    icon = ShiftlyIcons.Download,
                                     title = "Restore backup",
                                     onClick = onRestoreBackup
                                 )
@@ -567,7 +558,7 @@ private fun SettingsScreenContent(
                             Text(
                                 text = "App",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -585,12 +576,12 @@ private fun SettingsScreenContent(
                                     onInstall = onInstallUpdate
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = Icons.Outlined.AutoAwesome,
+                                    icon = ShiftlyIcons.AutoAwesome,
                                     title = "View changelog",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = Icons.Outlined.ChatBubbleOutline,
+                                    icon = ShiftlyIcons.ChatBubble,
                                     title = "Feedback",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
                                 )
@@ -603,7 +594,7 @@ private fun SettingsScreenContent(
                             Text(
                                 text = "Legal",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -612,17 +603,17 @@ private fun SettingsScreenContent(
                             )
                             SettingsOutlinedGroupBox {
                                 ProfilePitchBlackRow(
-                                    icon = Icons.Outlined.Info,
+                                    icon = ShiftlyIcons.Info,
                                     title = "Disclaimer",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = Icons.Outlined.Lock,
+                                    icon = ShiftlyIcons.Lock,
                                     title = "Privacy",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = Icons.Outlined.Description,
+                                    icon = ShiftlyIcons.Description,
                                     title = "Terms and conditions",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
                                 )
@@ -642,7 +633,7 @@ private fun SettingsScreenContent(
                             Text(
                                 text = "Shifty",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -652,7 +643,7 @@ private fun SettingsScreenContent(
                             Text(
                                 text = "Version $installedVersion",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 12.sp
                                 ).tabular(),
@@ -686,23 +677,6 @@ private fun SettingsScreenContent(
                 )
             }
         }
-
-        // Stronger clear-to-black fade behind the floating bottom bar
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(navBarBottomPadding + 132.dp)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            colors.background.copy(alpha = 0.85f),
-                            colors.background
-                        )
-                    )
-                )
-        )
     }
 }
 
@@ -786,7 +760,7 @@ private fun SettingsScreenPreview() {
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),
-                installedVersion = "4.5.7",
+                installedVersion = "4.5.8",
                 updateState = UpdateState.UpToDate("4.5.5"),
                 onBack = {},
                 onOpenSheet = {},

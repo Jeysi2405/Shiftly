@@ -28,11 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -88,7 +83,6 @@ import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
@@ -100,6 +94,9 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private fun to12HourParts(hour24: Int): Pair<Int, Boolean> {
     val normalized = ((hour24 % 24) + 24) % 24
@@ -181,7 +178,7 @@ fun ManualTimeEntryBottomSheet(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -197,7 +194,7 @@ fun ManualTimeEntryBottomSheet(
                         label = "Start Time",
                         value = format12HourTime(startLocal),
                         onClick = { showStartPicker = true },
-                        leadingIconVector = Icons.Rounded.AccessTime,
+                        leadingIconVector = ShiftlyIcons.AccessTime,
                         leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
@@ -209,7 +206,7 @@ fun ManualTimeEntryBottomSheet(
                         value = format12HourTime(endLocal),
                         onClick = { showEndPicker = true },
                         labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
-                        leadingIconVector = Icons.Rounded.AccessTime,
+                        leadingIconVector = ShiftlyIcons.AccessTime,
                         leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
@@ -309,7 +306,7 @@ private fun CompactShiftScheduleGrid(
                     label = "Date",
                     value = date.format(dateFormatter),
                     onClick = { showDatePicker = true },
-                    leadingIconVector = Icons.Rounded.CalendarToday,
+                    leadingIconVector = ShiftlyIcons.CalendarToday,
                     leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
@@ -322,7 +319,7 @@ private fun CompactShiftScheduleGrid(
                     value = matchedPresetLabel ?: if (hasPresets) "Select time" else "Add time",
                     valueColor = if (matchedPresetLabel != null) colors.textPrimary else colors.textMuted,
                     onClick = onPresetTimeClick,
-                    leadingIconVector = Icons.Rounded.AccessTime,
+                    leadingIconVector = ShiftlyIcons.AccessTime,
                     leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
@@ -340,7 +337,7 @@ private fun CompactShiftScheduleGrid(
                     label = "Date",
                     value = date.format(dateFormatter),
                     onClick = { showDatePicker = true },
-                    leadingIconVector = Icons.Rounded.CalendarToday,
+                    leadingIconVector = ShiftlyIcons.CalendarToday,
                     leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
@@ -378,7 +375,7 @@ private fun CompactShiftScheduleGrid(
                 .shiftlyPressEffect(manualInteraction)
         ) {
             Icon(
-                imageVector = Icons.Rounded.AccessTime,
+                imageVector = ShiftlyIcons.AccessTime,
                 contentDescription = null,
                 tint = colors.textPrimary,
                 modifier = Modifier.size(18.dp)
@@ -393,7 +390,7 @@ private fun CompactShiftScheduleGrid(
             Text(
                 text = timeButtonText,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ).tabular(),
@@ -477,7 +474,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = "Estimated Pay",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
@@ -486,7 +483,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = formatDurationCompact(totalMinutes),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
                     color = colors.textSecondary
@@ -519,7 +516,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = "Total",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
@@ -528,7 +525,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.totalEarned),
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ).tabular(),
@@ -554,7 +551,7 @@ private fun EstimatedPayBreakdownRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -563,7 +560,7 @@ private fun EstimatedPayBreakdownRow(
         Text(
             text = amountText,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = SpaceGroteskFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             ).tabular(),
@@ -638,7 +635,7 @@ fun ScheduledTimePickerBottomSheet(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Add,
+                                imageVector = ShiftlyIcons.Add,
                                 contentDescription = null,
                                 tint = colors.textPrimary,
                                 modifier = Modifier.size(16.dp)
@@ -646,7 +643,7 @@ fun ScheduledTimePickerBottomSheet(
                             Text(
                                 text = "Add Time",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -671,7 +668,7 @@ fun ScheduledTimePickerBottomSheet(
                         Text(
                             text = "No scheduled times yet. Tap + Add Time to create one.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary,
@@ -727,7 +724,7 @@ fun ScheduledTimePickerBottomSheet(
                                         Text(
                                             text = ShiftlyFormatters.sanitizePresetLabel(preset.label),
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = SpaceGroteskFontFamily,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                                 fontSize = 13.sp
                                             ).tabular(),
@@ -832,7 +829,7 @@ fun AddScheduledTimeBottomSheet(
                 Text(
                     text = "Add Scheduled Time",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -848,7 +845,7 @@ fun AddScheduledTimeBottomSheet(
                         label = "Start Time",
                         value = format12HourTime(startLocal),
                         onClick = { showStartPicker = true },
-                        leadingIconVector = Icons.Rounded.AccessTime,
+                        leadingIconVector = ShiftlyIcons.AccessTime,
                         leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
@@ -860,7 +857,7 @@ fun AddScheduledTimeBottomSheet(
                         value = format12HourTime(endLocal),
                         onClick = { showEndPicker = true },
                         labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
-                        leadingIconVector = Icons.Rounded.AccessTime,
+                        leadingIconVector = ShiftlyIcons.AccessTime,
                         leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
@@ -1148,7 +1145,7 @@ fun ManualShiftSheetContent(
                     Text(
                         text = "A shift is already logged for this date.",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.coralInk,
@@ -1171,7 +1168,7 @@ fun ManualShiftSheetContent(
                                 Text(
                                     text = "Edit Existing",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     color = colors.coralInk,
@@ -1341,7 +1338,7 @@ fun ShiftDayPreviewBottomSheet(
                         Text(
                             text = fullDateText,
                             style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = colors.textPrimary,
@@ -1350,7 +1347,7 @@ fun ShiftDayPreviewBottomSheet(
                         Text(
                             text = "$weekdayText · $dayTypeLabel",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary,
@@ -1364,7 +1361,7 @@ fun ShiftDayPreviewBottomSheet(
                         modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Delete,
+                            imageVector = ShiftlyIcons.Delete,
                             contentDescription = "Delete shift",
                             tint = colors.coralBright,
                             modifier = Modifier.size(20.dp)
@@ -1386,7 +1383,7 @@ fun ShiftDayPreviewBottomSheet(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.AccessTime,
+                        imageVector = ShiftlyIcons.AccessTime,
                         contentDescription = null,
                         tint = colors.textPrimary,
                         modifier = Modifier.size(18.dp)
@@ -1395,7 +1392,7 @@ fun ShiftDayPreviewBottomSheet(
                     Text(
                         text = timeRangeText,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ).tabular(),
@@ -1422,7 +1419,7 @@ fun ShiftDayPreviewBottomSheet(
                             Text(
                                 text = "NOTE",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 10.sp,
                                     letterSpacing = 0.5.sp
@@ -1432,7 +1429,7 @@ fun ShiftDayPreviewBottomSheet(
                             Text(
                                 text = shift.overtimeNote,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ),
                                 color = colors.textPrimary

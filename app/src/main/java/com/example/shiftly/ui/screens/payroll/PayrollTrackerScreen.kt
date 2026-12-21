@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,7 +61,6 @@ import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -81,6 +78,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private const val PAYROLL_MASKED_AMOUNT = "•••••"
 
@@ -278,7 +278,7 @@ fun PayrollTrackerScreen(
                     Text(
                         text = state.selectedYear.toString(),
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ).tabular(),
@@ -286,7 +286,7 @@ fun PayrollTrackerScreen(
                         maxLines = 1
                     )
                     Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        imageVector = ShiftlyIcons.ArrowDown,
                         contentDescription = "Select year",
                         tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)
@@ -325,7 +325,7 @@ fun PayrollTrackerScreen(
                             Text(
                                 text = "Accrued 13th month · ${state.selectedYear}",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 12.sp
                                 ).tabular(),
@@ -333,7 +333,7 @@ fun PayrollTrackerScreen(
                             )
 
                             val heroStyle = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 32.sp,
                                 lineHeight = 38.sp
@@ -370,7 +370,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = "YTD shift pay",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontSize = 11.sp
                                     ),
                                     color = colors.textMuted
@@ -378,7 +378,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = formatPayrollAmount(state.currencySymbol, state.ytdBasicPay, balancesHidden),
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = SpaceGroteskFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ).tabular(),
@@ -392,7 +392,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = "Projected year-end",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontSize = 11.sp
                                     ),
                                     color = colors.textMuted
@@ -400,7 +400,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = formatPayrollAmount(state.currencySymbol, state.projectedYearEndPayout, balancesHidden),
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = SpaceGroteskFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ).tabular(),
@@ -424,7 +424,7 @@ fun PayrollTrackerScreen(
                             Text(
                                 text = "Deductions",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -434,7 +434,7 @@ fun PayrollTrackerScreen(
                             Text(
                                 text = "Total ${formatPayrollAmount(state.currencySymbol, liveDeductionsTotal, balancesHidden)}",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp
                                 ).tabular(),
@@ -547,7 +547,7 @@ fun PayrollTrackerScreen(
                             Text(
                                 text = "Monthly breakdown",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -569,7 +569,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = if (showAllMonths) "Hide empty" else "Show all months",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 11.sp
                                     ),
@@ -591,7 +591,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = "No shifts recorded in ${state.selectedYear} yet",
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.Medium
                                     ).tabular(),
                                     color = colors.textMuted
@@ -616,7 +616,7 @@ fun PayrollTrackerScreen(
                                             Text(
                                                 text = item.monthName,
                                                 style = MaterialTheme.typography.titleSmall.copy(
-                                                    fontFamily = TikTokSansFontFamily,
+                                                    fontFamily = SpaceGroteskFontFamily,
                                                     fontWeight = FontWeight.SemiBold,
                                                     fontSize = 14.sp
                                                 ),
@@ -627,7 +627,7 @@ fun PayrollTrackerScreen(
                                             Text(
                                                 text = "Basic pay ${formatPayrollAmount(state.currencySymbol, item.basicPay, balancesHidden)}",
                                                 style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontFamily = TikTokSansFontFamily,
+                                                    fontFamily = DmSansFontFamily,
                                                     fontSize = 12.sp
                                                 ).tabular(),
                                                 color = colors.textMuted
@@ -636,7 +636,7 @@ fun PayrollTrackerScreen(
                                         Text(
                                             text = formatPayrollAmount(state.currencySymbol, item.accruedShare, balancesHidden),
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = SpaceGroteskFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 14.sp
                                             ).tabular(),

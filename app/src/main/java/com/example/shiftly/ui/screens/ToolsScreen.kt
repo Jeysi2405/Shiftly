@@ -23,16 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.automirrored.outlined.CallSplit
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.EventRepeat
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,10 +59,11 @@ import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.format.TextStyle
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 
 @Composable
 fun ToolsScreen(
@@ -157,7 +148,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "expenses",
             title = "Expenses",
-            icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+            icon = ShiftlyIcons.ReceiptLong,
             isActive = hasExpenses,
             priority = 30,
             primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.currentMonthExpensesTotal),
@@ -170,7 +161,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "loans",
             title = "Loans",
-            icon = Icons.Outlined.CreditCard,
+            icon = ShiftlyIcons.CreditCard,
             isActive = hasActiveLoans,
             priority = if (loanNeedsAttention) 5 else 25,
             primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.activeLoansTotalRemaining),
@@ -183,7 +174,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "recurring",
             title = "Recurring bills",
-            icon = Icons.Outlined.EventRepeat,
+            icon = ShiftlyIcons.EventRepeat,
             isActive = hasRecurring,
             priority = if (billNeedsAttention) 4 else if (state.recurringBillsUnpaidCount > 0) 15 else 40,
             primaryText = when {
@@ -202,7 +193,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "split",
             title = "Split bill",
-            icon = Icons.AutoMirrored.Outlined.CallSplit,
+            icon = ShiftlyIcons.CallSplit,
             isActive = hasPendingSplit,
             priority = if (hasPendingSplit) 20 else 60,
             primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.pendingSplitAmount),
@@ -215,7 +206,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "utang",
             title = "Utang",
-            icon = Icons.Outlined.Payments,
+            icon = ShiftlyIcons.Payments,
             isActive = hasUnpaidUtang,
             priority = if (hasUnpaidUtang) 22 else 65,
             primaryText = "${state.unpaidUtangCount} unpaid",
@@ -228,7 +219,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "thirteenth",
             title = "13th month",
-            icon = Icons.Outlined.CalendarMonth,
+            icon = ShiftlyIcons.CalendarMonth,
             isActive = hasThirteenth,
             priority = 35,
             primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.ytdThirteenthAccrued),
@@ -241,7 +232,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "wallets",
             title = "Wallets",
-            icon = Icons.Outlined.AccountBalanceWallet,
+            icon = ShiftlyIcons.AccountBalanceWallet,
             isActive = hasWallets,
             priority = 38,
             primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.totalWalletBalance),
@@ -324,7 +315,7 @@ fun ToolsScreenContent(
                 Text(
                     text = "Tools",
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 30.sp,
                         lineHeight = 36.sp
@@ -359,23 +350,6 @@ fun ToolsScreenContent(
                     )
             )
         }
-
-        // Bottom clear-to-black fade behind floating bar
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(navBarBottomPadding + 100.dp)
-                .align(Alignment.BottomCenter)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            colors.background.copy(alpha = 0.78f),
-                            colors.background
-                        )
-                    )
-                )
-        )
     }
 }
 

@@ -37,26 +37,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.CallSplit
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Receipt
-import androidx.compose.material.icons.outlined.RequestQuote
-import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -135,7 +115,6 @@ import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -150,6 +129,9 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private val ExpensePillShape = RoundedCornerShape(14.dp)
 private val ExpenseItemShape = ShiftlyShapes.Card
@@ -157,14 +139,14 @@ private val ExpenseChipShape = RoundedCornerShape(14.dp)
 
 fun categoryMaterialIcon(category: String): ImageVector {
     return when (category.lowercase()) {
-        "all" -> Icons.Rounded.GridView
-        "food" -> Icons.Outlined.Restaurant
-        "transport" -> Icons.Outlined.DirectionsCar
-        "bills" -> Icons.Outlined.RequestQuote
-        "supplies" -> Icons.Outlined.Inventory2
-        "savings" -> Icons.Outlined.Savings
-        "split bill" -> Icons.AutoMirrored.Outlined.CallSplit
-        else -> Icons.Outlined.ShoppingBag
+        "all" -> ShiftlyIcons.ToolsActive
+        "food" -> ShiftlyIcons.Restaurant
+        "transport" -> ShiftlyIcons.DirectionsCar
+        "bills" -> ShiftlyIcons.RequestQuote
+        "supplies" -> ShiftlyIcons.Inventory2
+        "savings" -> ShiftlyIcons.Savings
+        "split bill" -> ShiftlyIcons.CallSplit
+        else -> ShiftlyIcons.ShoppingBag
     }
 }
 
@@ -232,7 +214,7 @@ fun ExpenseSummaryCard(
                     Text(
                         text = periodLabel,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ).tabular(),
@@ -242,7 +224,7 @@ fun ExpenseSummaryCard(
                     Text(
                         text = countLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ).tabular(),
@@ -251,7 +233,7 @@ fun ExpenseSummaryCard(
                 }
 
                 val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp
                 ).tabular()
@@ -332,7 +314,7 @@ fun ExpenseSummaryCard(
                             Text(
                                 text = "${categoryDisplayLabel(item.category)} · $amountText ($pct%)",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = 11.sp
                                 ).tabular(),
@@ -379,7 +361,7 @@ fun ExpenseEmptyCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
+                imageVector = ShiftlyIcons.ReceiptLong,
                 contentDescription = null,
                 tint = colors.textMuted.copy(alpha = 0.72f),
                 modifier = Modifier.size(28.dp)
@@ -387,7 +369,7 @@ fun ExpenseEmptyCard(
             Text(
                 text = emptyTitle,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ).tabular(),
@@ -408,7 +390,7 @@ fun ExpenseEmptyCard(
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Add,
+                    imageVector = ShiftlyIcons.Add,
                     contentDescription = null,
                     tint = colors.azureAccent,
                     modifier = Modifier.size(16.dp)
@@ -416,7 +398,7 @@ fun ExpenseEmptyCard(
                 Text(
                     text = "Log expense",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     ),
@@ -495,7 +477,7 @@ fun ExpenseItemCard(
                 Text(
                     text = expense.title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -510,7 +492,7 @@ fun ExpenseItemCard(
                     Text(
                         text = "${categoryDisplayLabel(expense.category)} · $walletLabel · $dateLabel",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontSize = 11.sp
                         ).tabular(),
                         color = colors.textMuted,
@@ -535,7 +517,7 @@ fun ExpenseItemCard(
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.AttachFile,
+                                imageVector = ShiftlyIcons.AttachFile,
                                 contentDescription = null,
                                 tint = colors.azureAccent,
                                 modifier = Modifier.size(11.dp)
@@ -543,7 +525,7 @@ fun ExpenseItemCard(
                             Text(
                                 text = "Receipt",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 10.sp
                                 ),
@@ -557,7 +539,7 @@ fun ExpenseItemCard(
             Text(
                 text = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 ).tabular(),
@@ -886,7 +868,7 @@ fun AddExpenseSheetContent(
             Text(
                 text = if (isEditing) "Edit expense" else "Add expense",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
                 ),
@@ -905,7 +887,7 @@ fun AddExpenseSheetContent(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Delete,
+                            imageVector = ShiftlyIcons.Delete,
                             contentDescription = "Delete expense",
                             tint = colors.coralInk,
                             modifier = Modifier.size(20.dp)
@@ -920,7 +902,7 @@ fun AddExpenseSheetContent(
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
+                        imageVector = ShiftlyIcons.Close,
                         contentDescription = "Close",
                         tint = colors.textSecondary,
                         modifier = Modifier.size(20.dp)
@@ -962,7 +944,7 @@ fun AddExpenseSheetContent(
                     Text(
                         text = "+$delta",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ).tabular(),
@@ -1011,7 +993,7 @@ fun AddExpenseSheetContent(
                 label = "Date",
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
-                leadingIconVector = Icons.Rounded.CalendarToday,
+                leadingIconVector = ShiftlyIcons.CalendarToday,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -1023,7 +1005,7 @@ fun AddExpenseSheetContent(
                 label = "Time",
                 value = selectedTime.format(timeFormatter),
                 onClick = { showTimePicker = true },
-                leadingIconVector = Icons.Rounded.AccessTime,
+                leadingIconVector = ShiftlyIcons.AccessTime,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -1049,7 +1031,7 @@ fun AddExpenseSheetContent(
             Text(
                 text = "Receipt",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp
                 ),
@@ -1072,7 +1054,7 @@ fun AddExpenseSheetContent(
                     Text(
                         text = "Attached",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ),
@@ -1092,7 +1074,7 @@ fun AddExpenseSheetContent(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = ShiftlyIcons.Close,
                             contentDescription = "Remove receipt",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(16.dp)
@@ -1123,7 +1105,7 @@ fun AddExpenseSheetContent(
                             .shiftlyPressEffect(galleryInteraction)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.PhotoLibrary,
+                            imageVector = ShiftlyIcons.Gallery,
                             contentDescription = null,
                             tint = colors.textSecondaryStrong,
                             modifier = Modifier.size(15.dp)
@@ -1132,7 +1114,7 @@ fun AddExpenseSheetContent(
                         Text(
                             text = "Gallery",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             )
@@ -1173,7 +1155,7 @@ fun AddExpenseSheetContent(
                             .shiftlyPressEffect(cameraInteraction)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.PhotoCamera,
+                            imageVector = ShiftlyIcons.Camera,
                             contentDescription = null,
                             tint = colors.textSecondaryStrong,
                             modifier = Modifier.size(15.dp)
@@ -1182,7 +1164,7 @@ fun AddExpenseSheetContent(
                         Text(
                             text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             )
@@ -1202,7 +1184,7 @@ fun AddExpenseSheetContent(
                 Text(
                     text = clue,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted,
@@ -1339,7 +1321,7 @@ fun CategoryPromptSheet(
                     Text(
                         text = "Select category",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -1357,7 +1339,7 @@ fun CategoryPromptSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = ShiftlyIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -1419,7 +1401,7 @@ fun CategoryPromptSheet(
                                     Text(
                                         text = displayLabel,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = TikTokSansFontFamily,
+                                            fontFamily = SpaceGroteskFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 14.sp
                                         ),
@@ -1430,7 +1412,7 @@ fun CategoryPromptSheet(
                                     )
                                     if (isSelected) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Check,
+                                            imageVector = ShiftlyIcons.Check,
                                             contentDescription = "Selected",
                                             tint = colors.azureAccent,
                                             modifier = Modifier.size(18.dp)
@@ -1512,7 +1494,7 @@ fun ReceiptViewerDialog(
                         Text(
                             text = expense.title,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = colors.textPrimary,
@@ -1534,7 +1516,7 @@ fun ReceiptViewerDialog(
                         }
                         Text(
                             text = subtitleAnnotated,
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily).tabular()
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily).tabular()
                         )
                     }
 
@@ -1543,7 +1525,7 @@ fun ReceiptViewerDialog(
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = ShiftlyIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)

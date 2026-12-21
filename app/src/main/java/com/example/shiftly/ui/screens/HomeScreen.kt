@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.CallSplit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +39,7 @@ import com.example.shiftly.utils.CutoffWindow
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.ZoneId
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
 
 @Composable
 fun HomeScreen(
@@ -226,7 +225,7 @@ fun HomeScreenContent(
                         } else {
                             "${state.pendingSplitBillCount} split bills awaiting payment"
                         },
-                        icon = Icons.AutoMirrored.Outlined.CallSplit,
+                        icon = ShiftlyIcons.CallSplit,
                         onClick = onOpenPendingSplits
                     )
                 )

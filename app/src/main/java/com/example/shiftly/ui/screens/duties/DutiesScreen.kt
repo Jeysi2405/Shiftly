@@ -21,9 +21,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -65,7 +62,6 @@ import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import java.time.Instant
@@ -74,6 +70,9 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 @Composable
 fun DutiesScreen(
@@ -311,7 +310,7 @@ fun DutiesScreenContent(
                     onClick = onOpenNewShift,
                     leadingIcon = {
                         ShiftlyAnimatedIcon(
-                            imageVector = Icons.Outlined.Add,
+                            imageVector = ShiftlyIcons.Add,
                             contentDescription = null,
                             tint = colors.azureAccent,
                             modifier = Modifier.size(18.dp)
@@ -403,7 +402,7 @@ fun DutiesScreenContent(
                         Text(
                             text = "Shift History",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.textPrimary,
@@ -412,7 +411,7 @@ fun DutiesScreenContent(
                         Text(
                             text = state.displayedShifts.size.toString(),
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ).tabular(),
                             color = colors.textSecondary
@@ -420,7 +419,7 @@ fun DutiesScreenContent(
                     }
 
                     Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        imageVector = ShiftlyIcons.ArrowDown,
                         contentDescription = null,
                         tint = colors.textSecondary,
                         modifier = Modifier

@@ -7,11 +7,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -26,6 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
 
 internal fun isSystemAnimationEnabled(context: Context): Boolean = runCatching {
     Settings.Global.getFloat(
@@ -42,10 +38,13 @@ private enum class IconMicroMotion {
 }
 
 private fun microMotionFor(imageVector: ImageVector): IconMicroMotion = when (imageVector) {
-    Icons.Outlined.Notifications -> IconMicroMotion.RING
-    Icons.Outlined.Refresh,
-    Icons.Outlined.Repeat,
-    Icons.Outlined.Settings -> IconMicroMotion.SPIN
+    ShiftlyIcons.Notifications,
+    ShiftlyIcons.NotificationsActive,
+    ShiftlyIcons.NotificationsNone -> IconMicroMotion.RING
+    ShiftlyIcons.Refresh,
+    ShiftlyIcons.Repeat,
+    ShiftlyIcons.SettingsActive,
+    ShiftlyIcons.SettingsInactive -> IconMicroMotion.SPIN
     else -> IconMicroMotion.POP
 }
 

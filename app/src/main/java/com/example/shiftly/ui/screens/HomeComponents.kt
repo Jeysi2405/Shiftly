@@ -35,22 +35,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.TrendingDown
-import androidx.compose.material.icons.automirrored.rounded.TrendingFlat
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.automirrored.outlined.CallSplit
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -114,7 +98,6 @@ import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyMotion
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
@@ -135,6 +118,9 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private val CashFlowHeroShape = RoundedCornerShape(24.dp)
 private val GlassCardShape = RoundedCornerShape(24.dp)
@@ -212,7 +198,7 @@ fun ShiftlyBlueSaveButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 lineHeight = 18.sp
@@ -257,7 +243,7 @@ fun ShiftlyRedCloseButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 lineHeight = 18.sp
@@ -281,7 +267,7 @@ fun ShiftlyBoldSelectorField(
     valueColor: Color = ShiftlyColors.current.textPrimary,
     isTabular: Boolean = false,
     showChevron: Boolean = true,
-    trailingIconVector: ImageVector = Icons.Rounded.ChevronRight,
+    trailingIconVector: ImageVector = ShiftlyIcons.ChevronRight,
     centerContent: Boolean = false
 ) {
     val colors = ShiftlyColors.current
@@ -292,7 +278,7 @@ fun ShiftlyBoldSelectorField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp,
                 lineHeight = 15.sp
@@ -342,7 +328,7 @@ fun ShiftlyBoldSelectorField(
                         Text(
                             text = value,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
                                 textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
@@ -358,7 +344,7 @@ fun ShiftlyBoldSelectorField(
                             Text(
                                 text = subtitle,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 11.sp,
                                     textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
@@ -404,7 +390,7 @@ fun ShiftlyBoldTextField(
 ) {
     val colors = ShiftlyColors.current
     val inputTextStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = TikTokSansFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         color = valueColor,
@@ -425,7 +411,7 @@ fun ShiftlyBoldTextField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp,
                 lineHeight = 15.sp
@@ -512,7 +498,7 @@ fun ShiftlyHeroAmountField(
 ) {
     val colors = ShiftlyColors.current
     val amountTextStyle = MaterialTheme.typography.headlineMedium.copy(
-        fontFamily = TikTokSansFontFamily,
+        fontFamily = SpaceGroteskFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
@@ -529,7 +515,7 @@ fun ShiftlyHeroAmountField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp,
                 lineHeight = 15.sp
@@ -660,7 +646,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -678,7 +664,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = ShiftlyIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -742,7 +728,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = TikTokSansFontFamily,
+                                            fontFamily = SpaceGroteskFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 15.sp,
                                             fontFeatureSettings = "tnum"
@@ -755,7 +741,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                         Text(
                                             text = subtitle,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 11.sp,
                                                 letterSpacing = 0.3.sp,
@@ -786,7 +772,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                         Text(
                                             text = subtitle,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 11.sp,
                                                 fontFeatureSettings = "tnum"
@@ -798,7 +784,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                 }
                                 if (isSelected) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Check,
+                                        imageVector = ShiftlyIcons.Check,
                                         contentDescription = "Selected",
                                         tint = colors.azureAccent,
                                         modifier = Modifier.size(20.dp)
@@ -861,8 +847,8 @@ internal fun formatNotificationTime(
 }
 
 private fun notificationIconFor(type: InAppNotificationType): ImageVector = when (type) {
-    InAppNotificationType.SHIFT_REMINDER -> Icons.Outlined.Schedule
-    InAppNotificationType.SPLIT_BILL -> Icons.AutoMirrored.Outlined.CallSplit
+    InAppNotificationType.SHIFT_REMINDER -> ShiftlyIcons.Schedule
+    InAppNotificationType.SPLIT_BILL -> ShiftlyIcons.CallSplit
 }
 
 /**
@@ -938,7 +924,7 @@ fun HomeAppBarHeader(
             Text(
                 text = "Shifty",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     lineHeight = 26.sp
@@ -967,7 +953,7 @@ fun HomeAppBarHeader(
                 contentAlignment = Alignment.Center
             ) {
                 ShiftlyAnimatedIcon(
-                    imageVector = Icons.Outlined.Notifications,
+                    imageVector = if (unreadCount > 0 && !isInboxOpen) ShiftlyIcons.NotificationsActive else ShiftlyIcons.Notifications,
                     contentDescription = null,
                     tint = colors.textPrimary,
                     triggerKey = isInboxOpen,
@@ -983,30 +969,6 @@ fun HomeAppBarHeader(
                             .background(colors.azureAccent)
                     )
                 }
-            }
-
-            val settingsInteraction = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .iconTapScale(settingsInteraction)
-                    .clickable(
-                        interactionSource = settingsInteraction,
-                        indication = null,
-                        role = Role.Button
-                    ) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSettingsClick()
-                    }
-                    .semantics { contentDescription = "Settings" },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = null,
-                    tint = colors.textPrimary,
-                    modifier = Modifier.size(22.dp)
-                )
             }
         }
     }
@@ -1041,7 +1003,7 @@ private fun HomeCardViewPill(
         Text(
             text = "View",
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.sp,
                 lineHeight = 15.sp,
@@ -1052,7 +1014,7 @@ private fun HomeCardViewPill(
             softWrap = false
         )
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
+            imageVector = ShiftlyIcons.ChevronRight,
             contentDescription = null,
             tint = colors.textMuted.copy(alpha = 0.8f),
             modifier = Modifier.size(15.dp)
@@ -1068,7 +1030,7 @@ private fun HomeSectionHeaderLabel(
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall.copy(
-            fontFamily = TikTokSansFontFamily,
+            fontFamily = SpaceGroteskFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
             lineHeight = 16.sp
@@ -1088,7 +1050,7 @@ private fun HomeHeaderDateLabel(
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall.copy(
-            fontFamily = TikTokSansFontFamily,
+            fontFamily = DmSansFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 11.sp,
             lineHeight = 14.sp,
@@ -1153,7 +1115,7 @@ fun HomeCashFlowHeroCard(
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
-                                imageVector = if (isHidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                imageVector = if (isHidden) ShiftlyIcons.EyeOff else ShiftlyIcons.Eye,
                                 contentDescription = if (isHidden) "Show balances" else "Hide balances",
                                 tint = colors.textSecondaryStrong,
                                 modifier = Modifier.size(18.dp)
@@ -1172,7 +1134,7 @@ fun HomeCashFlowHeroCard(
                     Text(
                         text = if (isHidden) "$currency •••••" else "${currency}0",
                         style = MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp,
                             lineHeight = 38.sp,
@@ -1190,7 +1152,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = "1. Tap + to add a shift or expense",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontSize = 13.sp
                             ),
                             color = colors.textSecondary,
@@ -1200,7 +1162,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = "2. Watch your totals update here",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontSize = 13.sp
                             ),
                             color = colors.textMuted,
@@ -1213,7 +1175,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = "$currency •••••",
                             style = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 36.sp,
                                 lineHeight = 42.sp,
@@ -1227,7 +1189,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = formatHomeCurrency(currency, state.netCashFlow),
                             style = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 36.sp,
                                 lineHeight = 42.sp,
@@ -1256,7 +1218,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = "Gain",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,
                                 lineHeight = 16.sp
@@ -1269,7 +1231,7 @@ fun HomeCashFlowHeroCard(
                                 Text(
                                     text = "$currency ••••",
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = SpaceGroteskFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         lineHeight = 20.sp,
@@ -1286,7 +1248,7 @@ fun HomeCashFlowHeroCard(
                                         showPlus = true
                                     ),
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = SpaceGroteskFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         lineHeight = 20.sp,
@@ -1301,7 +1263,7 @@ fun HomeCashFlowHeroCard(
                             Text(
                                 text = "None yet",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = SpaceGroteskFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 15.sp,
                                     lineHeight = 20.sp
@@ -1319,7 +1281,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = "Loss",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,
                                 lineHeight = 16.sp
@@ -1332,7 +1294,7 @@ fun HomeCashFlowHeroCard(
                                 Text(
                                     text = "$currency ••••",
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = SpaceGroteskFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         lineHeight = 20.sp,
@@ -1349,7 +1311,7 @@ fun HomeCashFlowHeroCard(
                                         showMinus = true
                                     ),
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = SpaceGroteskFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         lineHeight = 20.sp,
@@ -1364,7 +1326,7 @@ fun HomeCashFlowHeroCard(
                             Text(
                                 text = "None yet",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = SpaceGroteskFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 15.sp,
                                     lineHeight = 20.sp
@@ -1426,7 +1388,7 @@ fun HomePayAndLoansRow(
             Text(
                 text = "Pay",
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     lineHeight = 16.sp
@@ -1442,7 +1404,7 @@ fun HomePayAndLoansRow(
                     formatHomeCurrency(currencySymbol, cutoffSummary.totalEarnings)
                 },
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     lineHeight = 22.sp,
@@ -1456,7 +1418,7 @@ fun HomePayAndLoansRow(
             Text(
                 text = payMeta,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum"
                 ),
@@ -1483,7 +1445,7 @@ fun HomePayAndLoansRow(
             Text(
                 text = "Loans",
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     lineHeight = 16.sp
@@ -1502,7 +1464,7 @@ fun HomePayAndLoansRow(
                 Text(
                     text = topLoan.name,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         lineHeight = 22.sp
@@ -1519,7 +1481,7 @@ fun HomePayAndLoansRow(
                         "${formatHomeCurrency(currencySymbol, monthly)}/mo"
                     },
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontSize = 12.sp,
                         fontFeatureSettings = "tnum"
                     ),
@@ -1547,7 +1509,7 @@ fun HomePayAndLoansRow(
                 Text(
                     text = "No loans",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         lineHeight = 22.sp
@@ -1559,7 +1521,7 @@ fun HomePayAndLoansRow(
                 Text(
                     text = "Track in Tools",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textSecondaryStrong,
@@ -1632,7 +1594,7 @@ fun HomeLiveActionStrip(
                 Text(
                     text = "Live shift · $timerLabel",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
                         fontFeatureSettings = "tnum"
@@ -1649,7 +1611,7 @@ fun HomeLiveActionStrip(
                     "${formatHomeCurrency(currencySymbol, runningPay)} · End"
                 },
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum"
@@ -1689,7 +1651,7 @@ fun HomeLiveActionStrip(
                 Text(
                     text = "${dueSoonBill.title} · ${dueSoonBill.dueLabel}",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp
                     ),
@@ -1705,7 +1667,7 @@ fun HomeLiveActionStrip(
                     "${formatHomeCurrency(currencySymbol, dueSoonBill.amount)} · Pay"
                 },
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum"
@@ -1734,7 +1696,7 @@ fun HomeLiveActionStrip(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Schedule,
+                    imageVector = ShiftlyIcons.Schedule,
                     contentDescription = null,
                     tint = colors.azureAccent,
                     modifier = Modifier.size(16.dp)
@@ -1742,7 +1704,7 @@ fun HomeLiveActionStrip(
                 Text(
                     text = "Shift timer",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp
                     ),
@@ -1753,7 +1715,7 @@ fun HomeLiveActionStrip(
             Text(
                 text = "Clock in",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 ),
@@ -1848,7 +1810,7 @@ fun HomeShiftPayCard(
                         Text(
                             text = "$currencySymbol •••••",
                             style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 26.sp,
                                 lineHeight = 32.sp,
@@ -1863,7 +1825,7 @@ fun HomeShiftPayCard(
                             currencySymbol = currencySymbol,
                             amount = cutoffSummary.totalEarnings,
                             style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 26.sp,
                                 lineHeight = 32.sp,
@@ -1881,7 +1843,7 @@ fun HomeShiftPayCard(
                     Text(
                         text = "${currencySymbol}0 estimated · Add a shift with +",
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 14.sp,
                             fontFeatureSettings = "tnum"
@@ -1912,7 +1874,7 @@ fun HomeShiftPayCard(
                         Text(
                             text = "WORK DAYS",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 10.sp,
                                 lineHeight = 13.sp,
@@ -1925,7 +1887,7 @@ fun HomeShiftPayCard(
                             text = daysCountLabel,
                             numericOrderKey = cutoffSummary.shiftDaysCount.toDouble(),
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 fontFeatureSettings = "tnum"
@@ -1952,7 +1914,7 @@ fun HomeShiftPayCard(
                         Text(
                             text = "HOURS WORKED",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 10.sp,
                                 lineHeight = 13.sp,
@@ -1965,7 +1927,7 @@ fun HomeShiftPayCard(
                             text = hoursLabel,
                             numericOrderKey = cutoffSummary.totalHours,
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 fontFeatureSettings = "tnum"
@@ -2018,7 +1980,7 @@ fun HomeActiveLoansCard(
                 Text(
                     text = "Track loans in Tools",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp
                     ),
@@ -2050,7 +2012,7 @@ fun HomeActiveLoansCard(
                             text = "${activeLoans.size} ACTIVE",
                             numericOrderKey = activeLoans.size.toDouble(),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 10.sp,
                                 lineHeight = 13.sp,
@@ -2140,7 +2102,7 @@ private fun HomeActiveLoanPreviewBlock(
             Text(
                 text = loan.name,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 ),
@@ -2154,7 +2116,7 @@ private fun HomeActiveLoanPreviewBlock(
                 Text(
                     text = loan.nextDueDateLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
                         lineHeight = 14.sp,
@@ -2176,7 +2138,7 @@ private fun HomeActiveLoanPreviewBlock(
                 Text(
                     text = "$currencySymbol •••••",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         lineHeight = 24.sp,
@@ -2190,7 +2152,7 @@ private fun HomeActiveLoanPreviewBlock(
                     currencySymbol = currencySymbol,
                     amount = loan.remainingBalance,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         lineHeight = 24.sp,
@@ -2207,7 +2169,7 @@ private fun HomeActiveLoanPreviewBlock(
             Text(
                 text = monthlyLabel,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum"
@@ -2241,7 +2203,7 @@ private fun HomeActiveLoanPreviewBlock(
             Text(
                 text = progressText,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
@@ -2255,7 +2217,7 @@ private fun HomeActiveLoanPreviewBlock(
                     text = "$progressPercent%",
                     numericOrderKey = progressPercent.toDouble(),
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
                         lineHeight = 14.sp,
@@ -2308,7 +2270,7 @@ fun HomeRecentActivityCard(
             Text(
                 text = "New entries appear here",
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp
                 ),
@@ -2358,7 +2320,7 @@ fun HomeRecentActivityCard(
                             Text(
                                 text = title,
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = SpaceGroteskFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp
                                 ),
@@ -2369,7 +2331,7 @@ fun HomeRecentActivityCard(
                             Text(
                                 text = subtitle,
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontSize = 12.sp
                                 ),
                                 color = colors.textSecondary,
@@ -2390,7 +2352,7 @@ fun HomeRecentActivityCard(
                                 )
                             },
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 fontFeatureSettings = "tnum"
@@ -2466,7 +2428,7 @@ fun NotificationInboxBottomSheet(
                     Text(
                         text = "Notifications",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -2497,7 +2459,7 @@ fun NotificationInboxBottomSheet(
                             Text(
                                 text = "Clear all",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -2523,7 +2485,7 @@ fun NotificationInboxBottomSheet(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Check,
+                                imageVector = ShiftlyIcons.Check,
                                 contentDescription = null,
                                 tint = colors.azureAccent,
                                 modifier = Modifier.size(22.dp)
@@ -2532,7 +2494,7 @@ fun NotificationInboxBottomSheet(
                         Text(
                             text = "All caught up",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 16.sp
                             ),
@@ -2542,7 +2504,7 @@ fun NotificationInboxBottomSheet(
                         Text(
                             text = "You have no new reminders or alerts.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontSize = 13.sp
                             ),
                             color = colors.textMuted,
@@ -2564,7 +2526,7 @@ fun NotificationInboxBottomSheet(
                             com.example.shiftly.ui.components.ShiftlySwipeActionRow(
                                 shape = RoundedCornerShape(16.dp),
                                 endToStartAction = com.example.shiftly.ui.components.ShiftlySwipeAction(
-                                    imageVector = Icons.Rounded.Close,
+                                    imageVector = ShiftlyIcons.Close,
                                     label = "Dismiss",
                                     backgroundColor = colors.coralBright,
                                     onTrigger = {
@@ -2649,7 +2611,7 @@ private fun NotificationSheetItem(
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = if (!item.isRead) FontWeight.Bold else FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -2668,7 +2630,7 @@ private fun NotificationSheetItem(
                             Text(
                                 text = timeLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 11.sp
                                 ).tabular(),
@@ -2689,7 +2651,7 @@ private fun NotificationSheetItem(
             Text(
                 text = item.message,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontSize = 13.sp,
                     lineHeight = 18.sp
                 ),
@@ -2839,7 +2801,7 @@ private fun NotificationHeadsUpCard(
                         Text(
                             text = item.title,
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             ),
@@ -2853,7 +2815,7 @@ private fun NotificationHeadsUpCard(
                             Text(
                                 text = timeLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 10.sp,
                                     letterSpacing = 0.5.sp
@@ -2865,7 +2827,7 @@ private fun NotificationHeadsUpCard(
                     Text(
                         text = item.message,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontSize = 13.sp
                         ),
                         color = colors.textSecondaryStrong,
@@ -2945,7 +2907,7 @@ fun HomeLoanPaymentFormContent(
                 Text(
                     text = "Log loan payment",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
                         lineHeight = 15.sp
@@ -2956,7 +2918,7 @@ fun HomeLoanPaymentFormContent(
                 Text(
                     text = loan.name,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -2967,7 +2929,7 @@ fun HomeLoanPaymentFormContent(
                 Text(
                     text = "Remaining balance: ${formatHomeCurrency(currencySymbol, loan.remainingBalance)}",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontFeatureSettings = "tnum"
                     ),
@@ -2994,7 +2956,7 @@ fun HomeLoanPaymentFormContent(
             label = "Payment date",
             value = selectedDate.format(dateFormatter),
             onClick = { showDatePicker = true },
-            leadingIconVector = Icons.Rounded.CalendarToday,
+            leadingIconVector = ShiftlyIcons.CalendarToday,
             leadingIconTint = colors.textPrimary,
             isTabular = true,
             showChevron = true,
@@ -3011,7 +2973,7 @@ fun HomeLoanPaymentFormContent(
             Text(
                 text = clue,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontSize = 12.sp
                 ),
                 color = if (isOverRemaining) colors.coralTextOnSurface else colors.textMuted,
@@ -3166,7 +3128,7 @@ fun HomeAttentionStrip(
                     Text(
                         text = primary.title,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ).tabular(),
@@ -3177,7 +3139,7 @@ fun HomeAttentionStrip(
                     Text(
                         text = primary.subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontSize = 12.sp
                         ).tabular(),
                         color = colors.textSecondaryStrong,
@@ -3211,7 +3173,7 @@ fun HomeAttentionStrip(
                         Text(
                             text = if (expanded) "Hide" else "+${secondaryItems.size}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
                                 letterSpacing = 0.4.sp
@@ -3247,7 +3209,7 @@ fun HomeAttentionStrip(
                                 Text(
                                     text = item.title,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = SpaceGroteskFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 14.sp
                                     ).tabular(),
@@ -3258,7 +3220,7 @@ fun HomeAttentionStrip(
                                 Text(
                                     text = item.subtitle,
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontSize = 12.sp
                                     ).tabular(),
                                     color = colors.textSecondaryStrong,

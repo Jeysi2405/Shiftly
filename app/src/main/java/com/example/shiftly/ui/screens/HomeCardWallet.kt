@@ -41,19 +41,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Backspace
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -103,11 +90,13 @@ import com.example.shiftly.data.local.CardCrypto
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.theme.ShiftlyColors
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.math.BigDecimal
 import java.math.RoundingMode
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 enum class BankCardTheme(
     val key: String,
@@ -363,7 +352,7 @@ fun HomeStackedCardWallet(
                 Text(
                     text = "Wallet",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
                         lineHeight = 16.sp
@@ -387,7 +376,7 @@ fun HomeStackedCardWallet(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Add,
+                    imageVector = ShiftlyIcons.Add,
                     contentDescription = "Add card",
                     tint = colors.azureAccent,
                     modifier = Modifier.size(16.dp)
@@ -395,7 +384,7 @@ fun HomeStackedCardWallet(
                 Text(
                     text = "Add",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp
                     ),
@@ -427,7 +416,7 @@ fun HomeStackedCardWallet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.CreditCard,
+                        imageVector = ShiftlyIcons.CreditCard,
                         contentDescription = null,
                         tint = colors.textMuted,
                         modifier = Modifier.size(18.dp)
@@ -435,7 +424,7 @@ fun HomeStackedCardWallet(
                     Text(
                         text = "Add bank or wallet card",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp
                         ),
@@ -447,7 +436,7 @@ fun HomeStackedCardWallet(
                 Text(
                     text = "Encrypted",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontSize = 11.sp
                     ),
                     color = colors.textSecondary
@@ -772,7 +761,7 @@ private fun FlippableBankCard(
                     Text(
                         text = card.bankName,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         ),
@@ -786,7 +775,7 @@ private fun FlippableBankCard(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Edit,
+                            imageVector = ShiftlyIcons.Edit,
                             contentDescription = "Edit ${card.bankName}",
                             tint = secondaryColor,
                             modifier = Modifier.size(17.dp)
@@ -808,7 +797,7 @@ private fun FlippableBankCard(
                             formatHomeCurrency(currencySymbol, card.balance)
                         },
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 26.sp,
                             fontFeatureSettings = "tnum"
@@ -821,7 +810,7 @@ private fun FlippableBankCard(
                     Text(
                         text = "•••• ${card.last4.ifBlank { "****" }}",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                             fontFeatureSettings = "tnum"
@@ -849,7 +838,7 @@ private fun FlippableBankCard(
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Lock,
+                            imageVector = ShiftlyIcons.Lock,
                             contentDescription = null,
                             tint = accentColor,
                             modifier = Modifier.size(15.dp)
@@ -857,7 +846,7 @@ private fun FlippableBankCard(
                         Text(
                             text = card.bankName,
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             ),
@@ -878,7 +867,7 @@ private fun FlippableBankCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = if (isRevealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            imageVector = if (isRevealed) ShiftlyIcons.EyeOff else ShiftlyIcons.Eye,
                             contentDescription = if (isRevealed) "Hide details" else "Unlock details",
                             tint = contentColor,
                             modifier = Modifier.size(14.dp)
@@ -886,7 +875,7 @@ private fun FlippableBankCard(
                         Text(
                             text = if (isRevealed) "Hide" else "Unlock",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 11.sp
                             ),
@@ -967,7 +956,7 @@ private fun CardSecretRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontSize = 10.sp
                 ),
                 color = secondaryColor
@@ -975,7 +964,7 @@ private fun CardSecretRow(
             Text(
                 text = value,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum"
@@ -990,7 +979,7 @@ private fun CardSecretRow(
             modifier = Modifier.size(32.dp)
         ) {
             Icon(
-                imageVector = Icons.Outlined.ContentCopy,
+                imageVector = ShiftlyIcons.Copy,
                 contentDescription = "Copy $label",
                 tint = secondaryColor,
                 modifier = Modifier.size(14.dp)
@@ -1098,7 +1087,7 @@ internal fun AddEditBankCardSheet(
                 Text(
                     text = if (existingCard == null) "Add card" else "Edit card",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1118,7 +1107,7 @@ internal fun AddEditBankCardSheet(
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.DeleteOutline,
+                                imageVector = ShiftlyIcons.DeleteOutline,
                                 contentDescription = "Delete card",
                                 tint = colors.coralBright.copy(alpha = 0.85f),
                                 modifier = Modifier.size(21.dp)
@@ -1133,7 +1122,7 @@ internal fun AddEditBankCardSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Close,
+                            imageVector = ShiftlyIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary
                         )
@@ -1268,9 +1257,9 @@ internal fun AddEditBankCardSheet(
                                 ) {
                                     Icon(
                                         imageVector = if (cvvVisible) {
-                                            Icons.Outlined.VisibilityOff
+                                            ShiftlyIcons.EyeOff
                                         } else {
-                                            Icons.Outlined.Visibility
+                                            ShiftlyIcons.Eye
                                         },
                                         contentDescription = if (cvvVisible) "Hide CVV" else "Show CVV",
                                         tint = colors.textSecondary,
@@ -1287,7 +1276,7 @@ internal fun AddEditBankCardSheet(
                         Text(
                             text = "Card color",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 13.sp
                             ),
@@ -1326,7 +1315,7 @@ internal fun AddEditBankCardSheet(
                                     ) {
                                         if (isSelected) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Check,
+                                                imageVector = ShiftlyIcons.Check,
                                                 contentDescription = null,
                                                 tint = Color.White,
                                                 modifier = Modifier.size(18.dp)
@@ -1364,7 +1353,7 @@ internal fun AddEditBankCardSheet(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Add,
+                                                imageVector = ShiftlyIcons.Add,
                                                 contentDescription = null,
                                                 tint = if (cardStyle.useDarkText()) Color(0xFF0E1015) else Color.White,
                                                 modifier = Modifier.size(19.dp)
@@ -1372,7 +1361,7 @@ internal fun AddEditBankCardSheet(
                                         }
                                     } else {
                                         Icon(
-                                            imageVector = Icons.Outlined.Add,
+                                            imageVector = ShiftlyIcons.Add,
                                             contentDescription = null,
                                             tint = colors.textPrimary,
                                             modifier = Modifier.size(19.dp)
@@ -1411,7 +1400,7 @@ internal fun AddEditBankCardSheet(
                                 Text(
                                     text = "$modeLabel · $finishLabel · $hexSummary",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontSize = 11.sp,
                                         fontFeatureSettings = "tnum"
                                     ),
@@ -1426,7 +1415,7 @@ internal fun AddEditBankCardSheet(
                     Text(
                         text = "Card number, valid thru, and CVV stay encrypted on your device and are never included in plain JSON backups.",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontSize = 12.sp,
                             lineHeight = 16.sp
                         ),
@@ -1503,7 +1492,7 @@ internal fun AddEditBankCardSheet(
                     Text(
                         text = "Save card",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         )
@@ -1566,7 +1555,7 @@ private fun FlatLabeledField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -1588,7 +1577,7 @@ private fun FlatLabeledField(
                 Text(
                     text = prefix,
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabularNumbers) "tnum" else null
@@ -1608,7 +1597,7 @@ private fun FlatLabeledField(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabularNumbers) "tnum" else null
                         ),
@@ -1622,7 +1611,7 @@ private fun FlatLabeledField(
                     onValueChange = onValueChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabularNumbers) "tnum" else null,
@@ -1644,7 +1633,7 @@ private fun FlatLabeledField(
             Text(
                 text = errorText,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontSize = 11.sp
                 ),
                 color = colors.coralBright
@@ -1737,7 +1726,7 @@ private fun CardVaultPinSheet(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary
@@ -1758,7 +1747,7 @@ private fun CardVaultPinSheet(
             if (errorText != null) {
                 Text(
                     text = errorText!!,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = TikTokSansFontFamily),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                     color = colors.coralBright
                 )
             } else {
@@ -1790,7 +1779,7 @@ private fun CardVaultPinSheet(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Fingerprint,
+                                                imageVector = ShiftlyIcons.Fingerprint,
                                                 contentDescription = "Use biometrics",
                                                 tint = colors.azureAccent,
                                                 modifier = Modifier.size(26.dp)
@@ -1814,7 +1803,7 @@ private fun CardVaultPinSheet(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            imageVector = Icons.AutoMirrored.Outlined.Backspace,
+                                            imageVector = ShiftlyIcons.Backspace,
                                             contentDescription = "Backspace",
                                             tint = colors.textSecondaryStrong,
                                             modifier = Modifier.size(22.dp)
@@ -1833,7 +1822,7 @@ private fun CardVaultPinSheet(
                                         Text(
                                             text = key,
                                             style = MaterialTheme.typography.titleLarge.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = SpaceGroteskFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontFeatureSettings = "tnum"
                                             ),

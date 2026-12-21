@@ -56,17 +56,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Keyboard
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -150,7 +139,6 @@ import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
@@ -171,6 +159,9 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.launch
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private val ControlBoxShape = ShiftlyShapes.Control
 private val PrimaryButtonShape = CircleShape
@@ -321,7 +312,7 @@ fun ShiftlySheetHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = SpaceGroteskFontFamily,
                 fontWeight = FontWeight.Bold
             ),
             color = colors.textPrimary,
@@ -503,7 +494,7 @@ fun <T> ShiftlySegmentedToggle(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
                             lineHeight = 18.sp,
@@ -554,7 +545,7 @@ fun ShiftlySheetBottomButtons(
                 Text(
                     text = cancelLabel,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -587,7 +578,7 @@ fun ShiftlySheetBottomButtons(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -612,7 +603,7 @@ fun ShiftlySheetCloseIconButton(
         modifier = modifier.size(40.dp)
     ) {
         Icon(
-            imageVector = Icons.Rounded.Close,
+            imageVector = ShiftlyIcons.Close,
             contentDescription = "Close",
             tint = colors.textSecondary,
             modifier = Modifier.size(20.dp)
@@ -644,7 +635,7 @@ fun ShiftlySheetCloseButton(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -799,7 +790,7 @@ private fun ShiftlyPickerBottomSheetShell(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -824,7 +815,7 @@ private fun ShiftlyPickerBottomSheetShell(
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Close,
+                                imageVector = ShiftlyIcons.Close,
                                 contentDescription = "Close",
                                 tint = colors.textSecondary,
                                 modifier = Modifier.size(20.dp)
@@ -857,7 +848,7 @@ private fun ShiftlyPickerBottomSheetShell(
                     Text(
                         text = confirmLabel,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         )
@@ -938,7 +929,7 @@ fun ShiftlyDatePickerDialog(
                     Text(
                         text = chipLabel,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = if (isChipSelected) FontWeight.Bold else FontWeight.Medium,
                             fontSize = 13.sp
                         ),
@@ -971,14 +962,14 @@ fun ShiftlyDatePickerDialog(
                 Text(
                     text = monthYearLabel,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp
                     ).tabular(),
                     color = colors.textPrimary
                 )
                 Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    imageVector = ShiftlyIcons.ArrowDown,
                     contentDescription = "Select year",
                     tint = colors.textSecondary,
                     modifier = Modifier.size(20.dp)
@@ -998,7 +989,7 @@ fun ShiftlyDatePickerDialog(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ChevronLeft,
+                            imageVector = ShiftlyIcons.ChevronLeft,
                             contentDescription = "Previous month",
                             tint = colors.textPrimary,
                             modifier = Modifier.size(22.dp)
@@ -1012,7 +1003,7 @@ fun ShiftlyDatePickerDialog(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ChevronRight,
+                            imageVector = ShiftlyIcons.ChevronRight,
                             contentDescription = "Next month",
                             tint = colors.textPrimary,
                             modifier = Modifier.size(22.dp)
@@ -1056,7 +1047,7 @@ fun ShiftlyDatePickerDialog(
                                 Text(
                                     text = year.toString(),
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 14.sp
                                     ).tabular(),
@@ -1086,7 +1077,7 @@ fun ShiftlyDatePickerDialog(
                             Text(
                                 text = dayLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp
                                 ),
@@ -1146,7 +1137,7 @@ fun ShiftlyDatePickerDialog(
                                         Text(
                                             text = dayNum.toString(),
                                             style = MaterialTheme.typography.bodySmall.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
                                                 fontSize = 14.sp
                                             ).tabular(),
@@ -1272,7 +1263,7 @@ fun ShiftlyTimePickerDialog(
                     Text(
                         text = "Now",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ),
@@ -1289,7 +1280,7 @@ fun ShiftlyTimePickerDialog(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = if (useKeyboardInput) Icons.Rounded.Schedule else Icons.Outlined.Keyboard,
+                    imageVector = if (useKeyboardInput) ShiftlyIcons.Schedule else ShiftlyIcons.Keyboard,
                     contentDescription = if (useKeyboardInput) "Switch to clock" else "Type time",
                     tint = colors.textSecondaryStrong,
                     modifier = Modifier.size(21.dp)
@@ -1328,7 +1319,7 @@ fun ShiftlyTimePickerDialog(
             Text(
                 text = ":",
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp
                 ).tabular(),
@@ -1387,7 +1378,7 @@ fun ShiftlyTimePickerDialog(
                         Text(
                             text = periodLabel,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = if (selectedPeriod) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 13.sp
                             ),
@@ -1402,7 +1393,7 @@ fun ShiftlyTimePickerDialog(
             Text(
                 text = "Tap hours or minutes to type (1–12 and 00–59)",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontSize = 12.sp
                 ).tabular(),
                 color = colors.textMuted,
@@ -1482,7 +1473,7 @@ private fun TimeValueBlock(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 textStyle = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp,
                     textAlign = TextAlign.Center,
@@ -1499,7 +1490,7 @@ private fun TimeValueBlock(
             Text(
                 text = text,
                 style = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp
                 ).tabular(),
@@ -1644,7 +1635,7 @@ private fun CalmRadialClockDial(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = if (isMarkerSelected) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 14.sp
                     ).tabular(),
@@ -1720,7 +1711,7 @@ fun ShiftlyIosSegmentedControl(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = TikTokSansFontFamily
+                    fontFamily = DmSansFontFamily
                 ),
                 color = colors.textSecondary
             )
@@ -1750,7 +1741,7 @@ fun ShiftlyIosSegmentedControl(
                 Text(
                     text = selectedOption,
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Start,
                         platformStyle = PlatformTextStyle(includeFontPadding = false)
@@ -1762,7 +1753,7 @@ fun ShiftlyIosSegmentedControl(
                     modifier = Modifier.weight(1f)
                 )
                 ShiftlyAnimatedIcon(
-                    imageVector = Icons.Outlined.ChevronRight,
+                    imageVector = ShiftlyIcons.ChevronRight,
                     contentDescription = "Choose option",
                     tint = colors.textSecondary,
                     animateOnMount = false,
@@ -2098,7 +2089,7 @@ fun ShiftlyPrimaryPillButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold
             ),
             color = if (enabled) colors.onAzurePrimary else colors.onAzurePrimary.copy(alpha = 0.72f)
@@ -2143,7 +2134,7 @@ fun ShiftlySecondaryTextButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = TikTokSansFontFamily,
+                fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold
             ),
             color = if (enabled) colors.azureAccent else colors.disabledContent
@@ -2197,7 +2188,7 @@ fun ShiftlyEmptyState(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -2255,7 +2246,7 @@ fun ShiftlySubScreenTopBar(
                     .shiftlyPressEffect(backInteraction)
             ) {
                 ShiftlyAnimatedIcon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                    imageVector = ShiftlyIcons.ArrowBack,
                     contentDescription = "Back",
                     tint = colors.textPrimary,
                     triggerKey = backTapCount,
@@ -2265,7 +2256,7 @@ fun ShiftlySubScreenTopBar(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = colors.textPrimary,
@@ -2440,7 +2431,7 @@ fun ShiftlyMonthPickerSheet(
                     Text(
                         text = if (selectedYear != null) "Select month & year" else "Month",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -2457,7 +2448,7 @@ fun ShiftlyMonthPickerSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = ShiftlyIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -2490,7 +2481,7 @@ fun ShiftlyMonthPickerSheet(
                                 Text(
                                     text = yr.toString(),
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ).tabular(),
@@ -2537,7 +2528,7 @@ fun ShiftlyMonthPickerSheet(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = TikTokSansFontFamily,
+                                            fontFamily = SpaceGroteskFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 14.sp
                                         ),
@@ -2583,7 +2574,7 @@ private fun ShiftlyFilterDropdownPill(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ).let { if (isTabular) it.tabular() else it },
@@ -2594,7 +2585,7 @@ private fun ShiftlyFilterDropdownPill(
             )
             Spacer(modifier = Modifier.width(4.dp))
             Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
+                imageVector = ShiftlyIcons.ArrowDown,
                 contentDescription = null,
                 tint = colors.textSecondary,
                 modifier = Modifier.size(18.dp)
@@ -2638,7 +2629,7 @@ fun ShiftlySectionHeader(
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
                     color = countTextColor
@@ -2658,7 +2649,7 @@ fun ShiftlySectionHeader(
                     Text(
                         text = trailingText,
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.azureInk
@@ -2682,7 +2673,7 @@ fun ShiftlySectionHeader(
 fun ShiftlyConfirmDialog(
     title: String,
     message: String,
-    imageVector: ImageVector = Icons.Outlined.Delete,
+    imageVector: ImageVector = ShiftlyIcons.Delete,
     iconBgColor: Color = ShiftlyColors.current.coralBright,
     iconTint: Color = iconBgColor,
     noLabel: String = "No",
@@ -2733,7 +2724,7 @@ fun ShiftlyConfirmDialog(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp
                         ),
@@ -2751,7 +2742,7 @@ fun ShiftlyConfirmDialog(
                     )
                     Text(
                         text = message,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = TikTokSansFontFamily),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DmSansFontFamily),
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center
                     )
@@ -2776,7 +2767,7 @@ fun ShiftlyConfirmDialog(
                                 Text(
                                     text = noLabel,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 15.sp
                                     ),
@@ -2798,7 +2789,7 @@ fun ShiftlyConfirmDialog(
                                 Text(
                                     text = yesLabel,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 15.sp
                                     ),
@@ -2865,7 +2856,7 @@ fun ShiftlyDeleteConfirmDialog(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
@@ -2876,7 +2867,7 @@ fun ShiftlyDeleteConfirmDialog(
                     Text(
                         text = message,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontSize = 13.sp,
                             lineHeight = 18.sp
                         ),
@@ -2904,7 +2895,7 @@ fun ShiftlyDeleteConfirmDialog(
                                 Text(
                                     text = "Cancel",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 15.sp
                                     ),
@@ -2926,7 +2917,7 @@ fun ShiftlyDeleteConfirmDialog(
                                 Text(
                                     text = confirmLabel,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ),
@@ -3003,7 +2994,7 @@ fun ShiftlySwipeActionRow(
                     Text(
                         text = startToEndAction.label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = startToEndAction.contentColor
@@ -3026,7 +3017,7 @@ fun ShiftlySwipeActionRow(
                     Text(
                         text = endToStartAction.label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = endToStartAction.contentColor
@@ -3113,7 +3104,7 @@ fun ShiftlyFormTextField(
 ) {
     val colors = ShiftlyColors.current
     val baseStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = TikTokSansFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Medium,
         color = colors.textPrimary,
         textAlign = TextAlign.Start,
@@ -3138,7 +3129,7 @@ fun ShiftlyFormTextField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = TikTokSansFontFamily
+                fontFamily = DmSansFontFamily
             ),
             color = colors.textSecondary
         )
@@ -3220,7 +3211,7 @@ fun ShiftlyFormSelectorField(
     labelColor: Color = ShiftlyColors.current.textSecondary,
     leadingIcon: ImageVector? = null,
     leadingIconTint: Color = ShiftlyColors.current.azureInk,
-    trailingIcon: ImageVector = Icons.Outlined.ChevronRight,
+    trailingIcon: ImageVector = ShiftlyIcons.ChevronRight,
     trailingIconTint: Color = ShiftlyColors.current.textSecondary,
     showTrailingIcon: Boolean = true,
     isTabular: Boolean = false,
@@ -3232,7 +3223,7 @@ fun ShiftlyFormSelectorField(
 ) {
     val colors = ShiftlyColors.current
     val valueStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = TikTokSansFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = valueFontSize,
         color = colors.textPrimary,
@@ -3247,7 +3238,7 @@ fun ShiftlyFormSelectorField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = TikTokSansFontFamily
+                fontFamily = DmSansFontFamily
             ),
             color = labelColor
         )
@@ -3390,7 +3381,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                                 Text(
                                     text = optionLabel(option),
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = SpaceGroteskFontFamily,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 15.sp
                                     ),
@@ -3400,7 +3391,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                                     Text(
                                         text = subtitle,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = TikTokSansFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontWeight = FontWeight.Medium
                                         ),
                                         color = colors.textSecondary
@@ -3410,7 +3401,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                         }
                         if (isSelected) {
                             ShiftlyAnimatedIcon(
-                                imageVector = Icons.Outlined.Check,
+                                imageVector = ShiftlyIcons.Check,
                                 contentDescription = "Selected",
                                 tint = colors.azureAccent,
                                 animateOnMount = false,

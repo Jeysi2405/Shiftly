@@ -25,11 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -76,12 +71,13 @@ import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 @Composable
 fun ExpenseScreen(
@@ -302,7 +298,7 @@ fun ExpenseScreenContent(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Add,
+                        imageVector = ShiftlyIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)
@@ -310,7 +306,7 @@ fun ExpenseScreenContent(
                     Text(
                         text = "New",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -375,7 +371,7 @@ fun ExpenseScreenContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Search,
+                            imageVector = ShiftlyIcons.Search,
                             contentDescription = null,
                             tint = colors.textMuted,
                             modifier = Modifier.size(18.dp)
@@ -385,7 +381,7 @@ fun ExpenseScreenContent(
                                 Text(
                                     text = "Search expenses, categories, or wallets...",
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontSize = 14.sp
                                     ),
                                     color = colors.textMuted,
@@ -398,7 +394,7 @@ fun ExpenseScreenContent(
                                 singleLine = true,
                                 cursorBrush = SolidColor(colors.azureAccent),
                                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = DmSansFontFamily,
                                     fontSize = 14.sp,
                                     color = colors.textPrimary
                                 ),
@@ -414,7 +410,7 @@ fun ExpenseScreenContent(
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Close,
+                                    imageVector = ShiftlyIcons.Close,
                                     contentDescription = "Clear search",
                                     tint = colors.textMuted,
                                     modifier = Modifier.size(18.dp)
@@ -462,7 +458,7 @@ fun ExpenseScreenContent(
                             ShiftlySwipeActionRow(
                                 shape = RoundedCornerShape(16.dp),
                                 endToStartAction = ShiftlySwipeAction(
-                                    imageVector = Icons.Outlined.Delete,
+                                    imageVector = ShiftlyIcons.Delete,
                                     label = "Delete",
                                     backgroundColor = colors.coralBright,
                                     onTrigger = { onSwipeDeleteExpense(expense) }

@@ -54,27 +54,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalance
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -209,7 +188,6 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
-import com.example.shiftly.ui.theme.TikTokSansFontFamily
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
@@ -229,6 +207,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
+import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private enum class QuickActionTab(
     val label: String,
@@ -236,15 +217,15 @@ private enum class QuickActionTab(
 ) {
     EXPENSE(
         label = "Expense",
-        icon = Icons.AutoMirrored.Rounded.ReceiptLong
+        icon = ShiftlyIcons.ReceiptLong
     ),
     SHIFT(
         label = "Shift",
-        icon = Icons.Rounded.Schedule
+        icon = ShiftlyIcons.Schedule
     ),
     LOAN(
         label = "Loan",
-        icon = Icons.Rounded.CreditCard
+        icon = ShiftlyIcons.CreditCard
     )
 }
 
@@ -479,7 +460,7 @@ private fun MainDashboardShell(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 ShiftlyIosIconTile(
-                                    imageVector = Icons.Outlined.CheckCircle,
+                                    imageVector = ShiftlyIcons.CheckCircle,
                                     backgroundColor = colors.azureAccent,
                                     size = 24.dp,
                                     iconSize = 20.dp,
@@ -489,7 +470,7 @@ private fun MainDashboardShell(
                                 Text(
                                     text = data.visuals.message,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.Medium
                                     ),
                                     color = colors.textPrimary,
@@ -510,7 +491,7 @@ private fun MainDashboardShell(
                                         Text(
                                             text = actionLabel,
                                             style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold
                                             ),
                                             color = colors.azureAccent
@@ -711,7 +692,7 @@ private fun MainDashboardShell(
                         Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
                             ProfileScreen(
                                 repository = repository,
-                                onBack = onPopBack,
+                                onBack = null,
                                 onShowMessage = showMessage
                             )
                         }
@@ -1263,7 +1244,7 @@ private fun QuickActionSegmentedSwitcher(
                     Text(
                         text = tab.label,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
                             lineHeight = 18.sp
@@ -1448,7 +1429,7 @@ private fun QuickExpenseFormContent(
                     Text(
                         text = "+$delta",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
                             fontFeatureSettings = "tnum"
@@ -1498,7 +1479,7 @@ private fun QuickExpenseFormContent(
                 label = "Date",
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
-                leadingIconVector = Icons.Rounded.CalendarToday,
+                leadingIconVector = ShiftlyIcons.CalendarToday,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -1510,7 +1491,7 @@ private fun QuickExpenseFormContent(
                 label = "Time",
                 value = selectedTime.format(timeFormatter),
                 onClick = { showTimePicker = true },
-                leadingIconVector = Icons.Rounded.AccessTime,
+                leadingIconVector = ShiftlyIcons.AccessTime,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -1535,7 +1516,7 @@ private fun QuickExpenseFormContent(
             Text(
                 text = "Receipt",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
                     lineHeight = 15.sp
@@ -1559,7 +1540,7 @@ private fun QuickExpenseFormContent(
                     Text(
                         text = "Attached",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ),
@@ -1579,7 +1560,7 @@ private fun QuickExpenseFormContent(
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = ShiftlyIcons.Close,
                             contentDescription = "Remove receipt",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(16.dp)
@@ -1610,7 +1591,7 @@ private fun QuickExpenseFormContent(
                             .shiftlyPressEffect(galleryInteraction)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.PhotoLibrary,
+                            imageVector = ShiftlyIcons.Gallery,
                             contentDescription = null,
                             tint = colors.textSecondaryStrong,
                             modifier = Modifier.size(15.dp)
@@ -1619,7 +1600,7 @@ private fun QuickExpenseFormContent(
                         Text(
                             text = "Gallery",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             )
@@ -1660,7 +1641,7 @@ private fun QuickExpenseFormContent(
                             .shiftlyPressEffect(cameraInteraction)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.PhotoCamera,
+                            imageVector = ShiftlyIcons.Camera,
                             contentDescription = null,
                             tint = colors.textSecondaryStrong,
                             modifier = Modifier.size(15.dp)
@@ -1669,7 +1650,7 @@ private fun QuickExpenseFormContent(
                         Text(
                             text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             )
@@ -1689,7 +1670,7 @@ private fun QuickExpenseFormContent(
                 Text(
                     text = clue,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted,
@@ -1887,7 +1868,7 @@ private fun QuickShiftFormContent(
                 label = "Date",
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
-                leadingIconVector = Icons.Rounded.CalendarToday,
+                leadingIconVector = ShiftlyIcons.CalendarToday,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -1904,7 +1885,7 @@ private fun QuickShiftFormContent(
                 },
                 valueColor = if (hasChosenTime) colors.textPrimary else colors.textSecondary,
                 onClick = { showPresetTimePicker = true },
-                leadingIconVector = Icons.Rounded.Schedule,
+                leadingIconVector = ShiftlyIcons.Schedule,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -1953,7 +1934,7 @@ private fun QuickShiftFormContent(
                 Text(
                     text = "$shiftDurationLabel estimated",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp,
                         fontFeatureSettings = "tnum"
@@ -1963,7 +1944,7 @@ private fun QuickShiftFormContent(
                 Text(
                     text = formatHomeCurrency(currencySymbol, computedShiftPreview.second.totalEarned),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         fontFeatureSettings = "tnum"
@@ -1975,7 +1956,7 @@ private fun QuickShiftFormContent(
             Text(
                 text = "Pick a shift time to preview hours and pay",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontSize = 12.sp
                 ),
                 color = colors.textMuted,
@@ -2168,7 +2149,7 @@ private fun QuickShiftTimeSheet(
                     Text(
                         text = "Shift time",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold
                         ),
                         color = colors.textPrimary
@@ -2176,7 +2157,7 @@ private fun QuickShiftTimeSheet(
                     TextButton(onClick = onSavePreset) {
                         Text(
                             text = "+ Save preset",
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.azureAccent
                         )
@@ -2187,7 +2168,7 @@ private fun QuickShiftTimeSheet(
                     Text(
                         text = "Saved presets",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ),
@@ -2212,7 +2193,7 @@ private fun QuickShiftTimeSheet(
                                 Text(
                                     text = preset.label,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = SpaceGroteskFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontFeatureSettings = "tnum"
                                     ),
@@ -2223,7 +2204,7 @@ private fun QuickShiftTimeSheet(
                                     modifier = Modifier.size(36.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Close,
+                                        imageVector = ShiftlyIcons.Close,
                                         contentDescription = "Delete preset",
                                         tint = colors.textMuted,
                                         modifier = Modifier.size(16.dp)
@@ -2237,7 +2218,7 @@ private fun QuickShiftTimeSheet(
                 Text(
                     text = "Manual time",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp
                     ),
@@ -2311,7 +2292,7 @@ private fun QuickLoanFormContent(
                 Text(
                     text = "No active loans",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -2360,7 +2341,7 @@ private fun QuickLoanFormContent(
             Text(
                 text = "Log loan payment",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
                     lineHeight = 15.sp
@@ -2402,7 +2383,7 @@ private fun QuickLoanFormContent(
                             Text(
                                 text = loanItem.name,
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = TikTokSansFontFamily,
+                                    fontFamily = SpaceGroteskFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
                                 ),
@@ -2412,7 +2393,7 @@ private fun QuickLoanFormContent(
                             )
                             if (activeLoans.size > 1) {
                                 Icon(
-                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    imageVector = ShiftlyIcons.ArrowDown,
                                     contentDescription = "Switch loan",
                                     tint = colors.textSecondary,
                                     modifier = Modifier.size(18.dp)
@@ -2422,7 +2403,7 @@ private fun QuickLoanFormContent(
                         Text(
                             text = "Remaining ${formatHomeCurrency(currencySymbol, loanItem.remainingBalance)}",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = TikTokSansFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp,
                                 fontFeatureSettings = "tnum"
@@ -2435,7 +2416,7 @@ private fun QuickLoanFormContent(
                     Text(
                         text = cleanDueLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
                             fontFeatureSettings = "tnum"
@@ -2553,7 +2534,7 @@ private fun SelectLoanGridBottomSheet(
                 Text(
                     text = "Select Loan",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = TikTokSansFontFamily,
+                        fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -2600,7 +2581,7 @@ private fun SelectLoanGridBottomSheet(
                                         Text(
                                             text = loan.name,
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = SpaceGroteskFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 14.sp
                                             ),
@@ -2612,7 +2593,7 @@ private fun SelectLoanGridBottomSheet(
                                         Text(
                                             text = ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance),
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 11.sp
                                             ).tabular(),
@@ -2728,13 +2709,13 @@ internal fun rememberQuickAddWalletOptions(repository: ShiftlyRepository): List<
 }
 
 private fun walletIconFor(option: QuickAddWalletOption): ImageVector {
-    if (option.isCard) return Icons.Rounded.CreditCard
+    if (option.isCard) return ShiftlyIcons.CreditCard
     val n = option.displayName.lowercase(Locale.ROOT)
     return when {
-        "cash" in n -> Icons.Outlined.Payments
-        "gcash" in n || "maya" in n || "pay" in n || "wallet" in n -> Icons.Outlined.Smartphone
-        "bank" in n || "bdo" in n || "bpi" in n || "union" in n || "metro" in n -> Icons.Outlined.AccountBalance
-        else -> Icons.Outlined.AccountBalanceWallet
+        "cash" in n -> ShiftlyIcons.Payments
+        "gcash" in n || "maya" in n || "pay" in n || "wallet" in n -> ShiftlyIcons.Smartphone
+        "bank" in n || "bdo" in n || "bpi" in n || "union" in n || "metro" in n -> ShiftlyIcons.AccountBalance
+        else -> ShiftlyIcons.AccountBalanceWallet
     }
 }
 
@@ -2798,7 +2779,7 @@ internal fun QuickAddWalletPickerSheet(
                     Text(
                         text = "Select wallet",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -2816,7 +2797,7 @@ internal fun QuickAddWalletPickerSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = ShiftlyIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -2927,7 +2908,7 @@ internal fun QuickAddWalletPickerSheet(
                                         Text(
                                             text = option.displayName,
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = SpaceGroteskFontFamily,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                 fontSize = 14.sp
                                             ),
@@ -2940,7 +2921,7 @@ internal fun QuickAddWalletPickerSheet(
                                             Text(
                                                 text = "•••• ${option.last4}",
                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = TikTokSansFontFamily,
+                                                    fontFamily = DmSansFontFamily,
                                                     fontWeight = FontWeight.Medium,
                                                     fontSize = 11.sp
                                                 ).tabular(),
@@ -2953,7 +2934,7 @@ internal fun QuickAddWalletPickerSheet(
                                         Text(
                                             text = lowBalanceNote,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = TikTokSansFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 11.sp
                                             ),
@@ -2971,7 +2952,7 @@ internal fun QuickAddWalletPickerSheet(
                                 Text(
                                     text = formatHomeCurrency(currencySymbol, option.balance),
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp
                                     ).tabular(),
@@ -2985,7 +2966,7 @@ internal fun QuickAddWalletPickerSheet(
                                 )
                                 if (isSelected) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Check,
+                                        imageVector = ShiftlyIcons.Check,
                                         contentDescription = "Selected",
                                         tint = colors.azureAccent,
                                         modifier = Modifier.size(18.dp)
@@ -3012,7 +2993,7 @@ internal fun QuickAddWalletPickerSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Add,
+                        imageVector = ShiftlyIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(18.dp)
@@ -3021,7 +3002,7 @@ internal fun QuickAddWalletPickerSheet(
                     Text(
                         text = "Add wallet",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ),
@@ -3108,7 +3089,7 @@ private fun QuickAddDayTypePickerSheet(
                     Text(
                         text = "Day type",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = TikTokSansFontFamily,
+                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -3126,7 +3107,7 @@ private fun QuickAddDayTypePickerSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = ShiftlyIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -3202,7 +3183,7 @@ private fun QuickAddDayTypePickerSheet(
                                 Text(
                                     text = option.label,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = TikTokSansFontFamily,
+                                        fontFamily = SpaceGroteskFontFamily,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 14.sp
                                     ),
@@ -3214,7 +3195,7 @@ private fun QuickAddDayTypePickerSheet(
                                     Text(
                                         text = rateSubtitle,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = TikTokSansFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontWeight = FontWeight.Medium,
                                             fontSize = 11.sp
                                         ).tabular(),
@@ -3241,7 +3222,7 @@ private fun QuickAddDayTypePickerSheet(
                                     Text(
                                         text = option.multiplierLabel,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = TikTokSansFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 11.sp
                                         ).tabular(),
@@ -3251,7 +3232,7 @@ private fun QuickAddDayTypePickerSheet(
                                 }
                                 if (isSelected) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Check,
+                                        imageVector = ShiftlyIcons.Check,
                                         contentDescription = "Selected",
                                         tint = colors.azureAccent,
                                         modifier = Modifier.size(18.dp)
@@ -3276,7 +3257,7 @@ private fun Modifier.trensitFrostedNavBarGlass(): Modifier {
     return this.oledFlatSurface(
         shape = FloatingGlassNavBarShape,
         backgroundColor = colors.card,
-        borderColor = colors.border
+        borderColor = Color.Transparent
     )
 }
 
@@ -3286,13 +3267,14 @@ private fun Modifier.flatBlueFab(): Modifier {
     return this.oledFlatSurface(
         shape = CircleShape,
         backgroundColor = colors.azurePrimary,
-        borderColor = colors.azurePrimaryBorder
+        borderColor = Color.Transparent
     )
 }
 
 /**
- * Split floating 66dp navigation bar with a subtle translucent primary-accent active pill
- * indicator on the left and a flat blue circular Quick Add (+) FAB on the right.
+ * Floating 66dp navigation capsule with 3 even tabs (Home, Tools, Settings) paired
+ * with a separated circular Quick Add (+) button of matching height on the right.
+ * Includes a single smooth clear-to-background fade covering the capsule, gap, and bottom edge.
  */
 @Composable
 fun FloatingPillBottomBar(
@@ -3315,32 +3297,33 @@ fun FloatingPillBottomBar(
             .fillMaxWidth()
             .background(
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        colors.background.copy(alpha = 0.82f),
-                        colors.background
-                    )
+                    0.0f to Color.Transparent,
+                    0.28f to colors.background.copy(alpha = 0.30f),
+                    0.56f to colors.background.copy(alpha = 0.78f),
+                    0.80f to colors.background.copy(alpha = 0.96f),
+                    1.0f to colors.background
                 )
             )
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp)
-            .padding(top = 18.dp, bottom = 14.dp),
+            .padding(horizontal = 20.dp)
+            .padding(top = 42.dp, bottom = 14.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Single unified floating capsule containing Home, Tools, and integrated + button
         Row(
             modifier = Modifier
-                .width(268.dp)
-                .height(FloatingGlassNavBarHeight)
-                .trensitFrostedNavBarGlass()
-                .padding(6.dp)
-                .selectableGroup(),
+                .fillMaxWidth()
+                .widthIn(max = 420.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Floating navigation capsule with 3 even tabs and concentric inner padding
             BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
+                    .height(FloatingGlassNavBarHeight)
+                    .trensitFrostedNavBarGlass()
+                    .padding(6.dp)
+                    .selectableGroup()
             ) {
                 val itemCount = items.size.coerceAtLeast(1)
                 val slotWidth = maxWidth / itemCount
@@ -3354,13 +3337,14 @@ fun FloatingPillBottomBar(
                     label = "floatingNavIndicatorSlide"
                 )
 
+                // Active highlight pill with equal 6.dp inner padding on all four sides
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffsetX)
                         .width(slotWidth)
                         .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(colors.navActivePillFill, CircleShape)
+                        .clip(FloatingGlassNavIndicatorShape)
+                        .background(colors.navActivePillFill, FloatingGlassNavIndicatorShape)
                 )
 
                 Row(
@@ -3381,9 +3365,7 @@ fun FloatingPillBottomBar(
                 }
             }
 
-            Spacer(modifier = Modifier.width(6.dp))
-
-            // Integrated circular + button inside right end of capsule
+            // Separated circular Quick Add (+) button matching capsule height
             val fabInteraction = remember { MutableInteractionSource() }
             val fabPressed by fabInteraction.collectIsPressedAsState()
             val fabScale by animateFloatAsState(
@@ -3407,10 +3389,9 @@ fun FloatingPillBottomBar(
                 label = "flatBlueFabRotate"
             )
 
-            val fabSize = FloatingGlassNavBarHeight - 12.dp
             Box(
                 modifier = Modifier
-                    .size(fabSize)
+                    .size(FloatingGlassNavBarHeight)
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
                     .graphicsLayer {
@@ -3433,12 +3414,12 @@ fun FloatingPillBottomBar(
                 contentAlignment = Alignment.Center
             ) {
                 ShiftlyAnimatedIcon(
-                    imageVector = Icons.Outlined.Add,
+                    imageVector = ShiftlyIcons.Add,
                     contentDescription = null,
                     tint = colors.onAccent,
                     animateOnMount = false,
                     modifier = Modifier
-                        .size(23.dp)
+                        .size(26.dp)
                         .graphicsLayer { rotationZ = fabRotation }
                 )
             }
@@ -3467,18 +3448,14 @@ private fun BottomNavItemSlot(
         label = "navItemSlotScale"
     )
     val itemTint by animateColorAsState(
-        targetValue = if (selected) colors.azureAccent else colors.textSecondaryStrong,
+        targetValue = if (selected) colors.azureAccent else colors.textSecondary,
         animationSpec = tween(
             durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
             easing = FastOutSlowInEasing
         ),
         label = "navItemContentTint"
     )
-    val activeIcon = when (screen) {
-        Screen.Home -> if (selected) Icons.Rounded.Home else screen.icon
-        Screen.Tools -> if (selected) Icons.Rounded.GridView else screen.icon
-        else -> screen.icon
-    }
+    val displayIcon = if (selected) screen.activeIcon else screen.icon
 
     Box(
         modifier = modifier
@@ -3509,7 +3486,7 @@ private fun BottomNavItemSlot(
             verticalArrangement = Arrangement.Center
         ) {
             Icon(
-                imageVector = activeIcon,
+                imageVector = displayIcon,
                 contentDescription = null,
                 tint = itemTint,
                 modifier = Modifier.size(21.dp)
@@ -3518,11 +3495,11 @@ private fun BottomNavItemSlot(
             Text(
                 text = screen.label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = TikTokSansFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     fontSize = 11.sp,
                     lineHeight = 13.sp,
-                    letterSpacing = 0.2.sp
+                    letterSpacing = 0.1.sp
                 ),
                 color = itemTint,
                 textAlign = TextAlign.Center,
