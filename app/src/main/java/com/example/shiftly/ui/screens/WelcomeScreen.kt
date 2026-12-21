@@ -1236,7 +1236,7 @@ private fun LegalPreviewBox(
                     text = previewSentence.trim(),
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.5.sp,
+                        fontSize = 13.sp,
                         lineHeight = 19.sp
                     ),
                     color = colors.textSecondary
@@ -1246,7 +1246,7 @@ private fun LegalPreviewBox(
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.5.sp,
+                        fontSize = 13.sp,
                         textDecoration = TextDecoration.Underline
                     ),
                     color = colors.azureAccent,

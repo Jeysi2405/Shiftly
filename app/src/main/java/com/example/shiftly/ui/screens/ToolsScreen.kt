@@ -260,11 +260,7 @@ fun ToolsScreenContent(
             toolGroups.forEach { (groupLabel, groupItems) ->
                 item(key = "group_$groupLabel", contentType = "tool_group") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ShiftlySectionHeader(
-                            text = groupLabel,
-                            fontSize = 17.sp,
-                            color = if (colors.isDark) PureWhite else colors.textPrimary
-                        )
+                        ShiftlySectionHeader(text = groupLabel)
                         ToolGroupCard {
                             groupItems.forEach { spec ->
                                 ToolGroupRow(

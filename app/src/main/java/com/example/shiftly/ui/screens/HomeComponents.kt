@@ -95,6 +95,7 @@ import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
@@ -142,6 +143,7 @@ fun Modifier.smokedGlassSheet(
 ): Modifier = this
     .clip(shape)
     .background(ShiftlyColors.current.sheetSurface, shape)
+    .shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.SHEET)
 
 /**
  * Subtle soft elevation applied only in Light mode so crisp white cards lift off the
@@ -175,24 +177,35 @@ fun Modifier.oledFlatSurface(
     backgroundColor: Color = ShiftlyColors.current.card,
     borderColor: Color = Color.Transparent,
     shadowElevation: Dp = if (!ShiftlyColors.current.isDark && backgroundColor == ShiftlyColors.current.card) 4.dp else 0.dp,
-    withDepthOutline: Boolean = (backgroundColor == ShiftlyColors.current.card && borderColor == Color.Transparent)
-): Modifier = this
-    .shiftlyLightCardElevation(shape = shape, elevation = shadowElevation)
-    .clip(shape)
-    .background(backgroundColor, shape)
-    .then(
-        if (borderColor != Color.Transparent) {
-            Modifier.border(
-                width = 1.dp,
-                color = borderColor,
-                shape = shape
-            )
-        } else if (withDepthOutline) {
-            Modifier.shiftlyCardDepthOutline(shape = shape)
-        } else {
-            Modifier
-        }
-    )
+    withDepthOutline: Boolean = (
+        (backgroundColor == ShiftlyColors.current.card || backgroundColor == ShiftlyColors.current.inputSurface) &&
+            borderColor == Color.Transparent
+        )
+): Modifier {
+    val colors = ShiftlyColors.current
+    val outlineVariant = if (backgroundColor == colors.card) {
+        ShiftlyOutlineVariant.CARD
+    } else {
+        ShiftlyOutlineVariant.INPUT
+    }
+    return this
+        .shiftlyLightCardElevation(shape = shape, elevation = shadowElevation)
+        .clip(shape)
+        .background(backgroundColor, shape)
+        .then(
+            if (borderColor != Color.Transparent) {
+                Modifier.border(
+                    width = 1.dp,
+                    color = borderColor,
+                    shape = shape
+                )
+            } else if (withDepthOutline) {
+                Modifier.shiftlyCardDepthOutline(shape = shape, variant = outlineVariant)
+            } else {
+                Modifier
+            }
+        )
+}
 
 @Composable
 fun ShiftlyBlueSaveButton(
@@ -345,7 +358,7 @@ fun ShiftlyBoldSelectorField(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Medium,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
                                         platformStyle = PlatformTextStyle(includeFontPadding = false),
                                         fontFeatureSettings = "tnum"
@@ -636,6 +649,13 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                     color = if (isSelected) colors.azurePrimary else colors.inputSurface,
                                     shape = HomeInputBoxShape
                                 )
+                                .then(
+                                    if (!isSelected) {
+                                        Modifier.shiftlyCardDepthOutline(HomeInputBoxShape, ShiftlyOutlineVariant.INPUT)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .shiftlyPressClickable(role = Role.RadioButton) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onSelect(option)
@@ -686,7 +706,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 letterSpacing = 0.3.sp,
                                                 fontFeatureSettings = "tnum"
                                             ),
@@ -717,7 +737,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 fontFeatureSettings = "tnum"
                                             ),
                                             color = if (isSelected) colors.onAccent else colors.textSecondary,
@@ -1791,6 +1811,7 @@ private fun NotificationSheetItem(
             .defaultMinSize(minHeight = 60.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(colors.inputSurface, RoundedCornerShape(14.dp))
+            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1848,7 +1869,7 @@ private fun NotificationSheetItem(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 11.sp
+                                    fontSize = 12.sp
                                 ).tabular(),
                                 color = colors.textMuted
                             )
@@ -2033,7 +2054,7 @@ private fun NotificationHeadsUpCard(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     letterSpacing = 0.5.sp
                                 ).tabular(),
                                 color = colors.textSecondaryStrong
@@ -2436,7 +2457,7 @@ fun HomeAttentionStrip(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 letterSpacing = 0.4.sp
                             ).tabular(),
                             color = colors.azureAccent

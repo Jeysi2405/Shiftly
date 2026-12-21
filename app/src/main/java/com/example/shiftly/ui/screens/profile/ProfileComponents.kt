@@ -73,6 +73,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
@@ -177,6 +178,7 @@ fun SettingsAppearanceCard(
                     .padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
                     .clip(trackShape)
                     .background(colors.inputSurface, trackShape)
+                    .shiftlyCardDepthOutline(trackShape, ShiftlyOutlineVariant.INPUT)
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -1039,6 +1041,7 @@ private fun FeedbackInsetTextField(
                 .heightIn(min = minHeight)
                 .clip(RoundedCornerShape(14.dp))
                 .background(colors.inputSurface, RoundedCornerShape(14.dp))
+                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             if (value.isEmpty()) {
@@ -1667,7 +1670,7 @@ fun ViewLogBottomSheet(
                                                         style = MaterialTheme.typography.labelSmall.copy(
                                                             fontFamily = GoogleSansFontFamily,
                                                             fontWeight = FontWeight.SemiBold,
-                                                            fontSize = 11.sp
+                                                            fontSize = 12.sp
                                                         ),
                                                         color = colors.azureAccent
                                                     )
@@ -1876,6 +1879,7 @@ private fun ExportCsvActionRow(
             .defaultMinSize(minHeight = 64.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(colors.inputSurface, RoundedCornerShape(14.dp))
+            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -2006,6 +2010,7 @@ fun RestoreBackupConfirmSheet(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(colors.inputSurface, RoundedCornerShape(14.dp))
+                        .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Text(

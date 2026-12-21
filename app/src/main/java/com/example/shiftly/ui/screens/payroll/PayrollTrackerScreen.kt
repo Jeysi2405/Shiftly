@@ -348,7 +348,7 @@ fun PayrollTrackerScreen(
                                     text = "YTD shift pay",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = GoogleSansFontFamily,
-                                        fontSize = 11.sp
+                                        fontSize = 12.sp
                                     ),
                                     color = colors.textMuted
                                 )
@@ -370,7 +370,7 @@ fun PayrollTrackerScreen(
                                     text = "Projected year-end",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = GoogleSansFontFamily,
-                                        fontSize = 11.sp
+                                        fontSize = 12.sp
                                     ),
                                     color = colors.textMuted
                                 )
@@ -400,12 +400,8 @@ fun PayrollTrackerScreen(
                         ) {
                             Text(
                                 text = "Deductions",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textMuted,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.iconNeutral,
                                 modifier = Modifier.semantics { heading() }
                             )
                             Text(
@@ -524,12 +520,8 @@ fun PayrollTrackerScreen(
                         ) {
                             Text(
                                 text = "Monthly breakdown",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textMuted,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.iconNeutral,
                                 modifier = Modifier.semantics { heading() }
                             )
                             Box(
@@ -549,7 +541,7 @@ fun PayrollTrackerScreen(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp
+                                        fontSize = 12.sp
                                     ),
                                     color = colors.azureAccent,
                                     maxLines = 1

@@ -507,12 +507,8 @@ private fun SettingsScreenContent(
                         Column {
                             Text(
                                 text = "Data",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textMuted,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.iconNeutral,
                                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                             )
                             SettingsOutlinedGroupBox {
@@ -539,12 +535,8 @@ private fun SettingsScreenContent(
                         Column {
                             Text(
                                 text = "App",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textMuted,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.iconNeutral,
                                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                             )
                             SettingsOutlinedGroupBox {
@@ -575,12 +567,8 @@ private fun SettingsScreenContent(
                         Column {
                             Text(
                                 text = "Legal",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textMuted,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.iconNeutral,
                                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                             )
                             SettingsOutlinedGroupBox {

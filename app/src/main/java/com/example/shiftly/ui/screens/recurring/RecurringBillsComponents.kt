@@ -256,7 +256,7 @@ fun RecurringBillRowItem(
                     text = bill.note,
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontSize = 11.5.sp
+                        fontSize = 12.sp
                     ),
                     color = colors.textMuted,
                     maxLines = 1,
@@ -300,7 +300,7 @@ fun RecurringBillRowItem(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp
+                            fontSize = 12.sp
                         ),
                         color = colors.mintTextOnSurface
                     )
@@ -323,7 +323,7 @@ fun RecurringBillRowItem(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp
+                            fontSize = 12.sp
                         ),
                         color = colors.azureAccent
                     )

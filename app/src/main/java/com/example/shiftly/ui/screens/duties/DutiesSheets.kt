@@ -70,8 +70,10 @@ import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyManualTimeRangeDialog
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetHeader
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
@@ -172,7 +174,10 @@ fun DayTypePickerBottomSheet(
             shape = ShiftlyShapes.Card,
             color = colors.inputSurface,
             shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ShiftlyShapes.Card)
+                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
         ) {
             Column(
                 modifier = Modifier
@@ -452,7 +457,10 @@ fun EstimatedPayBreakdownCard(
         shape = RoundedCornerShape(14.dp),
         color = colors.inputSurface,
         shadowElevation = 0.dp,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
     ) {
         Column(
             modifier = Modifier
@@ -684,6 +692,7 @@ fun ScheduledTimePickerBottomSheet(
                             .fillMaxWidth()
                             .clip(emptyShape)
                             .background(colors.inputSurface)
+                            .shiftlyCardDepthOutline(emptyShape, ShiftlyOutlineVariant.INPUT)
                             .padding(horizontal = 16.dp, vertical = 24.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -723,6 +732,13 @@ fun ScheduledTimePickerBottomSheet(
                                             .background(
                                                 if (isSelected) colors.azurePrimary else colors.inputSurface,
                                                 tileShape
+                                            )
+                                            .then(
+                                                if (!isSelected) {
+                                                    Modifier.shiftlyCardDepthOutline(tileShape, ShiftlyOutlineVariant.INPUT)
+                                                } else {
+                                                    Modifier
+                                                }
                                             )
                                             .combinedClickable(
                                                 onClick = {
@@ -1357,7 +1373,10 @@ fun ShiftDayPreviewBottomSheet(
                         shape = RoundedCornerShape(14.dp),
                         color = colors.inputSurface,
                         shadowElevation = 0.dp,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
                     ) {
                         Column(
                             modifier = Modifier

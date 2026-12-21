@@ -71,6 +71,7 @@ import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.shiftlyCard
@@ -488,12 +489,8 @@ fun WalletsScreen(
             item(key = "accounts_header") {
                 Text(
                     text = "Accounts and wallets",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
-                    ),
-                    color = colors.textMuted,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.iconNeutral,
                     modifier = Modifier
                         .padding(horizontal = 2.dp)
                         .semantics { heading() }
@@ -630,12 +627,8 @@ fun WalletsScreen(
                 item(key = "transfers_header") {
                     Text(
                         text = "Recent transfers",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textMuted,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.iconNeutral,
                         modifier = Modifier
                             .padding(horizontal = 2.dp)
                             .semantics { heading() }
@@ -970,6 +963,7 @@ private fun NewAccountChoiceSheet(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(flatFill)
+                    .shiftlyCardDepthOutline(RoundedCornerShape(16.dp), ShiftlyOutlineVariant.INPUT)
                     .clickable(role = Role.Button) {
                         haptics.lightTick()
                         onAddCard()
@@ -1010,6 +1004,7 @@ private fun NewAccountChoiceSheet(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(flatFill)
+                    .shiftlyCardDepthOutline(RoundedCornerShape(16.dp), ShiftlyOutlineVariant.INPUT)
                     .clickable(role = Role.Button) {
                         haptics.lightTick()
                         onAddWallet()
@@ -1559,6 +1554,7 @@ private fun WalletSelectorChip(
                 .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(fillColor)
+                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             contentAlignment = Alignment.CenterStart
@@ -1606,6 +1602,7 @@ private fun WalletFlatField(
                 .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(fillColor)
+                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

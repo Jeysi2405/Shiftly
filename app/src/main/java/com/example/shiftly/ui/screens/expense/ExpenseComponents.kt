@@ -83,6 +83,7 @@ import coil.size.Scale
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
@@ -305,7 +306,7 @@ fun ExpenseSummaryCard(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = 11.sp
+                                    fontSize = 12.sp
                                 ).tabular(),
                                 color = if (isActive) colors.textPrimary else colors.textSecondary,
                                 maxLines = 1
@@ -460,7 +461,7 @@ fun ExpenseDayGroupRow(
                     text = "${categoryDisplayLabel(expense.category)} · $walletLabel",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     ).tabular(),
                     color = colors.textMuted,
                     maxLines = 1,
@@ -494,7 +495,7 @@ fun ExpenseDayGroupRow(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 10.sp
+                                fontSize = 12.sp
                             ),
                             color = colors.azureAccent
                         )
@@ -589,7 +590,7 @@ fun ExpenseItemCard(
                         text = "${categoryDisplayLabel(expense.category)} · $walletLabel · $dateLabel",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = GoogleSansFontFamily,
-                            fontSize = 11.sp
+                            fontSize = 12.sp
                         ).tabular(),
                         color = colors.textMuted,
                         maxLines = 1,
@@ -623,7 +624,7 @@ fun ExpenseItemCard(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 10.sp
+                                    fontSize = 12.sp
                                 ),
                                 color = colors.azureAccent
                             )
@@ -1433,6 +1434,13 @@ fun CategoryPromptSheet(
                                             color = if (isSelected) colors.azurePrimary else colors.inputSurface,
                                             shape = RoundedCornerShape(14.dp)
                                         )
+                                        .then(
+                                            if (!isSelected) {
+                                                Modifier.shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
                                         .shiftlyPressClickable(role = Role.RadioButton) {
                                             haptics.lightTick()
                                             onSelectCategory(category)
@@ -1529,6 +1537,8 @@ fun ReceiptViewerDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .shiftlyDialogEntrance()
+                .clip(ShiftlyShapes.Dialog)
+                .shiftlyCardDepthOutline(ShiftlyShapes.Dialog, ShiftlyOutlineVariant.CARD)
         ) {
             Column(
                 modifier = Modifier

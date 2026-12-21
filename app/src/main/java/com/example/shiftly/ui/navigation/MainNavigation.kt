@@ -137,8 +137,10 @@ import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
@@ -2384,7 +2386,7 @@ private fun SelectLoanGridBottomSheet(
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
-                                                fontSize = 11.sp
+                                                fontSize = 12.sp
                                             ).tabular(),
                                             color = colors.textMuted,
                                             maxLines = 1
@@ -2582,7 +2584,10 @@ internal fun QuickAddWalletPickerSheet(
                     shape = ShiftlyShapes.Card,
                     color = colors.inputSurface,
                     shadowElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(ShiftlyShapes.Card)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
                 ) {
                     Column(
                         modifier = Modifier
@@ -2647,7 +2652,7 @@ internal fun QuickAddWalletPickerSheet(
                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                     fontFamily = GoogleSansFontFamily,
                                                     fontWeight = FontWeight.Medium,
-                                                    fontSize = 11.sp
+                                                    fontSize = 12.sp
                                                 ).tabular(),
                                                 color = if (isSelected) colors.onAccent.copy(alpha = 0.8f) else colors.textMuted,
                                                 maxLines = 1
@@ -2660,7 +2665,7 @@ internal fun QuickAddWalletPickerSheet(
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
-                                                fontSize = 11.sp
+                                                fontSize = 12.sp
                                             ),
                                             color = if (isSelected) colors.onAccent.copy(alpha = 0.9f) else colors.iosOrange,
                                             maxLines = 1
@@ -2780,12 +2785,15 @@ fun FloatingPillBottomBar(
         tonalElevation = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Subtle hairline top divider
+            // Subtle hairline top divider matching the unified outline system
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.border.copy(alpha = if (colors.isDark) 0.7f else 0.65f))
+                    .height(0.75.dp)
+                    .background(
+                        if (colors.isDark) Color.White.copy(alpha = 0.10f)
+                        else Color(0xFF1A2233).copy(alpha = 0.10f)
+                    )
             )
 
             Box(
@@ -2955,8 +2963,8 @@ private fun BottomNavItemSlot(
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp
                 ),
                 color = itemTint,
                 textAlign = TextAlign.Center,

@@ -405,11 +405,8 @@ fun DutiesScreenContent(
                     ) {
                         Text(
                             text = "Shift history",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colors.textPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.iconNeutral,
                             modifier = Modifier.semantics { heading() }
                         )
                         Text(

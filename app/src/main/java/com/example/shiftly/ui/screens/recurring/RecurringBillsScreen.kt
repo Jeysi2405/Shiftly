@@ -318,12 +318,8 @@ private fun RecurringBillsGroupSection(
     ) {
         Text(
             text = header,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp
-            ),
-            color = colors.textMuted,
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.iconNeutral,
             modifier = Modifier
                 .padding(horizontal = 2.dp)
                 .semantics { heading() }

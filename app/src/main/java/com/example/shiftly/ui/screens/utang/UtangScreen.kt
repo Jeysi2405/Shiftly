@@ -470,7 +470,7 @@ fun UtangScreen(
                                             text = "Settled",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = GoogleSansFontFamily,
-                                                fontSize = 11.sp
+                                                fontSize = 12.sp
                                             ),
                                             color = colors.mintTextOnSurface
                                         )

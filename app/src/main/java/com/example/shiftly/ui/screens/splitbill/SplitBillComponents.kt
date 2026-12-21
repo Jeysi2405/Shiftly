@@ -658,7 +658,7 @@ fun SplitBillLogItemCard(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     ).tabular(),
                     color = if (allPaid) colors.mintTextOnSurface else colors.azureAccent,
                     modifier = Modifier

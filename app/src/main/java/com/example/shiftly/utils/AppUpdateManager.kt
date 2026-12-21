@@ -105,8 +105,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.3",
+            versionName = "4.7.4",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned outlines across cards, group boxes, bottom sheets, dialogs, and input boxes with an ultra-subtle hairline rim",
+                "Calibrated Google Sans text sizing, spacing, and alignment across every screen for cleaner readability",
+                "Unified section headers across all screens to a larger crisp white style",
+                "Increased tiny labels, badges, and subtitles to a clear minimum size so everything is easy to read"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.3",
+            publishedDate = "",
             changes = listOf(
                 "Made all icons across the app crisp white while keeping the bottom navigation bar icons as they are",
                 "Added smooth micro-animations when screens, bottom sheets, dialogs, and icons open or respond",

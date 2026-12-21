@@ -86,6 +86,8 @@ import androidx.compose.ui.zIndex
 import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.data.local.CardCrypto
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -374,13 +376,8 @@ fun HomeStackedCardWallet(
             ) {
                 Text(
                     text = "Wallet",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp
-                    ),
-                    color = colors.textMuted,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.iconNeutral,
                     modifier = Modifier.semantics { heading() }
                 )
                 if (cards.size > 1) {
@@ -395,7 +392,7 @@ fun HomeStackedCardWallet(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontFeatureSettings = "tnum"
                             ),
                             color = colors.textSecondary
@@ -449,7 +446,7 @@ fun HomeStackedCardWallet(
                     text = "Encrypted",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     ),
                     color = colors.textSecondary
                 )
@@ -904,7 +901,7 @@ private fun FlippableBankCard(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 10.sp
+                                fontSize = 12.sp
                             ),
                             color = contentColor
                         )
@@ -985,8 +982,8 @@ private fun CardSecretRow(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = GoogleSansFontFamily,
-                    fontSize = 9.sp,
-                    lineHeight = 11.sp
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp
                 ),
                 color = secondaryColor
             )
@@ -995,8 +992,8 @@ private fun CardSecretRow(
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    lineHeight = 13.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontFeatureSettings = "tnum"
                 ),
                 color = contentColor,
@@ -1501,6 +1498,7 @@ private fun FlatLabeledField(
                 .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(fillColor)
+                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
                 .padding(start = 14.dp, end = if (trailingIcon != null) 2.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1567,7 +1565,7 @@ private fun FlatLabeledField(
                 text = errorText,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = GoogleSansFontFamily,
-                    fontSize = 11.sp
+                    fontSize = 12.sp
                 ),
                 color = colors.coralBright
             )

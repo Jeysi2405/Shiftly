@@ -491,12 +491,8 @@ fun ExpenseScreenContent(
                         ) {
                             Text(
                                 text = dayHeaderLabel,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textMuted,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.iconNeutral,
                                 maxLines = 1,
                                 modifier = Modifier
                                     .padding(horizontal = 4.dp)

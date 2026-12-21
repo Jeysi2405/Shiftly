@@ -328,7 +328,7 @@ fun TimeBreakdownCard(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = GoogleSansFontFamily,
-                            fontSize = 11.5.sp
+                            fontSize = 12.sp
                         ).tabular(),
                         color = colors.textSecondary,
                         maxLines = 1,
@@ -523,7 +523,7 @@ private fun CutoffIncomeColumn(
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 11.sp
+                fontSize = 12.sp
             ).tabular(),
             color = colors.textSecondary,
             maxLines = 1,
@@ -684,7 +684,7 @@ private fun TimeBreakdownTile(
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 11.sp
+                fontSize = 12.sp
             ),
             color = colors.textSecondary,
             maxLines = 1,
@@ -1082,7 +1082,7 @@ fun ShiftHistoryItemCard(
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 19.sp
+                                fontSize = 20.sp
                             ).tabular(),
                             color = colors.textPrimary,
                             maxLines = 1
@@ -1093,7 +1093,7 @@ fun ShiftHistoryItemCard(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp
+                                    fontSize = 12.sp
                                 ).tabular(),
                                 color = colors.nightDiffPurple
                             )
@@ -1104,7 +1104,7 @@ fun ShiftHistoryItemCard(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp
+                                    fontSize = 12.sp
                                 ).tabular(),
                                 color = colors.azureAccent
                             )

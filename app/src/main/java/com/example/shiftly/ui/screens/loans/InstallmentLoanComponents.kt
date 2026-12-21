@@ -317,7 +317,7 @@ private fun InstallmentLoanSummaryCard(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     ).tabular(),
                     color = if (isCompleted) colors.mintInk else colors.textMuted,
                     maxLines = 1
@@ -408,7 +408,7 @@ private fun InstallmentLoanSummaryCard(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     ).tabular(),
                     color = colors.textMuted,
                     maxLines = 1,
@@ -420,7 +420,7 @@ private fun InstallmentLoanSummaryCard(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     ).tabular(),
                     color = if (status == LoanDueStatus.OVERDUE) colors.coralInk else colors.textMuted,
                     maxLines = 1
@@ -480,7 +480,7 @@ private fun LoanStatusBadge(
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp
+                fontSize = 12.sp
             ).tabular(),
             color = textColor,
             maxLines = 1
@@ -510,7 +510,7 @@ private fun LoanBreakdownCell(
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 11.sp
+                fontSize = 12.sp
             ),
             color = colors.textMuted,
             maxLines = 1,
@@ -1772,7 +1772,7 @@ private fun LoanPaymentRowItem(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp
+                            fontSize = 12.sp
                         ),
                         color = colors.textMuted,
                         maxLines = 1,

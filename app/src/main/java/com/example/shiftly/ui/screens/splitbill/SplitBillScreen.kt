@@ -275,12 +275,8 @@ fun SplitBillScreenContent(
                 ) {
                     Text(
                         text = "History",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textMuted,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.iconNeutral,
                         modifier = Modifier.semantics { heading() }
                     )
                     if (state.totalBillsCount > 0) {
@@ -315,12 +311,8 @@ fun SplitBillScreenContent(
                     ) {
                         Text(
                             text = dayHeaderLabel,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textMuted,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.iconNeutral,
                             maxLines = 1,
                             modifier = Modifier
                                 .padding(horizontal = 4.dp)

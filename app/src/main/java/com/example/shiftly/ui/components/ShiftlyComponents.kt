@@ -165,39 +165,52 @@ private val SheetFieldLabelSpacing = ShiftlySpacing.LabelGap
 private val SheetInputHeight = ShiftlySpacing.InputHeight
 private val SheetButtonHeight = ShiftlySpacing.ButtonHeight
 
+enum class ShiftlyOutlineVariant {
+    CARD,
+    INPUT,
+    SHEET
+}
+
 /**
- * Top-lit 3D glass bevel depth outline for dashboard/list cards and group boxes:
- * subtle bright top rim fading into a softer bottom edge plus faint top inner sheen in Dark mode.
+ * Ultra-subtle Apple/Linear-style hairline rim with a delicate top-edge light catch
+ * and continuous soft border around all four edges (zero top wash or disappearing bottom edge).
  */
 @Composable
-fun Modifier.shiftlyCardDepthOutline(shape: Shape = ShiftlyShapes.Card): Modifier {
+fun Modifier.shiftlyCardDepthOutline(
+    shape: Shape = ShiftlyShapes.Card,
+    variant: ShiftlyOutlineVariant = ShiftlyOutlineVariant.CARD
+): Modifier {
     val colors = ShiftlyColors.current
-    val borderBrush = if (colors.isDark) {
-        Brush.verticalGradient(
-            0.0f to Color.White.copy(alpha = 0.20f),
-            0.42f to Color.White.copy(alpha = 0.07f),
-            1.0f to Color.Black.copy(alpha = 0.45f)
-        )
-    } else {
-        Brush.verticalGradient(
-            0.0f to Color.White.copy(alpha = 0.90f),
-            0.45f to Color(0xFF1A2233).copy(alpha = 0.08f),
-            1.0f to Color(0xFF1A2233).copy(alpha = 0.16f)
-        )
+    val strokeWidth = when (variant) {
+        ShiftlyOutlineVariant.CARD, ShiftlyOutlineVariant.SHEET -> 0.75.dp
+        ShiftlyOutlineVariant.INPUT -> 0.6.dp
     }
-    return this
-        .drawWithContent {
-            drawContent()
-            if (colors.isDark) {
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        0.0f to Color.White.copy(alpha = 0.045f),
-                        0.28f to Color.Transparent
-                    )
-                )
-            }
+    val borderBrush = if (colors.isDark) {
+        when (variant) {
+            ShiftlyOutlineVariant.CARD, ShiftlyOutlineVariant.SHEET -> Brush.verticalGradient(
+                0.0f to Color.White.copy(alpha = 0.14f),
+                0.25f to Color.White.copy(alpha = 0.08f),
+                1.0f to Color.White.copy(alpha = 0.06f)
+            )
+            ShiftlyOutlineVariant.INPUT -> Brush.verticalGradient(
+                0.0f to Color.White.copy(alpha = 0.10f),
+                0.30f to Color.White.copy(alpha = 0.06f),
+                1.0f to Color.White.copy(alpha = 0.045f)
+            )
         }
-        .border(width = 1.dp, brush = borderBrush, shape = shape)
+    } else {
+        when (variant) {
+            ShiftlyOutlineVariant.CARD, ShiftlyOutlineVariant.SHEET -> Brush.verticalGradient(
+                0.0f to Color(0xFF1A2233).copy(alpha = 0.07f),
+                1.0f to Color(0xFF1A2233).copy(alpha = 0.13f)
+            )
+            ShiftlyOutlineVariant.INPUT -> Brush.verticalGradient(
+                0.0f to Color(0xFF1A2233).copy(alpha = 0.06f),
+                1.0f to Color(0xFF1A2233).copy(alpha = 0.10f)
+            )
+        }
+    }
+    return this.border(width = strokeWidth, brush = borderBrush, shape = shape)
 }
 
 /**
@@ -223,16 +236,16 @@ fun Modifier.shiftlyCard(
 fun ShiftlySectionHeader(
     text: String,
     modifier: Modifier = Modifier,
-    fontSize: TextUnit = 13.sp,
-    color: Color = ShiftlyColors.current.textMuted
+    fontSize: TextUnit = 17.sp,
+    color: Color = ShiftlyColors.current.iconNeutral
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium.copy(
+        style = MaterialTheme.typography.titleMedium.copy(
             fontFamily = GoogleSansFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = fontSize,
-            lineHeight = (fontSize.value + 4f).sp
+            lineHeight = (fontSize.value + 5f).sp
         ),
         color = color,
         maxLines = 1,
@@ -900,6 +913,8 @@ fun ShiftlyDialogShell(
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()
                     .shiftlyDialogEntrance()
+                    .clip(DialogCardShape)
+                    .shiftlyCardDepthOutline(DialogCardShape, ShiftlyOutlineVariant.CARD)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -1296,7 +1311,7 @@ fun ShiftlyDatePickerDialog(
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 11.sp
+                                            fontSize = 12.sp
                                         ),
                                         color = colors.textSecondary
                                     )
@@ -2294,7 +2309,9 @@ fun ShiftlyGlassCard(
                 if (showBorder) {
                     Modifier.border(width = 1.dp, color = colors.hairlineRim, shape = shape)
                 } else if (containerColor == colors.card) {
-                    Modifier.shiftlyCardDepthOutline(shape = shape)
+                    Modifier.shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.CARD)
+                } else if (containerColor == colors.inputSurface) {
+                    Modifier.shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.INPUT)
                 } else {
                     Modifier
                 }
@@ -3068,7 +3085,7 @@ fun ShiftlySectionHeader(
     onTrailingClick: (() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
-    val titleColor = colors.textPrimary
+    val titleColor = colors.iconNeutral
     val countTextColor = colors.textSecondary
 
     Row(
@@ -3170,6 +3187,8 @@ fun ShiftlyConfirmDialog(
                     .widthIn(max = 380.dp)
                     .fillMaxWidth()
                     .shiftlyDialogEntrance()
+                    .clip(DialogCardShape)
+                    .shiftlyCardDepthOutline(DialogCardShape, ShiftlyOutlineVariant.CARD)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -3262,6 +3281,8 @@ fun ShiftlyDeleteConfirmDialog(
                     .widthIn(max = 380.dp)
                     .fillMaxWidth()
                     .shiftlyDialogEntrance()
+                    .clip(DialogCardShape)
+                    .shiftlyCardDepthOutline(DialogCardShape, ShiftlyOutlineVariant.CARD)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -3530,6 +3551,14 @@ fun ShiftlyFormTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = SheetInputHeight)
+                .clip(ControlBoxShape)
+                .then(
+                    if (!showBorder) {
+                        Modifier.shiftlyCardDepthOutline(ControlBoxShape, ShiftlyOutlineVariant.INPUT)
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             Row(
                 modifier = Modifier
@@ -3655,6 +3684,13 @@ fun ShiftlyFormSelectorField(
                 .fillMaxWidth()
                 .heightIn(min = SheetInputHeight)
                 .clip(ControlBoxShape)
+                .then(
+                    if (!showBorder) {
+                        Modifier.shiftlyCardDepthOutline(ControlBoxShape, ShiftlyOutlineVariant.INPUT)
+                    } else {
+                        Modifier
+                    }
+                )
                 .shiftlyPressClickable(role = Role.Button, onClick = onClick)
         ) {
             Row(
