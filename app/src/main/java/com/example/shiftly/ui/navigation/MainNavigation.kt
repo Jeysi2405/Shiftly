@@ -21,7 +21,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -156,7 +155,6 @@ import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
-import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.ToolsScreen
 import com.example.shiftly.ui.screens.duties.AddScheduledTimeBottomSheet
@@ -176,6 +174,7 @@ import com.example.shiftly.ui.screens.loans.EditLoanScreen
 import com.example.shiftly.ui.screens.loans.LoanDetailScreen
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.oledFlatSurface
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.payroll.PayrollTrackerScreen
 import com.example.shiftly.ui.screens.profile.ProfileScreen
 import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
@@ -848,8 +847,6 @@ private fun MainDashboardShell(
     }
 }
 
-private val QuickReceiptThumbShape = RoundedCornerShape(14.dp)
-private val QuickLoanCardShape = RoundedCornerShape(16.dp)
 private val QuickActionSheetShape = SmokedSheetTopShape
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1416,7 +1413,7 @@ private fun QuickExpenseFormContent(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(34.dp)
+                        .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .background(colors.inputSurface, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
@@ -1561,7 +1558,7 @@ private fun QuickExpenseFormContent(
                                 }
                             }
                         },
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.Close,
@@ -1591,7 +1588,7 @@ private fun QuickExpenseFormContent(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier
-                            .height(36.dp)
+                            .heightIn(min = 48.dp)
                             .shiftlyPressEffect(galleryInteraction)
                     ) {
                         Icon(
@@ -1641,7 +1638,7 @@ private fun QuickExpenseFormContent(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier
-                            .height(36.dp)
+                            .heightIn(min = 48.dp)
                             .shiftlyPressEffect(cameraInteraction)
                     ) {
                         Icon(
@@ -1793,7 +1790,6 @@ private fun QuickShiftFormContent(
     var shiftNote by remember { mutableStateOf("") }
 
     var showDatePicker by remember { mutableStateOf(false) }
-    var showManualTimeFields by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndTimePicker by remember { mutableStateOf(false) }
     var showDayTypePicker by remember { mutableStateOf(false) }
@@ -1826,11 +1822,6 @@ private fun QuickShiftFormContent(
 
     val startLocal = remember(startHour, startMinute) { LocalTime.of(startHour, startMinute) }
     val endLocal = remember(endHour, endMinute) { LocalTime.of(endHour, endMinute) }
-    val dayTypeLabel = remember(selectedDayType) {
-        selectedDayType.holidayBadge?.let { "${selectedDayType.shortLabel} ($it)" }
-            ?: selectedDayType.shortLabel
-    }
-    val hasManualTime = hasChosenTime && displayedMatchedPreset == null
 
     val computedShiftPreview = remember(
         selectedDate,
@@ -1969,7 +1960,7 @@ private fun QuickShiftFormContent(
         }
 
         ShiftlyBlueSaveButton(
-            text = "Save Shift",
+            text = "Save shift",
             enabled = canSaveShift,
             onClick = {
                 if (canSaveShift) {
@@ -2119,6 +2110,7 @@ private fun QuickShiftTimeSheet(
     onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
     val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -2142,9 +2134,22 @@ private fun QuickShiftTimeSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(colors.dragHandle)
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -2154,16 +2159,40 @@ private fun QuickShiftTimeSheet(
                         text = "Shift time",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontFamily = SpaceGroteskFontFamily,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp
                         ),
-                        color = colors.textPrimary
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
                     )
-                    TextButton(onClick = onSavePreset) {
+                    TextButton(
+                        onClick = {
+                            haptics.lightTick()
+                            onSavePreset()
+                        },
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
                         Text(
                             text = "+ Save preset",
                             fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.azureAccent
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            onDismiss()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.Close,
+                            contentDescription = "Close",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -2204,8 +2233,11 @@ private fun QuickShiftTimeSheet(
                                     color = if (isSelected) colors.azureAccent else colors.textPrimary
                                 )
                                 IconButton(
-                                    onClick = { onDeletePreset(preset.id) },
-                                    modifier = Modifier.size(36.dp)
+                                    onClick = {
+                                        haptics.lightTick()
+                                        onDeletePreset(preset.id)
+                                    },
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = PhosphorIcons.Close,
@@ -2305,7 +2337,7 @@ private fun QuickLoanFormContent(
             }
 
             ShiftlyBlueSaveButton(
-                text = "Add Loan",
+                text = "Add loan",
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onOpenAddLoan()
@@ -2446,7 +2478,7 @@ private fun QuickLoanFormContent(
                 loan = selectedLoan,
                 currencySymbol = currencySymbol,
                 showLoanHeader = false,
-                submitLabel = "Log Payment",
+                submitLabel = "Log payment",
                 onAmountChange = { enteredLoanAmount = it },
                 onSave = { amountPaid, datePaidMillis ->
                     val targetLoan = selectedLoan ?: return@HomeLoanPaymentFormContent
@@ -2532,18 +2564,54 @@ private fun SelectLoanGridBottomSheet(
                     .navigationBarsPadding()
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(
-                    text = "Select Loan",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() }
-                )
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(colors.dragHandle)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Select loan",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = SpaceGroteskFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp
+                        ),
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                    )
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            onDismiss()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.Close,
+                            contentDescription = "Close",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
 
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -2564,7 +2632,7 @@ private fun SelectLoanGridBottomSheet(
                                         .oledFlatSurface(
                                             shape = RoundedCornerShape(14.dp),
                                             backgroundColor = if (isSelected) colors.navActivePillFill else colors.inputSurface,
-                                            borderColor = if (isSelected) colors.azureAccent.copy(alpha = 0.45f) else colors.border
+                                            borderColor = Color.Transparent
                                         )
                                         .shiftlyPressEffect(cardInteraction)
                                         .clickable(
@@ -2595,7 +2663,7 @@ private fun SelectLoanGridBottomSheet(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = ShiftlyFormatters.formatCurrency(currencySymbol, loan.remainingBalance),
+                                            text = formatHomeCurrency(currencySymbol, loan.remainingBalance),
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = DmSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
@@ -2613,11 +2681,6 @@ private fun SelectLoanGridBottomSheet(
                         }
                     }
                 }
-
-                ShiftlyRedCloseButton(
-                    text = "Close",
-                    onClick = onDismiss
-                )
             }
         }
     }
@@ -3261,17 +3324,8 @@ private fun Modifier.trensitFrostedNavBarGlass(): Modifier {
     return this.oledFlatSurface(
         shape = FloatingGlassNavBarShape,
         backgroundColor = colors.card,
-        borderColor = Color.Transparent
-    )
-}
-
-@Composable
-private fun Modifier.flatBlueFab(): Modifier {
-    val colors = ShiftlyColors.current
-    return this.oledFlatSurface(
-        shape = CircleShape,
-        backgroundColor = colors.azurePrimary,
-        borderColor = Color.Transparent
+        borderColor = Color.Transparent,
+        shadowElevation = if (colors.isDark) 0.dp else 6.dp
     )
 }
 
@@ -3402,8 +3456,9 @@ fun FloatingPillBottomBar(
                         scaleX = fabScale
                         scaleY = fabScale
                     }
+                    .shiftlyLightCardElevation(shape = CircleShape, elevation = 6.dp)
                     .clip(CircleShape)
-                    .background(colors.azureAccent, CircleShape)
+                    .background(colors.azurePrimary, CircleShape)
                     .clickable(
                         interactionSource = fabInteraction,
                         indication = null,

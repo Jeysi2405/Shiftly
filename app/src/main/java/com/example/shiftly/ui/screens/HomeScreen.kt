@@ -1,5 +1,7 @@
 package com.example.shiftly.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,6 +9,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -14,13 +18,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,7 +43,6 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.CutoffWindow
-import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.ZoneId
 import com.example.shiftly.ui.components.icons.PhosphorIcons
@@ -154,7 +160,7 @@ fun HomeScreen(
                 ) { saved ->
                     if (saved) {
                         onShowMessage(
-                            "Paid ${ShiftlyFormatters.formatCurrency(state.currencySymbol, amountPaid)} for ${activeLoan.name}"
+                            "Paid ${formatHomeCurrency(state.currencySymbol, amountPaid)} for ${activeLoan.name}"
                         )
                     }
                 }
@@ -212,6 +218,7 @@ fun HomeScreenContent(
     val attentionItems = remember(
         state.pendingSplitsOwed,
         state.pendingSplitBillCount,
+        state.balancesHidden,
         currency
     ) {
         buildList {
@@ -219,7 +226,11 @@ fun HomeScreenContent(
                 add(
                     HomeAttentionItem(
                         id = "pending_splits",
-                        title = "${ShiftlyFormatters.formatCurrency(currency, state.pendingSplitsOwed)} owed to you",
+                        title = if (state.balancesHidden) {
+                            "${currency}•••• owed to you"
+                        } else {
+                            "${formatHomeCurrency(currency, state.pendingSplitsOwed)} owed to you"
+                        },
                         subtitle = if (state.pendingSplitBillCount == 1) {
                             "1 split bill awaiting payment"
                         } else {
@@ -327,6 +338,28 @@ fun HomeScreenContent(
                 }
             }
         }
+
+        val showTopFade by remember(listState) {
+            derivedStateOf { listState.canScrollBackward }
+        }
+        val topFadeAlpha by animateFloatAsState(
+            targetValue = if (showTopFade) 1f else 0f,
+            animationSpec = tween(durationMillis = 160),
+            label = "homeTopFadeAlpha"
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(22.dp)
+                .graphicsLayer { alpha = topFadeAlpha }
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(colors.background, Color.Transparent)
+                    )
+                )
+        )
 
         if (isInboxOpen) {
             NotificationInboxBottomSheet(

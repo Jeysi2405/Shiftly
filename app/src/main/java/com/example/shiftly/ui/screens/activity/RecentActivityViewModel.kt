@@ -115,6 +115,7 @@ data class RecentActivityGroup(
 @Immutable
 data class RecentActivityUiState(
     val currencySymbol: String = "₱",
+    val balancesHidden: Boolean = false,
     val searchQuery: String = "",
     val selectedFilter: ActivityFilterType = ActivityFilterType.ALL,
     val totalCount: Int = 0,
@@ -155,7 +156,7 @@ class RecentActivityViewModel(
                 .getOrNull()
                 ?.takeIf { it.isNotBlank() }
                 ?: "Regular"
-            val title = shift.overtimeNote.trim().ifBlank { "Duty Shift" }
+            val title = shift.overtimeNote.trim().ifBlank { "Duty shift" }
             val meta = listOf("Shift", dateLabel, dayTypeLabel, dur)
                 .filter { it.isNotBlank() }
                 .joinToString(" · ")
@@ -239,10 +240,11 @@ class RecentActivityViewModel(
 
     val uiState: StateFlow<RecentActivityUiState> = combine(
         repository.currencySymbol,
+        repository.balancesHidden,
         allItemsFlow,
         searchQueryFlow,
         selectedFilterFlow
-    ) { currency, items, query, filter ->
+    ) { currency, balancesHidden, items, query, filter ->
         val filteredByType = when (filter) {
             ActivityFilterType.ALL -> items
             ActivityFilterType.SHIFTS -> items.filterIsInstance<RecentActivityItem.Shift>()
@@ -271,6 +273,7 @@ class RecentActivityViewModel(
 
         RecentActivityUiState(
             currencySymbol = currency,
+            balancesHidden = balancesHidden,
             searchQuery = query,
             selectedFilter = filter,
             totalCount = items.size,

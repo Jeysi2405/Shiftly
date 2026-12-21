@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.BankCardEntity
+import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.util.Locale
@@ -406,9 +407,9 @@ internal fun CardColorPickerSheet(
     val scrollState = rememberScrollState()
     val showTopFade by remember { derivedStateOf { scrollState.value > 4 } }
 
-    val sheetBackground = if (colors.isDark) Color(0xFF000000) else colors.sheetSurface
-    val flatFill = if (colors.isDark) Color(0xFF16161A) else colors.inputSurface
-    val flatFillActive = if (colors.isDark) Color(0xFF23252C) else colors.cardElevated
+    val sheetBackground = colors.sheetSurface
+    val flatFill = colors.inputSurface
+    val flatFillActive = if (colors.isDark) colors.cardElevated else colors.card
 
     var styleMode by remember { mutableStateOf(initialStyle.styleMode) }
     var gradientDirection by remember { mutableStateOf(initialStyle.gradientDirection) }
@@ -463,6 +464,8 @@ internal fun CardColorPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = sheetBackground,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -473,7 +476,7 @@ internal fun CardColorPickerSheet(
                     .background(colors.dragHandle)
             )
         },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
@@ -550,7 +553,7 @@ internal fun CardColorPickerSheet(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .defaultMinSize(minHeight = 40.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(if (selected) flatFillActive else Color.Transparent)
                                     .clickable(role = Role.Tab) {
@@ -849,7 +852,7 @@ internal fun CardColorPickerSheet(
                         haptics.lightTick()
                         onApply(draftStyle)
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.azurePrimary,
                         contentColor = colors.onAccent
@@ -907,7 +910,7 @@ private fun <T> FlatOptionStrip(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 40.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(if (isSelected) activeFill else Color.Transparent)
                         .clickable(role = Role.Tab) { onSelect(option) }

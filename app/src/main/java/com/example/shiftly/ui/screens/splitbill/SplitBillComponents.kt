@@ -58,6 +58,9 @@ import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.ui.components.ShiftlyConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -100,6 +103,7 @@ fun SplitBillSummaryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .shiftlyLightCardElevation(shape = RoundedCornerShape(22.dp), elevation = 2.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(colors.card)
             .padding(18.dp),
@@ -176,12 +180,14 @@ fun NewSplitBillBottomSheet(
 ) {
     val colors = ShiftlyColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetBg = if (colors.isDark) Color(0xFF000000) else colors.sheetSurface
+    val sheetBg = colors.sheetSurface
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = sheetBg,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -192,7 +198,7 @@ fun NewSplitBillBottomSheet(
                     .background(colors.dragHandle)
             )
         },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = SmokedSheetTopShape
     ) {
         NewSplitBillSheetContent(
             currencySymbol = currencySymbol,
@@ -222,7 +228,7 @@ fun NewSplitBillSheetContent(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    val flatFill = if (colors.isDark) Color(0xFF16161A) else colors.inputSurface
+    val flatFill = colors.inputSurface
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
 
     var titleInput by remember { mutableStateOf(initialTitle) }
@@ -359,7 +365,7 @@ fun NewSplitBillSheetContent(
 
                     Row(
                         modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .clip(CircleShape)
                             .background(flatFill)
                             .shiftlyPressClickable(enabled = personCount < 20) {
@@ -443,7 +449,7 @@ fun NewSplitBillSheetContent(
 
                             Row(
                                 modifier = Modifier
-                                    .defaultMinSize(minHeight = 32.dp)
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                     .clip(CircleShape)
                                     .background(if (isPaid) colors.mintContainer else colors.background)
                                     .clickable(role = Role.Switch) {
@@ -480,7 +486,7 @@ fun NewSplitBillSheetContent(
                                         customPaidStates.removeAt(index)
                                         personCount--
                                     },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = PhosphorIcons.Close,
@@ -552,7 +558,7 @@ fun NewSplitBillSheetContent(
                     }
                 },
                 enabled = isValid,
-                shape = RoundedCornerShape(16.dp),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.azurePrimary,
                     contentColor = colors.onAccent,
@@ -827,6 +833,7 @@ fun SplitBillLogItemCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .shiftlyLightCardElevation(shape = RoundedCornerShape(14.dp), elevation = 1.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(colors.card)
                         .heightIn(min = 52.dp)
@@ -934,7 +941,7 @@ fun SplitBillLogItemCard(
                     haptics.lightTick()
                     onLogAsExpense(bill)
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.azurePrimary,
                     contentColor = colors.onAzurePrimary

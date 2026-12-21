@@ -80,6 +80,9 @@ import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -220,6 +223,7 @@ fun UtangScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .shiftlyLightCardElevation(shape = RoundedCornerShape(22.dp), elevation = 2.dp)
                         .clip(RoundedCornerShape(22.dp))
                         .background(colors.card)
                         .padding(18.dp),
@@ -318,7 +322,7 @@ fun UtangScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 44.dp)
+                                .heightIn(min = 48.dp)
                                 .clip(CircleShape)
                                 .background(if (isSelected) colors.azurePrimary else Color.Transparent)
                                 .shiftlyPressClickable(role = Role.RadioButton) {
@@ -565,7 +569,7 @@ fun UtangScreen(
 
                 Row(
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .background(colors.navActivePillFill)
                         .shiftlyPressClickable(role = Role.Button) {
@@ -707,8 +711,8 @@ private fun AddEditUtangSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetBg = if (colors.isDark) Color(0xFF000000) else colors.sheetSurface
-    val flatFill = if (colors.isDark) Color(0xFF16161A) else colors.inputSurface
+    val sheetBg = colors.sheetSurface
+    val flatFill = colors.inputSurface
 
     var selectedTab by remember(existingEntry) {
         mutableStateOf(
@@ -743,6 +747,8 @@ private fun AddEditUtangSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = sheetBg,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -753,7 +759,7 @@ private fun AddEditUtangSheet(
                     .background(colors.dragHandle)
             )
         },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
@@ -834,7 +840,7 @@ private fun AddEditUtangSheet(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 42.dp)
+                                .heightIn(min = 48.dp)
                                 .clip(CircleShape)
                                 .background(if (isSelected) colors.azurePrimary else Color.Transparent)
                                 .clickable(role = Role.RadioButton) {
@@ -953,7 +959,7 @@ private fun AddEditUtangSheet(
                         }
                     },
                     enabled = isValid,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.azurePrimary,
                         contentColor = colors.onAccent,

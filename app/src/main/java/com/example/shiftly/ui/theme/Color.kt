@@ -40,15 +40,14 @@ internal val DarkIosOrangeContainer = Color(0xFF24190A)
 // =============================================================================
 // Light Mode — Eye-Comfort Alabaster & Soft Paper Palette
 // Designed to prevent screen glare, pure-black halation, and washed-out pastels:
-// - Soft mist canvas (#F3F4F6) instead of blinding #FFFFFF
-// - Gentle warm-neutral paper cards (#FAFBFD) with subtle hairline borders (#DDE2EB)
+// - Soft off-white canvas (#F3F4F6) with crisp white cards & sheets (#FFFFFF)
 // - Deep slate charcoal ink (#1A1F2B) instead of harsh #000000
 // - WCAG AA/AAA tuned semantic accents for comfortable extended reading
 // =============================================================================
 internal val LightBackground = Color(0xFFF3F4F6)
-internal val LightCardSurface = Color(0xFFFAFBFD)
+internal val LightCardSurface = PureWhite
 internal val LightCardElevated = Color(0xFFEEF1F6)
-internal val LightSheetSurface = Color(0xFFF8F9FB)
+internal val LightSheetSurface = PureWhite
 internal val LightInputSurface = Color(0xFFEAEEF4)
 internal val LightHairlineBorder = Color(0xFFDDE2EB)
 internal val LightInputBorder = Color(0xFFCDD4E0)

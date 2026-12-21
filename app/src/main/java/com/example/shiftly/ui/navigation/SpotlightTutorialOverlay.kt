@@ -3,7 +3,6 @@ package com.example.shiftly.ui.navigation
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -75,7 +74,7 @@ private val SPOTLIGHT_STEPS = listOf(
     ),
     SpotlightStepItem(
         title = "Tools",
-        description = "Tools opens Expenses, Split Bill, Utang, and Loans.",
+        description = "Tools opens Expenses, Split bill, Utang, and Loans.",
         isCircle = false
     ),
     SpotlightStepItem(
@@ -84,8 +83,8 @@ private val SPOTLIGHT_STEPS = listOf(
         isCircle = false
     ),
     SpotlightStepItem(
-        title = "Quick Add (+)",
-        description = "Tap + anytime to log Expenses, Shifts, and Loans.",
+        title = "Quick add (+)",
+        description = "Tap + anytime to log expenses, shifts, and loans.",
         isCircle = true
     )
 )
@@ -252,8 +251,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = colors.card,
-                border = BorderStroke(1.dp, colors.border),
-                shadowElevation = 0.dp,
+                shadowElevation = if (colors.isDark) 0.dp else 8.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 380.dp)
@@ -307,7 +305,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onFinish()
                             },
-                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
+                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
                             Text(
                                 text = "Skip",
@@ -331,8 +329,8 @@ internal fun BottomNavSpotlightTutorialOverlay(
                             ),
                             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                             modifier = Modifier
-                                .defaultMinSize(minWidth = 96.dp, minHeight = 42.dp)
-                                .height(42.dp)
+                                .defaultMinSize(minWidth = 96.dp, minHeight = 48.dp)
+                                .height(48.dp)
                                 .shiftlyPressEffect(nextInteraction)
                         ) {
                             Text(
@@ -368,18 +366,6 @@ internal fun BottomNavSpotlightTutorialOverlay(
                         close()
                     }
                     drawPath(path = path, color = colors.card)
-                    drawLine(
-                        color = colors.border,
-                        start = Offset(localX - caretWidth / 2f, 0f),
-                        end = Offset(localX, caretHeight),
-                        strokeWidth = 1.dp.toPx()
-                    )
-                    drawLine(
-                        color = colors.border,
-                        start = Offset(localX + caretWidth / 2f, 0f),
-                        end = Offset(localX, caretHeight),
-                        strokeWidth = 1.dp.toPx()
-                    )
                 }
             }
         }

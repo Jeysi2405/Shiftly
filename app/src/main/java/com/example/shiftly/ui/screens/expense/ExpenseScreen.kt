@@ -286,7 +286,7 @@ fun ExpenseScreenContent(
             trailing = {
                 Row(
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {

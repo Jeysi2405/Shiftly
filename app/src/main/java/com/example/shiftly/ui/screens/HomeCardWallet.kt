@@ -88,6 +88,7 @@ import androidx.compose.ui.zIndex
 import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.data.local.CardCrypto
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -364,7 +365,7 @@ fun HomeStackedCardWallet(
 
             Row(
                 modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
@@ -948,6 +949,7 @@ private fun CardSecretRow(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(containerColor)
+            .clickable(role = Role.Button, onClick = onCopy)
             .padding(horizontal = 10.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -974,17 +976,14 @@ private fun CardSecretRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        IconButton(
-            onClick = onCopy,
-            modifier = Modifier.size(32.dp)
-        ) {
-            Icon(
-                imageVector = PhosphorIcons.Copy,
-                contentDescription = "Copy $label",
-                tint = secondaryColor,
-                modifier = Modifier.size(14.dp)
-            )
-        }
+        Icon(
+            imageVector = PhosphorIcons.Copy,
+            contentDescription = "Copy $label",
+            tint = secondaryColor,
+            modifier = Modifier
+                .padding(start = 6.dp)
+                .size(14.dp)
+        )
     }
 }
 
@@ -1012,8 +1011,8 @@ internal fun AddEditBankCardSheet(
     val scrollState = rememberScrollState()
     val showTopFade by remember { derivedStateOf { scrollState.value > 4 } }
 
-    val sheetBackground = if (colors.isDark) Color(0xFF000000) else colors.sheetSurface
-    val flatInputFill = if (colors.isDark) Color(0xFF16161A) else colors.inputSurface
+    val sheetBackground = colors.sheetSurface
+    val flatInputFill = colors.inputSurface
 
     var bankName by remember(existingCard) { mutableStateOf(existingCard?.bankName.orEmpty()) }
     var balanceText by remember(existingCard) {
@@ -1058,6 +1057,8 @@ internal fun AddEditBankCardSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = sheetBackground,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -1068,7 +1069,7 @@ internal fun AddEditBankCardSheet(
                     .background(colors.dragHandle)
             )
         },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
@@ -1355,7 +1356,7 @@ internal fun AddEditBankCardSheet(
                                             Icon(
                                                 imageVector = PhosphorIcons.Add,
                                                 contentDescription = null,
-                                                tint = if (cardStyle.useDarkText()) Color(0xFF0E1015) else Color.White,
+                                                tint = cardStyle.contentColor(),
                                                 modifier = Modifier.size(19.dp)
                                             )
                                         }
@@ -1381,6 +1382,7 @@ internal fun AddEditBankCardSheet(
                             }
                             Row(
                                 modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(flatInputFill)
                                     .clickable(role = Role.Button) {
@@ -1479,7 +1481,7 @@ internal fun AddEditBankCardSheet(
                             cardStyle
                         )
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.azurePrimary,
                         contentColor = colors.onAccent
@@ -1655,8 +1657,8 @@ private fun CardVaultPinSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = rememberShiftlyHaptics()
 
-    val sheetBackground = if (colors.isDark) Color(0xFF000000) else colors.sheetSurface
-    val keyFill = if (colors.isDark) Color(0xFF16161A) else colors.card
+    val sheetBackground = colors.sheetSurface
+    val keyFill = colors.inputSurface
 
     var enteredPin by remember { mutableStateOf("") }
     var firstSetupPin by remember { mutableStateOf<String?>(null) }
@@ -1702,6 +1704,8 @@ private fun CardVaultPinSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = sheetBackground,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -1712,7 +1716,7 @@ private fun CardVaultPinSheet(
                     .background(colors.dragHandle)
             )
         },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
@@ -1739,7 +1743,7 @@ private fun CardVaultPinSheet(
                         modifier = Modifier
                             .size(14.dp)
                             .clip(CircleShape)
-                            .background(if (filled) colors.azureAccent else keyFill)
+                            .background(if (filled) colors.azureAccent else colors.progressTrack)
                     )
                 }
             }

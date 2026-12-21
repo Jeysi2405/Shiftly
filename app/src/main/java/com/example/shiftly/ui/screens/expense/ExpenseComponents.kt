@@ -10,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -91,8 +90,6 @@ import coil.size.Scale
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
-import com.example.shiftly.ui.components.ShiftlyDialogShell
-import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
@@ -108,10 +105,8 @@ import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
-import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.formatHomeCurrency
-import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -196,7 +191,7 @@ fun ExpenseSummaryCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = colors.card,
-        shadowElevation = 0.dp,
+        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -350,7 +345,7 @@ fun ExpenseEmptyCard(
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = colors.card,
-        shadowElevation = 0.dp,
+        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -378,7 +373,7 @@ fun ExpenseEmptyCard(
             )
             Row(
                 modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(CircleShape)
                     .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
                     .shiftlyPressClickable(role = Role.Button) {
@@ -442,7 +437,7 @@ fun ExpenseItemCard(
     Surface(
         shape = shape,
         color = containerColor,
-        shadowElevation = 0.dp,
+        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -928,7 +923,7 @@ fun AddExpenseSheetContent(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 38.dp)
+                        .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .background(colors.inputSurface, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
@@ -1101,7 +1096,7 @@ fun AddExpenseSheetContent(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .shiftlyPressEffect(galleryInteraction)
                     ) {
                         Icon(
@@ -1151,7 +1146,7 @@ fun AddExpenseSheetContent(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .shiftlyPressEffect(cameraInteraction)
                     ) {
                         Icon(
@@ -1470,8 +1465,7 @@ fun ReceiptViewerDialog(
         Surface(
             shape = ShiftlyShapes.Dialog,
             color = colors.surface,
-            border = BorderStroke(1.dp, colors.border),
-            shadowElevation = 0.dp,
+            shadowElevation = if (colors.isDark) 0.dp else 8.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
@@ -1508,7 +1502,7 @@ fun ReceiptViewerDialog(
                                     fontWeight = FontWeight.SemiBold
                                 )
                             ) {
-                                append(ShiftlyFormatters.formatCurrency(currencySymbol, expense.amount))
+                                append(formatHomeCurrency(currencySymbol, expense.amount))
                             }
                             withStyle(SpanStyle(color = colors.textMuted)) {
                                 append(" · $dateLabel")
@@ -1522,7 +1516,7 @@ fun ReceiptViewerDialog(
 
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.Close,

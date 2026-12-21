@@ -70,9 +70,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -133,6 +130,7 @@ import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.oledFlatSurface
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.DarkShiftlyColors
 import com.example.shiftly.ui.theme.PureWhite
@@ -416,7 +414,7 @@ fun <T> ShiftlySegmentedToggle(
             .oledFlatSurface(
                 shape = CircleShape,
                 backgroundColor = colors.surface,
-                borderColor = colors.border
+                borderColor = Color.Transparent
             )
             .padding(4.dp)
             .selectableGroup()
@@ -598,9 +596,13 @@ fun ShiftlySheetCloseIconButton(
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     IconButton(
-        onClick = onClick,
-        modifier = modifier.size(40.dp)
+        onClick = {
+            haptics.lightTick()
+            onClick()
+        },
+        modifier = modifier.size(48.dp)
     ) {
         Icon(
             imageVector = PhosphorIcons.Close,
@@ -681,8 +683,7 @@ fun ShiftlyDialogShell(
             Surface(
                 shape = DialogCardShape,
                 color = colors.surface,
-                border = BorderStroke(1.dp, colors.hairlineRim),
-                shadowElevation = 0.dp,
+                shadowElevation = if (colors.isDark) 0.dp else 8.dp,
                 modifier = Modifier
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()
@@ -1687,108 +1688,14 @@ fun ShiftlyIosSwitch(
 }
 
 /**
- * Uniform Material 3 Selection Box backed by a clean ModalBottomSheet option picker.
- */
-@Composable
-fun ShiftlyIosSegmentedControl(
-    options: List<String>,
-    selectedOption: String,
-    onOptionSelected: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    containerColor: Color = ShiftlyColors.current.cardElevated,
-    label: String? = null,
-    pickerTitle: String = label ?: "Select Option"
-) {
-    val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
-    var showPicker by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        if (!label.isNullOrBlank()) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = DmSansFontFamily
-                ),
-                color = colors.textSecondary
-            )
-        }
-        Surface(
-            shape = ControlBoxShape,
-            color = containerColor,
-            shadowElevation = 0.dp,
-            tonalElevation = 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clip(ControlBoxShape)
-                .shiftlyPressClickable(role = Role.Button) {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    showPicker = true
-                }
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = selectedOption,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Start,
-                        platformStyle = PlatformTextStyle(includeFontPadding = false)
-                    ),
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Start,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                ShiftlyAnimatedIcon(
-                    imageVector = PhosphorIcons.ChevronRight,
-                    contentDescription = "Choose option",
-                    tint = colors.textSecondary,
-                    animateOnMount = false,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-    }
-
-    if (showPicker) {
-        ShiftlyOptionPickerBottomSheet(
-            title = pickerTitle,
-            options = options,
-            selectedOption = selectedOption,
-            optionLabel = { it },
-            onSelect = { chosen ->
-                if (chosen != selectedOption) {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onOptionSelected(chosen)
-                }
-            },
-            onDismiss = { showPicker = false }
-        )
-    }
-}
-
-/**
- * Elevated OLED dark container with neutral graphite surface and refined 1.dp hairline glass rim.
+ * Elevated OLED dark container with neutral graphite surface and subtle Light-mode elevation.
  */
 @Composable
 fun ShiftlyGlassCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 20.dp,
     contentPadding: PaddingValues = PaddingValues(12.dp),
-    showBorder: Boolean = true,
+    showBorder: Boolean = false,
     containerColor: Color = ShiftlyColors.current.card,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -1797,6 +1704,10 @@ fun ShiftlyGlassCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .shiftlyLightCardElevation(
+                shape = shape,
+                elevation = if (containerColor == colors.card) 2.dp else 0.dp
+            )
             .clip(shape)
             .background(containerColor)
             .then(
@@ -1929,47 +1840,6 @@ fun buildHeroCurrencyAnnotatedString(
             append(decimalPart)
         }
     }
-}
-
-/**
- * Tabular currency text with snappy rolling vertical numeric transitions.
- * Set [styleHeroDecimals] to true on primary Hero balances to render `.xx` smaller and muted.
- */
-@Composable
-fun ShiftlyAnimatedCurrencyText(
-    currencySymbol: String,
-    amount: Double,
-    style: TextStyle,
-    color: Color,
-    modifier: Modifier = Modifier,
-    showPlus: Boolean = false,
-    showMinus: Boolean = false,
-    styleHeroDecimals: Boolean = false,
-    decimalColor: Color = ShiftlyColors.current.textMuted,
-    maxLines: Int = 1,
-    softWrap: Boolean = true,
-    overflow: TextOverflow = TextOverflow.Ellipsis
-) {
-    val safeTarget = if (amount.isFinite()) amount else 0.0
-    val formattedAmount = ShiftlyFormatters.formatCurrency(
-        symbol = currencySymbol,
-        amount = safeTarget,
-        showPlus = showPlus,
-        showMinus = showMinus
-    )
-
-    ShiftlyRollingNumericText(
-        text = formattedAmount,
-        numericOrderKey = safeTarget,
-        style = style,
-        color = color,
-        modifier = modifier,
-        styleHeroDecimals = styleHeroDecimals,
-        decimalColor = decimalColor,
-        maxLines = maxLines,
-        softWrap = softWrap,
-        overflow = overflow
-    )
 }
 
 /**
@@ -2110,21 +1980,19 @@ fun ShiftlySecondaryTextButton(
 ) {
     val colors = ShiftlyColors.current
     val interactionSource = remember { MutableInteractionSource() }
-    val borderColor = if (enabled) colors.azureAccent.copy(alpha = 0.28f) else colors.border
-    val containerColor = if (enabled) colors.azureAccent.copy(alpha = 0.08f) else Color.Transparent
+    val containerColor = if (enabled) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface
     TextButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
         shape = CircleShape,
-        border = BorderStroke(1.dp, borderColor),
         colors = ButtonDefaults.textButtonColors(
             containerColor = containerColor,
             contentColor = if (enabled) colors.azureAccent else colors.disabledContent
         ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .shiftlyPressEffect(interactionSource = interactionSource, enabled = enabled)
     ) {
         if (leadingIcon != null) {
@@ -2160,8 +2028,7 @@ fun ShiftlyEmptyState(
     Surface(
         shape = ShiftlyShapes.Card,
         color = containerColor,
-        border = BorderStroke(1.dp, colors.hairlineRim),
-        shadowElevation = 0.dp,
+        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -2466,7 +2333,7 @@ fun ShiftlyMonthPickerSheet(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 44.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(CircleShape)
                                     .background(
                                         color = if (isSelectedYear) colors.azurePrimary else colors.inputSurface,
@@ -2528,11 +2395,11 @@ fun ShiftlyMonthPickerSheet(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = SpaceGroteskFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 14.sp
                                         ),
-                                        color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                        color = if (isSelected) colors.onAccent else colors.textPrimary,
                                         maxLines = 1
                                     )
                                 }
@@ -2557,7 +2424,7 @@ private fun ShiftlyFilterDropdownPill(
     Surface(
         shape = ControlBoxShape,
         color = colors.card,
-        shadowElevation = 0.dp,
+        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
         modifier = modifier
             .heightIn(min = 48.dp)
             .clip(ControlBoxShape)
@@ -2702,8 +2569,7 @@ fun ShiftlyConfirmDialog(
             Surface(
                 shape = DialogCardShape,
                 color = colors.surface,
-                border = BorderStroke(1.dp, colors.hairlineRim),
-                shadowElevation = 0.dp,
+                shadowElevation = if (colors.isDark) 0.dp else 8.dp,
                 modifier = Modifier
                     .widthIn(max = 380.dp)
                     .fillMaxWidth()
@@ -3100,7 +2966,7 @@ fun ShiftlyFormTextField(
     cursorColor: Color = ShiftlyColors.current.azureAccent,
     containerColor: Color = ShiftlyColors.current.inputSurface,
     focusRequester: FocusRequester? = null,
-    showBorder: Boolean = true
+    showBorder: Boolean = false
 ) {
     val colors = ShiftlyColors.current
     val baseStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -3219,7 +3085,7 @@ fun ShiftlyFormSelectorField(
     horizontalPadding: Dp = 16.dp,
     iconSpacing: Dp = 10.dp,
     valueFontSize: TextUnit = 16.sp,
-    showBorder: Boolean = true
+    showBorder: Boolean = false
 ) {
     val colors = ShiftlyColors.current
     val valueStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -3294,128 +3160,6 @@ fun ShiftlyFormSelectorField(
                     )
                 }
             }
-        }
-    }
-}
-
-/**
- * Clean Material 3 `ModalBottomSheet` option picker with >= 48.dp row height and active checkmark.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun <T> ShiftlyOptionPickerBottomSheet(
-    title: String,
-    options: List<T>,
-    selectedOption: T,
-    optionLabel: (T) -> String,
-    onSelect: (T) -> Unit,
-    onDismiss: () -> Unit,
-    optionIcon: ((T) -> ImageVector?)? = null,
-    optionSubtitle: ((T) -> String?)? = null,
-    equalsPredicate: (T, T) -> Boolean = { a, b -> a == b }
-) {
-    val colors = ShiftlyColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = null,
-        shape = SmokedSheetTopShape
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            ShiftlySheetHeader(title = title)
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup()
-            ) {
-                options.forEach { option ->
-                    val isSelected = equalsPredicate(option, selectedOption)
-                    val icon = optionIcon?.invoke(option)
-                    val subtitle = optionSubtitle?.invoke(option)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .shiftlyPressClickable(role = Role.RadioButton) {
-                                onSelect(option)
-                                onDismiss()
-                            }
-                            .semantics(mergeDescendants = true) {
-                                selected = isSelected
-                            }
-                            .padding(horizontal = 4.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            if (icon != null) {
-                                ShiftlyAnimatedIcon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = if (isSelected) colors.azureAccent else colors.textPrimary,
-                                    animateOnMount = false,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = optionLabel(option),
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = SpaceGroteskFontFamily,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 15.sp
-                                    ),
-                                    color = if (isSelected) colors.azureAccent else colors.textPrimary
-                                )
-                                if (!subtitle.isNullOrBlank()) {
-                                    Text(
-                                        text = subtitle,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = DmSansFontFamily,
-                                            fontWeight = FontWeight.Medium
-                                        ),
-                                        color = colors.textSecondary
-                                    )
-                                }
-                            }
-                        }
-                        if (isSelected) {
-                            ShiftlyAnimatedIcon(
-                                imageVector = PhosphorIcons.Check,
-                                contentDescription = "Selected",
-                                tint = colors.azureAccent,
-                                animateOnMount = false,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            ShiftlySheetCloseButton(
-                label = "Close",
-                onClick = onDismiss
-            )
         }
     }
 }

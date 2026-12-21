@@ -54,6 +54,7 @@ data class DutiesUiState(
     val monthlyNetProfit: Double = 0.0,
     val governmentDeductionsTotal: Double = 0.0,
     val showNetAfterDeductions: Boolean = false,
+    val balancesHidden: Boolean = false,
     val monthlyTimeBreakdown: TimeBreakdown = TimeBreakdown(),
     val firstCutoffIncome: DutiesCutoffIncome = DutiesCutoffIncome(),
     val secondCutoffIncome: DutiesCutoffIncome = DutiesCutoffIncome(),
@@ -74,9 +75,10 @@ class DutiesViewModel(
         repository.defaultHourlyRate,
         repository.currencySymbol,
         repository.settingsSnapshot,
-        repository.governmentDeductions
-    ) { rate, currency, settings, govDeductions ->
-        listOf(rate, currency, settings, govDeductions)
+        repository.governmentDeductions,
+        repository.balancesHidden
+    ) { rate, currency, settings, govDeductions, balancesHidden ->
+        listOf(rate, currency, settings, govDeductions, balancesHidden)
     }
 
     val uiState: StateFlow<DutiesUiState> = combine(
@@ -92,6 +94,7 @@ class DutiesViewModel(
         val currency = prefsList[1] as String
         val settings = prefsList[2] as ShiftlySettingsSnapshot
         val govDeductions = prefsList[3] as GovernmentDeductionsConfig
+        val balancesHidden = prefsList[4] as Boolean
         @Suppress("UNCHECKED_CAST")
         val allShifts = values[1] as List<ShiftEntity>
         val dutyDate = values[2] as LocalDate
@@ -161,6 +164,7 @@ class DutiesViewModel(
             monthlyNetProfit = monthTotalEarned - monthWorkdayCost,
             governmentDeductionsTotal = govDeductions.totalDeductions,
             showNetAfterDeductions = showNet,
+            balancesHidden = balancesHidden,
             monthlyTimeBreakdown = monthlyTimeBreakdown,
             firstCutoffIncome = DutiesCutoffIncome(
                 earnings = firstCutoffSummary.totalEarnings,

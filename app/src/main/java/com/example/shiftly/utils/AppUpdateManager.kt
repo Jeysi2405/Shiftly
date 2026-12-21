@@ -106,8 +106,20 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.5.9",
+            versionName = "4.6.0",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made Light mode cards crisp white with soft shadows and refined Dark mode sheets",
+                "Fixed unreadable selected months and low-contrast buttons in pickers and menus",
+                "Removed leftover borders and divider lines on Work shift, Recent activity, and onboarding",
+                "Synced the balance privacy eye toggle on Work shift, Recent activity, and Home alerts",
+                "Unified fonts, Sentence case labels, 2-decimal amounts, and larger tap targets across the app",
+                "Cleaned up unused legacy screens and added smooth top scroll fades everywhere"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.5.9",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Switched app icons from Iconsax Bulk to Phosphor Regular and Fill",
                 "Used solid filled icons on active tabs and clean outlines elsewhere",

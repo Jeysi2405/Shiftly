@@ -2,10 +2,8 @@ package com.example.shiftly.ui.screens.loans
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -103,7 +100,6 @@ import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyFormSelectorField
 import com.example.shiftly.ui.components.ShiftlyFormTextField
-import com.example.shiftly.ui.components.ShiftlyGlassCard
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
@@ -285,7 +281,7 @@ private fun InstallmentLoanSummaryCard(
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = colors.card,
-        shadowElevation = 0.dp,
+        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
@@ -1250,7 +1246,7 @@ private fun LoanEditorFormContent(
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = colors.card,
-                            shadowElevation = 0.dp,
+                            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -1493,7 +1489,7 @@ fun ActiveLoansScreen(
             trailing = {
                 Row(
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
@@ -1549,7 +1545,7 @@ fun ActiveLoansScreen(
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = colors.card,
-                    shadowElevation = 0.dp,
+                    shadowElevation = if (colors.isDark) 0.dp else 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -1948,7 +1944,7 @@ fun LoanDetailScreen(
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = colors.card,
-                    shadowElevation = 0.dp,
+                    shadowElevation = if (colors.isDark) 0.dp else 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -2131,7 +2127,7 @@ fun LoanDetailScreen(
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = colors.card,
-                        shadowElevation = 0.dp,
+                        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         val breakdownItems = remember(loan, entry.actualTotalPaid, balancesHidden, colors) {
@@ -2471,10 +2467,13 @@ private fun LoanDetailNoteSection(note: String) {
                 color = colors.textSecondary
             )
 
+            val haptics = rememberShiftlyHaptics()
             Row(
                 modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .shiftlyPressClickable {
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
                         clipboardManager.setText(AnnotatedString(note))
                         copied = true
                     }
@@ -2503,7 +2502,7 @@ private fun LoanDetailNoteSection(note: String) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = colors.card,
-            shadowElevation = 0.dp,
+            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             SelectionContainer {
@@ -2759,7 +2758,7 @@ private fun LoanPayoffSimulatorSheet(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 42.dp)
+                        .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .background(colors.inputSurface, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {

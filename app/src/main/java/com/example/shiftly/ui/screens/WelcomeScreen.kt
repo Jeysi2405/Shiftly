@@ -20,7 +20,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -103,6 +102,7 @@ import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
+import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.loans.LoanDueDayPickerDialog
 import com.example.shiftly.ui.screens.loans.formatOrdinalDayOfMonth
 import com.example.shiftly.ui.screens.profile.LegalInfoBottomSheet
@@ -326,7 +326,7 @@ fun FirstLaunchFlowScreen(
                                     RateAndScheduleStepContent(
                                         rateInput = rateInput,
                                         onRateInputChange = {
-                                            rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
+                                            rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
                                             step1Error = null
                                         },
                                         startHour = startHour,
@@ -362,11 +362,11 @@ fun FirstLaunchFlowScreen(
                                         loanName = loanName,
                                         onLoanNameChange = { loanName = it },
                                         totalPriceText = loanTotalPrice,
-                                        onTotalPriceChange = { loanTotalPrice = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                                        onTotalPriceChange = { loanTotalPrice = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
                                         downpaymentText = loanDownpayment,
-                                        onDownpaymentChange = { loanDownpayment = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                                        onDownpaymentChange = { loanDownpayment = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
                                         monthlyInstallmentText = loanMonthlyInstallment,
-                                        onMonthlyInstallmentChange = { loanMonthlyInstallment = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                                        onMonthlyInstallmentChange = { loanMonthlyInstallment = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
                                         termsText = loanTerms,
                                         onTermsChange = { loanTerms = it.filter { ch -> ch.isDigit() }.take(3) },
                                         startDate = LocalDate.ofEpochDay(loanStartEpochDay),
@@ -482,7 +482,7 @@ fun FirstLaunchFlowScreen(
 
     if (showStartTimePicker) {
         ShiftlyTimePickerDialog(
-            title = "Start Time",
+            title = "Start time",
             initialHour = startHour,
             initialMinute = startMinute,
             onDismiss = { showStartTimePicker = false },
@@ -496,7 +496,7 @@ fun FirstLaunchFlowScreen(
 
     if (showEndTimePicker) {
         ShiftlyTimePickerDialog(
-            title = "End Time",
+            title = "End time",
             initialHour = endHour,
             initialMinute = endMinute,
             onDismiss = { showEndTimePicker = false },
@@ -601,7 +601,7 @@ private fun RateAndScheduleStepContent(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Set Up Shifty",
+                text = "Set up Shifty",
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold
@@ -617,7 +617,7 @@ private fun RateAndScheduleStepContent(
         }
 
         ShiftlyBoldTextField(
-            label = "Hourly Rate",
+            label = "Hourly rate",
             value = rateInput,
             onValueChange = onRateInputChange,
             placeholder = "0.00",
@@ -633,7 +633,7 @@ private fun RateAndScheduleStepContent(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Scheduled Time",
+                text = "Scheduled time",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
@@ -648,7 +648,7 @@ private fun RateAndScheduleStepContent(
                 verticalAlignment = Alignment.Top
             ) {
                 ShiftlyBoldSelectorField(
-                    label = "Start Time",
+                    label = "Start time",
                     value = startLocal.format(timeFormatter),
                     onClick = onPickStartTime,
                     leadingIconVector = PhosphorIcons.AccessTime,
@@ -659,7 +659,7 @@ private fun RateAndScheduleStepContent(
                     modifier = Modifier.weight(1f)
                 )
                 ShiftlyBoldSelectorField(
-                    label = if (endsNextDay) "End Time (+1 day)" else "End Time",
+                    label = if (endsNextDay) "End time (+1 day)" else "End time",
                     value = endLocal.format(timeFormatter),
                     onClick = onPickEndTime,
                     labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
@@ -746,7 +746,7 @@ private fun ActiveLoansStepContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "You have active loans?",
+                text = "Do you have active loans?",
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold
@@ -759,8 +759,7 @@ private fun ActiveLoansStepContent(
             if (addedLoansCount > 0) {
                 Surface(
                     shape = CircleShape,
-                    color = colors.azureAccent.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, colors.azureAccent.copy(alpha = 0.35f))
+                    color = colors.azureAccent.copy(alpha = 0.14f)
                 ) {
                     Text(
                         text = "$addedLoansCount added",
@@ -776,7 +775,7 @@ private fun ActiveLoansStepContent(
         }
 
         ShiftlyFormTextField(
-            label = "Product Name",
+            label = "Product name",
             value = loanName,
             onValueChange = onLoanNameChange,
             placeholder = "e.g. Laptop"
@@ -788,7 +787,7 @@ private fun ActiveLoansStepContent(
             verticalAlignment = Alignment.Bottom
         ) {
             ShiftlyFormTextField(
-                label = "Total Price",
+                label = "Total price",
                 value = totalPriceText,
                 onValueChange = onTotalPriceChange,
                 placeholder = "0.00",
@@ -798,7 +797,7 @@ private fun ActiveLoansStepContent(
                 modifier = Modifier.weight(1f)
             )
             ShiftlyFormTextField(
-                label = "Down Payment",
+                label = "Down payment",
                 value = downpaymentText,
                 onValueChange = onDownpaymentChange,
                 placeholder = "0.00",
@@ -815,7 +814,7 @@ private fun ActiveLoansStepContent(
             verticalAlignment = Alignment.Bottom
         ) {
             ShiftlyFormTextField(
-                label = "Monthly Installment",
+                label = "Monthly installment",
                 value = monthlyInstallmentText,
                 onValueChange = onMonthlyInstallmentChange,
                 placeholder = "0.00",
@@ -825,7 +824,7 @@ private fun ActiveLoansStepContent(
                 modifier = Modifier.weight(1f)
             )
             ShiftlyFormTextField(
-                label = "Total Terms (Months)",
+                label = "Total terms (months)",
                 value = termsText,
                 onValueChange = onTermsChange,
                 placeholder = "12",
@@ -841,7 +840,7 @@ private fun ActiveLoansStepContent(
             verticalAlignment = Alignment.Bottom
         ) {
             ShiftlyFormSelectorField(
-                label = "Avail Date",
+                label = "Avail date",
                 value = startDate.format(dateFormatter),
                 onClick = onPickStartDate,
                 leadingIcon = PhosphorIcons.CalendarToday,
@@ -853,7 +852,7 @@ private fun ActiveLoansStepContent(
                 modifier = Modifier.weight(1f)
             )
             ShiftlyFormSelectorField(
-                label = "Due Date",
+                label = "Due date",
                 value = formatOrdinalDayOfMonth(dueDayOfMonth),
                 onClick = onPickDueDate,
                 leadingIcon = PhosphorIcons.CalendarToday,
@@ -876,7 +875,6 @@ private fun ActiveLoansStepContent(
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = colors.cardElevated,
-                border = BorderStroke(1.dp, colors.border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -891,12 +889,12 @@ private fun ActiveLoansStepContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Total Payable",
+                            text = "Total payable",
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                             color = colors.textSecondary
                         )
                         Text(
-                            text = ShiftlyFormatters.formatCurrency("₱", totalPayable),
+                            text = formatHomeCurrency("₱", totalPayable),
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold
@@ -910,13 +908,13 @@ private fun ActiveLoansStepContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Total Interest",
+                            text = "Total interest",
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                             color = colors.textSecondary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = ShiftlyFormatters.formatCurrency("₱", totalInterest),
+                            text = formatHomeCurrency("₱", totalInterest),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
@@ -931,7 +929,7 @@ private fun ActiveLoansStepContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Interest Rate",
+                            text = "Interest rate",
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                             color = colors.textSecondary
                         )
@@ -952,7 +950,7 @@ private fun ActiveLoansStepContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "End of Contract",
+                            text = "End of contract",
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
                             color = colors.textSecondary
                         )
@@ -978,7 +976,7 @@ private fun ActiveLoansStepContent(
             ) {
                 TextButton(
                     onClick = onAddAnotherLoan,
-                    modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(
                         imageVector = PhosphorIcons.Add,
@@ -988,7 +986,7 @@ private fun ActiveLoansStepContent(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Save & Add Another",
+                        text = "Save & add another",
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.SemiBold
@@ -1063,11 +1061,7 @@ private fun NotificationsStepContent(
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = colors.cardElevated,
-            border = BorderStroke(
-                width = 1.dp,
-                color = if (notificationsEnabled) colors.azurePrimary.copy(alpha = 0.65f) else colors.border
-            ),
-            shadowElevation = 0.dp,
+            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
@@ -1109,7 +1103,7 @@ private fun NotificationsStepContent(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "Enable Notifications",
+                        text = "Enable notifications",
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.SemiBold,
@@ -1159,7 +1153,7 @@ private fun LegalAgreementsStepContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Legal Agreements",
+            text = "Legal agreements",
             style = MaterialTheme.typography.titleLarge.copy(
                 fontFamily = SpaceGroteskFontFamily,
                 fontWeight = FontWeight.Bold
@@ -1173,9 +1167,9 @@ private fun LegalAgreementsStepContent(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             LegalPreviewBox(
-                sectionLabel = "Terms and Conditions",
+                sectionLabel = "Terms and conditions",
                 previewSentence = "Shifty is provided as a personal offline finance and shift tracker. You are responsible for reviewing your entries and keeping backups. ",
-                linkText = "View Terms and Conditions",
+                linkText = "View terms and conditions",
                 onLinkClick = { onOpenLegalTopic(LegalTopic.TERMS) }
             )
 
@@ -1187,9 +1181,9 @@ private fun LegalAgreementsStepContent(
             )
 
             LegalPreviewBox(
-                sectionLabel = "Privacy Policy",
+                sectionLabel = "Privacy policy",
                 previewSentence = "Shifty works offline and stores your records and receipts privately on your device with no accounts or cloud tracking. ",
-                linkText = "View Privacy Policy",
+                linkText = "View privacy policy",
                 onLinkClick = { onOpenLegalTopic(LegalTopic.PRIVACY) }
             )
         }
@@ -1231,9 +1225,8 @@ private fun LegalPreviewBox(
 
         Surface(
             shape = RoundedCornerShape(14.dp),
-            color = colors.surface,
-            border = BorderStroke(1.dp, colors.border),
-            shadowElevation = 0.dp,
+            color = colors.card,
+            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -1293,7 +1286,6 @@ private fun FirstLaunchBottomButtonRow(
             onClick = onLeftClick,
             interactionSource = leftInteraction,
             shape = CircleShape,
-            border = BorderStroke(1.dp, colors.border),
             colors = ButtonDefaults.buttonColors(
                 containerColor = colors.cardElevated,
                 contentColor = colors.textPrimary
@@ -1320,7 +1312,6 @@ private fun FirstLaunchBottomButtonRow(
             onClick = onRightClick,
             interactionSource = rightInteraction,
             shape = CircleShape,
-            border = rightBorderColor?.let { BorderStroke(1.dp, it) },
             colors = ButtonDefaults.buttonColors(
                 containerColor = rightContainerColor,
                 contentColor = rightContentColor

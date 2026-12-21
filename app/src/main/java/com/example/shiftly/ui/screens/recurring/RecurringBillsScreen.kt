@@ -315,7 +315,7 @@ fun RecurringBillsScreenContent(
 
                 Row(
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .background(colors.navActivePillFill)
                         .shiftlyPressClickable(role = Role.Button) {

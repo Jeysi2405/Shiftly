@@ -5,10 +5,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,8 +74,8 @@ import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
-import com.example.shiftly.ui.screens.ShiftlyRedCloseButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -315,7 +312,7 @@ private fun CompactShiftScheduleGrid(
                 )
 
                 ShiftlyBoldSelectorField(
-                    label = "Scheduled Time",
+                    label = "Scheduled time",
                     value = matchedPresetLabel ?: if (hasPresets) "Select time" else "Add time",
                     valueColor = if (matchedPresetLabel != null) colors.textPrimary else colors.textMuted,
                     onClick = onPresetTimeClick,
@@ -346,7 +343,7 @@ private fun CompactShiftScheduleGrid(
                 )
 
                 ShiftlyBoldSelectorField(
-                    label = "Day Type",
+                    label = "Day type",
                     value = dayTypeLabel,
                     onClick = onDayTypeClick,
                     showChevron = true,
@@ -363,7 +360,6 @@ private fun CompactShiftScheduleGrid(
             },
             interactionSource = manualInteraction,
             shape = ShiftlyShapes.Control,
-            border = BorderStroke(1.dp, colors.inputBorder),
             colors = ButtonDefaults.buttonColors(
                 containerColor = colors.inputSurface,
                 contentColor = colors.textPrimary
@@ -401,7 +397,7 @@ private fun CompactShiftScheduleGrid(
 
         if (showPresets) {
             ShiftlyBoldSelectorField(
-                label = "Day Type",
+                label = "Day type",
                 value = dayTypeLabel,
                 onClick = onDayTypeClick,
                 showChevron = true,
@@ -410,7 +406,7 @@ private fun CompactShiftScheduleGrid(
         }
 
         ShiftlyBoldTextField(
-            label = "Shift Note",
+            label = "Shift note",
             value = shiftNote,
             onValueChange = onShiftNoteChange,
             placeholder = "Optional note",
@@ -456,7 +452,6 @@ fun EstimatedPayBreakdownCard(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colors.cardElevated,
-        border = BorderStroke(1.dp, colors.border),
         shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -472,7 +467,7 @@ fun EstimatedPayBreakdownCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Estimated Pay",
+                    text = "Estimated pay",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
@@ -492,24 +487,24 @@ fun EstimatedPayBreakdownCard(
 
             EstimatedPayBreakdownRow(
                 label = "Regular",
-                amountText = ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.regularPay),
+                amountText = formatHomeCurrency(currencySymbol, wageDetails.regularPay),
                 valueColor = colors.textPrimary
             )
             EstimatedPayBreakdownRow(
-                label = "Night Differential",
-                amountText = ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.nightDiffPay),
+                label = "Night diff",
+                amountText = formatHomeCurrency(currencySymbol, wageDetails.nightDiffPay),
                 valueColor = colors.nightDiffPurple
             )
             EstimatedPayBreakdownRow(
                 label = "Overtime",
-                amountText = ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.overtimePay),
-                valueColor = colors.coralTextOnSurface
+                amountText = formatHomeCurrency(currencySymbol, wageDetails.overtimePay),
+                valueColor = colors.azureAccent
             )
 
-            HorizontalDivider(thickness = 1.dp, color = colors.border)
-
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -523,7 +518,7 @@ fun EstimatedPayBreakdownCard(
                     color = colors.textPrimary
                 )
                 Text(
-                    text = ShiftlyFormatters.formatCurrency(currencySymbol, wageDetails.totalEarned),
+                    text = formatHomeCurrency(currencySymbol, wageDetails.totalEarned),
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
@@ -610,63 +605,91 @@ fun ScheduledTimePickerBottomSheet(
                     .navigationBarsPadding()
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(colors.dragHandle)
+                    )
+                }
+
                 ShiftlySheetHeader(
-                    title = "Scheduled Time",
+                    title = "Scheduled time",
                     trailingContent = {
-                        val addInteraction = remember { MutableInteractionSource() }
                         Row(
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
-                                .oledFlatSurface(
-                                    shape = CircleShape,
-                                    backgroundColor = colors.cardElevated,
-                                    borderColor = colors.border
-                                )
-                                .shiftlyPressEffect(addInteraction)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    showAddTimeSheet = true
-                                }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Add,
-                                contentDescription = null,
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "Add Time",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textPrimary,
-                                maxLines = 1
-                            )
+                            val addInteraction = remember { MutableInteractionSource() }
+                            Row(
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
+                                    .shiftlyPressEffect(addInteraction)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        showAddTimeSheet = true
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Add,
+                                    contentDescription = null,
+                                    tint = colors.azureAccent,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Add time",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = DmSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = colors.azureAccent,
+                                    maxLines = 1
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onDismiss()
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Close,
+                                    contentDescription = "Close",
+                                    tint = colors.textSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                 )
 
                 if (presets.isEmpty()) {
-                    val emptyShape = RoundedCornerShape(24.dp)
+                    val emptyShape = RoundedCornerShape(18.dp)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(emptyShape)
-                            .border(1.dp, colors.border, emptyShape)
                             .background(colors.inputSurface)
                             .padding(horizontal = 16.dp, vertical = 24.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No scheduled times yet. Tap + Add Time to create one.",
+                            text = "No scheduled times yet. Tap + Add time to create one.",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium
@@ -699,13 +722,8 @@ fun ScheduledTimePickerBottomSheet(
                                             .defaultMinSize(minHeight = 52.dp)
                                             .clip(pillShape)
                                             .background(
-                                                if (isSelected) colors.azureContainer else colors.inputSurface,
+                                                if (isSelected) colors.navActivePillFill else colors.inputSurface,
                                                 pillShape
-                                            )
-                                            .border(
-                                                width = 1.dp,
-                                                color = if (isSelected) colors.azureAccent.copy(alpha = 0.35f) else colors.border,
-                                                shape = pillShape
                                             )
                                             .combinedClickable(
                                                 onClick = {
@@ -724,7 +742,7 @@ fun ScheduledTimePickerBottomSheet(
                                         Text(
                                             text = ShiftlyFormatters.sanitizePresetLabel(preset.label),
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = SpaceGroteskFontFamily,
+                                                fontFamily = DmSansFontFamily,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                                 fontSize = 13.sp
                                             ).tabular(),
@@ -742,11 +760,6 @@ fun ScheduledTimePickerBottomSheet(
                         }
                     }
                 }
-
-                ShiftlyRedCloseButton(
-                    text = "Close",
-                    onClick = onDismiss
-                )
             }
         }
     }
@@ -767,7 +780,7 @@ fun ScheduledTimePickerBottomSheet(
 
     pendingDeletePreset?.let { presetToDelete ->
         ShiftlyDeleteConfirmDialog(
-            title = "Delete Scheduled Time?",
+            title = "Delete scheduled time?",
             message = "Delete \"${ShiftlyFormatters.sanitizePresetLabel(presetToDelete.label)}\"?",
             confirmLabel = "Delete",
             confirmButtonColor = colors.coralBright,
@@ -827,7 +840,7 @@ fun AddScheduledTimeBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = "Add Scheduled Time",
+                    text = "Add scheduled time",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold
@@ -1182,10 +1195,10 @@ fun ManualShiftSheetContent(
         }
 
         ShiftlyFormTextField(
-            label = "Workday Cost (Optional)",
+            label = "Workday cost (optional)",
             value = workdayCostText,
-            onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
-            placeholder = "0.00",
+            onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+            placeholder = "0",
             leadingPrefix = currencySymbol,
             keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
             isTabular = true
@@ -1212,7 +1225,7 @@ fun ManualShiftSheetContent(
 
     if (showDayTypeSheet) {
         ShiftlyBoldOptionPickerSheet(
-            title = "Day Type",
+            title = "Day type",
             options = DayType.orderedForSelection,
             selectedOption = selectedDayType,
             optionLabel = { it.label },
@@ -1376,7 +1389,7 @@ fun ShiftDayPreviewBottomSheet(
                         .oledFlatSurface(
                             shape = CircleShape,
                             backgroundColor = colors.inputSurface,
-                            borderColor = colors.border
+                            borderColor = Color.Transparent
                         )
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1406,7 +1419,6 @@ fun ShiftDayPreviewBottomSheet(
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = colors.inputSurface,
-                        border = BorderStroke(1.dp, colors.border),
                         shadowElevation = 0.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1417,12 +1429,11 @@ fun ShiftDayPreviewBottomSheet(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "NOTE",
+                                text = "Note",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 10.sp,
-                                    letterSpacing = 0.5.sp
+                                    fontSize = 12.sp
                                 ),
                                 color = colors.textSecondary
                             )
@@ -1448,7 +1459,7 @@ fun ShiftDayPreviewBottomSheet(
                     onCancel = onDismiss,
                     onAction = onEdit,
                     cancelLabel = "Close",
-                    actionLabel = "Edit Shift",
+                    actionLabel = "Edit shift",
                     actionContainerColor = colors.azurePrimary
                 )
             }

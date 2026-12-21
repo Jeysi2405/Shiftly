@@ -1,8 +1,6 @@
 package com.example.shiftly.ui.screens.duties
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -48,6 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -66,8 +66,10 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -125,6 +127,7 @@ fun TimeBreakdownCard(
     monthlyWorkdayCost: Double = 0.0,
     governmentDeductionsTotal: Double = 0.0,
     showNetAfterDeductions: Boolean = false,
+    balancesHidden: Boolean = false,
     onToggleNetDeductions: ((Boolean) -> Unit)? = null,
     onEditHourlyRate: (() -> Unit)? = null
 ) {
@@ -133,7 +136,7 @@ fun TimeBreakdownCard(
     val monthLabel = remember(displayedMonth, locale) {
         displayedMonth.month.getDisplayName(TextStyle.FULL, locale)
     }
-    val headerTitle = "$monthLabel Summary"
+    val headerTitle = "$monthLabel summary"
     val displayedAmount = if (showNetAfterDeductions) {
         (monthlyTotalEarnings - monthlyWorkdayCost - governmentDeductionsTotal).coerceAtLeast(0.0)
     } else {
@@ -167,9 +170,10 @@ fun TimeBreakdownCard(
                         Row(
                             modifier = if (onEditHourlyRate != null) {
                                 Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .clickable(role = Role.Button, onClick = onEditHourlyRate)
-                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
                             } else {
                                 Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
                             },
@@ -177,8 +181,10 @@ fun TimeBreakdownCard(
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text(
-                                text = if (hasRate) {
-                                    "${ShiftlyFormatters.formatCurrency(currencySymbol, defaultHourlyRate)}/hr"
+                                text = if (balancesHidden && hasRate) {
+                                    "${currencySymbol}••••/hr"
+                                } else if (hasRate) {
+                                    "${formatHomeCurrency(currencySymbol, defaultHourlyRate)}/hr"
                                 } else {
                                     "Set rate"
                                 },
@@ -212,22 +218,26 @@ fun TimeBreakdownCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = buildHeroCurrencyAnnotatedString(
-                            formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, displayedAmount),
-                            style = heroStyle,
-                            decimalColor = decimalColor
-                        ),
+                        text = if (balancesHidden) {
+                            AnnotatedString("$currencySymbol •••••")
+                        } else {
+                            buildHeroCurrencyAnnotatedString(
+                                formattedAmount = formatHomeCurrency(currencySymbol, displayedAmount),
+                                style = heroStyle,
+                                decimalColor = decimalColor
+                            )
+                        },
                         style = heroStyle,
                         color = earningsColor
                     )
 
                     if (onToggleNetDeductions != null) {
+                        val haptics = rememberShiftlyHaptics()
                         Row(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(colors.surface)
-                                .border(1.dp, colors.border, CircleShape)
-                                .padding(2.dp),
+                                .background(colors.inputSurface)
+                                .padding(3.dp),
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -235,10 +245,14 @@ fun TimeBreakdownCard(
                                 val selected = showNetAfterDeductions == isNet
                                 Box(
                                     modifier = Modifier
+                                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                         .clip(CircleShape)
-                                        .background(if (selected) colors.azureAccent else Color.Transparent)
-                                        .clickable(role = Role.Tab) { onToggleNetDeductions(isNet) }
-                                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                                        .background(if (selected) colors.azurePrimary else Color.Transparent)
+                                        .clickable(role = Role.Tab) {
+                                            haptics.lightTick()
+                                            onToggleNetDeductions(isNet)
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -246,7 +260,7 @@ fun TimeBreakdownCard(
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = DmSansFontFamily,
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                            fontSize = 11.sp
+                                            fontSize = 12.sp
                                         ),
                                         color = if (selected) colors.onAccent else colors.textSecondary
                                     )
@@ -257,10 +271,12 @@ fun TimeBreakdownCard(
                 }
 
                 if (monthlyWorkdayCost > 0.0005 || (showNetAfterDeductions && governmentDeductionsTotal > 0.0005)) {
-                    val subtitle = if (showNetAfterDeductions) {
-                        "After ${ShiftlyFormatters.formatCurrency(currencySymbol, monthlyWorkdayCost + governmentDeductionsTotal)} costs & deductions"
+                    val subtitle = if (balancesHidden) {
+                        if (showNetAfterDeductions) "After costs & deductions" else "Net profit hidden"
+                    } else if (showNetAfterDeductions) {
+                        "After ${formatHomeCurrency(currencySymbol, monthlyWorkdayCost + governmentDeductionsTotal)} costs & deductions"
                     } else {
-                        "Net Profit ${ShiftlyFormatters.formatCurrency(currencySymbol, monthlyTotalEarnings - monthlyWorkdayCost)} (workday cost ${ShiftlyFormatters.formatCurrency(currencySymbol, monthlyWorkdayCost)})"
+                        "Net profit ${formatHomeCurrency(currencySymbol, monthlyTotalEarnings - monthlyWorkdayCost)} (workday cost ${formatHomeCurrency(currencySymbol, monthlyWorkdayCost)})"
                     }
                     Text(
                         text = subtitle,
@@ -277,6 +293,7 @@ fun TimeBreakdownCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TimeBreakdownTile(
@@ -285,23 +302,11 @@ fun TimeBreakdownCard(
                     valueColor = colors.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(34.dp)
-                        .background(colors.border)
-                )
                 TimeBreakdownTile(
-                    label = "Night Diff",
+                    label = "Night diff",
                     hours = timeBreakdown.nightDiffHours,
                     valueColor = if (timeBreakdown.nightDiffHours > 0.0) colors.nightDiffPurple else colors.textMuted,
                     modifier = Modifier.weight(1f)
-                )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(34.dp)
-                        .background(colors.border)
                 )
                 TimeBreakdownTile(
                     label = "Overtime",
@@ -321,7 +326,8 @@ fun CutoffSalaryIncomeCard(
     currencySymbol: String,
     displayedMonth: YearMonth = YearMonth.now(),
     governmentDeductionsTotal: Double = 0.0,
-    showNetAfterDeductions: Boolean = false
+    showNetAfterDeductions: Boolean = false,
+    balancesHidden: Boolean = false
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
@@ -347,7 +353,7 @@ fun CutoffSalaryIncomeCard(
     ShiftlyGlassCard(contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = if (showNetAfterDeductions) "Cutoff Net Income" else "Cutoff Salary Income",
+                text = if (showNetAfterDeductions) "Cutoff net income" else "Cutoff salary income",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
@@ -359,35 +365,30 @@ fun CutoffSalaryIncomeCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CutoffIncomeColumn(
-                    title = "1st Cutoff",
+                    title = "1st cutoff",
                     dateRange = "$monthShort 1–15",
                     amount = firstAmount,
                     shiftDaysCount = firstCutoff.shiftDaysCount,
                     totalHours = firstCutoff.totalHours,
                     currencySymbol = currencySymbol,
                     accentColor = colors.azureAccent,
+                    balancesHidden = balancesHidden,
                     modifier = Modifier.weight(1f)
                 )
 
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .width(1.dp)
-                        .height(54.dp)
-                        .background(colors.border)
-                )
-
                 CutoffIncomeColumn(
-                    title = "2nd Cutoff",
+                    title = "2nd cutoff",
                     dateRange = "$monthShort 16–$endDay",
                     amount = secondAmount,
                     shiftDaysCount = secondCutoff.shiftDaysCount,
                     totalHours = secondCutoff.totalHours,
                     currencySymbol = currencySymbol,
                     accentColor = colors.mintTextOnSurface,
+                    balancesHidden = balancesHidden,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -404,6 +405,7 @@ private fun CutoffIncomeColumn(
     totalHours: Double,
     currencySymbol: String,
     accentColor: Color,
+    balancesHidden: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
@@ -423,7 +425,10 @@ private fun CutoffIncomeColumn(
     }
 
     Column(
-        modifier = modifier,
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.inputSurface)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(
@@ -450,11 +455,15 @@ private fun CutoffIncomeColumn(
         }
 
         Text(
-            text = buildHeroCurrencyAnnotatedString(
-                formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, amount),
-                style = amountStyle,
-                decimalColor = decimalColor
-            ),
+            text = if (balancesHidden) {
+                AnnotatedString("$currencySymbol •••••")
+            } else {
+                buildHeroCurrencyAnnotatedString(
+                    formattedAmount = formatHomeCurrency(currencySymbol, amount),
+                    style = amountStyle,
+                    decimalColor = decimalColor
+                )
+            },
             style = amountStyle,
             color = valueColor,
             maxLines = 1,
@@ -517,11 +526,14 @@ fun EditHourlyRateBottomSheet(
             ) {
                 val colors = ShiftlyColors.current
                 ShiftlySheetHeader(
-                    title = "Edit Hourly Rate",
+                    title = "Edit hourly rate",
                     trailingContent = {
                         IconButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.size(40.dp)
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onDismiss()
+                            },
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = PhosphorIcons.Close,
@@ -534,10 +546,10 @@ fun EditHourlyRateBottomSheet(
                 )
 
                 ShiftlyFormTextField(
-                    label = "Hourly Rate",
+                    label = "Hourly rate",
                     value = rateInput,
-                    onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
-                    placeholder = "0.00",
+                    onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                    placeholder = "0",
                     leadingPrefix = currencySymbol,
                     trailingSuffix = "/hr",
                     keyboardType = KeyboardType.Decimal,
@@ -549,7 +561,7 @@ fun EditHourlyRateBottomSheet(
                 }
                 if (dailyEquivalent != null) {
                     Text(
-                        text = "≈ ${ShiftlyFormatters.formatCurrency(currencySymbol, dailyEquivalent)} / day (8h)",
+                        text = "≈ ${formatHomeCurrency(currencySymbol, dailyEquivalent)} / day (8h)",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = DmSansFontFamily,
                             fontWeight = FontWeight.Medium,
@@ -561,7 +573,7 @@ fun EditHourlyRateBottomSheet(
                 }
 
                 ShiftlyBlueSaveButton(
-                    text = "Save Rate",
+                    text = "Save rate",
                     enabled = isValid,
                     onClick = {
                         val validRate = parsedRate?.takeIf { it.isFinite() && it > 0.0 }
@@ -679,7 +691,7 @@ fun ShiftCalendarCard(
                         if (prev.year != displayedMonth.year) onSelectYear(prev.year)
                         onSelectMonth(prev.monthValue)
                     },
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = PhosphorIcons.ChevronLeft,
@@ -722,7 +734,7 @@ fun ShiftCalendarCard(
                         if (next.year != displayedMonth.year) onSelectYear(next.year)
                         onSelectMonth(next.monthValue)
                     },
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = PhosphorIcons.ChevronRight,
@@ -795,17 +807,7 @@ fun ShiftCalendarCard(
                                             modifier = Modifier
                                                 .size(32.dp)
                                                 .clip(CircleShape)
-                                                .then(
-                                                    if (isToday) {
-                                                        Modifier.border(
-                                                            width = 1.dp,
-                                                            color = colors.azureAccent.copy(alpha = 0.7f),
-                                                            shape = CircleShape
-                                                        )
-                                                    } else {
-                                                        Modifier
-                                                    }
-                                                ),
+                                                .background(if (isToday) colors.navActivePillFill else Color.Transparent),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
@@ -873,8 +875,7 @@ fun ShiftHistoryEmptyCard() {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colors.card,
-        border = BorderStroke(1.dp, colors.border),
-        shadowElevation = 0.dp,
+        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Box(
@@ -902,6 +903,7 @@ fun ShiftHistoryItemCard(
     currencySymbol: String,
     onEditNote: () -> Unit,
     onDelete: () -> Unit,
+    balancesHidden: Boolean = false,
     containerColor: Color = ShiftlyColors.current.card,
     shape: Shape = RoundedCornerShape(16.dp)
 ) {
@@ -973,8 +975,7 @@ fun ShiftHistoryItemCard(
         Surface(
             shape = shape,
             color = containerColor,
-            border = BorderStroke(1.dp, colors.border),
-            shadowElevation = 0.dp,
+            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
@@ -1072,18 +1073,22 @@ fun ShiftHistoryItemCard(
                             fontSize = 18.sp
                         ).tabular()
                         Text(
-                            text = buildHeroCurrencyAnnotatedString(
-                                formattedAmount = ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned, showPlus = true),
-                                style = payStyle,
-                                decimalColor = colors.mintTextOnSurface.copy(alpha = 0.62f)
-                            ),
+                            text = if (balancesHidden) {
+                                AnnotatedString("$currencySymbol •••••")
+                            } else {
+                                buildHeroCurrencyAnnotatedString(
+                                    formattedAmount = formatHomeCurrency(currencySymbol, shift.totalEarned, showPlus = true),
+                                    style = payStyle,
+                                    decimalColor = colors.mintTextOnSurface.copy(alpha = 0.62f)
+                                )
+                            },
                             style = payStyle,
                             color = colors.mintTextOnSurface,
                             maxLines = 1
                         )
                         Text(
-                            text = if (shift.workdayCost > 0.0005) {
-                                "$dayTypeLabel · Net ${ShiftlyFormatters.formatCurrency(currencySymbol, shift.totalEarned - shift.workdayCost)}"
+                            text = if (shift.workdayCost > 0.0005 && !balancesHidden) {
+                                "$dayTypeLabel · Net ${formatHomeCurrency(currencySymbol, shift.totalEarned - shift.workdayCost)}"
                             } else {
                                 dayTypeLabel
                             },

@@ -33,7 +33,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,7 +68,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.data.local.AppThemeMode
-import com.example.shiftly.ui.components.ShiftlyIosSegmentedControl
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetCloseButton
@@ -81,6 +79,7 @@ import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -153,7 +152,7 @@ fun SettingsAppearanceCard(
                 Text(
                     text = "Appearance",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
@@ -193,7 +192,7 @@ fun SettingsAppearanceCard(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 40.dp)
+                        .heightIn(min = 48.dp)
                         .clip(pillShape)
                         .background(
                             color = if (isSelected) colors.azurePrimary else Color.Transparent,
@@ -243,6 +242,7 @@ fun SettingsOutlinedGroupBox(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .shiftlyLightCardElevation(shape = boxShape, elevation = 2.dp)
             .clip(boxShape)
             .background(colors.card, boxShape),
         content = content
@@ -274,7 +274,7 @@ fun ProfilePitchBlackRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ),
@@ -329,7 +329,7 @@ fun ProfilePitchBlackSwitchRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ),
@@ -402,7 +402,7 @@ fun SettingsInlineUpdateSection(
                 Text(
                     text = "Check for updates",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
@@ -472,15 +472,18 @@ fun SettingsInlineUpdateSection(
                 }
                 is UpdateState.Available -> {
                     Button(
-                        onClick = onDownload,
+                        onClick = {
+                            haptics.lightTick()
+                            onDownload()
+                        },
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.azurePrimary,
                             contentColor = PureWhite
                         ),
                         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     ) {
                         Text(
                             text = "Download",
@@ -508,15 +511,18 @@ fun SettingsInlineUpdateSection(
                 }
                 is UpdateState.ReadyToInstall -> {
                     Button(
-                        onClick = { onInstall(state.apkFile) },
+                        onClick = {
+                            haptics.lightTick()
+                            onInstall(state.apkFile)
+                        },
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.azurePrimary,
                             contentColor = PureWhite
                         ),
                         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     ) {
                         Text(
                             text = "Install",
@@ -720,6 +726,7 @@ fun LegalInfoBottomSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 600.dp)
+                                .shiftlyLightCardElevation(shape = RoundedCornerShape(18.dp), elevation = 2.dp)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(colors.card, RoundedCornerShape(18.dp))
                                 .padding(horizontal = 18.dp, vertical = 18.dp),
@@ -903,7 +910,7 @@ fun FeedbackBottomSheet(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 40.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(CircleShape)
                                     .background(
                                         color = if (isSelected) colors.azurePrimary else Color.Transparent,
@@ -987,7 +994,7 @@ fun FeedbackBottomSheet(
                         Text(
                             text = "Include app & device info",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
@@ -1135,25 +1142,45 @@ fun AppUpdateBottomSheet(
     onRetry: () -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = Color.Transparent,
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         dragHandle = null,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        shape = SmokedSheetTopShape
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlySheetEntrance()
+                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(colors.dragHandle)
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1161,34 +1188,33 @@ fun AppUpdateBottomSheet(
             ) {
                 Text(
                     text = when (state) {
-                        is UpdateState.Available -> "Update Available"
-                        is UpdateState.Downloading -> "Downloading Update"
-                        is UpdateState.ReadyToInstall -> "Update Ready"
-                        else -> "Check for Updates"
+                        is UpdateState.Available -> "Update available"
+                        is UpdateState.Downloading -> "Downloading update"
+                        is UpdateState.ReadyToInstall -> "Update ready"
+                        else -> "Check for updates"
                     },
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
                     ),
                     color = colors.textPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-                Box(
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .widthIn(min = 48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .shiftlyPressClickable(role = Role.Button, onClick = onDismiss)
-                        .padding(horizontal = 8.dp),
-                    contentAlignment = Alignment.Center
+                        .weight(1f)
+                        .semantics { heading() }
+                )
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Text(
-                        text = "Close",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = colors.azureAccent
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Close",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -1267,8 +1293,8 @@ fun AppUpdateBottomSheet(
                     ) {
                         Text(
                             text = "Done",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1346,8 +1372,8 @@ fun AppUpdateBottomSheet(
                     ) {
                         Text(
                             text = "Download",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1366,7 +1392,7 @@ fun AppUpdateBottomSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Downloading Version ${state.latestVersion}",
+                                text = "Downloading version ${state.latestVersion}",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = SpaceGroteskFontFamily,
                                     fontWeight = FontWeight.SemiBold,
@@ -1445,9 +1471,9 @@ fun AppUpdateBottomSheet(
                             .heightIn(min = 52.dp)
                     ) {
                         Text(
-                            text = "Cancel Download",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                            text = "Cancel download",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1496,9 +1522,9 @@ fun AppUpdateBottomSheet(
                             .heightIn(min = 52.dp)
                     ) {
                         Text(
-                            text = "Install Update",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                            text = "Install update",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1553,15 +1579,16 @@ fun AppUpdateBottomSheet(
                             .heightIn(min = 52.dp)
                     ) {
                         Text(
-                            text = "Try Again",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = SpaceGroteskFontFamily,
+                            text = "Try again",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
                     }
                 }
             }
+        }
         }
     }
 }
@@ -1643,6 +1670,7 @@ fun ViewLogBottomSheet(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .shiftlyLightCardElevation(shape = RoundedCornerShape(18.dp), elevation = 2.dp)
                                         .clip(RoundedCornerShape(18.dp))
                                         .background(colors.card, RoundedCornerShape(18.dp))
                                         .padding(horizontal = 18.dp, vertical = 16.dp),
@@ -1901,7 +1929,7 @@ private fun ExportCsvActionRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ),

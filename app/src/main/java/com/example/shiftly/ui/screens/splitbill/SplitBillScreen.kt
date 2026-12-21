@@ -275,7 +275,7 @@ fun SplitBillScreenContent(
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = colors.card,
-                        shadowElevation = 0.dp,
+                        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
@@ -306,7 +306,7 @@ fun SplitBillScreenContent(
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = colors.card,
-                        shadowElevation = 0.dp,
+                        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
@@ -456,7 +456,7 @@ fun SplitBillScreenContent(
 
                 Row(
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .background(colors.navActivePillFill)
                         .shiftlyPressClickable(role = Role.Button) {

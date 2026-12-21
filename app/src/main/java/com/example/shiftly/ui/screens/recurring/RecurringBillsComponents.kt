@@ -51,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
 import com.example.shiftly.ui.screens.expense.categoryMaterialIcon
 import com.example.shiftly.ui.screens.formatHomeCurrency
@@ -87,6 +90,7 @@ fun RecurringBillsSummaryCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .shiftlyLightCardElevation(shape = RoundedCornerShape(22.dp), elevation = 2.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(colors.card)
             .padding(18.dp),
@@ -304,23 +308,28 @@ fun RecurringBillRowItem(
                     )
                 }
             } else {
-                Text(
-                    text = "Mark paid",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp
-                    ),
-                    color = colors.azureAccent,
+                Box(
                     modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .background(colors.navActivePillFill)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             onMarkPaid()
                         }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                )
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Mark paid",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = DmSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp
+                        ),
+                        color = colors.azureAccent
+                    )
+                }
             }
         }
     }
@@ -339,8 +348,8 @@ fun AddEditRecurringBillSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetBg = if (colors.isDark) Color(0xFF000000) else colors.sheetSurface
-    val flatFill = if (colors.isDark) Color(0xFF16161A) else colors.inputSurface
+    val sheetBg = colors.sheetSurface
+    val flatFill = colors.inputSurface
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
 
     var titleText by remember(editingBill) { mutableStateOf(editingBill?.title.orEmpty()) }
@@ -375,6 +384,8 @@ fun AddEditRecurringBillSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = sheetBg,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -385,7 +396,7 @@ fun AddEditRecurringBillSheet(
                     .background(colors.dragHandle)
             )
         },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
@@ -651,7 +662,7 @@ fun AddEditRecurringBillSheet(
                         }
                     },
                     enabled = isValid,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.azurePrimary,
                         contentColor = colors.onAccent,

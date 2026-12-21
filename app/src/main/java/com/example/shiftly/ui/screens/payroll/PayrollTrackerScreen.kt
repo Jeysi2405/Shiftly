@@ -60,6 +60,7 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.formatHomeCurrency
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
@@ -264,7 +265,7 @@ fun PayrollTrackerScreen(
             trailing = {
                 Row(
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .background(colors.inputSurface, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
@@ -316,6 +317,7 @@ fun PayrollTrackerScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .shiftlyLightCardElevation(shape = RoundedCornerShape(20.dp), elevation = 2.dp)
                             .clip(RoundedCornerShape(20.dp))
                             .background(colors.card, RoundedCornerShape(20.dp))
                             .padding(18.dp),
@@ -556,7 +558,7 @@ fun PayrollTrackerScreen(
                             )
                             Box(
                                 modifier = Modifier
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                     .clip(CircleShape)
                                     .background(colors.inputSurface, CircleShape)
                                     .shiftlyPressClickable(role = Role.Button) {
@@ -583,6 +585,7 @@ fun PayrollTrackerScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .shiftlyLightCardElevation(shape = RoundedCornerShape(16.dp), elevation = 2.dp)
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(colors.card, RoundedCornerShape(16.dp))
                                     .padding(vertical = 24.dp, horizontal = 16.dp),

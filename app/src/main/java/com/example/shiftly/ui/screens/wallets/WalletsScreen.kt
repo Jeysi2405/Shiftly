@@ -76,10 +76,13 @@ import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.AddEditBankCardSheet
 import com.example.shiftly.ui.screens.BankCardStyleSpec
 import com.example.shiftly.ui.screens.CardFinishOverlay
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
+import com.example.shiftly.ui.screens.SmokedSheetTopShape
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -413,6 +416,7 @@ fun WalletsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .shiftlyLightCardElevation(shape = RoundedCornerShape(22.dp), elevation = 2.dp)
                         .clip(RoundedCornerShape(22.dp))
                         .background(colors.card)
                         .padding(18.dp),
@@ -753,7 +757,7 @@ fun WalletsScreen(
 
                 Row(
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .background(colors.navActivePillFill)
                         .shiftlyPressClickable(role = Role.Button) {
@@ -978,13 +982,15 @@ private fun NewAccountChoiceSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetBg = if (colors.isDark) Color(0xFF000000) else colors.sheetSurface
-    val flatFill = if (colors.isDark) Color(0xFF16161A) else colors.inputSurface
+    val sheetBg = colors.sheetSurface
+    val flatFill = colors.inputSurface
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = sheetBg,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -995,7 +1001,7 @@ private fun NewAccountChoiceSheet(
                     .background(colors.dragHandle)
             )
         },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
@@ -1131,8 +1137,8 @@ private fun CashInHandSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetBg = if (colors.isDark) Color(0xFF000000) else colors.sheetSurface
-    val flatFill = if (colors.isDark) Color(0xFF16161A) else colors.inputSurface
+    val sheetBg = colors.sheetSurface
+    val flatFill = colors.inputSurface
 
     var addAmountText by remember(wallet.id) { mutableStateOf("") }
     var balanceText by remember(wallet.id, wallet.initialBalance) {
@@ -1145,6 +1151,8 @@ private fun CashInHandSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = sheetBg,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -1155,7 +1163,7 @@ private fun CashInHandSheet(
                     .background(colors.dragHandle)
             )
         },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
@@ -1230,7 +1238,7 @@ private fun CashInHandSheet(
             Button(
                 onClick = { if (parsedAddAmount > 0.0) onAddCash(parsedAddAmount) },
                 enabled = parsedAddAmount > 0.0,
-                shape = RoundedCornerShape(16.dp),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.mintBright,
                     contentColor = colors.onAccent,
@@ -1267,7 +1275,7 @@ private fun CashInHandSheet(
 
             Button(
                 onClick = { onSaveBalance(parsedBalance) },
-                shape = RoundedCornerShape(16.dp),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.azurePrimary,
                     contentColor = colors.onAccent
@@ -1302,8 +1310,8 @@ private fun AddEditWalletSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetBg = if (colors.isDark) Color(0xFF000000) else colors.sheetSurface
-    val flatFill = if (colors.isDark) Color(0xFF16161A) else colors.inputSurface
+    val sheetBg = colors.sheetSurface
+    val flatFill = colors.inputSurface
 
     var nameText by remember(editingWallet) { mutableStateOf(editingWallet?.name.orEmpty()) }
     var balanceText by remember(editingWallet) {
@@ -1316,6 +1324,8 @@ private fun AddEditWalletSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = sheetBg,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -1326,7 +1336,7 @@ private fun AddEditWalletSheet(
                     .background(colors.dragHandle)
             )
         },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
@@ -1420,7 +1430,7 @@ private fun AddEditWalletSheet(
             Button(
                 onClick = { if (isValid) onSave(nameText.trim(), parsedBalance) },
                 enabled = isValid,
-                shape = RoundedCornerShape(16.dp),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.azurePrimary,
                     contentColor = colors.onAccent,
@@ -1456,8 +1466,8 @@ private fun WalletTransferSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetBg = if (colors.isDark) Color(0xFF000000) else colors.sheetSurface
-    val flatFill = if (colors.isDark) Color(0xFF16161A) else colors.inputSurface
+    val sheetBg = colors.sheetSurface
+    val flatFill = colors.inputSurface
 
     var fromWallet by remember { mutableStateOf(walletNames.first()) }
     var toWallet by remember { mutableStateOf(walletNames.getOrElse(1) { walletNames.first() }) }
@@ -1473,6 +1483,8 @@ private fun WalletTransferSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = sheetBg,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -1483,7 +1495,7 @@ private fun WalletTransferSheet(
                     .background(colors.dragHandle)
             )
         },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = SmokedSheetTopShape
     ) {
         Column(
             modifier = Modifier
@@ -1583,7 +1595,7 @@ private fun WalletTransferSheet(
             Button(
                 onClick = { if (isValid) onTransfer(fromWallet, toWallet, parsedAmount, noteText.trim()) },
                 enabled = isValid,
-                shape = RoundedCornerShape(16.dp),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.azurePrimary,
                     contentColor = colors.onAccent,

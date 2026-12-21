@@ -1,6 +1,7 @@
 package com.example.shiftly.ui.screens.duties
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,12 +22,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -52,10 +58,10 @@ import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
-import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
@@ -259,7 +265,7 @@ fun DutiesScreen(
         val deleteFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
         val formattedDate = LocalDate.ofEpochDay(shiftToDelete.dateEpochDay).format(deleteFormatter)
         ShiftlyDeleteConfirmDialog(
-            title = "Delete Shift?",
+            title = "Delete shift?",
             message = "Delete shift on $formattedDate?",
             confirmLabel = "Delete",
             confirmButtonColor = ShiftlyColors.current.coralBright,
@@ -302,29 +308,46 @@ fun DutiesScreenContent(
             .statusBarsPadding()
     ) {
         ShiftlySubScreenTopBar(
-            title = "Work Shift",
+            title = "Work shift",
             onBack = onBack,
             trailing = {
-                ShiftlySecondaryTextButton(
-                    text = "New",
-                    onClick = onOpenNewShift,
-                    leadingIcon = {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.Add,
-                            contentDescription = null,
-                            tint = colors.azureAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                )
+                Row(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clip(CircleShape)
+                        .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
+                        .shiftlyPressClickable(role = Role.Button, onClick = onOpenNewShift)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ShiftlyAnimatedIcon(
+                        imageVector = PhosphorIcons.Add,
+                        contentDescription = null,
+                        tint = colors.azureAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "New",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = DmSansFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.azureAccent
+                    )
+                }
             }
         )
 
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+        ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
                 .navigationBarsPadding(),
             contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.Top
@@ -341,6 +364,7 @@ fun DutiesScreenContent(
                         monthlyWorkdayCost = state.monthlyWorkdayCost,
                         governmentDeductionsTotal = state.governmentDeductionsTotal,
                         showNetAfterDeductions = state.showNetAfterDeductions,
+                        balancesHidden = state.balancesHidden,
                         onToggleNetDeductions = onToggleNetDeductions,
                         onEditHourlyRate = onEditHourlyRate
                     )
@@ -356,7 +380,8 @@ fun DutiesScreenContent(
                         currencySymbol = state.currencySymbol,
                         displayedMonth = state.displayedMonth,
                         governmentDeductionsTotal = state.governmentDeductionsTotal,
-                        showNetAfterDeductions = state.showNetAfterDeductions
+                        showNetAfterDeductions = state.showNetAfterDeductions,
+                        balancesHidden = state.balancesHidden
                     )
                 }
             }
@@ -387,9 +412,9 @@ fun DutiesScreenContent(
                         .padding(horizontal = 8.dp, vertical = 6.dp)
                         .semantics {
                             contentDescription = if (isHistoryExpanded) {
-                                "Collapse Shift History, ${state.displayedShifts.size} shifts"
+                                "Collapse shift history, ${state.displayedShifts.size} shifts"
                             } else {
-                                "Expand Shift History, ${state.displayedShifts.size} shifts"
+                                "Expand shift history, ${state.displayedShifts.size} shifts"
                             }
                         },
                     verticalAlignment = Alignment.CenterVertically,
@@ -400,7 +425,7 @@ fun DutiesScreenContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Shift History",
+                            text = "Shift history",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.SemiBold
@@ -460,6 +485,7 @@ fun DutiesScreenContent(
                                 currencySymbol = state.currencySymbol,
                                 onEditNote = { onEditShift(shift) },
                                 onDelete = { onDeleteShift(shift) },
+                                balancesHidden = state.balancesHidden,
                                 containerColor = colors.card,
                                 shape = RoundedCornerShape(16.dp)
                             )
@@ -467,6 +493,28 @@ fun DutiesScreenContent(
                     }
                 }
             }
+        }
+
+        val showTopFade by remember(listState) {
+            derivedStateOf { listState.canScrollBackward }
+        }
+        val topFadeAlpha by animateFloatAsState(
+            targetValue = if (showTopFade) 1f else 0f,
+            animationSpec = tween(durationMillis = 160),
+            label = "dutiesTopFadeAlpha"
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(22.dp)
+                .graphicsLayer { alpha = topFadeAlpha }
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(colors.background, Color.Transparent)
+                    )
+                )
+        )
         }
     }
 }
@@ -521,11 +569,6 @@ private fun DutiesLogShiftSheetPreview() {
 
     ShiftlyTheme {
         val colors = ShiftlyColors.current
-    var isHistoryExpanded by rememberSaveable { mutableStateOf(true) }
-    val historyChevronRotation by animateFloatAsState(
-        targetValue = if (isHistoryExpanded) 180f else 0f,
-        label = "historyChevronRotation"
-    )
         ShiftlyBlueGradientBackground {
             Box(modifier = Modifier.fillMaxSize()) {
                 DutiesScreenContent(

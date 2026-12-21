@@ -1,7 +1,8 @@
 package com.example.shiftly.ui.screens.activity
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,13 +44,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,11 +70,13 @@ import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
-import com.example.shiftly.utils.ShiftlyFormatters
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.math.BigDecimal
+import java.math.RoundingMode
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
@@ -109,6 +116,7 @@ fun RecentActivityScreen(
         RecentActivityDetailBottomSheet(
             item = item,
             currencySymbol = state.currencySymbol,
+            balancesHidden = state.balancesHidden,
             onDismiss = { selectedItem = null },
             onRequestDelete = {
                 selectedItem = null
@@ -121,11 +129,16 @@ fun RecentActivityScreen(
         val itemTypeLabel = when (itemToDelete) {
             is RecentActivityItem.Shift -> "Shift"
             is RecentActivityItem.Expense -> "Expense"
-            is RecentActivityItem.LoanPayment -> "Loan Payment"
+            is RecentActivityItem.LoanPayment -> "Loan payment"
+        }
+        val deleteAmountText = if (state.balancesHidden) {
+            "${state.currencySymbol} ••••"
+        } else {
+            formatHomeCurrency(state.currencySymbol, itemToDelete.amount)
         }
         ShiftlyDeleteConfirmDialog(
-            title = "Delete $itemTypeLabel?",
-            message = "Delete \"${itemToDelete.title}\" (${ShiftlyFormatters.formatCurrency(state.currencySymbol, itemToDelete.amount)})?",
+            title = "Delete ${itemTypeLabel.lowercase()}?",
+            message = "Delete \"${itemToDelete.title}\" ($deleteAmountText)?",
             onDismiss = { pendingDeleteItem = null },
             onConfirm = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -160,29 +173,46 @@ fun RecentActivityScreenContent(
             .statusBarsPadding()
     ) {
         ShiftlySubScreenTopBar(
-            title = "Recent Activity",
+            title = "Recent activity",
             onBack = onBack,
             trailing = {
-                ShiftlySecondaryTextButton(
-                    text = "New",
-                    onClick = onOpenNew,
-                    leadingIcon = {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.Add,
-                            contentDescription = null,
-                            tint = colors.azureAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                )
+                Row(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clip(CircleShape)
+                        .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
+                        .shiftlyPressClickable(role = Role.Button, onClick = onOpenNew)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ShiftlyAnimatedIcon(
+                        imageVector = PhosphorIcons.Add,
+                        contentDescription = null,
+                        tint = colors.azureAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "New",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = DmSansFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.azureAccent
+                    )
+                }
             }
         )
 
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+        ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
                 .navigationBarsPadding(),
             contentPadding = PaddingValues(top = 12.dp, bottom = 108.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -210,19 +240,14 @@ fun RecentActivityScreenContent(
                             val selected = state.selectedFilter == filter
                             Box(
                                 modifier = Modifier
-                                    .heightIn(min = 38.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(CircleShape)
-                                    .background(if (selected) colors.azureAccent else colors.surface)
-                                    .border(
-                                        width = 1.dp,
-                                        color = if (selected) colors.azureAccent else colors.border,
-                                        shape = CircleShape
-                                    )
+                                    .background(if (selected) colors.azurePrimary else colors.inputSurface)
                                     .shiftlyPressClickable(role = Role.Tab) {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onSelectFilter(filter)
                                     }
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -248,16 +273,16 @@ fun RecentActivityScreenContent(
                             RecentActivityEmptyState(
                                 title = "No activity yet",
                                 subtitle = "Log a shift or add an expense to see your cash flow timeline here.",
-                                primaryActionText = "Log Shift",
+                                primaryActionText = "Log shift",
                                 onPrimaryAction = onLogShiftClick,
-                                secondaryActionText = "Add Expense",
+                                secondaryActionText = "Add expense",
                                 onSecondaryAction = onAddExpenseClick
                             )
                         } else {
                             RecentActivityEmptyState(
                                 title = "No matching activity",
                                 subtitle = "Try a different search term or clear your active filter.",
-                                primaryActionText = "Clear Filters",
+                                primaryActionText = "Clear filters",
                                 onPrimaryAction = onClearFilters
                             )
                         }
@@ -276,12 +301,11 @@ fun RecentActivityScreenContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = group.headerLabel.uppercase(),
-                            style = MaterialTheme.typography.labelSmall.copy(
+                            text = group.headerLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
-                                letterSpacing = 0.8.sp
+                                fontSize = 13.sp
                             ),
                             color = colors.textMuted,
                             maxLines = 1,
@@ -294,31 +318,52 @@ fun RecentActivityScreenContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .oledFlatSurface(
-                                    shape = RoundedCornerShape(24.dp),
-                                    backgroundColor = colors.surface,
-                                    borderColor = colors.border
+                                    shape = RoundedCornerShape(20.dp),
+                                    backgroundColor = colors.card,
+                                    borderColor = Color.Transparent
                                 )
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                group.items.forEachIndexed { index, item ->
+                                group.items.forEach { item ->
                                     RecentActivityRow(
                                         item = item,
                                         currencySymbol = state.currencySymbol,
+                                        balancesHidden = state.balancesHidden,
                                         onClick = { onItemClick(item) }
                                     )
-                                    if (index < group.items.lastIndex) {
-                                        HorizontalDivider(thickness = 1.dp, color = colors.border)
-                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+        }
+
+        val showTopFade by remember(listState) {
+            derivedStateOf { listState.canScrollBackward }
+        }
+        val topFadeAlpha by animateFloatAsState(
+            targetValue = if (showTopFade) 1f else 0f,
+            animationSpec = tween(durationMillis = 160),
+            label = "activityTopFadeAlpha"
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(22.dp)
+                .graphicsLayer { alpha = topFadeAlpha }
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(colors.background, Color.Transparent)
+                    )
+                )
+        )
         }
     }
 }
@@ -335,9 +380,8 @@ private fun ActivitySearchBox(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(colors.surface)
-            .border(1.dp, colors.border, shape)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .background(colors.inputSurface)
+            .padding(start = 14.dp, end = if (query.isNotEmpty()) 4.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -377,9 +421,13 @@ private fun ActivitySearchBox(
             )
         }
         if (query.isNotEmpty()) {
+            val haptics = rememberShiftlyHaptics()
             IconButton(
-                onClick = { onQueryChange("") },
-                modifier = Modifier.size(28.dp)
+                onClick = {
+                    haptics.lightTick()
+                    onQueryChange("")
+                },
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = PhosphorIcons.Close,
@@ -396,23 +444,31 @@ private fun ActivitySearchBox(
 private fun RecentActivityRow(
     item: RecentActivityItem,
     currencySymbol: String,
+    balancesHidden: Boolean = false,
     onClick: () -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val truncatedAmount = remember(item.amount) { ShiftlyFormatters.truncate3(item.amount) }
+    val truncatedAmount = remember(item.amount) {
+        BigDecimal.valueOf(item.amount).setScale(2, RoundingMode.DOWN)
+    }
     val isZero = truncatedAmount.compareTo(BigDecimal.ZERO) == 0
     val amountColor = when {
+        balancesHidden -> colors.textMuted
         isZero -> colors.textMuted
         item.isInflow -> colors.mintTextOnSurface
         else -> colors.coralTextOnSurface
     }
-    val formattedAmount = remember(currencySymbol, item.amount, item.isInflow, isZero) {
-        ShiftlyFormatters.formatCurrency(
-            symbol = currencySymbol,
-            amount = item.amount,
-            showPlus = item.isInflow && !isZero,
-            showMinus = !item.isInflow && !isZero
-        )
+    val formattedAmount = remember(currencySymbol, item.amount, item.isInflow, isZero, balancesHidden) {
+        if (balancesHidden) {
+            "$currencySymbol ••••"
+        } else {
+            formatHomeCurrency(
+                symbol = currencySymbol,
+                amount = item.amount,
+                showPlus = item.isInflow && !isZero,
+                showMinus = !item.isInflow && !isZero
+            )
+        }
     }
 
     Row(
@@ -432,7 +488,7 @@ private fun RecentActivityRow(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -479,9 +535,8 @@ private fun RecentActivityEmptyState(
     val colors = ShiftlyColors.current
     Surface(
         shape = ShiftlyShapes.Card,
-        color = colors.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.hairlineRim),
-        shadowElevation = 0.dp,
+        color = colors.card,
+        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -543,29 +598,37 @@ private fun RecentActivityEmptyState(
 private fun RecentActivityDetailBottomSheet(
     item: RecentActivityItem,
     currencySymbol: String,
+    balancesHidden: Boolean = false,
     onDismiss: () -> Unit,
     onRequestDelete: () -> Unit
 ) {
     val colors = ShiftlyColors.current
     val typeLabel = when (item) {
-        is RecentActivityItem.Shift -> "Duty Shift"
+        is RecentActivityItem.Shift -> "Duty shift"
         is RecentActivityItem.Expense -> "Expense"
-        is RecentActivityItem.LoanPayment -> "Loan Payment"
+        is RecentActivityItem.LoanPayment -> "Loan payment"
     }
-    val truncatedAmount = remember(item.amount) { ShiftlyFormatters.truncate3(item.amount) }
+    val truncatedAmount = remember(item.amount) {
+        BigDecimal.valueOf(item.amount).setScale(2, RoundingMode.DOWN)
+    }
     val isZero = truncatedAmount.compareTo(BigDecimal.ZERO) == 0
     val amountColor = when {
+        balancesHidden -> colors.textPrimary
         isZero -> colors.textPrimary
         item.isInflow -> colors.mintTextOnSurface
         else -> colors.coralTextOnSurface
     }
-    val formattedAmount = remember(currencySymbol, item.amount, item.isInflow, isZero) {
-        ShiftlyFormatters.formatCurrency(
-            symbol = currencySymbol,
-            amount = item.amount,
-            showPlus = item.isInflow && !isZero,
-            showMinus = !item.isInflow && !isZero
-        )
+    val formattedAmount = remember(currencySymbol, item.amount, item.isInflow, isZero, balancesHidden) {
+        if (balancesHidden) {
+            "$currencySymbol •••••"
+        } else {
+            formatHomeCurrency(
+                symbol = currencySymbol,
+                amount = item.amount,
+                showPlus = item.isInflow && !isZero,
+                showMinus = !item.isInflow && !isZero
+            )
+        }
     }
     val amountStyle = MaterialTheme.typography.headlineMedium.copy(
         fontFamily = SpaceGroteskFontFamily,
@@ -595,11 +658,15 @@ private fun RecentActivityDetailBottomSheet(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = buildHeroCurrencyAnnotatedString(
-                    formattedAmount = formattedAmount,
-                    style = amountStyle,
-                    decimalColor = colors.textMuted
-                ),
+                text = if (balancesHidden) {
+                    AnnotatedString(formattedAmount)
+                } else {
+                    buildHeroCurrencyAnnotatedString(
+                        formattedAmount = formattedAmount,
+                        style = amountStyle,
+                        decimalColor = colors.textMuted
+                    )
+                },
                 style = amountStyle,
                 color = amountColor,
                 maxLines = 1
@@ -610,37 +677,33 @@ private fun RecentActivityDetailBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .oledFlatSurface(
-                    shape = RoundedCornerShape(24.dp),
-                    backgroundColor = colors.surface,
-                    borderColor = colors.border
+                    shape = RoundedCornerShape(18.dp),
+                    backgroundColor = colors.inputSurface,
+                    borderColor = Color.Transparent
                 )
                 .padding(horizontal = 16.dp, vertical = 6.dp)
         ) {
             DetailRow(label = "Date", value = item.dateLabel)
             when (item) {
                 is RecentActivityItem.Shift -> {
-                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Time", value = item.timeRange)
-                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Duration", value = item.durationLabel)
-                    HorizontalDivider(thickness = 1.dp, color = colors.border)
-                    DetailRow(label = "Day Type", value = item.dayTypeLabel)
-                    HorizontalDivider(thickness = 1.dp, color = colors.border)
+                    DetailRow(label = "Day type", value = item.dayTypeLabel)
                     DetailRow(
-                        label = "Hourly Rate",
-                        value = ShiftlyFormatters.formatCurrency(currencySymbol, item.entity.lockedHourlyRate)
+                        label = "Hourly rate",
+                        value = if (balancesHidden) {
+                            "$currencySymbol ••••"
+                        } else {
+                            formatHomeCurrency(currencySymbol, item.entity.lockedHourlyRate)
+                        }
                     )
                 }
                 is RecentActivityItem.Expense -> {
-                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Time", value = item.timeLabel)
-                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Category", value = item.category)
                 }
                 is RecentActivityItem.LoanPayment -> {
-                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Time", value = item.timeLabel)
-                    HorizontalDivider(thickness = 1.dp, color = colors.border)
                     DetailRow(label = "Loan", value = item.loan.gadgetName)
                 }
             }
@@ -671,7 +734,7 @@ private fun RecentActivityDetailBottomSheet(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Delete $typeLabel",
+                text = "Delete ${typeLabel.lowercase()}",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = DmSansFontFamily,
                     fontWeight = FontWeight.SemiBold
