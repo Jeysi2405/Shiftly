@@ -76,7 +76,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 @Composable
@@ -298,7 +298,7 @@ fun ExpenseScreenContent(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.Add,
+                        imageVector = PhosphorIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)
@@ -371,7 +371,7 @@ fun ExpenseScreenContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Search,
+                            imageVector = PhosphorIcons.Search,
                             contentDescription = null,
                             tint = colors.textMuted,
                             modifier = Modifier.size(18.dp)
@@ -410,7 +410,7 @@ fun ExpenseScreenContent(
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
-                                    imageVector = ShiftlyIcons.Close,
+                                    imageVector = PhosphorIcons.Close,
                                     contentDescription = "Clear search",
                                     tint = colors.textMuted,
                                     modifier = Modifier.size(18.dp)
@@ -458,7 +458,7 @@ fun ExpenseScreenContent(
                             ShiftlySwipeActionRow(
                                 shape = RoundedCornerShape(16.dp),
                                 endToStartAction = ShiftlySwipeAction(
-                                    imageVector = ShiftlyIcons.Delete,
+                                    imageVector = PhosphorIcons.Delete,
                                     label = "Delete",
                                     backgroundColor = colors.coralBright,
                                     onTrigger = { onSwipeDeleteExpense(expense) }

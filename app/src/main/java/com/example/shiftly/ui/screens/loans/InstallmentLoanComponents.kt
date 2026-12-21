@@ -147,7 +147,7 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -223,7 +223,7 @@ private fun LoanDueReminderBanner(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             ShiftlyAnimatedIcon(
-                imageVector = ShiftlyIcons.Notifications,
+                imageVector = PhosphorIcons.Notifications,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(20.dp)
@@ -651,7 +651,7 @@ private fun LoanPaymentEditorBottomSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -674,7 +674,7 @@ private fun LoanPaymentEditorBottomSheet(
                         haptics.lightTick()
                         showDatePicker = true
                     },
-                    leadingIconVector = ShiftlyIcons.CalendarToday,
+                    leadingIconVector = PhosphorIcons.CalendarToday,
                     leadingIconTint = colors.textSecondaryStrong,
                     isTabular = true,
                     showChevron = false,
@@ -833,7 +833,7 @@ fun AddEditInstallmentLoanSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -1169,7 +1169,7 @@ private fun LoanEditorFormContent(
                             label = "Start date",
                             value = startDate.format(dateFormatter),
                             onClick = { showStartDatePicker = true },
-                            leadingIcon = ShiftlyIcons.CalendarToday,
+                            leadingIcon = PhosphorIcons.CalendarToday,
                             leadingIconTint = colors.textSecondaryStrong,
                             showTrailingIcon = false,
                             isTabular = true,
@@ -1184,7 +1184,7 @@ private fun LoanEditorFormContent(
                             label = "Due day",
                             value = formatOrdinalDayOfMonth(dueDayOfMonth),
                             onClick = { showDueDatePicker = true },
-                            leadingIcon = ShiftlyIcons.CalendarToday,
+                            leadingIcon = PhosphorIcons.CalendarToday,
                             leadingIconTint = colors.textSecondaryStrong,
                             showTrailingIcon = false,
                             isTabular = true,
@@ -1505,7 +1505,7 @@ fun ActiveLoansScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.Add,
+                        imageVector = PhosphorIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)
@@ -1657,13 +1657,13 @@ fun ActiveLoansScreen(
                         ShiftlySwipeActionRow(
                             shape = RoundedCornerShape(18.dp),
                             startToEndAction = ShiftlySwipeAction(
-                                imageVector = ShiftlyIcons.Edit,
+                                imageVector = PhosphorIcons.Edit,
                                 label = "Edit",
                                 backgroundColor = colors.azurePrimary,
                                 onTrigger = { onEditLoan(entry.loan) }
                             ),
                             endToStartAction = ShiftlySwipeAction(
-                                imageVector = ShiftlyIcons.Delete,
+                                imageVector = PhosphorIcons.Delete,
                                 label = "Delete",
                                 backgroundColor = colors.coralBright,
                                 onTrigger = { loanToDelete = entry }
@@ -1752,13 +1752,13 @@ private fun LoanPaymentRowItem(
     ShiftlySwipeActionRow(
         shape = RoundedCornerShape(14.dp),
         startToEndAction = ShiftlySwipeAction(
-            imageVector = ShiftlyIcons.Edit,
+            imageVector = PhosphorIcons.Edit,
             label = "Edit",
             backgroundColor = colors.azurePrimary,
             onTrigger = onEdit
         ),
         endToStartAction = ShiftlySwipeAction(
-            imageVector = ShiftlyIcons.Delete,
+            imageVector = PhosphorIcons.Delete,
             label = "Delete",
             backgroundColor = colors.coralBright,
             onTrigger = onDelete
@@ -1824,7 +1824,7 @@ private fun LoanPaymentRowItem(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = ShiftlyIcons.Delete,
+                    imageVector = PhosphorIcons.Delete,
                     contentDescription = "Delete payment",
                     tint = colors.textMuted,
                     modifier = Modifier.size(18.dp)
@@ -1897,7 +1897,7 @@ fun LoanDetailScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         ShiftlyAnimatedIcon(
-                            imageVector = ShiftlyIcons.Edit,
+                            imageVector = PhosphorIcons.Edit,
                             contentDescription = "Edit loan",
                             tint = colors.textSecondaryStrong,
                             modifier = Modifier.size(20.dp)
@@ -1911,7 +1911,7 @@ fun LoanDetailScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         ShiftlyAnimatedIcon(
-                            imageVector = ShiftlyIcons.Delete,
+                            imageVector = PhosphorIcons.Delete,
                             contentDescription = "Delete loan",
                             tint = colors.coralInk,
                             modifier = Modifier.size(20.dp)
@@ -2483,7 +2483,7 @@ private fun LoanDetailNoteSection(note: String) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
-                    imageVector = if (copied) ShiftlyIcons.Check else ShiftlyIcons.Copy,
+                    imageVector = if (copied) PhosphorIcons.Check else PhosphorIcons.Copy,
                     contentDescription = if (copied) "Copied" else "Copy note",
                     tint = if (copied) colors.mintInk else colors.azureAccent,
                     modifier = Modifier.size(14.dp)
@@ -2611,7 +2611,7 @@ internal fun LoanDueDayPickerDialog(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -2724,7 +2724,7 @@ private fun LoanPayoffSimulatorSheet(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = ShiftlyIcons.Close,
+                    imageVector = PhosphorIcons.Close,
                     contentDescription = "Close",
                     tint = colors.textSecondary,
                     modifier = Modifier.size(20.dp)

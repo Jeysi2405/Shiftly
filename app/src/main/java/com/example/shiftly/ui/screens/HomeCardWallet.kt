@@ -94,7 +94,7 @@ import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.math.BigDecimal
 import java.math.RoundingMode
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -376,7 +376,7 @@ fun HomeStackedCardWallet(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
-                    imageVector = ShiftlyIcons.Add,
+                    imageVector = PhosphorIcons.Add,
                     contentDescription = "Add card",
                     tint = colors.azureAccent,
                     modifier = Modifier.size(16.dp)
@@ -416,7 +416,7 @@ fun HomeStackedCardWallet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.CreditCard,
+                        imageVector = PhosphorIcons.CreditCard,
                         contentDescription = null,
                         tint = colors.textMuted,
                         modifier = Modifier.size(18.dp)
@@ -775,7 +775,7 @@ private fun FlippableBankCard(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Edit,
+                            imageVector = PhosphorIcons.Edit,
                             contentDescription = "Edit ${card.bankName}",
                             tint = secondaryColor,
                             modifier = Modifier.size(17.dp)
@@ -838,7 +838,7 @@ private fun FlippableBankCard(
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Lock,
+                            imageVector = PhosphorIcons.Lock,
                             contentDescription = null,
                             tint = accentColor,
                             modifier = Modifier.size(15.dp)
@@ -867,7 +867,7 @@ private fun FlippableBankCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = if (isRevealed) ShiftlyIcons.EyeOff else ShiftlyIcons.Eye,
+                            imageVector = if (isRevealed) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
                             contentDescription = if (isRevealed) "Hide details" else "Unlock details",
                             tint = contentColor,
                             modifier = Modifier.size(14.dp)
@@ -979,7 +979,7 @@ private fun CardSecretRow(
             modifier = Modifier.size(32.dp)
         ) {
             Icon(
-                imageVector = ShiftlyIcons.Copy,
+                imageVector = PhosphorIcons.Copy,
                 contentDescription = "Copy $label",
                 tint = secondaryColor,
                 modifier = Modifier.size(14.dp)
@@ -1107,7 +1107,7 @@ internal fun AddEditBankCardSheet(
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.DeleteOutline,
+                                imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete card",
                                 tint = colors.coralBright.copy(alpha = 0.85f),
                                 modifier = Modifier.size(21.dp)
@@ -1122,7 +1122,7 @@ internal fun AddEditBankCardSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary
                         )
@@ -1257,9 +1257,9 @@ internal fun AddEditBankCardSheet(
                                 ) {
                                     Icon(
                                         imageVector = if (cvvVisible) {
-                                            ShiftlyIcons.EyeOff
+                                            PhosphorIcons.EyeOff
                                         } else {
-                                            ShiftlyIcons.Eye
+                                            PhosphorIcons.Eye
                                         },
                                         contentDescription = if (cvvVisible) "Hide CVV" else "Show CVV",
                                         tint = colors.textSecondary,
@@ -1315,7 +1315,7 @@ internal fun AddEditBankCardSheet(
                                     ) {
                                         if (isSelected) {
                                             Icon(
-                                                imageVector = ShiftlyIcons.Check,
+                                                imageVector = PhosphorIcons.Check,
                                                 contentDescription = null,
                                                 tint = Color.White,
                                                 modifier = Modifier.size(18.dp)
@@ -1353,7 +1353,7 @@ internal fun AddEditBankCardSheet(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                imageVector = ShiftlyIcons.Add,
+                                                imageVector = PhosphorIcons.Add,
                                                 contentDescription = null,
                                                 tint = if (cardStyle.useDarkText()) Color(0xFF0E1015) else Color.White,
                                                 modifier = Modifier.size(19.dp)
@@ -1361,7 +1361,7 @@ internal fun AddEditBankCardSheet(
                                         }
                                     } else {
                                         Icon(
-                                            imageVector = ShiftlyIcons.Add,
+                                            imageVector = PhosphorIcons.Add,
                                             contentDescription = null,
                                             tint = colors.textPrimary,
                                             modifier = Modifier.size(19.dp)
@@ -1779,7 +1779,7 @@ private fun CardVaultPinSheet(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                imageVector = ShiftlyIcons.Fingerprint,
+                                                imageVector = PhosphorIcons.Fingerprint,
                                                 contentDescription = "Use biometrics",
                                                 tint = colors.azureAccent,
                                                 modifier = Modifier.size(26.dp)
@@ -1803,7 +1803,7 @@ private fun CardVaultPinSheet(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            imageVector = ShiftlyIcons.Backspace,
+                                            imageVector = PhosphorIcons.Backspace,
                                             contentDescription = "Backspace",
                                             tint = colors.textSecondaryStrong,
                                             modifier = Modifier.size(22.dp)

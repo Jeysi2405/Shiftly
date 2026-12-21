@@ -120,7 +120,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -651,7 +651,7 @@ private fun RateAndScheduleStepContent(
                     label = "Start Time",
                     value = startLocal.format(timeFormatter),
                     onClick = onPickStartTime,
-                    leadingIconVector = ShiftlyIcons.AccessTime,
+                    leadingIconVector = PhosphorIcons.AccessTime,
                     leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
@@ -663,7 +663,7 @@ private fun RateAndScheduleStepContent(
                     value = endLocal.format(timeFormatter),
                     onClick = onPickEndTime,
                     labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
-                    leadingIconVector = ShiftlyIcons.AccessTime,
+                    leadingIconVector = PhosphorIcons.AccessTime,
                     leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
@@ -844,7 +844,7 @@ private fun ActiveLoansStepContent(
                 label = "Avail Date",
                 value = startDate.format(dateFormatter),
                 onClick = onPickStartDate,
-                leadingIcon = ShiftlyIcons.CalendarToday,
+                leadingIcon = PhosphorIcons.CalendarToday,
                 showTrailingIcon = false,
                 isTabular = true,
                 horizontalPadding = 12.dp,
@@ -856,7 +856,7 @@ private fun ActiveLoansStepContent(
                 label = "Due Date",
                 value = formatOrdinalDayOfMonth(dueDayOfMonth),
                 onClick = onPickDueDate,
-                leadingIcon = ShiftlyIcons.CalendarToday,
+                leadingIcon = PhosphorIcons.CalendarToday,
                 showTrailingIcon = false,
                 isTabular = true,
                 horizontalPadding = 12.dp,
@@ -981,7 +981,7 @@ private fun ActiveLoansStepContent(
                     modifier = Modifier.defaultMinSize(minHeight = 40.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.Add,
+                        imageVector = PhosphorIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)
@@ -1094,9 +1094,9 @@ private fun NotificationsStepContent(
                 ) {
                     Icon(
                         imageVector = if (notificationsEnabled) {
-                            ShiftlyIcons.NotificationsActive
+                            PhosphorIcons.NotificationsActive
                         } else {
-                            ShiftlyIcons.NotificationsNone
+                            PhosphorIcons.NotificationsNone
                         },
                         contentDescription = null,
                         tint = if (notificationsEnabled) colors.azureAccent else colors.textPrimary,

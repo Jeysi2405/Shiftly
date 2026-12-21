@@ -39,7 +39,7 @@ import com.example.shiftly.utils.CutoffWindow
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.ZoneId
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 
 @Composable
 fun HomeScreen(
@@ -225,7 +225,7 @@ fun HomeScreenContent(
                         } else {
                             "${state.pendingSplitBillCount} split bills awaiting payment"
                         },
-                        icon = ShiftlyIcons.CallSplit,
+                        icon = PhosphorIcons.CallSplit,
                         onClick = onOpenPendingSplits
                     )
                 )

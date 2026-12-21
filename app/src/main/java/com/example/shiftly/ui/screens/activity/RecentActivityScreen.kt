@@ -70,7 +70,7 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.math.BigDecimal
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -168,7 +168,7 @@ fun RecentActivityScreenContent(
                     onClick = onOpenNew,
                     leadingIcon = {
                         ShiftlyAnimatedIcon(
-                            imageVector = ShiftlyIcons.Add,
+                            imageVector = PhosphorIcons.Add,
                             contentDescription = null,
                             tint = colors.azureAccent,
                             modifier = Modifier.size(18.dp)
@@ -342,7 +342,7 @@ private fun ActivitySearchBox(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Icon(
-            imageVector = ShiftlyIcons.Search,
+            imageVector = PhosphorIcons.Search,
             contentDescription = null,
             tint = colors.textMuted,
             modifier = Modifier.size(18.dp)
@@ -382,7 +382,7 @@ private fun ActivitySearchBox(
                 modifier = Modifier.size(28.dp)
             ) {
                 Icon(
-                    imageVector = ShiftlyIcons.Close,
+                    imageVector = PhosphorIcons.Close,
                     contentDescription = "Clear search",
                     tint = colors.textMuted,
                     modifier = Modifier.size(16.dp)
@@ -499,7 +499,7 @@ private fun RecentActivityEmptyState(
                 contentAlignment = Alignment.Center
             ) {
                 ShiftlyAnimatedIcon(
-                    imageVector = ShiftlyIcons.History,
+                    imageVector = PhosphorIcons.History,
                     contentDescription = null,
                     tint = colors.iconNeutral,
                     modifier = Modifier.size(22.dp)
@@ -665,7 +665,7 @@ private fun RecentActivityDetailBottomSheet(
                 .heightIn(min = 52.dp)
         ) {
             Icon(
-                imageVector = ShiftlyIcons.DeleteOutline,
+                imageVector = PhosphorIcons.DeleteOutline,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp)
             )

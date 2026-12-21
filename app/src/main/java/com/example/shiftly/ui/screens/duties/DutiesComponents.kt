@@ -78,7 +78,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -191,7 +191,7 @@ fun TimeBreakdownCard(
                             )
                             if (onEditHourlyRate != null) {
                                 Icon(
-                                    imageVector = ShiftlyIcons.Edit,
+                                    imageVector = PhosphorIcons.Edit,
                                     contentDescription = "Edit hourly rate",
                                     tint = colors.textSecondary,
                                     modifier = Modifier.size(14.dp)
@@ -524,7 +524,7 @@ fun EditHourlyRateBottomSheet(
                             modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.Close,
+                                imageVector = PhosphorIcons.Close,
                                 contentDescription = "Close",
                                 tint = colors.textSecondary,
                                 modifier = Modifier.size(20.dp)
@@ -682,7 +682,7 @@ fun ShiftCalendarCard(
                     modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.ChevronLeft,
+                        imageVector = PhosphorIcons.ChevronLeft,
                         contentDescription = "Previous month",
                         tint = colors.textPrimary,
                         modifier = Modifier.size(20.dp)
@@ -709,7 +709,7 @@ fun ShiftCalendarCard(
                         color = colors.textPrimary
                     )
                     Icon(
-                        imageVector = ShiftlyIcons.ArrowDown,
+                        imageVector = PhosphorIcons.ArrowDown,
                         contentDescription = "Select month and year",
                         tint = colors.textSecondary,
                         modifier = Modifier.size(18.dp)
@@ -725,7 +725,7 @@ fun ShiftCalendarCard(
                     modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.ChevronRight,
+                        imageVector = PhosphorIcons.ChevronRight,
                         contentDescription = "Next month",
                         tint = colors.textPrimary,
                         modifier = Modifier.size(20.dp)
@@ -958,13 +958,13 @@ fun ShiftHistoryItemCard(
     ShiftlySwipeActionRow(
         shape = shape,
         startToEndAction = ShiftlySwipeAction(
-            imageVector = ShiftlyIcons.Edit,
+            imageVector = PhosphorIcons.Edit,
             label = "Edit",
             backgroundColor = colors.azureAccent,
             onTrigger = onEditNote
         ),
         endToStartAction = ShiftlySwipeAction(
-            imageVector = ShiftlyIcons.Delete,
+            imageVector = PhosphorIcons.Delete,
             label = "Delete",
             backgroundColor = colors.coralBright,
             onTrigger = onDelete

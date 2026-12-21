@@ -159,7 +159,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.launch
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -603,7 +603,7 @@ fun ShiftlySheetCloseIconButton(
         modifier = modifier.size(40.dp)
     ) {
         Icon(
-            imageVector = ShiftlyIcons.Close,
+            imageVector = PhosphorIcons.Close,
             contentDescription = "Close",
             tint = colors.textSecondary,
             modifier = Modifier.size(20.dp)
@@ -815,7 +815,7 @@ private fun ShiftlyPickerBottomSheetShell(
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.Close,
+                                imageVector = PhosphorIcons.Close,
                                 contentDescription = "Close",
                                 tint = colors.textSecondary,
                                 modifier = Modifier.size(20.dp)
@@ -969,7 +969,7 @@ fun ShiftlyDatePickerDialog(
                     color = colors.textPrimary
                 )
                 Icon(
-                    imageVector = ShiftlyIcons.ArrowDown,
+                    imageVector = PhosphorIcons.ArrowDown,
                     contentDescription = "Select year",
                     tint = colors.textSecondary,
                     modifier = Modifier.size(20.dp)
@@ -989,7 +989,7 @@ fun ShiftlyDatePickerDialog(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.ChevronLeft,
+                            imageVector = PhosphorIcons.ChevronLeft,
                             contentDescription = "Previous month",
                             tint = colors.textPrimary,
                             modifier = Modifier.size(22.dp)
@@ -1003,7 +1003,7 @@ fun ShiftlyDatePickerDialog(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.ChevronRight,
+                            imageVector = PhosphorIcons.ChevronRight,
                             contentDescription = "Next month",
                             tint = colors.textPrimary,
                             modifier = Modifier.size(22.dp)
@@ -1280,7 +1280,7 @@ fun ShiftlyTimePickerDialog(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = if (useKeyboardInput) ShiftlyIcons.Schedule else ShiftlyIcons.Keyboard,
+                    imageVector = if (useKeyboardInput) PhosphorIcons.Schedule else PhosphorIcons.Keyboard,
                     contentDescription = if (useKeyboardInput) "Switch to clock" else "Type time",
                     tint = colors.textSecondaryStrong,
                     modifier = Modifier.size(21.dp)
@@ -1753,7 +1753,7 @@ fun ShiftlyIosSegmentedControl(
                     modifier = Modifier.weight(1f)
                 )
                 ShiftlyAnimatedIcon(
-                    imageVector = ShiftlyIcons.ChevronRight,
+                    imageVector = PhosphorIcons.ChevronRight,
                     contentDescription = "Choose option",
                     tint = colors.textSecondary,
                     animateOnMount = false,
@@ -2246,7 +2246,7 @@ fun ShiftlySubScreenTopBar(
                     .shiftlyPressEffect(backInteraction)
             ) {
                 ShiftlyAnimatedIcon(
-                    imageVector = ShiftlyIcons.ArrowBack,
+                    imageVector = PhosphorIcons.ArrowBack,
                     contentDescription = "Back",
                     tint = colors.textPrimary,
                     triggerKey = backTapCount,
@@ -2448,7 +2448,7 @@ fun ShiftlyMonthPickerSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -2585,7 +2585,7 @@ private fun ShiftlyFilterDropdownPill(
             )
             Spacer(modifier = Modifier.width(4.dp))
             Icon(
-                imageVector = ShiftlyIcons.ArrowDown,
+                imageVector = PhosphorIcons.ArrowDown,
                 contentDescription = null,
                 tint = colors.textSecondary,
                 modifier = Modifier.size(18.dp)
@@ -2673,7 +2673,7 @@ fun ShiftlySectionHeader(
 fun ShiftlyConfirmDialog(
     title: String,
     message: String,
-    imageVector: ImageVector = ShiftlyIcons.Delete,
+    imageVector: ImageVector = PhosphorIcons.Delete,
     iconBgColor: Color = ShiftlyColors.current.coralBright,
     iconTint: Color = iconBgColor,
     noLabel: String = "No",
@@ -3211,7 +3211,7 @@ fun ShiftlyFormSelectorField(
     labelColor: Color = ShiftlyColors.current.textSecondary,
     leadingIcon: ImageVector? = null,
     leadingIconTint: Color = ShiftlyColors.current.azureInk,
-    trailingIcon: ImageVector = ShiftlyIcons.ChevronRight,
+    trailingIcon: ImageVector = PhosphorIcons.ChevronRight,
     trailingIconTint: Color = ShiftlyColors.current.textSecondary,
     showTrailingIcon: Boolean = true,
     isTabular: Boolean = false,
@@ -3401,7 +3401,7 @@ fun <T> ShiftlyOptionPickerBottomSheet(
                         }
                         if (isSelected) {
                             ShiftlyAnimatedIcon(
-                                imageVector = ShiftlyIcons.Check,
+                                imageVector = PhosphorIcons.Check,
                                 contentDescription = "Selected",
                                 tint = colors.azureAccent,
                                 animateOnMount = false,

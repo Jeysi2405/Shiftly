@@ -98,7 +98,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -354,7 +354,7 @@ fun UtangScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Payments,
+                            imageVector = PhosphorIcons.Payments,
                             contentDescription = null,
                             tint = colors.textMuted.copy(alpha = 0.7f),
                             modifier = Modifier.size(28.dp)
@@ -392,7 +392,7 @@ fun UtangScreen(
                     ShiftlySwipeActionRow(
                         shape = RoundedCornerShape(14.dp),
                         startToEndAction = ShiftlySwipeAction(
-                            imageVector = if (entry.isSettled) ShiftlyIcons.Refresh else ShiftlyIcons.Check,
+                            imageVector = if (entry.isSettled) PhosphorIcons.Refresh else PhosphorIcons.Check,
                             label = if (entry.isSettled) "Reopen" else "Settle",
                             backgroundColor = if (entry.isSettled) colors.azurePrimary else colors.mintBright,
                             onTrigger = {
@@ -410,7 +410,7 @@ fun UtangScreen(
                             }
                         ),
                         endToStartAction = ShiftlySwipeAction(
-                            imageVector = ShiftlyIcons.Delete,
+                            imageVector = PhosphorIcons.Delete,
                             label = "Delete",
                             backgroundColor = colors.coralBright,
                             onTrigger = {
@@ -544,7 +544,7 @@ fun UtangScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.ArrowBack,
+                            imageVector = PhosphorIcons.ArrowBack,
                             contentDescription = "Back",
                             tint = colors.textPrimary
                         )
@@ -577,7 +577,7 @@ fun UtangScreen(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.Add,
+                        imageVector = PhosphorIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)
@@ -788,7 +788,7 @@ private fun AddEditUtangSheet(
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.DeleteOutline,
+                                imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete utang",
                                 tint = colors.coralBright.copy(alpha = 0.85f),
                                 modifier = Modifier.size(21.dp)
@@ -803,7 +803,7 @@ private fun AddEditUtangSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary
                         )

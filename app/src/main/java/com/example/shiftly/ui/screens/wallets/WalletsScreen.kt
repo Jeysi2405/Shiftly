@@ -97,7 +97,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -462,7 +462,7 @@ fun WalletsScreen(
                                 .heightIn(min = 48.dp)
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.SwapHoriz,
+                                imageVector = PhosphorIcons.SwapHoriz,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -550,10 +550,10 @@ fun WalletsScreen(
                                 } else {
                                     val n = item.displayName.lowercase(Locale.ROOT)
                                     val icon = when {
-                                        item.isCashInHand || "cash" in n -> ShiftlyIcons.Payments
-                                        "gcash" in n || "maya" in n || "pay" in n -> ShiftlyIcons.Smartphone
-                                        "bank" in n || "bdo" in n || "bpi" in n -> ShiftlyIcons.AccountBalance
-                                        else -> ShiftlyIcons.AccountBalanceWallet
+                                        item.isCashInHand || "cash" in n -> PhosphorIcons.Payments
+                                        "gcash" in n || "maya" in n || "pay" in n -> PhosphorIcons.Smartphone
+                                        "bank" in n || "bdo" in n || "bpi" in n -> PhosphorIcons.AccountBalance
+                                        else -> PhosphorIcons.AccountBalanceWallet
                                     }
                                     Box(
                                         modifier = Modifier
@@ -732,7 +732,7 @@ fun WalletsScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.ArrowBack,
+                            imageVector = PhosphorIcons.ArrowBack,
                             contentDescription = "Back",
                             tint = colors.textPrimary
                         )
@@ -765,7 +765,7 @@ fun WalletsScreen(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.Add,
+                        imageVector = PhosphorIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)
@@ -1027,7 +1027,7 @@ private fun NewAccountChoiceSheet(
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.Close,
+                        imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
                         tint = colors.textSecondary
                     )
@@ -1048,7 +1048,7 @@ private fun NewAccountChoiceSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(
-                    imageVector = ShiftlyIcons.CreditCard,
+                    imageVector = PhosphorIcons.CreditCard,
                     contentDescription = null,
                     tint = colors.azureAccent,
                     modifier = Modifier.size(22.dp)
@@ -1088,7 +1088,7 @@ private fun NewAccountChoiceSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(
-                    imageVector = ShiftlyIcons.AccountBalanceWallet,
+                    imageVector = PhosphorIcons.AccountBalanceWallet,
                     contentDescription = null,
                     tint = colors.textSecondary,
                     modifier = Modifier.size(22.dp)
@@ -1189,7 +1189,7 @@ private fun CashInHandSheet(
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.Close,
+                        imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
                         tint = colors.textSecondary
                     )
@@ -1363,7 +1363,7 @@ private fun AddEditWalletSheet(
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.DeleteOutline,
+                                imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete wallet",
                                 tint = colors.coralBright.copy(alpha = 0.85f),
                                 modifier = Modifier.size(21.dp)
@@ -1378,7 +1378,7 @@ private fun AddEditWalletSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary
                         )
@@ -1517,7 +1517,7 @@ private fun WalletTransferSheet(
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.Close,
+                        imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
                         tint = colors.textSecondary
                     )

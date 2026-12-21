@@ -94,7 +94,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -194,7 +194,7 @@ fun ManualTimeEntryBottomSheet(
                         label = "Start Time",
                         value = format12HourTime(startLocal),
                         onClick = { showStartPicker = true },
-                        leadingIconVector = ShiftlyIcons.AccessTime,
+                        leadingIconVector = PhosphorIcons.AccessTime,
                         leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
@@ -206,7 +206,7 @@ fun ManualTimeEntryBottomSheet(
                         value = format12HourTime(endLocal),
                         onClick = { showEndPicker = true },
                         labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
-                        leadingIconVector = ShiftlyIcons.AccessTime,
+                        leadingIconVector = PhosphorIcons.AccessTime,
                         leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
@@ -306,7 +306,7 @@ private fun CompactShiftScheduleGrid(
                     label = "Date",
                     value = date.format(dateFormatter),
                     onClick = { showDatePicker = true },
-                    leadingIconVector = ShiftlyIcons.CalendarToday,
+                    leadingIconVector = PhosphorIcons.CalendarToday,
                     leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
@@ -319,7 +319,7 @@ private fun CompactShiftScheduleGrid(
                     value = matchedPresetLabel ?: if (hasPresets) "Select time" else "Add time",
                     valueColor = if (matchedPresetLabel != null) colors.textPrimary else colors.textMuted,
                     onClick = onPresetTimeClick,
-                    leadingIconVector = ShiftlyIcons.AccessTime,
+                    leadingIconVector = PhosphorIcons.AccessTime,
                     leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
@@ -337,7 +337,7 @@ private fun CompactShiftScheduleGrid(
                     label = "Date",
                     value = date.format(dateFormatter),
                     onClick = { showDatePicker = true },
-                    leadingIconVector = ShiftlyIcons.CalendarToday,
+                    leadingIconVector = PhosphorIcons.CalendarToday,
                     leadingIconTint = colors.textPrimary,
                     isTabular = true,
                     showChevron = false,
@@ -375,7 +375,7 @@ private fun CompactShiftScheduleGrid(
                 .shiftlyPressEffect(manualInteraction)
         ) {
             Icon(
-                imageVector = ShiftlyIcons.AccessTime,
+                imageVector = PhosphorIcons.AccessTime,
                 contentDescription = null,
                 tint = colors.textPrimary,
                 modifier = Modifier.size(18.dp)
@@ -635,7 +635,7 @@ fun ScheduledTimePickerBottomSheet(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.Add,
+                                imageVector = PhosphorIcons.Add,
                                 contentDescription = null,
                                 tint = colors.textPrimary,
                                 modifier = Modifier.size(16.dp)
@@ -845,7 +845,7 @@ fun AddScheduledTimeBottomSheet(
                         label = "Start Time",
                         value = format12HourTime(startLocal),
                         onClick = { showStartPicker = true },
-                        leadingIconVector = ShiftlyIcons.AccessTime,
+                        leadingIconVector = PhosphorIcons.AccessTime,
                         leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
@@ -857,7 +857,7 @@ fun AddScheduledTimeBottomSheet(
                         value = format12HourTime(endLocal),
                         onClick = { showEndPicker = true },
                         labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
-                        leadingIconVector = ShiftlyIcons.AccessTime,
+                        leadingIconVector = PhosphorIcons.AccessTime,
                         leadingIconTint = colors.textPrimary,
                         isTabular = true,
                         showChevron = false,
@@ -1361,7 +1361,7 @@ fun ShiftDayPreviewBottomSheet(
                         modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Delete,
+                            imageVector = PhosphorIcons.Delete,
                             contentDescription = "Delete shift",
                             tint = colors.coralBright,
                             modifier = Modifier.size(20.dp)
@@ -1383,7 +1383,7 @@ fun ShiftDayPreviewBottomSheet(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.AccessTime,
+                        imageVector = PhosphorIcons.AccessTime,
                         contentDescription = null,
                         tint = colors.textPrimary,
                         modifier = Modifier.size(18.dp)

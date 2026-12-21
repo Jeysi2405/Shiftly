@@ -1,7 +1,7 @@
 package com.example.shiftly.ui.navigation
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 
 sealed class Screen(
     val route: String,
@@ -12,58 +12,58 @@ sealed class Screen(
     data object Home : Screen(
         route = "home",
         label = "Home",
-        icon = ShiftlyIcons.HomeInactive,
-        activeIcon = ShiftlyIcons.HomeActive
+        icon = PhosphorIcons.HomeInactive,
+        activeIcon = PhosphorIcons.HomeActive
     )
 
     data object Tools : Screen(
         route = "tools",
         label = "Tools",
-        icon = ShiftlyIcons.ToolsInactive,
-        activeIcon = ShiftlyIcons.ToolsActive
+        icon = PhosphorIcons.ToolsInactive,
+        activeIcon = PhosphorIcons.ToolsActive
     )
 
     data object Duties : Screen(
         route = "duties",
         label = "Work Shift",
-        icon = ShiftlyIcons.Schedule
+        icon = PhosphorIcons.Schedule
     )
 
     data object Expense : Screen(
         route = "expense",
         label = "Expense",
-        icon = ShiftlyIcons.ReceiptLong
+        icon = PhosphorIcons.ReceiptLong
     )
 
     data object RecentActivity : Screen(
         route = "recent_activity",
         label = "Recent Activity",
-        icon = ShiftlyIcons.History
+        icon = PhosphorIcons.History
     )
 
     data object SplitBill : Screen(
         route = "split_bill",
         label = "Split Bill",
-        icon = ShiftlyIcons.CallSplit
+        icon = PhosphorIcons.CallSplit
     )
 
     data object Profile : Screen(
         route = "profile",
         label = "Settings",
-        icon = ShiftlyIcons.SettingsInactive,
-        activeIcon = ShiftlyIcons.SettingsActive
+        icon = PhosphorIcons.SettingsInactive,
+        activeIcon = PhosphorIcons.SettingsActive
     )
 
     data object ActiveLoans : Screen(
         route = "active_loans",
         label = "Active Loans",
-        icon = ShiftlyIcons.Savings
+        icon = PhosphorIcons.Savings
     )
 
     data object LoanDetail : Screen(
         route = "loan_detail/{loanId}",
         label = "Loan Detail",
-        icon = ShiftlyIcons.Savings
+        icon = PhosphorIcons.Savings
     ) {
         fun createRoute(loanId: Long) = "loan_detail/$loanId"
     }
@@ -71,7 +71,7 @@ sealed class Screen(
     data object EditLoan : Screen(
         route = "edit_loan/{loanId}",
         label = "Edit Loan",
-        icon = ShiftlyIcons.Savings
+        icon = PhosphorIcons.Savings
     ) {
         fun createRoute(loanId: Long) = "edit_loan/$loanId"
     }
@@ -79,25 +79,25 @@ sealed class Screen(
     data object RecurringBills : Screen(
         route = "recurring_bills",
         label = "Recurring Bills",
-        icon = ShiftlyIcons.EventRepeat
+        icon = PhosphorIcons.EventRepeat
     )
 
     data object PayrollTracker : Screen(
         route = "payroll_tracker",
         label = "13th Month & Deductions",
-        icon = ShiftlyIcons.ReceiptLong
+        icon = PhosphorIcons.ReceiptLong
     )
 
     data object Wallets : Screen(
         route = "wallets",
         label = "Wallets",
-        icon = ShiftlyIcons.AccountBalanceWallet
+        icon = PhosphorIcons.AccountBalanceWallet
     )
 
     data object Utang : Screen(
         route = "utang",
         label = "Utang",
-        icon = ShiftlyIcons.AccountBalanceWallet
+        icon = PhosphorIcons.AccountBalanceWallet
     )
 
     companion object {

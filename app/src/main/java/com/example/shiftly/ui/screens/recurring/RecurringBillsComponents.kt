@@ -62,7 +62,7 @@ import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.math.BigDecimal
 import java.math.RoundingMode
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -288,7 +288,7 @@ fun RecurringBillRowItem(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.CheckCircle,
+                        imageVector = PhosphorIcons.CheckCircle,
                         contentDescription = null,
                         tint = colors.mintTextOnSurface,
                         modifier = Modifier.size(14.dp)
@@ -420,7 +420,7 @@ fun AddEditRecurringBillSheet(
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.DeleteOutline,
+                                imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete bill",
                                 tint = colors.coralBright.copy(alpha = 0.85f),
                                 modifier = Modifier.size(21.dp)
@@ -435,7 +435,7 @@ fun AddEditRecurringBillSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary
                         )
@@ -554,7 +554,7 @@ fun AddEditRecurringBillSheet(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.CalendarToday,
+                                imageVector = PhosphorIcons.CalendarToday,
                                 contentDescription = null,
                                 tint = colors.textSecondary,
                                 modifier = Modifier.size(18.dp)

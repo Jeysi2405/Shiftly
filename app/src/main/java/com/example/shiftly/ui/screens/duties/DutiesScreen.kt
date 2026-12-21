@@ -70,7 +70,7 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -310,7 +310,7 @@ fun DutiesScreenContent(
                     onClick = onOpenNewShift,
                     leadingIcon = {
                         ShiftlyAnimatedIcon(
-                            imageVector = ShiftlyIcons.Add,
+                            imageVector = PhosphorIcons.Add,
                             contentDescription = null,
                             tint = colors.azureAccent,
                             modifier = Modifier.size(18.dp)
@@ -419,7 +419,7 @@ fun DutiesScreenContent(
                     }
 
                     Icon(
-                        imageVector = ShiftlyIcons.ArrowDown,
+                        imageVector = PhosphorIcons.ArrowDown,
                         contentDescription = null,
                         tint = colors.textSecondary,
                         modifier = Modifier

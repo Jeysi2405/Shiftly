@@ -75,7 +75,7 @@ import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as TimeTextStyle
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -157,7 +157,7 @@ fun SplitBillScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ShiftlyIosIconTile(
-                        imageVector = ShiftlyIcons.Delete,
+                        imageVector = PhosphorIcons.Delete,
                         backgroundColor = colors.coralBright,
                         size = 36.dp,
                         iconSize = 24.dp
@@ -435,7 +435,7 @@ fun SplitBillScreenContent(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.ArrowBack,
+                            imageVector = PhosphorIcons.ArrowBack,
                             contentDescription = "Back",
                             tint = colors.textPrimary
                         )
@@ -468,7 +468,7 @@ fun SplitBillScreenContent(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.Add,
+                        imageVector = PhosphorIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(16.dp)

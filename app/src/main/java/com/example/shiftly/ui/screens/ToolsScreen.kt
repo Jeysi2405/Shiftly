@@ -62,7 +62,7 @@ import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.format.TextStyle
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 
 @Composable
@@ -148,7 +148,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "expenses",
             title = "Expenses",
-            icon = ShiftlyIcons.ReceiptLong,
+            icon = PhosphorIcons.ReceiptLong,
             isActive = hasExpenses,
             priority = 30,
             primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.currentMonthExpensesTotal),
@@ -161,7 +161,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "loans",
             title = "Loans",
-            icon = ShiftlyIcons.CreditCard,
+            icon = PhosphorIcons.CreditCard,
             isActive = hasActiveLoans,
             priority = if (loanNeedsAttention) 5 else 25,
             primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.activeLoansTotalRemaining),
@@ -174,7 +174,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "recurring",
             title = "Recurring bills",
-            icon = ShiftlyIcons.EventRepeat,
+            icon = PhosphorIcons.EventRepeat,
             isActive = hasRecurring,
             priority = if (billNeedsAttention) 4 else if (state.recurringBillsUnpaidCount > 0) 15 else 40,
             primaryText = when {
@@ -193,7 +193,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "split",
             title = "Split bill",
-            icon = ShiftlyIcons.CallSplit,
+            icon = PhosphorIcons.CallSplit,
             isActive = hasPendingSplit,
             priority = if (hasPendingSplit) 20 else 60,
             primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.pendingSplitAmount),
@@ -206,7 +206,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "utang",
             title = "Utang",
-            icon = ShiftlyIcons.Payments,
+            icon = PhosphorIcons.Payments,
             isActive = hasUnpaidUtang,
             priority = if (hasUnpaidUtang) 22 else 65,
             primaryText = "${state.unpaidUtangCount} unpaid",
@@ -219,7 +219,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "thirteenth",
             title = "13th month",
-            icon = ShiftlyIcons.CalendarMonth,
+            icon = PhosphorIcons.CalendarMonth,
             isActive = hasThirteenth,
             priority = 35,
             primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.ytdThirteenthAccrued),
@@ -232,7 +232,7 @@ fun ToolsScreenContent(
         ToolTileSpec(
             key = "wallets",
             title = "Wallets",
-            icon = ShiftlyIcons.AccountBalanceWallet,
+            icon = PhosphorIcons.AccountBalanceWallet,
             isActive = hasWallets,
             priority = 38,
             primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.totalWalletBalance),

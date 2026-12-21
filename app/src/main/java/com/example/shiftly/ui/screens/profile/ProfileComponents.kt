@@ -88,7 +88,7 @@ import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import java.io.File
 import java.util.Locale
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -145,7 +145,7 @@ fun SettingsAppearanceCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SettingsIconBadge(icon = ShiftlyIcons.Palette)
+            SettingsIconBadge(icon = PhosphorIcons.Palette)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -186,9 +186,9 @@ fun SettingsAppearanceCard(
             AppThemeMode.entries.forEach { mode ->
                 val isSelected = mode == selectedMode
                 val icon = when (mode) {
-                    AppThemeMode.DARK -> ShiftlyIcons.DarkMode
-                    AppThemeMode.LIGHT -> ShiftlyIcons.LightMode
-                    AppThemeMode.SYSTEM -> ShiftlyIcons.BrightnessAuto
+                    AppThemeMode.DARK -> if (isSelected) PhosphorIcons.DarkModeFill else PhosphorIcons.DarkMode
+                    AppThemeMode.LIGHT -> if (isSelected) PhosphorIcons.LightModeFill else PhosphorIcons.LightMode
+                    AppThemeMode.SYSTEM -> if (isSelected) PhosphorIcons.BrightnessAutoFill else PhosphorIcons.BrightnessAuto
                 }
                 Row(
                     modifier = Modifier
@@ -394,7 +394,7 @@ fun SettingsInlineUpdateSection(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SettingsIconBadge(icon = ShiftlyIcons.Refresh, highlighted = hasUpdate)
+            SettingsIconBadge(icon = PhosphorIcons.Refresh, highlighted = hasUpdate)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -860,7 +860,7 @@ fun FeedbackBottomSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -1227,7 +1227,7 @@ fun AppUpdateBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ShiftlyAnimatedIcon(
-                            imageVector = ShiftlyIcons.CheckCircle,
+                            imageVector = PhosphorIcons.CheckCircle,
                             contentDescription = null,
                             tint = colors.azureAccent,
                             animateOnMount = false,
@@ -1463,7 +1463,7 @@ fun AppUpdateBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ShiftlyAnimatedIcon(
-                            imageVector = ShiftlyIcons.CheckCircle,
+                            imageVector = PhosphorIcons.CheckCircle,
                             contentDescription = null,
                             tint = colors.azureAccent,
                             animateOnMount = false,
@@ -1840,7 +1840,7 @@ fun ExportCsvBottomSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -1849,7 +1849,7 @@ fun ExportCsvBottomSheet(
                 }
 
                 ExportCsvActionRow(
-                    icon = ShiftlyIcons.Schedule,
+                    icon = PhosphorIcons.Schedule,
                     title = "Shifts CSV",
                     subtitle = "Work hours, rates, day types, and pay",
                     onClick = {
@@ -1860,7 +1860,7 @@ fun ExportCsvBottomSheet(
                 )
 
                 ExportCsvActionRow(
-                    icon = ShiftlyIcons.TableChart,
+                    icon = PhosphorIcons.TableChart,
                     title = "Expenses CSV",
                     subtitle = "Amounts, categories, wallets, and dates",
                     onClick = {
@@ -1996,7 +1996,7 @@ fun RestoreBackupConfirmSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)

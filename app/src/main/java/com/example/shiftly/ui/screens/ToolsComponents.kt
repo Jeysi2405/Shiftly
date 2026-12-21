@@ -66,7 +66,7 @@ import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.util.UUID
 import kotlinx.coroutines.delay
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -390,7 +390,7 @@ fun UtangHistoryBottomSheet(
                                 ShiftlySwipeActionRow(
                                     shape = rowShape,
                                     startToEndAction = ShiftlySwipeAction(
-                                        imageVector = if (entry.isSettled) ShiftlyIcons.Refresh else ShiftlyIcons.Check,
+                                        imageVector = if (entry.isSettled) PhosphorIcons.Refresh else PhosphorIcons.Check,
                                         label = if (entry.isSettled) "Reopen" else "Settle",
                                         backgroundColor = if (entry.isSettled) colors.azurePrimary else colors.mintBright,
                                         onTrigger = {
@@ -404,7 +404,7 @@ fun UtangHistoryBottomSheet(
                                         }
                                     ),
                                     endToStartAction = ShiftlySwipeAction(
-                                        imageVector = ShiftlyIcons.Delete,
+                                        imageVector = PhosphorIcons.Delete,
                                         label = "Delete",
                                         backgroundColor = colors.coralBright,
                                         onTrigger = {
@@ -505,7 +505,7 @@ fun UtangHistoryBottomSheet(
                                                 modifier = Modifier.size(48.dp)
                                             ) {
                                                 ShiftlyAnimatedIcon(
-                                                    imageVector = ShiftlyIcons.Delete,
+                                                    imageVector = PhosphorIcons.Delete,
                                                     contentDescription = "Delete entry",
                                                     tint = colors.coralInk,
                                                     modifier = Modifier.size(18.dp)

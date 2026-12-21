@@ -118,7 +118,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -267,7 +267,7 @@ fun ShiftlyBoldSelectorField(
     valueColor: Color = ShiftlyColors.current.textPrimary,
     isTabular: Boolean = false,
     showChevron: Boolean = true,
-    trailingIconVector: ImageVector = ShiftlyIcons.ChevronRight,
+    trailingIconVector: ImageVector = PhosphorIcons.ChevronRight,
     centerContent: Boolean = false
 ) {
     val colors = ShiftlyColors.current
@@ -664,7 +664,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -784,7 +784,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                 }
                                 if (isSelected) {
                                     Icon(
-                                        imageVector = ShiftlyIcons.Check,
+                                        imageVector = PhosphorIcons.Check,
                                         contentDescription = "Selected",
                                         tint = colors.azureAccent,
                                         modifier = Modifier.size(20.dp)
@@ -847,8 +847,8 @@ internal fun formatNotificationTime(
 }
 
 private fun notificationIconFor(type: InAppNotificationType): ImageVector = when (type) {
-    InAppNotificationType.SHIFT_REMINDER -> ShiftlyIcons.Schedule
-    InAppNotificationType.SPLIT_BILL -> ShiftlyIcons.CallSplit
+    InAppNotificationType.SHIFT_REMINDER -> PhosphorIcons.Schedule
+    InAppNotificationType.SPLIT_BILL -> PhosphorIcons.CallSplit
 }
 
 /**
@@ -953,7 +953,7 @@ fun HomeAppBarHeader(
                 contentAlignment = Alignment.Center
             ) {
                 ShiftlyAnimatedIcon(
-                    imageVector = if (unreadCount > 0 && !isInboxOpen) ShiftlyIcons.NotificationsActive else ShiftlyIcons.Notifications,
+                    imageVector = if (unreadCount > 0 && !isInboxOpen) PhosphorIcons.NotificationsActive else PhosphorIcons.Notifications,
                     contentDescription = null,
                     tint = colors.textPrimary,
                     triggerKey = isInboxOpen,
@@ -1014,7 +1014,7 @@ private fun HomeCardViewPill(
             softWrap = false
         )
         Icon(
-            imageVector = ShiftlyIcons.ChevronRight,
+            imageVector = PhosphorIcons.ChevronRight,
             contentDescription = null,
             tint = colors.textMuted.copy(alpha = 0.8f),
             modifier = Modifier.size(15.dp)
@@ -1115,7 +1115,7 @@ fun HomeCashFlowHeroCard(
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
-                                imageVector = if (isHidden) ShiftlyIcons.EyeOff else ShiftlyIcons.Eye,
+                                imageVector = if (isHidden) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
                                 contentDescription = if (isHidden) "Show balances" else "Hide balances",
                                 tint = colors.textSecondaryStrong,
                                 modifier = Modifier.size(18.dp)
@@ -1696,7 +1696,7 @@ fun HomeLiveActionStrip(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = ShiftlyIcons.Schedule,
+                    imageVector = PhosphorIcons.Schedule,
                     contentDescription = null,
                     tint = colors.azureAccent,
                     modifier = Modifier.size(16.dp)
@@ -2485,7 +2485,7 @@ fun NotificationInboxBottomSheet(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.Check,
+                                imageVector = PhosphorIcons.Check,
                                 contentDescription = null,
                                 tint = colors.azureAccent,
                                 modifier = Modifier.size(22.dp)
@@ -2526,7 +2526,7 @@ fun NotificationInboxBottomSheet(
                             com.example.shiftly.ui.components.ShiftlySwipeActionRow(
                                 shape = RoundedCornerShape(16.dp),
                                 endToStartAction = com.example.shiftly.ui.components.ShiftlySwipeAction(
-                                    imageVector = ShiftlyIcons.Close,
+                                    imageVector = PhosphorIcons.Close,
                                     label = "Dismiss",
                                     backgroundColor = colors.coralBright,
                                     onTrigger = {
@@ -2956,7 +2956,7 @@ fun HomeLoanPaymentFormContent(
             label = "Payment date",
             value = selectedDate.format(dateFormatter),
             onClick = { showDatePicker = true },
-            leadingIconVector = ShiftlyIcons.CalendarToday,
+            leadingIconVector = PhosphorIcons.CalendarToday,
             leadingIconTint = colors.textPrimary,
             isTabular = true,
             showChevron = true,

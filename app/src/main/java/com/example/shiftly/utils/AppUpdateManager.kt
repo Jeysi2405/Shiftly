@@ -106,8 +106,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.5.8",
+            versionName = "4.5.9",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Switched app icons from Iconsax Bulk to Phosphor Regular and Fill",
+                "Used solid filled icons on active tabs and clean outlines elsewhere",
+                "Cleaned up unused old icon files"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.5.8",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Brought Settings back to the bottom bar and separated the plus button",
                 "Added a soft black fade behind the bottom bar and removed the top gear icon",

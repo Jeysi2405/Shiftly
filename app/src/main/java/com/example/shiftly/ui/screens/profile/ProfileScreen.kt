@@ -77,7 +77,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -463,7 +463,7 @@ private fun SettingsScreenContent(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.ArrowBack,
+                            imageVector = PhosphorIcons.ArrowBack,
                             contentDescription = "Back",
                             tint = colors.textPrimary,
                             modifier = Modifier.size(22.dp)
@@ -510,7 +510,7 @@ private fun SettingsScreenContent(
                                     onSelectMode = onSelectThemeMode
                                 )
                                 ProfilePitchBlackSwitchRow(
-                                    icon = ShiftlyIcons.Notifications,
+                                    icon = PhosphorIcons.Notifications,
                                     title = "Notifications",
                                     checked = state.notificationsEnabled,
                                     onCheckedChange = onToggleAllNotifications,
@@ -534,18 +534,18 @@ private fun SettingsScreenContent(
                             )
                             SettingsOutlinedGroupBox {
                                 ProfilePitchBlackRow(
-                                    icon = ShiftlyIcons.CloudUpload,
+                                    icon = PhosphorIcons.CloudUpload,
                                     title = "Export backup",
                                     subtitle = lastBackupLabel,
                                     onClick = onExportBackup
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = ShiftlyIcons.TableChart,
+                                    icon = PhosphorIcons.TableChart,
                                     title = "Export CSV",
                                     onClick = onExportCsv
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = ShiftlyIcons.Download,
+                                    icon = PhosphorIcons.Download,
                                     title = "Restore backup",
                                     onClick = onRestoreBackup
                                 )
@@ -576,12 +576,12 @@ private fun SettingsScreenContent(
                                     onInstall = onInstallUpdate
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = ShiftlyIcons.AutoAwesome,
+                                    icon = PhosphorIcons.AutoAwesome,
                                     title = "View changelog",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = ShiftlyIcons.ChatBubble,
+                                    icon = PhosphorIcons.ChatBubble,
                                     title = "Feedback",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.FEEDBACK) }
                                 )
@@ -603,17 +603,17 @@ private fun SettingsScreenContent(
                             )
                             SettingsOutlinedGroupBox {
                                 ProfilePitchBlackRow(
-                                    icon = ShiftlyIcons.Info,
+                                    icon = PhosphorIcons.Info,
                                     title = "Disclaimer",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = ShiftlyIcons.Lock,
+                                    icon = PhosphorIcons.Lock,
                                     title = "Privacy",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
                                 )
                                 ProfilePitchBlackRow(
-                                    icon = ShiftlyIcons.Description,
+                                    icon = PhosphorIcons.Description,
                                     title = "Terms and conditions",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_TERMS) }
                                 )
@@ -760,7 +760,7 @@ private fun SettingsScreenPreview() {
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),
-                installedVersion = "4.5.8",
+                installedVersion = "4.5.9",
                 updateState = UpdateState.UpToDate("4.5.5"),
                 onBack = {},
                 onOpenSheet = {},

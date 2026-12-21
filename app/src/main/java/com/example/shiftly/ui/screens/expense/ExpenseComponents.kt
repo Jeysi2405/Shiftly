@@ -129,7 +129,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -139,14 +139,14 @@ private val ExpenseChipShape = RoundedCornerShape(14.dp)
 
 fun categoryMaterialIcon(category: String): ImageVector {
     return when (category.lowercase()) {
-        "all" -> ShiftlyIcons.ToolsActive
-        "food" -> ShiftlyIcons.Restaurant
-        "transport" -> ShiftlyIcons.DirectionsCar
-        "bills" -> ShiftlyIcons.RequestQuote
-        "supplies" -> ShiftlyIcons.Inventory2
-        "savings" -> ShiftlyIcons.Savings
-        "split bill" -> ShiftlyIcons.CallSplit
-        else -> ShiftlyIcons.ShoppingBag
+        "all" -> PhosphorIcons.ToolsActive
+        "food" -> PhosphorIcons.Restaurant
+        "transport" -> PhosphorIcons.DirectionsCar
+        "bills" -> PhosphorIcons.RequestQuote
+        "supplies" -> PhosphorIcons.Inventory2
+        "savings" -> PhosphorIcons.Savings
+        "split bill" -> PhosphorIcons.CallSplit
+        else -> PhosphorIcons.ShoppingBag
     }
 }
 
@@ -361,7 +361,7 @@ fun ExpenseEmptyCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(
-                imageVector = ShiftlyIcons.ReceiptLong,
+                imageVector = PhosphorIcons.ReceiptLong,
                 contentDescription = null,
                 tint = colors.textMuted.copy(alpha = 0.72f),
                 modifier = Modifier.size(28.dp)
@@ -390,7 +390,7 @@ fun ExpenseEmptyCard(
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Icon(
-                    imageVector = ShiftlyIcons.Add,
+                    imageVector = PhosphorIcons.Add,
                     contentDescription = null,
                     tint = colors.azureAccent,
                     modifier = Modifier.size(16.dp)
@@ -517,7 +517,7 @@ fun ExpenseItemCard(
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.AttachFile,
+                                imageVector = PhosphorIcons.AttachFile,
                                 contentDescription = null,
                                 tint = colors.azureAccent,
                                 modifier = Modifier.size(11.dp)
@@ -887,7 +887,7 @@ fun AddExpenseSheetContent(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Delete,
+                            imageVector = PhosphorIcons.Delete,
                             contentDescription = "Delete expense",
                             tint = colors.coralInk,
                             modifier = Modifier.size(20.dp)
@@ -902,7 +902,7 @@ fun AddExpenseSheetContent(
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.Close,
+                        imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
                         tint = colors.textSecondary,
                         modifier = Modifier.size(20.dp)
@@ -993,7 +993,7 @@ fun AddExpenseSheetContent(
                 label = "Date",
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
-                leadingIconVector = ShiftlyIcons.CalendarToday,
+                leadingIconVector = PhosphorIcons.CalendarToday,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -1005,7 +1005,7 @@ fun AddExpenseSheetContent(
                 label = "Time",
                 value = selectedTime.format(timeFormatter),
                 onClick = { showTimePicker = true },
-                leadingIconVector = ShiftlyIcons.AccessTime,
+                leadingIconVector = PhosphorIcons.AccessTime,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -1074,7 +1074,7 @@ fun AddExpenseSheetContent(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Remove receipt",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(16.dp)
@@ -1105,7 +1105,7 @@ fun AddExpenseSheetContent(
                             .shiftlyPressEffect(galleryInteraction)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Gallery,
+                            imageVector = PhosphorIcons.Gallery,
                             contentDescription = null,
                             tint = colors.textSecondaryStrong,
                             modifier = Modifier.size(15.dp)
@@ -1155,7 +1155,7 @@ fun AddExpenseSheetContent(
                             .shiftlyPressEffect(cameraInteraction)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Camera,
+                            imageVector = PhosphorIcons.Camera,
                             contentDescription = null,
                             tint = colors.textSecondaryStrong,
                             modifier = Modifier.size(15.dp)
@@ -1339,7 +1339,7 @@ fun CategoryPromptSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -1412,7 +1412,7 @@ fun CategoryPromptSheet(
                                     )
                                     if (isSelected) {
                                         Icon(
-                                            imageVector = ShiftlyIcons.Check,
+                                            imageVector = PhosphorIcons.Check,
                                             contentDescription = "Selected",
                                             tint = colors.azureAccent,
                                             modifier = Modifier.size(18.dp)
@@ -1525,7 +1525,7 @@ fun ReceiptViewerDialog(
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)

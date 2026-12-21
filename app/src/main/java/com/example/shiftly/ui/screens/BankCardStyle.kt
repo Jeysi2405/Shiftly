@@ -69,7 +69,7 @@ import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.util.Locale
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -507,7 +507,7 @@ internal fun CardColorPickerSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary
                         )
@@ -744,7 +744,7 @@ internal fun CardColorPickerSheet(
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
-                                    imageVector = ShiftlyIcons.Copy,
+                                    imageVector = PhosphorIcons.Copy,
                                     contentDescription = "Copy hex color",
                                     tint = colors.textSecondary,
                                     modifier = Modifier.size(18.dp)
@@ -769,7 +769,7 @@ internal fun CardColorPickerSheet(
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
-                                    imageVector = ShiftlyIcons.Paste,
+                                    imageVector = PhosphorIcons.Paste,
                                     contentDescription = "Paste hex color",
                                     tint = colors.textSecondary,
                                     modifier = Modifier.size(18.dp)

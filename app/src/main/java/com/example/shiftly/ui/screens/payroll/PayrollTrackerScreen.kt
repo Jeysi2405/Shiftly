@@ -78,7 +78,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -286,7 +286,7 @@ fun PayrollTrackerScreen(
                         maxLines = 1
                     )
                     Icon(
-                        imageVector = ShiftlyIcons.ArrowDown,
+                        imageVector = PhosphorIcons.ArrowDown,
                         contentDescription = "Select year",
                         tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)

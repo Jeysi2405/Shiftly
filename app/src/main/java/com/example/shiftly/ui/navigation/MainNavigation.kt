@@ -207,25 +207,29 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
 private enum class QuickActionTab(
     val label: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val activeIcon: ImageVector
 ) {
     EXPENSE(
         label = "Expense",
-        icon = ShiftlyIcons.ReceiptLong
+        icon = PhosphorIcons.ReceiptLong,
+        activeIcon = PhosphorIcons.ReceiptLongFill
     ),
     SHIFT(
         label = "Shift",
-        icon = ShiftlyIcons.Schedule
+        icon = PhosphorIcons.Schedule,
+        activeIcon = PhosphorIcons.ScheduleFill
     ),
     LOAN(
         label = "Loan",
-        icon = ShiftlyIcons.CreditCard
+        icon = PhosphorIcons.CreditCard,
+        activeIcon = PhosphorIcons.CreditCardFill
     )
 }
 
@@ -460,7 +464,7 @@ private fun MainDashboardShell(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 ShiftlyIosIconTile(
-                                    imageVector = ShiftlyIcons.CheckCircle,
+                                    imageVector = PhosphorIcons.CheckCircle,
                                     backgroundColor = colors.azureAccent,
                                     size = 24.dp,
                                     iconSize = 20.dp,
@@ -1235,7 +1239,7 @@ private fun QuickActionSegmentedSwitcher(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = tab.icon,
+                        imageVector = if (isSelected) tab.activeIcon else tab.icon,
                         contentDescription = null,
                         tint = contentColor,
                         modifier = Modifier.size(17.dp)
@@ -1479,7 +1483,7 @@ private fun QuickExpenseFormContent(
                 label = "Date",
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
-                leadingIconVector = ShiftlyIcons.CalendarToday,
+                leadingIconVector = PhosphorIcons.CalendarToday,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -1491,7 +1495,7 @@ private fun QuickExpenseFormContent(
                 label = "Time",
                 value = selectedTime.format(timeFormatter),
                 onClick = { showTimePicker = true },
-                leadingIconVector = ShiftlyIcons.AccessTime,
+                leadingIconVector = PhosphorIcons.AccessTime,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -1560,7 +1564,7 @@ private fun QuickExpenseFormContent(
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Remove receipt",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(16.dp)
@@ -1591,7 +1595,7 @@ private fun QuickExpenseFormContent(
                             .shiftlyPressEffect(galleryInteraction)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Gallery,
+                            imageVector = PhosphorIcons.Gallery,
                             contentDescription = null,
                             tint = colors.textSecondaryStrong,
                             modifier = Modifier.size(15.dp)
@@ -1641,7 +1645,7 @@ private fun QuickExpenseFormContent(
                             .shiftlyPressEffect(cameraInteraction)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Camera,
+                            imageVector = PhosphorIcons.Camera,
                             contentDescription = null,
                             tint = colors.textSecondaryStrong,
                             modifier = Modifier.size(15.dp)
@@ -1868,7 +1872,7 @@ private fun QuickShiftFormContent(
                 label = "Date",
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
-                leadingIconVector = ShiftlyIcons.CalendarToday,
+                leadingIconVector = PhosphorIcons.CalendarToday,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -1885,7 +1889,7 @@ private fun QuickShiftFormContent(
                 },
                 valueColor = if (hasChosenTime) colors.textPrimary else colors.textSecondary,
                 onClick = { showPresetTimePicker = true },
-                leadingIconVector = ShiftlyIcons.Schedule,
+                leadingIconVector = PhosphorIcons.Schedule,
                 leadingIconTint = colors.textPrimary,
                 isTabular = true,
                 showChevron = false,
@@ -2204,7 +2208,7 @@ private fun QuickShiftTimeSheet(
                                     modifier = Modifier.size(36.dp)
                                 ) {
                                     Icon(
-                                        imageVector = ShiftlyIcons.Close,
+                                        imageVector = PhosphorIcons.Close,
                                         contentDescription = "Delete preset",
                                         tint = colors.textMuted,
                                         modifier = Modifier.size(16.dp)
@@ -2393,7 +2397,7 @@ private fun QuickLoanFormContent(
                             )
                             if (activeLoans.size > 1) {
                                 Icon(
-                                    imageVector = ShiftlyIcons.ArrowDown,
+                                    imageVector = PhosphorIcons.ArrowDown,
                                     contentDescription = "Switch loan",
                                     tint = colors.textSecondary,
                                     modifier = Modifier.size(18.dp)
@@ -2709,13 +2713,13 @@ internal fun rememberQuickAddWalletOptions(repository: ShiftlyRepository): List<
 }
 
 private fun walletIconFor(option: QuickAddWalletOption): ImageVector {
-    if (option.isCard) return ShiftlyIcons.CreditCard
+    if (option.isCard) return PhosphorIcons.CreditCard
     val n = option.displayName.lowercase(Locale.ROOT)
     return when {
-        "cash" in n -> ShiftlyIcons.Payments
-        "gcash" in n || "maya" in n || "pay" in n || "wallet" in n -> ShiftlyIcons.Smartphone
-        "bank" in n || "bdo" in n || "bpi" in n || "union" in n || "metro" in n -> ShiftlyIcons.AccountBalance
-        else -> ShiftlyIcons.AccountBalanceWallet
+        "cash" in n -> PhosphorIcons.Payments
+        "gcash" in n || "maya" in n || "pay" in n || "wallet" in n -> PhosphorIcons.Smartphone
+        "bank" in n || "bdo" in n || "bpi" in n || "union" in n || "metro" in n -> PhosphorIcons.AccountBalance
+        else -> PhosphorIcons.AccountBalanceWallet
     }
 }
 
@@ -2797,7 +2801,7 @@ internal fun QuickAddWalletPickerSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -2966,7 +2970,7 @@ internal fun QuickAddWalletPickerSheet(
                                 )
                                 if (isSelected) {
                                     Icon(
-                                        imageVector = ShiftlyIcons.Check,
+                                        imageVector = PhosphorIcons.Check,
                                         contentDescription = "Selected",
                                         tint = colors.azureAccent,
                                         modifier = Modifier.size(18.dp)
@@ -2993,7 +2997,7 @@ internal fun QuickAddWalletPickerSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = ShiftlyIcons.Add,
+                        imageVector = PhosphorIcons.Add,
                         contentDescription = null,
                         tint = colors.azureAccent,
                         modifier = Modifier.size(18.dp)
@@ -3107,7 +3111,7 @@ private fun QuickAddDayTypePickerSheet(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Close,
+                            imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
                             tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
@@ -3232,7 +3236,7 @@ private fun QuickAddDayTypePickerSheet(
                                 }
                                 if (isSelected) {
                                     Icon(
-                                        imageVector = ShiftlyIcons.Check,
+                                        imageVector = PhosphorIcons.Check,
                                         contentDescription = "Selected",
                                         tint = colors.azureAccent,
                                         modifier = Modifier.size(18.dp)
@@ -3414,7 +3418,7 @@ fun FloatingPillBottomBar(
                 contentAlignment = Alignment.Center
             ) {
                 ShiftlyAnimatedIcon(
-                    imageVector = ShiftlyIcons.Add,
+                    imageVector = PhosphorIcons.Add,
                     contentDescription = null,
                     tint = colors.onAccent,
                     animateOnMount = false,

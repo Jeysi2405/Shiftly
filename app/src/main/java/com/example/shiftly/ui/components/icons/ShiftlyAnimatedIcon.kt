@@ -21,7 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 
 internal fun isSystemAnimationEnabled(context: Context): Boolean = runCatching {
     Settings.Global.getFloat(
@@ -38,13 +38,13 @@ private enum class IconMicroMotion {
 }
 
 private fun microMotionFor(imageVector: ImageVector): IconMicroMotion = when (imageVector) {
-    ShiftlyIcons.Notifications,
-    ShiftlyIcons.NotificationsActive,
-    ShiftlyIcons.NotificationsNone -> IconMicroMotion.RING
-    ShiftlyIcons.Refresh,
-    ShiftlyIcons.Repeat,
-    ShiftlyIcons.SettingsActive,
-    ShiftlyIcons.SettingsInactive -> IconMicroMotion.SPIN
+    PhosphorIcons.Notifications,
+    PhosphorIcons.NotificationsActive,
+    PhosphorIcons.NotificationsNone -> IconMicroMotion.RING
+    PhosphorIcons.Refresh,
+    PhosphorIcons.Repeat,
+    PhosphorIcons.SettingsActive,
+    PhosphorIcons.SettingsInactive -> IconMicroMotion.SPIN
     else -> IconMicroMotion.POP
 }
 

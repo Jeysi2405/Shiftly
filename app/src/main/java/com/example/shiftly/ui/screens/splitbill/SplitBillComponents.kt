@@ -68,7 +68,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import com.example.shiftly.ui.components.icons.ShiftlyIcons
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
 
@@ -303,7 +303,7 @@ fun NewSplitBillSheetContent(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = ShiftlyIcons.Close,
+                    imageVector = PhosphorIcons.Close,
                     contentDescription = "Close",
                     tint = colors.textSecondary
                 )
@@ -375,7 +375,7 @@ fun NewSplitBillSheetContent(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = ShiftlyIcons.Add,
+                            imageVector = PhosphorIcons.Add,
                             contentDescription = null,
                             tint = colors.azureAccent,
                             modifier = Modifier.size(15.dp)
@@ -456,7 +456,7 @@ fun NewSplitBillSheetContent(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (isPaid) ShiftlyIcons.Check else ShiftlyIcons.Close,
+                                    imageVector = if (isPaid) PhosphorIcons.Check else PhosphorIcons.Close,
                                     contentDescription = null,
                                     tint = if (isPaid) colors.mintInk else colors.textSecondary,
                                     modifier = Modifier.size(13.dp)
@@ -483,7 +483,7 @@ fun NewSplitBillSheetContent(
                                     modifier = Modifier.size(32.dp)
                                 ) {
                                     Icon(
-                                        imageVector = ShiftlyIcons.Close,
+                                        imageVector = PhosphorIcons.Close,
                                         contentDescription = "Remove person",
                                         tint = colors.textSecondary,
                                         modifier = Modifier.size(16.dp)
@@ -670,7 +670,7 @@ fun SplitBillEmptyCard() {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(
-            imageVector = ShiftlyIcons.ReceiptLong,
+            imageVector = PhosphorIcons.ReceiptLong,
             contentDescription = null,
             tint = colors.textMuted.copy(alpha = 0.7f),
             modifier = Modifier.size(28.dp)
@@ -800,7 +800,7 @@ fun SplitBillLogItemCard(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = ShiftlyIcons.DeleteOutline,
+                    imageVector = PhosphorIcons.DeleteOutline,
                     contentDescription = "Delete ${bill.title}",
                     tint = colors.textMuted,
                     modifier = Modifier.size(20.dp)
@@ -853,7 +853,7 @@ fun SplitBillLogItemCard(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = ShiftlyIcons.Person,
+                                imageVector = PhosphorIcons.Person,
                                 contentDescription = null,
                                 tint = if (participant.hasPaid) colors.mintTextOnSurface else colors.textSecondary,
                                 modifier = Modifier.size(16.dp)
@@ -909,7 +909,7 @@ fun SplitBillLogItemCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = ShiftlyIcons.CheckCircle,
+                    imageVector = PhosphorIcons.CheckCircle,
                     contentDescription = null,
                     tint = colors.mintTextOnSurface,
                     modifier = Modifier.size(16.dp)
@@ -971,7 +971,7 @@ fun SplitBillLogItemCard(
         ShiftlyConfirmDialog(
             title = "Payment status",
             message = "Mark $personName as $targetStatus?",
-            imageVector = if (participant.hasPaid) ShiftlyIcons.Close else ShiftlyIcons.Check,
+            imageVector = if (participant.hasPaid) PhosphorIcons.Close else PhosphorIcons.Check,
             iconBgColor = if (participant.hasPaid) colors.textSecondary else colors.mintBright,
             iconTint = if (participant.hasPaid) colors.textSecondary else colors.mintBright,
             noLabel = "No",
