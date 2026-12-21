@@ -1,7 +1,14 @@
 package com.example.shiftly.ui.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -254,7 +261,9 @@ fun ShiftlyBoldSelectorField(
     isTabular: Boolean = false,
     showChevron: Boolean = true,
     trailingIconVector: ImageVector = PhosphorIcons.ChevronRight,
-    centerContent: Boolean = false
+    centerContent: Boolean = false,
+    minBoxHeight: Dp = 48.dp,
+    animateValueKey: Any? = null
 ) {
     val colors = ShiftlyColors.current
     Column(
@@ -276,8 +285,8 @@ fun ShiftlyBoldSelectorField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .heightIn(min = 48.dp)
+                .defaultMinSize(minWidth = 48.dp, minHeight = minBoxHeight)
+                .heightIn(min = minBoxHeight)
                 .oledFlatSurface(
                     shape = HomeInputBoxShape,
                     backgroundColor = colors.inputSurface,
@@ -289,7 +298,7 @@ fun ShiftlyBoldSelectorField(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = minBoxHeight)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = if (centerContent && !showChevron) Arrangement.Center else Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -307,42 +316,58 @@ fun ShiftlyBoldSelectorField(
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                        horizontalAlignment = if (centerContent) Alignment.CenterHorizontally else Alignment.Start
-                    ) {
-                        Text(
-                            text = value,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = DmSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
-                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                fontFeatureSettings = if (isTabular) "tnum" else null
-                            ),
-                            color = valueColor,
-                            textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!subtitle.isNullOrBlank()) {
+                    val contentBody: @Composable (Pair<String, String?>) -> Unit = { (curValue, curSubtitle) ->
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(1.dp),
+                            horizontalAlignment = if (centerContent) Alignment.CenterHorizontally else Alignment.Start
+                        ) {
                             Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.labelSmall.copy(
+                                text = curValue,
+                                style = MaterialTheme.typography.bodyMedium.copy(
                                     fontFamily = DmSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
                                     textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
                                     platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                    fontFeatureSettings = "tnum"
+                                    fontFeatureSettings = if (isTabular) "tnum" else null
                                 ),
-                                color = subtitleColor,
+                                color = valueColor,
                                 textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            if (!curSubtitle.isNullOrBlank()) {
+                                Text(
+                                    text = curSubtitle,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = DmSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 11.sp,
+                                        textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = subtitleColor,
+                                    textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
+                    }
+                    if (animateValueKey != null) {
+                        AnimatedContent(
+                            targetState = Triple(animateValueKey, value, subtitle),
+                            transitionSpec = {
+                                (fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 3 }) togetherWith
+                                    (fadeOut(tween(120)) + slideOutVertically(tween(150)) { -it / 3 })
+                            },
+                            label = "selectorFieldValueTransition"
+                        ) { (_, curValue, curSubtitle) ->
+                            contentBody(curValue to curSubtitle)
+                        }
+                    } else {
+                        contentBody(value to subtitle)
                     }
                 }
                 if (showChevron) {
@@ -1364,17 +1389,34 @@ fun HomePayAndLoansRow(
                 .padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "Pay",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp
-                ),
-                color = colors.textMuted,
-                maxLines = 1
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Pay",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+                Text(
+                    text = "View",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    ),
+                    color = colors.azureAccent,
+                    maxLines = 1
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = if (balancesHidden) {
@@ -1421,17 +1463,34 @@ fun HomePayAndLoansRow(
                 .padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "Loans",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = SpaceGroteskFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp
-                ),
-                color = colors.textMuted,
-                maxLines = 1
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Loans",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+                Text(
+                    text = "View",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    ),
+                    color = colors.azureAccent,
+                    maxLines = 1
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             if (topLoan != null) {
                 val monthly = if (topLoan.monthlyInstallment > 0.0) {

@@ -12,14 +12,14 @@ import com.example.shiftly.R
 private val sansSerifFallback = DeviceFontFamilyName("sans-serif")
 
 /**
- * Space Grotesk bundled offline for screen titles, display headings, section titles,
- * and hero or card money totals across Medium, SemiBold, and Bold weights.
+ * DM Sans bundled offline for all text, headings, labels, and numbers across the app.
+ * Aliased as SpaceGroteskFontFamily to preserve call-site compatibility.
  */
 val SpaceGroteskFontFamily = FontFamily(
-    Font(resId = R.font.space_grotesk_medium, weight = FontWeight.Normal),
-    Font(resId = R.font.space_grotesk_medium, weight = FontWeight.Medium),
-    Font(resId = R.font.space_grotesk_semibold, weight = FontWeight.SemiBold),
-    Font(resId = R.font.space_grotesk_bold, weight = FontWeight.Bold),
+    Font(resId = R.font.dm_sans_regular, weight = FontWeight.Normal),
+    Font(resId = R.font.dm_sans_medium, weight = FontWeight.Medium),
+    Font(resId = R.font.dm_sans_semibold, weight = FontWeight.SemiBold),
+    Font(resId = R.font.dm_sans_bold, weight = FontWeight.Bold),
     Font(familyName = sansSerifFallback, weight = FontWeight.Normal),
     Font(familyName = sansSerifFallback, weight = FontWeight.Medium),
     Font(familyName = sansSerifFallback, weight = FontWeight.SemiBold),
@@ -43,63 +43,63 @@ val DmSansFontFamily = FontFamily(
 
 val ShiftlyTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 44.sp,
         lineHeight = 50.sp,
         letterSpacing = (-0.6).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 34.sp,
         lineHeight = 40.sp,
         letterSpacing = (-0.4).sp
     ),
     displaySmall = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 38.sp,
         letterSpacing = (-0.3).sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.3).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.2).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
         lineHeight = 28.sp,
         letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         lineHeight = 26.sp,
         letterSpacing = (-0.1).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 17.sp,
         lineHeight = 22.sp,
         letterSpacing = 0.sp
     ),
     titleSmall = TextStyle(
-        fontFamily = SpaceGroteskFontFamily,
+        fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 20.sp,

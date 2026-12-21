@@ -107,7 +107,7 @@ sealed class RecentActivityItem {
 
 @Immutable
 data class RecentActivityGroup(
-    val monthKey: YearMonth,
+    val dateKey: LocalDate,
     val headerLabel: String,
     val items: List<RecentActivityItem>
 )
@@ -118,6 +118,8 @@ data class RecentActivityUiState(
     val balancesHidden: Boolean = false,
     val searchQuery: String = "",
     val selectedFilter: ActivityFilterType = ActivityFilterType.ALL,
+    val selectedMonth: YearMonth? = null,
+    val availableYears: List<Int> = emptyList(),
     val totalCount: Int = 0,
     val groups: List<RecentActivityGroup> = emptyList()
 )
@@ -128,6 +130,7 @@ class RecentActivityViewModel(
 
     private val searchQueryFlow = MutableStateFlow("")
     private val selectedFilterFlow = MutableStateFlow(ActivityFilterType.ALL)
+    private val selectedMonthFlow = MutableStateFlow<YearMonth?>(null)
 
     private val allItemsFlow = combine(
         repository.allShifts,
@@ -141,6 +144,8 @@ class RecentActivityViewModel(
         val fullDateFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", locale)
         val timeFormatter = DateTimeFormatter.ofPattern("h:mm a", locale)
         val monthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+
+        val dayHeaderFormatter = DateTimeFormatter.ofPattern("MMMM d, yyyy", locale)
 
         val shiftItems = shifts.map { shift ->
             val localDate = LocalDate.ofEpochDay(shift.dateEpochDay)
@@ -157,9 +162,7 @@ class RecentActivityViewModel(
                 ?.takeIf { it.isNotBlank() }
                 ?: "Regular"
             val title = shift.overtimeNote.trim().ifBlank { "Duty shift" }
-            val meta = listOf("Shift", dayTypeLabel, dur)
-                .filter { it.isNotBlank() }
-                .joinToString(" · ")
+            val meta = "Shift"
             val ym = YearMonth.from(localDate)
             RecentActivityItem.Shift(
                 entity = shift,
@@ -172,7 +175,7 @@ class RecentActivityViewModel(
                 sortTimestamp = shift.timeInMillis,
                 dateLabel = dateLabel,
                 monthGroupKey = ym,
-                monthGroupLabel = ym.format(monthYearFormatter),
+                monthGroupLabel = localDate.format(dayHeaderFormatter),
                 metadataLine = meta,
                 searchBlob = "$title shift $dayTypeLabel $dateLabel $dur".lowercase(locale)
             )
@@ -199,7 +202,7 @@ class RecentActivityViewModel(
                 sortTimestamp = createdMillis,
                 dateLabel = dateLabel,
                 monthGroupKey = ym,
-                monthGroupLabel = ym.format(monthYearFormatter),
+                monthGroupLabel = localDate.format(dayHeaderFormatter),
                 metadataLine = meta,
                 searchBlob = "${exp.title} $category expense $dateLabel".lowercase(locale)
             )
@@ -224,7 +227,7 @@ class RecentActivityViewModel(
                     sortTimestamp = payment.datePaidMillis,
                     dateLabel = dateLabel,
                     monthGroupKey = ym,
-                    monthGroupLabel = ym.format(monthYearFormatter),
+                    monthGroupLabel = paidDate.format(dayHeaderFormatter),
                     metadataLine = "Loan payment",
                     searchBlob = "${entry.loan.gadgetName} loan payment $dateLabel".lowercase(locale)
                 )
@@ -239,17 +242,23 @@ class RecentActivityViewModel(
     }
 
     val uiState: StateFlow<RecentActivityUiState> = combine(
-        repository.currencySymbol,
-        repository.balancesHidden,
+        combine(repository.currencySymbol, repository.balancesHidden) { c, h -> c to h },
         allItemsFlow,
         searchQueryFlow,
-        selectedFilterFlow
-    ) { currency, balancesHidden, items, query, filter ->
+        selectedFilterFlow,
+        selectedMonthFlow
+    ) { (currency, balancesHidden), items, query, filter, selectedMonth ->
+        val filteredByMonth = if (selectedMonth == null) {
+            items
+        } else {
+            items.filter { it.monthGroupKey == selectedMonth }
+        }
+
         val filteredByType = when (filter) {
-            ActivityFilterType.ALL -> items
-            ActivityFilterType.SHIFTS -> items.filterIsInstance<RecentActivityItem.Shift>()
-            ActivityFilterType.EXPENSES -> items.filterIsInstance<RecentActivityItem.Expense>()
-            ActivityFilterType.LOANS -> items.filterIsInstance<RecentActivityItem.LoanPayment>()
+            ActivityFilterType.ALL -> filteredByMonth
+            ActivityFilterType.SHIFTS -> filteredByMonth.filterIsInstance<RecentActivityItem.Shift>()
+            ActivityFilterType.EXPENSES -> filteredByMonth.filterIsInstance<RecentActivityItem.Expense>()
+            ActivityFilterType.LOANS -> filteredByMonth.filterIsInstance<RecentActivityItem.LoanPayment>()
         }
 
         val trimmedQuery = query.trim().lowercase(Locale.getDefault())
@@ -259,15 +268,20 @@ class RecentActivityViewModel(
             filteredByType.filter { it.searchBlob.contains(trimmedQuery) }
         }
 
+        val currentYear = LocalDate.now().year
+        val availableYears = (items.map { it.monthGroupKey.year } + listOf(currentYear, currentYear - 1, currentYear + 1))
+            .distinct()
+            .sortedDescending()
+
         val groups = filtered
-            .groupBy { it.monthGroupKey }
+            .groupBy { LocalDate.ofEpochDay(it.sortEpochDay) }
             .entries
             .sortedByDescending { it.key }
-            .map { (monthKey, monthItems) ->
+            .map { (dateKey, dayItems) ->
                 RecentActivityGroup(
-                    monthKey = monthKey,
-                    headerLabel = monthItems.first().monthGroupLabel,
-                    items = monthItems
+                    dateKey = dateKey,
+                    headerLabel = dayItems.first().monthGroupLabel,
+                    items = dayItems
                 )
             }
 
@@ -276,6 +290,8 @@ class RecentActivityViewModel(
             balancesHidden = balancesHidden,
             searchQuery = query,
             selectedFilter = filter,
+            selectedMonth = selectedMonth,
+            availableYears = availableYears,
             totalCount = items.size,
             groups = groups
         )
@@ -295,9 +311,14 @@ class RecentActivityViewModel(
         selectedFilterFlow.value = filter
     }
 
+    fun selectMonth(month: YearMonth?) {
+        selectedMonthFlow.value = month
+    }
+
     fun clearFilters() {
         searchQueryFlow.value = ""
         selectedFilterFlow.value = ActivityFilterType.ALL
+        selectedMonthFlow.value = null
     }
 
     fun deleteActivity(item: RecentActivityItem) {

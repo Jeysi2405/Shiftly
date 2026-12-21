@@ -1396,43 +1396,6 @@ private fun QuickExpenseFormContent(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(50, 100, 500).forEach { delta ->
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            val updated = (parsedAmount.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0) + delta
-                            amountText = ShiftlyFormatters.formatEditableDecimal(updated)
-                                .let { s ->
-                                    val dot = s.indexOf('.')
-                                    if (dot >= 0 && s.length - dot - 1 > 2) s.take(dot + 3) else s
-                                }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "+$delta",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = colors.azureAccent,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top
         ) {
@@ -1444,6 +1407,7 @@ private fun QuickExpenseFormContent(
                 leadingIconTint = colors.textPrimary,
                 showChevron = true,
                 centerContent = false,
+                minBoxHeight = 60.dp,
                 modifier = Modifier.weight(1f)
             )
 
@@ -1456,6 +1420,8 @@ private fun QuickExpenseFormContent(
                 isTabular = true,
                 showChevron = true,
                 centerContent = false,
+                minBoxHeight = 60.dp,
+                animateValueKey = selectedWalletOption?.key ?: selectedWalletKey,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -2929,34 +2895,29 @@ internal fun QuickAddWalletPickerSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 360.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(colors.card, RoundedCornerShape(18.dp))
+                        .verticalScroll(rememberScrollState())
                 ) {
                     wallets.forEach { option ->
                         val isSelected = option.key.equals(selectedWalletKey, ignoreCase = true)
                         val isZeroOrNegative = option.balance <= 0.0
                         val isShortForAmount = enteredAmount > 0.0 && option.balance < enteredAmount - 0.004
-                        val lowBalanceNote = when {
-                            isZeroOrNegative -> "No balance"
-                            isShortForAmount -> "Low balance"
-                            else -> null
-                        }
+                        val lowBalanceNote = if (isShortForAmount && !isZeroOrNegative) "Low balance" else null
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 56.dp)
-                                .clip(RoundedCornerShape(14.dp))
                                 .background(
-                                    color = if (isSelected) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface,
-                                    shape = RoundedCornerShape(14.dp)
+                                    color = if (isSelected) colors.azureAccent.copy(alpha = 0.14f) else Color.Transparent
                                 )
                                 .shiftlyPressClickable(role = Role.RadioButton) {
                                     haptics.lightTick()
                                     onSelect(option)
                                     onDismiss()
                                 }
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
                                 .semantics(mergeDescendants = true) {
                                     selected = isSelected
                                     contentDescription = option.displayName
@@ -2964,135 +2925,70 @@ internal fun QuickAddWalletPickerSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
-                                if (option.isCard && option.cardStyle != null) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(width = 38.dp, height = 26.dp)
-                                            .clip(RoundedCornerShape(7.dp))
-                                            .background(option.cardStyle.resolvedBrush()),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        CardFinishOverlay(
-                                            finish = option.cardStyle.cardFinish,
-                                            useDarkText = option.cardStyle.useDarkText()
-                                        )
-                                    }
-                                } else if (option.isCard && option.cardAccentColor != null) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(option.cardAccentColor.copy(alpha = 0.16f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(12.dp)
-                                                .clip(CircleShape)
-                                                .background(option.cardAccentColor)
-                                        )
-                                    }
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(
-                                                if (isSelected) colors.azureAccent.copy(alpha = 0.22f)
-                                                else colors.cardElevated
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = walletIconFor(option),
-                                            contentDescription = null,
-                                            tint = if (isSelected) colors.azureAccent else colors.textSecondaryStrong,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
+                                    Text(
+                                        text = option.displayName,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = DmSansFontFamily,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 14.sp
+                                        ),
+                                        color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (option.isCard && option.last4.isNotEmpty()) {
                                         Text(
-                                            text = option.displayName,
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = SpaceGroteskFontFamily,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                fontSize = 14.sp
-                                            ),
-                                            color = if (isSelected) colors.azureAccent else colors.textPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        if (option.isCard && option.last4.isNotEmpty()) {
-                                            Text(
-                                                text = "•••• ${option.last4}",
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = DmSansFontFamily,
-                                                    fontWeight = FontWeight.Medium,
-                                                    fontSize = 11.sp
-                                                ).tabular(),
-                                                color = colors.textMuted,
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
-                                    if (lowBalanceNote != null) {
-                                        Text(
-                                            text = lowBalanceNote,
+                                            text = "•••• ${option.last4}",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = DmSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 11.sp
-                                            ),
-                                            color = if (isShortForAmount) colors.iosOrange else colors.textMuted,
+                                            ).tabular(),
+                                            color = colors.textMuted,
                                             maxLines = 1
                                         )
                                     }
                                 }
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = formatHomeCurrency(currencySymbol, option.balance),
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DmSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.sp
-                                    ).tabular(),
-                                    color = when {
-                                        isSelected -> colors.azureAccent
-                                        isShortForAmount -> colors.iosOrange
-                                        isZeroOrNegative -> colors.textMuted
-                                        else -> colors.textPrimary
-                                    },
-                                    maxLines = 1
-                                )
-                                if (isSelected) {
-                                    Icon(
-                                        imageVector = PhosphorIcons.Check,
-                                        contentDescription = "Selected",
-                                        tint = colors.azureAccent,
-                                        modifier = Modifier.size(18.dp)
+                                if (lowBalanceNote != null) {
+                                    Text(
+                                        text = lowBalanceNote,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = DmSansFontFamily,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 11.sp
+                                        ),
+                                        color = colors.iosOrange,
+                                        maxLines = 1
                                     )
                                 }
                             }
+
+                            Text(
+                                text = formatHomeCurrency(currencySymbol, option.balance),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = DmSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ).tabular(),
+                                color = when {
+                                    isSelected -> colors.azureAccent
+                                    isShortForAmount -> colors.iosOrange
+                                    isZeroOrNegative -> colors.textMuted
+                                    else -> colors.textPrimary
+                                },
+                                maxLines = 1
+                            )
                         }
                     }
                 }
@@ -3367,7 +3263,7 @@ private fun QuickAddDayTypePickerSheet(
     }
 }
 
-val FloatingGlassNavBarHeight = 84.dp
+val FloatingGlassNavBarHeight = 88.dp
 private val NavActiveItemShape = RoundedCornerShape(13.dp)
 
 /**
@@ -3467,7 +3363,7 @@ fun FloatingPillBottomBar(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(52.dp)
+                                .size(60.dp)
                                 .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
                                 .graphicsLayer {
                                     scaleX = fabScale
@@ -3475,12 +3371,7 @@ fun FloatingPillBottomBar(
                                 }
                                 .clip(CircleShape)
                                 .background(
-                                    brush = Brush.linearGradient(
-                                        colors = listOf(
-                                            Color(0xFF0B1F4D),
-                                            Color(0xFF1D4ED8)
-                                        )
-                                    ),
+                                    color = Color(0xFF000080),
                                     shape = CircleShape
                                 )
                                 .clickable(
@@ -3502,7 +3393,7 @@ fun FloatingPillBottomBar(
                                 tint = Color.White,
                                 animateOnMount = false,
                                 modifier = Modifier
-                                    .size(24.dp)
+                                    .size(28.dp)
                                     .graphicsLayer { rotationZ = fabRotation }
                             )
                         }

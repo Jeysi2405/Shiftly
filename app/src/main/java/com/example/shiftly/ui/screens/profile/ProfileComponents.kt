@@ -126,11 +126,6 @@ fun SettingsAppearanceCard(
     )
     val trackShape = CircleShape
     val pillShape = CircleShape
-    val subtitle = when (selectedMode) {
-        AppThemeMode.DARK -> "Pure black dark mode"
-        AppThemeMode.LIGHT -> "Light mode"
-        AppThemeMode.SYSTEM -> "Follows device theme"
-    }
 
     Column(
         modifier = modifier.fillMaxWidth()
@@ -148,32 +143,18 @@ fun SettingsAppearanceCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             SettingsIconBadge(icon = PhosphorIcons.Palette)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = "Appearance",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = "Appearance",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = DmSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
             Icon(
                 imageVector = PhosphorIcons.ArrowDown,
                 contentDescription = if (isExpanded) "Collapse appearance options" else "Expand appearance options",
@@ -340,32 +321,18 @@ fun ProfilePitchBlackSwitchRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         SettingsIconBadge(icon = icon, highlighted = checked)
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = DmSansFontFamily,
-                    fontWeight = FontWeight.Medium
-                ),
-                color = if (checked) colors.azureAccent else colors.textMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = DmSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp
+            ),
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
         ShiftlyIosSwitch(
             checked = checked,
             onCheckedChange = { next ->
@@ -413,49 +380,18 @@ fun SettingsInlineUpdateSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             SettingsIconBadge(icon = PhosphorIcons.Refresh, highlighted = hasUpdate)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = "Check for updates",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val statusText = when (state) {
-                    UpdateState.Idle -> "Version $installedVersion"
-                    UpdateState.Checking -> "Checking for updates..."
-                    is UpdateState.UpToDate -> "Up to date · Version ${state.currentVersion}"
-                    is UpdateState.Available -> buildString {
-                        append("Version ${state.latestVersion} available")
-                        if (state.sizeBytes > 0L) append(" · ${formatMegabytes(state.sizeBytes)}")
-                    }
-                    is UpdateState.Downloading -> "Downloading v${state.latestVersion} · ${state.percent}%"
-                    is UpdateState.ReadyToInstall -> "Version ${state.latestVersion} ready to install"
-                    is UpdateState.Error -> state.message
-                }
-                val statusColor = when (state) {
-                    is UpdateState.Available, is UpdateState.ReadyToInstall -> colors.azureAccent
-                    is UpdateState.Error -> colors.coralBright
-                    else -> colors.textMuted
-                }
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ).tabular(),
-                    color = statusColor,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = "Check for updates",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = DmSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
 
             when (state) {
                 UpdateState.Checking -> {

@@ -388,6 +388,29 @@ internal fun BankCardPreviewFace(
     }
 }
 
+private val STANDARD_CARD_COLORS = listOf(
+    Color(0xFF000080), // Navy
+    Color(0xFF1E3A8A), // Royal Blue
+    Color(0xFF1D4ED8), // Cobalt
+    Color(0xFF2563EB), // Azure
+    Color(0xFF0284C7), // Sky Blue
+    Color(0xFF0F766E), // Teal
+    Color(0xFF059669), // Emerald
+    Color(0xFF16A34A), // Green
+    Color(0xFF4F46E5), // Indigo
+    Color(0xFF7C3AED), // Violet
+    Color(0xFF9333EA), // Purple
+    Color(0xFFBE185D), // Rose
+    Color(0xFFDC2626), // Red
+    Color(0xFFEA580C), // Orange
+    Color(0xFFD97706), // Amber
+    Color(0xFF475569), // Slate
+    Color(0xFF333333), // Charcoal
+    Color(0xFF111827), // Obsidian
+    Color(0xFF000000), // Black
+    Color(0xFFF3F4F6)  // Light Gray
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CardColorPickerSheet(
@@ -402,7 +425,6 @@ internal fun CardColorPickerSheet(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    val clipboard = LocalClipboardManager.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scrollState = rememberScrollState()
     val showTopFade by remember { derivedStateOf { scrollState.value > 4 } }
@@ -411,51 +433,16 @@ internal fun CardColorPickerSheet(
     val flatFill = colors.inputSurface
     val flatFillActive = if (colors.isDark) colors.cardElevated else colors.card
 
-    var styleMode by remember { mutableStateOf(initialStyle.styleMode) }
-    var gradientDirection by remember { mutableStateOf(initialStyle.gradientDirection) }
     var cardFinish by remember { mutableStateOf(initialStyle.cardFinish) }
     var textColorMode by remember { mutableStateOf(initialStyle.textColorMode) }
-
     var primaryColor by remember { mutableStateOf(initialStyle.startColor) }
-    var secondaryColor by remember {
-        mutableStateOf(
-            parseHexColor(initialStyle.secondaryColorHex) ?: initialStyle.presetTheme.end
-        )
-    }
-    var editingStop by remember { mutableStateOf(0) } // 0 = Start/Main, 1 = End
-
-    val activeColor = if (styleMode == CardStyleMode.SOLID || editingStop == 0) primaryColor else secondaryColor
-    var hue by remember { mutableFloatStateOf(colorToHsv(activeColor)[0]) }
-    var saturation by remember { mutableFloatStateOf(colorToHsv(activeColor)[1]) }
-    var value by remember { mutableFloatStateOf(colorToHsv(activeColor)[2]) }
-    var hexText by remember { mutableStateOf(activeColor.toHexString()) }
-    var hexError by remember { mutableStateOf(false) }
-
-    val syncSlidersToColor: (Color) -> Unit = { c ->
-        val hsv = colorToHsv(c)
-        hue = hsv[0]
-        saturation = hsv[1]
-        value = hsv[2]
-        hexText = c.toHexString()
-        hexError = false
-    }
-
-    val applyPickedColor: (Color) -> Unit = { c ->
-        if (styleMode == CardStyleMode.SOLID || editingStop == 0) {
-            primaryColor = c
-        } else {
-            secondaryColor = c
-        }
-        hexText = c.toHexString()
-        hexError = false
-    }
 
     val draftStyle = BankCardStyleSpec(
         themeKey = initialStyle.themeKey,
-        styleMode = styleMode,
+        styleMode = CardStyleMode.SOLID,
         primaryColorHex = primaryColor.toHexString(),
-        secondaryColorHex = if (styleMode == CardStyleMode.SOLID) primaryColor.toHexString() else secondaryColor.toHexString(),
-        gradientDirection = gradientDirection,
+        secondaryColorHex = primaryColor.toHexString(),
+        gradientDirection = CardGradientDirection.DIAGONAL,
         cardFinish = cardFinish,
         textColorMode = textColorMode
     )
@@ -539,121 +526,10 @@ internal fun CardColorPickerSheet(
                         style = draftStyle
                     )
 
-                    // Solid vs Gradient toggle
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(flatFill)
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        CardStyleMode.entries.forEach { mode ->
-                            val selected = styleMode == mode
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) flatFillActive else Color.Transparent)
-                                    .clickable(role = Role.Tab) {
-                                        haptics.lightTick()
-                                        styleMode = mode
-                                        if (mode == CardStyleMode.SOLID) {
-                                            editingStop = 0
-                                            syncSlidersToColor(primaryColor)
-                                        }
-                                    }
-                                    .semantics { this.selected = selected },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = mode.label,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DmSansFontFamily,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                        fontSize = 13.sp
-                                    ),
-                                    color = if (selected) colors.textPrimary else colors.textSecondary
-                                )
-                            }
-                        }
-                    }
-
-                    // Gradient stop selector (Start / End)
-                    if (styleMode == CardStyleMode.GRADIENT) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            listOf(0 to "Start color", 1 to "End color").forEach { (idx, label) ->
-                                val isSelected = editingStop == idx
-                                val swatchColor = if (idx == 0) primaryColor else secondaryColor
-                                Row(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minHeight = 48.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (isSelected) flatFillActive else flatFill)
-                                        .clickable(role = Role.Tab) {
-                                            haptics.lightTick()
-                                            editingStop = idx
-                                            syncSlidersToColor(swatchColor)
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(22.dp)
-                                            .clip(CircleShape)
-                                            .background(swatchColor)
-                                    )
-                                    Column {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = DmSansFontFamily,
-                                                fontSize = 11.sp
-                                            ),
-                                            color = colors.textSecondary
-                                        )
-                                        Text(
-                                            text = swatchColor.toHexString(),
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = DmSansFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 12.sp,
-                                                fontFeatureSettings = "tnum"
-                                            ),
-                                            color = colors.textPrimary
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Hue + Saturation 2D pad
-                    HueSaturationPad(
-                        hue = hue,
-                        saturation = saturation,
-                        value = value,
-                        onChange = { newHue, newSat ->
-                            hue = newHue
-                            saturation = newSat
-                            applyPickedColor(hsvToColor(newHue, newSat, value))
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(176.dp)
-                    )
-
-                    // Brightness slider
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Standard solid colors grid
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = "Brightness",
+                            text = "Solid color",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium,
@@ -661,140 +537,56 @@ internal fun CardColorPickerSheet(
                             ),
                             color = colors.textSecondary
                         )
-                        BrightnessBar(
-                            hue = hue,
-                            saturation = saturation,
-                            value = value,
-                            onChange = { newVal ->
-                                value = newVal
-                                applyPickedColor(hsvToColor(hue, saturation, newVal))
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(32.dp)
-                        )
-                    }
-
-                    // Hex input with copy / paste
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Hex code",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ),
-                            color = if (hexError) colors.coralBright else colors.textSecondary
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(flatFill)
-                                .padding(start = 14.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(22.dp)
-                                    .clip(CircleShape)
-                                    .background(activeColor)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            BasicTextField(
-                                value = hexText,
-                                onValueChange = { raw ->
-                                    val filtered = raw.uppercase(Locale.US)
-                                        .filter { it == '#' || it in '0'..'9' || it in 'A'..'F' }
-                                        .take(7)
-                                    hexText = filtered
-                                    val parsed = parseHexColor(filtered)
-                                    if (parsed != null) {
-                                        hexError = false
-                                        val hsv = colorToHsv(parsed)
-                                        hue = hsv[0]
-                                        saturation = hsv[1]
-                                        value = hsv[2]
-                                        if (styleMode == CardStyleMode.SOLID || editingStop == 0) {
-                                            primaryColor = parsed
-                                        } else {
-                                            secondaryColor = parsed
-                                        }
-                                    } else {
-                                        hexError = filtered.removePrefix("#").length == 6
-                                    }
-                                },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = DmSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp,
-                                    fontFeatureSettings = "tnum",
-                                    color = colors.textPrimary
-                                ),
-                                cursorBrush = SolidColor(colors.azureAccent),
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(
-                                onClick = {
-                                    haptics.lightTick()
-                                    val hex = activeColor.toHexString()
-                                    clipboard.setText(AnnotatedString(hex))
-                                    onShowMessage("Copied $hex")
-                                },
-                                modifier = Modifier.size(48.dp)
+                        STANDARD_CARD_COLORS.chunked(5).forEach { rowColors ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Copy,
-                                    contentDescription = "Copy hex color",
-                                    tint = colors.textSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            IconButton(
-                                onClick = {
-                                    haptics.lightTick()
-                                    val pasted = clipboard.getText()?.text.orEmpty()
-                                    val parsed = parseHexColor(pasted)
-                                    if (parsed != null) {
-                                        if (styleMode == CardStyleMode.SOLID || editingStop == 0) {
-                                            primaryColor = parsed
+                                rowColors.forEach { swatch ->
+                                    val isSelected = primaryColor.toHexString()
+                                        .equals(swatch.toHexString(), ignoreCase = true)
+                                    val ringColor = if (swatch.luminance() > 0.7f) Color(0xFF1D4ED8) else colors.textPrimary
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(CircleShape)
+                                            .clickable(role = Role.RadioButton) {
+                                                haptics.lightTick()
+                                                primaryColor = swatch
+                                            }
+                                            .semantics {
+                                                selected = isSelected
+                                                contentDescription = swatch.toHexString()
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (isSelected) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(44.dp)
+                                                    .clip(CircleShape)
+                                                    .background(ringColor.copy(alpha = 0.25f)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(34.dp)
+                                                        .clip(CircleShape)
+                                                        .background(swatch)
+                                                )
+                                            }
                                         } else {
-                                            secondaryColor = parsed
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(36.dp)
+                                                    .clip(CircleShape)
+                                                    .background(swatch)
+                                            )
                                         }
-                                        syncSlidersToColor(parsed)
-                                    } else {
-                                        onShowMessage("No valid hex code copied")
                                     }
-                                },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Paste,
-                                    contentDescription = "Paste hex color",
-                                    tint = colors.textSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                }
                             }
                         }
-                    }
-
-                    // Direction (when gradient)
-                    if (styleMode == CardStyleMode.GRADIENT) {
-                        FlatOptionStrip(
-                            title = "Direction",
-                            options = CardGradientDirection.entries,
-                            selected = gradientDirection,
-                            labelFor = { it.label },
-                            flatFill = flatFill,
-                            activeFill = flatFillActive,
-                            onSelect = {
-                                haptics.lightTick()
-                                gradientDirection = it
-                            }
-                        )
                     }
 
                     // Finish

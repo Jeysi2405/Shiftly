@@ -106,8 +106,21 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.6.5",
+            versionName = "4.6.6",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Updated box contrast to #333333 and switched all fonts to DM Sans",
+                "Removed hint text from Settings rows",
+                "Added View labels to Pay and Loans cards on Home",
+                "Made the plus button larger in #000080",
+                "Grouped Activity by day, removed shift day type and duration, and added a top-right month calendar button",
+                "Simplified the color picker to standard solid colors only",
+                "Removed Quick Add amount pills, matched Category and Wallet box sizes, cleaned up Select wallet, and added wallet switch animation"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.6.5",
+            publishedDate = "Dec 21, 2026",
             changes = listOf(
                 "Made today's date and shift days stand out clearly on the calendar",
                 "Simplified the bottom bar to icons only, made the active box smaller, and shifted icons up slightly",

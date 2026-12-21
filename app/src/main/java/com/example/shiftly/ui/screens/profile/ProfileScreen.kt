@@ -421,16 +421,6 @@ private fun SettingsScreenContent(
     val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val lastBackupLabel = remember(state.lastBackupMillis, locale) {
-        if (state.lastBackupMillis > 0L) {
-            val formatted = Instant.ofEpochMilli(state.lastBackupMillis)
-                .atZone(ZoneId.systemDefault())
-                .format(DateTimeFormatter.ofPattern("MMM d, yyyy", locale))
-            "Last backup: $formatted"
-        } else {
-            null
-        }
-    }
 
     Box(
         modifier = Modifier
@@ -535,7 +525,6 @@ private fun SettingsScreenContent(
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.CloudUpload,
                                     title = "Export backup",
-                                    subtitle = lastBackupLabel,
                                     onClick = onExportBackup
                                 )
                                 ProfilePitchBlackRow(
@@ -759,8 +748,8 @@ private fun SettingsScreenPreview() {
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),
-                installedVersion = "4.6.5",
-                updateState = UpdateState.UpToDate("4.6.5"),
+                installedVersion = "4.6.6",
+                updateState = UpdateState.UpToDate("4.6.6"),
                 onBack = {},
                 onOpenSheet = {},
                 onToggleAllNotifications = {},

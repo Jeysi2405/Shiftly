@@ -67,6 +67,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyMonthPickerSheet
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySheetCloseIconButton
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
@@ -80,6 +81,10 @@ import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.SpaceGroteskFontFamily
 import com.example.shiftly.ui.theme.DmSansFontFamily
@@ -99,6 +104,7 @@ fun RecentActivityScreen(
 
     var selectedItem by remember { mutableStateOf<RecentActivityItem?>(null) }
     var pendingDeleteItem by remember { mutableStateOf<RecentActivityItem?>(null) }
+    var showMonthPicker by remember { mutableStateOf(false) }
 
     RecentActivityScreenContent(
         state = state,
@@ -109,11 +115,29 @@ fun RecentActivityScreen(
         onSearchQueryChange = viewModel::setSearchQuery,
         onSelectFilter = viewModel::selectFilter,
         onClearFilters = viewModel::clearFilters,
+        onOpenMonthPicker = { showMonthPicker = true },
+        onClearMonthFilter = { viewModel.selectMonth(null) },
         onItemClick = { item ->
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             selectedItem = item
         }
     )
+
+    if (showMonthPicker) {
+        val currentYm = state.selectedMonth ?: YearMonth.now()
+        var pickerYear by remember(showMonthPicker) { mutableStateOf(currentYm.year) }
+        ShiftlyMonthPickerSheet(
+            selectedMonth = if (state.selectedMonth?.year == pickerYear) state.selectedMonth!!.monthValue else currentYm.monthValue,
+            selectedYear = pickerYear,
+            availableYears = state.availableYears.ifEmpty { listOf(LocalDate.now().year) },
+            onSelectYear = { pickerYear = it },
+            onSelectMonth = { month ->
+                viewModel.selectMonth(YearMonth.of(pickerYear, month))
+                showMonthPicker = false
+            },
+            onDismiss = { showMonthPicker = false }
+        )
+    }
 
     selectedItem?.let { item ->
         RecentActivityDetailBottomSheet(
@@ -163,6 +187,8 @@ fun RecentActivityScreenContent(
     onSearchQueryChange: (String) -> Unit,
     onSelectFilter: (ActivityFilterType) -> Unit,
     onClearFilters: () -> Unit,
+    onOpenMonthPicker: () -> Unit = {},
+    onClearMonthFilter: () -> Unit = {},
     onItemClick: (RecentActivityItem) -> Unit,
     listState: LazyListState = rememberLazyListState()
 ) {
@@ -213,14 +239,14 @@ fun RecentActivityScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(colors.background)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Activity",
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 30.sp,
                         lineHeight = 36.sp
@@ -230,6 +256,66 @@ fun RecentActivityScreenContent(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() }
                 )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    state.selectedMonth?.let { ym ->
+                        val monthLabel = remember(ym) {
+                            ym.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 36.dp)
+                                .clip(CircleShape)
+                                .background(colors.azureAccent.copy(alpha = 0.16f), CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onClearMonthFilter()
+                                }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = monthLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = DmSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.azureAccent,
+                                    maxLines = 1
+                                )
+                                Icon(
+                                    imageVector = PhosphorIcons.Close,
+                                    contentDescription = "Clear month filter",
+                                    tint = colors.azureAccent,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onOpenMonthPicker()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.CalendarToday,
+                            contentDescription = "Select month",
+                            tint = if (state.selectedMonth != null) colors.azureAccent else colors.textPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
             }
         }
 
@@ -323,8 +409,8 @@ fun RecentActivityScreenContent(
             } else {
                 items(
                     items = state.groups,
-                    key = { it.monthKey.toString() },
-                    contentType = { "activity_month_group" }
+                    key = { it.dateKey.toString() },
+                    contentType = { "activity_day_group" }
                 ) { group ->
                     Column(
                         modifier = Modifier
