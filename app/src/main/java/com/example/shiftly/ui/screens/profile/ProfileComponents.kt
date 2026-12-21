@@ -102,24 +102,12 @@ private fun SettingsIconBadge(
     highlighted: Boolean = false
 ) {
     val colors = ShiftlyColors.current
-    val badgeShape = RoundedCornerShape(10.dp)
-    Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(badgeShape)
-            .background(
-                color = if (highlighted) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface,
-                shape = badgeShape
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (highlighted) colors.azureAccent else colors.textSecondaryStrong,
-            modifier = Modifier.size(18.dp)
-        )
-    }
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = if (highlighted) colors.azureAccent else colors.textSecondaryStrong,
+        modifier = Modifier.size(20.dp)
+    )
 }
 
 @Composable

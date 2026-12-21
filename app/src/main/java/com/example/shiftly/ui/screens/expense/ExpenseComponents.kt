@@ -453,20 +453,12 @@ fun ExpenseItemCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val iconTileBg = categoryAccentColor(expense.category, colors)
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(iconTileBg.copy(alpha = 0.14f), RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = categoryMaterialIcon(expense.category),
-                    contentDescription = expense.category,
-                    tint = iconTileBg,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            Icon(
+                imageVector = categoryMaterialIcon(expense.category),
+                contentDescription = expense.category,
+                tint = iconTileBg,
+                modifier = Modifier.size(20.dp)
+            )
 
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(

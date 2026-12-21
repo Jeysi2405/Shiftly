@@ -119,7 +119,7 @@ fun ManualTimeEntryBottomSheet(
     initialStartMinute: Int,
     initialEndHour: Int,
     initialEndMinute: Int,
-    title: String = "Enter Manually",
+    title: String = "Enter manually",
     onDismiss: () -> Unit,
     onConfirm: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
 ) {
@@ -188,7 +188,7 @@ fun ManualTimeEntryBottomSheet(
                     verticalAlignment = Alignment.Top
                 ) {
                     ShiftlyBoldSelectorField(
-                        label = "Start Time",
+                        label = "Start time",
                         value = format12HourTime(startLocal),
                         onClick = { showStartPicker = true },
                         leadingIconVector = PhosphorIcons.AccessTime,
@@ -199,7 +199,7 @@ fun ManualTimeEntryBottomSheet(
                         modifier = Modifier.weight(1f)
                     )
                     ShiftlyBoldSelectorField(
-                        label = if (endsNextDay) "End Time (+1 day)" else "End Time",
+                        label = if (endsNextDay) "End time (+1 day)" else "End time",
                         value = format12HourTime(endLocal),
                         onClick = { showEndPicker = true },
                         labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
@@ -225,7 +225,7 @@ fun ManualTimeEntryBottomSheet(
 
     if (showStartPicker) {
         ShiftlyTimePickerDialog(
-            title = "Start Time",
+            title = "Start time",
             initialHour = startHour,
             initialMinute = startMinute,
             onDismiss = { showStartPicker = false },
@@ -239,7 +239,7 @@ fun ManualTimeEntryBottomSheet(
 
     if (showEndPicker) {
         ShiftlyTimePickerDialog(
-            title = "End Time",
+            title = "End time",
             initialHour = endHour,
             initialMinute = endMinute,
             onDismiss = { showEndPicker = false },
@@ -380,8 +380,8 @@ private fun CompactShiftScheduleGrid(
             val timeRangeText = "${format12HourTime(startLocal)} – ${format12HourTime(endLocal)}"
             val timeButtonText = when {
                 isEditing -> timeRangeText
-                hasManualTime -> "Enter Manually · $timeRangeText"
-                else -> "Enter Manually"
+                hasManualTime -> "Manual · $timeRangeText"
+                else -> "Enter manually"
             }
             Text(
                 text = timeButtonText,
@@ -431,7 +431,7 @@ private fun CompactShiftScheduleGrid(
             initialStartMinute = startMinute,
             initialEndHour = endHour24,
             initialEndMinute = endMinute,
-            title = if (isEditing) "Edit Time" else "Enter Manually",
+            title = if (isEditing) "Edit time" else "Enter manually",
             onDismiss = { showManualTimeSheet = false },
             onConfirm = { sH, sM, eH, eM ->
                 onManualTimeConfirmed(sH, sM, eH, eM)
@@ -855,7 +855,7 @@ fun AddScheduledTimeBottomSheet(
                     verticalAlignment = Alignment.Top
                 ) {
                     ShiftlyBoldSelectorField(
-                        label = "Start Time",
+                        label = "Start time",
                         value = format12HourTime(startLocal),
                         onClick = { showStartPicker = true },
                         leadingIconVector = PhosphorIcons.AccessTime,
@@ -866,7 +866,7 @@ fun AddScheduledTimeBottomSheet(
                         modifier = Modifier.weight(1f)
                     )
                     ShiftlyBoldSelectorField(
-                        label = if (endsNextDay) "End Time (+1 day)" else "End Time",
+                        label = if (endsNextDay) "End time (+1 day)" else "End time",
                         value = format12HourTime(endLocal),
                         onClick = { showEndPicker = true },
                         labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
@@ -889,7 +889,7 @@ fun AddScheduledTimeBottomSheet(
 
     if (showStartPicker) {
         ShiftlyTimePickerDialog(
-            title = "Start Time",
+            title = "Start time",
             initialHour = startHour,
             initialMinute = startMinute,
             onDismiss = { showStartPicker = false },
@@ -903,7 +903,7 @@ fun AddScheduledTimeBottomSheet(
 
     if (showEndPicker) {
         ShiftlyTimePickerDialog(
-            title = "End Time",
+            title = "End time",
             initialHour = endHour,
             initialMinute = endMinute,
             onDismiss = { showEndPicker = false },
@@ -923,8 +923,8 @@ fun ManualShiftBottomSheet(
     hourlyRate: Double,
     currencySymbol: String,
     presets: List<ShiftTimePreset> = ShiftlySettingsSnapshot.DEFAULT_SHIFT_TIME_PRESETS,
-    title: String = "Log Shift",
-    confirmButtonText: String = "Save Shift",
+    title: String = "Log shift",
+    confirmButtonText: String = "Save shift",
     initialStartHour24: Int = 14,
     initialStartMinute: Int = 0,
     initialEndHour24: Int = 18,
@@ -999,8 +999,8 @@ fun ManualShiftSheetContent(
     hourlyRate: Double,
     currencySymbol: String,
     presets: List<ShiftTimePreset> = ShiftlySettingsSnapshot.DEFAULT_SHIFT_TIME_PRESETS,
-    title: String = "Log Shift",
-    confirmButtonText: String = "Save Shift",
+    title: String = "Log shift",
+    confirmButtonText: String = "Save shift",
     initialStartHour24: Int = 14,
     initialStartMinute: Int = 0,
     initialEndHour24: Int = 18,
@@ -1109,10 +1109,22 @@ fun ManualShiftSheetContent(
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = 20.dp)
+            .padding(top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(colors.dragHandle)
+            )
+        }
+
         ShiftlySheetHeader(title = title)
 
         CompactShiftScheduleGrid(
@@ -1179,7 +1191,7 @@ fun ManualShiftSheetContent(
                                 shadowElevation = 0.dp
                             ) {
                                 Text(
-                                    text = "Edit Existing",
+                                    text = "Edit existing",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = DmSansFontFamily,
                                         fontWeight = FontWeight.SemiBold
@@ -1215,6 +1227,8 @@ fun ManualShiftSheetContent(
                 wageDetails = wageDetails
             )
         }
+
+        Spacer(modifier = Modifier.size(2.dp))
 
         ShiftlyBlueSaveButton(
             text = confirmButtonText,

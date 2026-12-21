@@ -140,8 +140,8 @@ fun DutiesScreen(
             hourlyRate = state.defaultHourlyRate,
             currencySymbol = state.currencySymbol,
             presets = state.shiftTimePresets,
-            title = "Log Shift",
-            confirmButtonText = "Save Shift",
+            title = "Log shift",
+            confirmButtonText = "Save shift",
             blockedEpochDays = state.loggedEpochDays,
             onSwitchToEdit = { duplicateDate ->
                 state.shiftsByEpochDay[duplicateDate.toEpochDay()]?.let { existing ->

@@ -605,7 +605,7 @@ private fun TimeBreakdownTile(
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Text(
-            text = ShiftlyFormatters.formatHours(hours, compact = true),
+            text = ShiftlyFormatters.formatHours(hours, compact = true).removeSuffix("h"),
             style = MaterialTheme.typography.titleLarge.copy(
                 fontFamily = SpaceGroteskFontFamily,
                 fontWeight = FontWeight.Bold,
