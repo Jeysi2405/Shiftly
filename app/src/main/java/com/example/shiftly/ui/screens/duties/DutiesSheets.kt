@@ -192,7 +192,7 @@ fun ManualTimeEntryBottomSheet(
                         value = format12HourTime(startLocal),
                         onClick = { showStartPicker = true },
                         leadingIconVector = PhosphorIcons.AccessTime,
-                        leadingIconTint = colors.textPrimary,
+                        leadingIconTint = colors.textSecondary,
                         isTabular = true,
                         showChevron = false,
                         centerContent = true,
@@ -204,7 +204,7 @@ fun ManualTimeEntryBottomSheet(
                         onClick = { showEndPicker = true },
                         labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
                         leadingIconVector = PhosphorIcons.AccessTime,
-                        leadingIconTint = colors.textPrimary,
+                        leadingIconTint = colors.textSecondary,
                         isTabular = true,
                         showChevron = false,
                         centerContent = true,
@@ -304,7 +304,7 @@ private fun CompactShiftScheduleGrid(
                     value = date.format(dateFormatter),
                     onClick = { showDatePicker = true },
                     leadingIconVector = PhosphorIcons.CalendarToday,
-                    leadingIconTint = colors.textPrimary,
+                    leadingIconTint = colors.textSecondary,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -317,7 +317,7 @@ private fun CompactShiftScheduleGrid(
                     valueColor = if (matchedPresetLabel != null) colors.textPrimary else colors.textMuted,
                     onClick = onPresetTimeClick,
                     leadingIconVector = PhosphorIcons.AccessTime,
-                    leadingIconTint = colors.textPrimary,
+                    leadingIconTint = colors.textSecondary,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -335,7 +335,7 @@ private fun CompactShiftScheduleGrid(
                     value = date.format(dateFormatter),
                     onClick = { showDatePicker = true },
                     leadingIconVector = PhosphorIcons.CalendarToday,
-                    leadingIconTint = colors.textPrimary,
+                    leadingIconTint = colors.textSecondary,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -373,7 +373,7 @@ private fun CompactShiftScheduleGrid(
             Icon(
                 imageVector = PhosphorIcons.AccessTime,
                 contentDescription = null,
-                tint = colors.textPrimary,
+                tint = colors.textSecondary,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -646,7 +646,7 @@ fun ScheduledTimePickerBottomSheet(
                                 Icon(
                                     imageVector = PhosphorIcons.Add,
                                     contentDescription = null,
-                                    tint = colors.azureAccent,
+                                    tint = colors.textSecondary,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
@@ -859,7 +859,7 @@ fun AddScheduledTimeBottomSheet(
                         value = format12HourTime(startLocal),
                         onClick = { showStartPicker = true },
                         leadingIconVector = PhosphorIcons.AccessTime,
-                        leadingIconTint = colors.textPrimary,
+                        leadingIconTint = colors.textSecondary,
                         isTabular = true,
                         showChevron = false,
                         centerContent = true,
@@ -871,7 +871,7 @@ fun AddScheduledTimeBottomSheet(
                         onClick = { showEndPicker = true },
                         labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
                         leadingIconVector = PhosphorIcons.AccessTime,
-                        leadingIconTint = colors.textPrimary,
+                        leadingIconTint = colors.textSecondary,
                         isTabular = true,
                         showChevron = false,
                         centerContent = true,
@@ -1390,7 +1390,7 @@ fun ShiftDayPreviewBottomSheet(
                         Icon(
                             imageVector = PhosphorIcons.Delete,
                             contentDescription = "Delete shift",
-                            tint = colors.coralBright,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1412,7 +1412,7 @@ fun ShiftDayPreviewBottomSheet(
                     Icon(
                         imageVector = PhosphorIcons.AccessTime,
                         contentDescription = null,
-                        tint = colors.textPrimary,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))

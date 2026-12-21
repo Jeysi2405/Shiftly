@@ -454,7 +454,7 @@ private fun SettingsScreenContent(
                         Icon(
                             imageVector = PhosphorIcons.ArrowBack,
                             contentDescription = "Back",
-                            tint = colors.textPrimary,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -748,8 +748,8 @@ private fun SettingsScreenPreview() {
         ) {
             SettingsScreenContent(
                 state = ProfileUiState(notificationsEnabled = true),
-                installedVersion = "4.6.6",
-                updateState = UpdateState.UpToDate("4.6.6"),
+                installedVersion = "4.6.7",
+                updateState = UpdateState.UpToDate("4.6.7"),
                 onBack = {},
                 onOpenSheet = {},
                 onToggleAllNotifications = {},

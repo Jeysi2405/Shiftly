@@ -105,7 +105,7 @@ private fun SettingsIconBadge(
     Icon(
         imageVector = icon,
         contentDescription = null,
-        tint = if (highlighted) colors.azureAccent else colors.textSecondaryStrong,
+        tint = colors.textSecondary,
         modifier = Modifier.size(20.dp)
     )
 }
@@ -158,7 +158,7 @@ fun SettingsAppearanceCard(
             Icon(
                 imageVector = PhosphorIcons.ArrowDown,
                 contentDescription = if (isExpanded) "Collapse appearance options" else "Expand appearance options",
-                tint = colors.textMuted,
+                tint = colors.textSecondary,
                 modifier = Modifier
                     .size(18.dp)
                     .graphicsLayer { rotationZ = chevronRotation }
@@ -1209,7 +1209,7 @@ fun AppUpdateBottomSheet(
                         ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.CheckCircle,
                             contentDescription = null,
-                            tint = colors.azureAccent,
+                            tint = colors.textSecondary,
                             animateOnMount = false,
                             modifier = Modifier.size(32.dp)
                         )
@@ -1445,7 +1445,7 @@ fun AppUpdateBottomSheet(
                         ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.CheckCircle,
                             contentDescription = null,
-                            tint = colors.azureAccent,
+                            tint = colors.textSecondary,
                             animateOnMount = false,
                             modifier = Modifier.size(32.dp)
                         )

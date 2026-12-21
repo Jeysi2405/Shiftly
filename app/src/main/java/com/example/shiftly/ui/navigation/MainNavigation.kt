@@ -1404,7 +1404,7 @@ private fun QuickExpenseFormContent(
                 value = categoryDisplayLabel(selectedCategory),
                 onClick = { showCategoryPrompt = true },
                 leadingIconVector = categoryMaterialIcon(selectedCategory),
-                leadingIconTint = colors.textPrimary,
+                leadingIconTint = colors.textSecondary,
                 showChevron = true,
                 centerContent = false,
                 minBoxHeight = 60.dp,
@@ -1436,7 +1436,7 @@ private fun QuickExpenseFormContent(
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
                 leadingIconVector = PhosphorIcons.CalendarToday,
-                leadingIconTint = colors.textPrimary,
+                leadingIconTint = colors.textSecondary,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
@@ -1448,7 +1448,7 @@ private fun QuickExpenseFormContent(
                 value = selectedTime.format(timeFormatter),
                 onClick = { showTimePicker = true },
                 leadingIconVector = PhosphorIcons.AccessTime,
-                leadingIconTint = colors.textPrimary,
+                leadingIconTint = colors.textSecondary,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
@@ -1549,7 +1549,7 @@ private fun QuickExpenseFormContent(
                         Icon(
                             imageVector = PhosphorIcons.Gallery,
                             contentDescription = null,
-                            tint = colors.textSecondaryStrong,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1599,7 +1599,7 @@ private fun QuickExpenseFormContent(
                         Icon(
                             imageVector = PhosphorIcons.Camera,
                             contentDescription = null,
-                            tint = colors.textSecondaryStrong,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1832,7 +1832,7 @@ private fun QuickShiftFormContent(
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
                 leadingIconVector = PhosphorIcons.CalendarToday,
-                leadingIconTint = colors.textPrimary,
+                leadingIconTint = colors.textSecondary,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
@@ -1849,7 +1849,7 @@ private fun QuickShiftFormContent(
                 valueColor = if (hasChosenTime) colors.textPrimary else colors.textSecondary,
                 onClick = { showPresetTimePicker = true },
                 leadingIconVector = PhosphorIcons.Schedule,
-                leadingIconTint = colors.textPrimary,
+                leadingIconTint = colors.textSecondary,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
@@ -1967,7 +1967,7 @@ private fun QuickShiftFormContent(
                                 Icon(
                                     imageVector = PhosphorIcons.Close,
                                     contentDescription = "Delete preset",
-                                    tint = colors.textMuted,
+                                    tint = colors.textSecondary,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -3011,7 +3011,7 @@ internal fun QuickAddWalletPickerSheet(
                     Icon(
                         imageVector = PhosphorIcons.Add,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -3250,7 +3250,7 @@ private fun QuickAddDayTypePickerSheet(
                                     Icon(
                                         imageVector = PhosphorIcons.Check,
                                         contentDescription = "Selected",
-                                        tint = colors.azureAccent,
+                                        tint = colors.textSecondary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -3371,7 +3371,7 @@ fun FloatingPillBottomBar(
                                 }
                                 .clip(CircleShape)
                                 .background(
-                                    color = Color(0xFF000080),
+                                    color = Color(0xFF0057E7),
                                     shape = CircleShape
                                 )
                                 .clickable(
@@ -3438,7 +3438,7 @@ private fun BottomNavItemSlot(
     )
     val animDuration = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS
     val itemTint by animateColorAsState(
-        targetValue = if (selected) colors.textPrimary else colors.textSecondary,
+        targetValue = colors.textSecondary,
         animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
         label = "navItemContentTint"
     )

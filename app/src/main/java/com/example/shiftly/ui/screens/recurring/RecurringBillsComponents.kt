@@ -294,7 +294,7 @@ fun RecurringBillRowItem(
                     Icon(
                         imageVector = PhosphorIcons.CheckCircle,
                         contentDescription = null,
-                        tint = colors.mintTextOnSurface,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
@@ -433,7 +433,7 @@ fun AddEditRecurringBillSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete bill",
-                                tint = colors.coralBright.copy(alpha = 0.85f),
+                                tint = colors.textSecondary.copy(alpha = 0.85f),
                                 modifier = Modifier.size(21.dp)
                             )
                         }

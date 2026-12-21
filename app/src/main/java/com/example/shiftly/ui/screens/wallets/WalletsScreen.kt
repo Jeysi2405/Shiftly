@@ -738,7 +738,7 @@ fun WalletsScreen(
                         Icon(
                             imageVector = PhosphorIcons.ArrowBack,
                             contentDescription = "Back",
-                            tint = colors.textPrimary
+                            tint = colors.textSecondary
                         )
                     }
                     Text(
@@ -771,7 +771,7 @@ fun WalletsScreen(
                     Icon(
                         imageVector = PhosphorIcons.Add,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -1056,7 +1056,7 @@ private fun NewAccountChoiceSheet(
                 Icon(
                     imageVector = PhosphorIcons.CreditCard,
                     contentDescription = null,
-                    tint = colors.azureAccent,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(22.dp)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1375,7 +1375,7 @@ private fun AddEditWalletSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete wallet",
-                                tint = colors.coralBright.copy(alpha = 0.85f),
+                                tint = colors.textSecondary.copy(alpha = 0.85f),
                                 modifier = Modifier.size(21.dp)
                             )
                         }

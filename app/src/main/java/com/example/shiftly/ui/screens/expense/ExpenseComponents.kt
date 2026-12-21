@@ -358,7 +358,7 @@ fun ExpenseEmptyCard(
             Icon(
                 imageVector = PhosphorIcons.ReceiptLong,
                 contentDescription = null,
-                tint = colors.textMuted.copy(alpha = 0.72f),
+                tint = colors.textSecondary.copy(alpha = 0.72f),
                 modifier = Modifier.size(28.dp)
             )
             Text(
@@ -387,7 +387,7 @@ fun ExpenseEmptyCard(
                 Icon(
                     imageVector = PhosphorIcons.Add,
                     contentDescription = null,
-                    tint = colors.azureAccent,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -506,7 +506,7 @@ fun ExpenseItemCard(
                             Icon(
                                 imageVector = PhosphorIcons.AttachFile,
                                 contentDescription = null,
-                                tint = colors.azureAccent,
+                                tint = colors.textSecondary,
                                 modifier = Modifier.size(11.dp)
                             )
                             Text(
@@ -876,7 +876,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = PhosphorIcons.Delete,
                             contentDescription = "Delete expense",
-                            tint = colors.coralInk,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -952,7 +952,7 @@ fun AddExpenseSheetContent(
                 value = categoryDisplayLabel(selectedCategory),
                 onClick = { showCategoryPrompt = true },
                 leadingIconVector = categoryMaterialIcon(selectedCategory),
-                leadingIconTint = colors.textPrimary,
+                leadingIconTint = colors.textSecondary,
                 showChevron = true,
                 centerContent = false,
                 modifier = Modifier.weight(1f)
@@ -981,7 +981,7 @@ fun AddExpenseSheetContent(
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
                 leadingIconVector = PhosphorIcons.CalendarToday,
-                leadingIconTint = colors.textPrimary,
+                leadingIconTint = colors.textSecondary,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
@@ -993,7 +993,7 @@ fun AddExpenseSheetContent(
                 value = selectedTime.format(timeFormatter),
                 onClick = { showTimePicker = true },
                 leadingIconVector = PhosphorIcons.AccessTime,
-                leadingIconTint = colors.textPrimary,
+                leadingIconTint = colors.textSecondary,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
@@ -1094,7 +1094,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = PhosphorIcons.Gallery,
                             contentDescription = null,
-                            tint = colors.textSecondaryStrong,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1144,7 +1144,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = PhosphorIcons.Camera,
                             contentDescription = null,
-                            tint = colors.textSecondaryStrong,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1347,7 +1347,6 @@ fun CategoryPromptSheet(
                             rowItems.forEach { category ->
                                 val isSelected = category.equals(selectedCategory, ignoreCase = true)
                                 val displayLabel = categoryDisplayLabel(category)
-                                val accent = categoryAccentColor(category, colors)
 
                                 Row(
                                     modifier = Modifier
@@ -1363,7 +1362,7 @@ fun CategoryPromptSheet(
                                             onSelectCategory(category)
                                             onDismiss()
                                         }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                                        .padding(horizontal = 14.dp, vertical = 12.dp)
                                         .semantics(mergeDescendants = true) {
                                             selected = isSelected
                                             contentDescription = displayLabel
@@ -1371,20 +1370,12 @@ fun CategoryPromptSheet(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(accent.copy(alpha = if (isSelected) 0.22f else 0.14f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = categoryMaterialIcon(category),
-                                            contentDescription = null,
-                                            tint = accent,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = categoryMaterialIcon(category),
+                                        contentDescription = null,
+                                        tint = colors.textSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                     Text(
                                         text = displayLabel,
                                         style = MaterialTheme.typography.titleSmall.copy(
@@ -1401,7 +1392,7 @@ fun CategoryPromptSheet(
                                         Icon(
                                             imageVector = PhosphorIcons.Check,
                                             contentDescription = "Selected",
-                                            tint = colors.azureAccent,
+                                            tint = colors.textSecondary,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }

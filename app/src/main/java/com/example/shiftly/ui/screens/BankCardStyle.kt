@@ -388,27 +388,17 @@ internal fun BankCardPreviewFace(
     }
 }
 
-private val STANDARD_CARD_COLORS = listOf(
+internal val STANDARD_CARD_COLORS = listOf(
+    Color(0xFF0057E7), // Blue
     Color(0xFF000080), // Navy
-    Color(0xFF1E3A8A), // Royal Blue
-    Color(0xFF1D4ED8), // Cobalt
-    Color(0xFF2563EB), // Azure
-    Color(0xFF0284C7), // Sky Blue
     Color(0xFF0F766E), // Teal
-    Color(0xFF059669), // Emerald
     Color(0xFF16A34A), // Green
-    Color(0xFF4F46E5), // Indigo
-    Color(0xFF7C3AED), // Violet
-    Color(0xFF9333EA), // Purple
-    Color(0xFFBE185D), // Rose
+    Color(0xFF7C3AED), // Purple
     Color(0xFFDC2626), // Red
     Color(0xFFEA580C), // Orange
-    Color(0xFFD97706), // Amber
     Color(0xFF475569), // Slate
-    Color(0xFF333333), // Charcoal
-    Color(0xFF111827), // Obsidian
-    Color(0xFF000000), // Black
-    Color(0xFFF3F4F6)  // Light Gray
+    Color(0xFF222222), // Dark Gray
+    Color(0xFF000000)  // Black
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -430,11 +420,6 @@ internal fun CardColorPickerSheet(
     val showTopFade by remember { derivedStateOf { scrollState.value > 4 } }
 
     val sheetBackground = colors.sheetSurface
-    val flatFill = colors.inputSurface
-    val flatFillActive = if (colors.isDark) colors.cardElevated else colors.card
-
-    var cardFinish by remember { mutableStateOf(initialStyle.cardFinish) }
-    var textColorMode by remember { mutableStateOf(initialStyle.textColorMode) }
     var primaryColor by remember { mutableStateOf(initialStyle.startColor) }
 
     val draftStyle = BankCardStyleSpec(
@@ -443,8 +428,8 @@ internal fun CardColorPickerSheet(
         primaryColorHex = primaryColor.toHexString(),
         secondaryColorHex = primaryColor.toHexString(),
         gradientDirection = CardGradientDirection.DIAGONAL,
-        cardFinish = cardFinish,
-        textColorMode = textColorMode
+        cardFinish = CardFinish.MINIMAL,
+        textColorMode = CardTextColorMode.AUTO
     )
 
     ModalBottomSheet(
@@ -526,17 +511,8 @@ internal fun CardColorPickerSheet(
                         style = draftStyle
                     )
 
-                    // Standard solid colors grid
+                    // Standard solid colors grid (2 neat rows of 5)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "Solid color",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ),
-                            color = colors.textSecondary
-                        )
                         STANDARD_CARD_COLORS.chunked(5).forEach { rowColors ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -545,7 +521,7 @@ internal fun CardColorPickerSheet(
                                 rowColors.forEach { swatch ->
                                     val isSelected = primaryColor.toHexString()
                                         .equals(swatch.toHexString(), ignoreCase = true)
-                                    val ringColor = if (swatch.luminance() > 0.7f) Color(0xFF1D4ED8) else colors.textPrimary
+                                    val ringColor = colors.textPrimary
                                     Box(
                                         modifier = Modifier
                                             .size(48.dp)
@@ -588,34 +564,6 @@ internal fun CardColorPickerSheet(
                             }
                         }
                     }
-
-                    // Finish
-                    FlatOptionStrip(
-                        title = "Finish",
-                        options = CardFinish.entries,
-                        selected = cardFinish,
-                        labelFor = { it.label },
-                        flatFill = flatFill,
-                        activeFill = flatFillActive,
-                        onSelect = {
-                            haptics.lightTick()
-                            cardFinish = it
-                        }
-                    )
-
-                    // Text contrast toggle
-                    FlatOptionStrip(
-                        title = "Text color",
-                        options = CardTextColorMode.entries,
-                        selected = textColorMode,
-                        labelFor = { it.label },
-                        flatFill = flatFill,
-                        activeFill = flatFillActive,
-                        onSelect = {
-                            haptics.lightTick()
-                            textColorMode = it
-                        }
-                    )
                 }
 
                 if (showTopFade) {

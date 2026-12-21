@@ -728,7 +728,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                     Icon(
                                         imageVector = iconVector,
                                         contentDescription = null,
-                                        tint = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                        tint = colors.textSecondary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -797,7 +797,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                     Icon(
                                         imageVector = PhosphorIcons.Check,
                                         contentDescription = "Selected",
-                                        tint = colors.azureAccent,
+                                        tint = colors.textSecondary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -955,7 +955,7 @@ fun HomeAppBarHeader(
                 ShiftlyAnimatedIcon(
                     imageVector = if (unreadCount > 0 && !isInboxOpen) PhosphorIcons.NotificationsActive else PhosphorIcons.Notifications,
                     contentDescription = null,
-                    tint = colors.textPrimary,
+                    tint = colors.textSecondary,
                     triggerKey = isInboxOpen,
                     modifier = Modifier.size(22.dp)
                 )
@@ -1016,7 +1016,7 @@ private fun HomeCardViewPill(
         Icon(
             imageVector = PhosphorIcons.ChevronRight,
             contentDescription = null,
-            tint = colors.textMuted.copy(alpha = 0.8f),
+            tint = colors.textSecondary.copy(alpha = 0.8f),
             modifier = Modifier.size(15.dp)
         )
     }
@@ -1121,7 +1121,7 @@ fun HomeCashFlowHeroCard(
                             Icon(
                                 imageVector = if (isHidden) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
                                 contentDescription = if (isHidden) "Show balances" else "Hide balances",
-                                tint = colors.textSecondaryStrong,
+                                tint = colors.textSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -1413,7 +1413,7 @@ fun HomePayAndLoansRow(
                         fontSize = 12.sp,
                         lineHeight = 16.sp
                     ),
-                    color = colors.azureAccent,
+                    color = colors.textSecondary,
                     maxLines = 1
                 )
             }
@@ -1487,7 +1487,7 @@ fun HomePayAndLoansRow(
                         fontSize = 12.sp,
                         lineHeight = 16.sp
                     ),
-                    color = colors.azureAccent,
+                    color = colors.textSecondary,
                     maxLines = 1
                 )
             }
@@ -1896,7 +1896,7 @@ fun NotificationInboxBottomSheet(
                             Icon(
                                 imageVector = PhosphorIcons.Check,
                                 contentDescription = null,
-                                tint = colors.azureAccent,
+                                tint = colors.textSecondary,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -2003,7 +2003,7 @@ private fun NotificationSheetItem(
             Icon(
                 imageVector = iconVector,
                 contentDescription = null,
-                tint = if (!item.isRead) colors.azureAccent else colors.textSecondaryStrong,
+                tint = colors.textSecondary,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -2193,7 +2193,7 @@ private fun NotificationHeadsUpCard(
                 ShiftlyAnimatedIcon(
                     imageVector = iconVector,
                     contentDescription = null,
-                    tint = colors.textPrimary,
+                    tint = colors.textSecondary,
                     animateOnMount = false,
                     modifier = Modifier.size(20.dp)
                 )
@@ -2373,7 +2373,7 @@ fun HomeLoanPaymentFormContent(
             value = selectedDate.format(dateFormatter),
             onClick = { showDatePicker = true },
             leadingIconVector = PhosphorIcons.CalendarToday,
-            leadingIconTint = colors.textPrimary,
+            leadingIconTint = colors.textSecondary,
             isTabular = true,
             showChevron = true,
             centerContent = false,
@@ -2538,7 +2538,7 @@ fun HomeAttentionStrip(
                 ShiftlyAnimatedIcon(
                     imageVector = primary.icon,
                     contentDescription = null,
-                    tint = colors.textPrimary,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(19.dp)
                 )
 
@@ -2620,7 +2620,7 @@ fun HomeAttentionStrip(
                             ShiftlyAnimatedIcon(
                                 imageVector = item.icon,
                                 contentDescription = null,
-                                tint = colors.textPrimary,
+                                tint = colors.textSecondary,
                                 modifier = Modifier.size(19.dp)
                             )
                             Column(

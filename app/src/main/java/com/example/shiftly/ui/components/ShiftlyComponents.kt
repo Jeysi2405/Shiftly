@@ -992,7 +992,7 @@ fun ShiftlyDatePickerDialog(
                         Icon(
                             imageVector = PhosphorIcons.ChevronLeft,
                             contentDescription = "Previous month",
-                            tint = colors.textPrimary,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -1006,7 +1006,7 @@ fun ShiftlyDatePickerDialog(
                         Icon(
                             imageVector = PhosphorIcons.ChevronRight,
                             contentDescription = "Next month",
-                            tint = colors.textPrimary,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -1283,7 +1283,7 @@ fun ShiftlyTimePickerDialog(
                 Icon(
                     imageVector = if (useKeyboardInput) PhosphorIcons.Schedule else PhosphorIcons.Keyboard,
                     contentDescription = if (useKeyboardInput) "Switch to clock" else "Type time",
-                    tint = colors.textSecondaryStrong,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(21.dp)
                 )
             }
@@ -1745,7 +1745,7 @@ fun ShiftlyIosIconTile(
         ShiftlyAnimatedIcon(
             imageVector = imageVector,
             contentDescription = contentDescription,
-            tint = iconTint,
+            tint = ShiftlyColors.current.textSecondary,
             triggerKey = triggerKey,
             animateOnMount = animateOnMount,
             modifier = Modifier.size(iconSize)
@@ -2115,7 +2115,7 @@ fun ShiftlySubScreenTopBar(
                 ShiftlyAnimatedIcon(
                     imageVector = PhosphorIcons.ArrowBack,
                     contentDescription = "Back",
-                    tint = colors.textPrimary,
+                    tint = colors.textSecondary,
                     triggerKey = backTapCount,
                     modifier = Modifier.size(22.dp)
                 )

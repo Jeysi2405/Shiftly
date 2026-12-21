@@ -383,7 +383,7 @@ fun NewSplitBillSheetContent(
                         Icon(
                             imageVector = PhosphorIcons.Add,
                             contentDescription = null,
-                            tint = colors.azureAccent,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
@@ -678,7 +678,7 @@ fun SplitBillEmptyCard() {
         Icon(
             imageVector = PhosphorIcons.ReceiptLong,
             contentDescription = null,
-            tint = colors.textMuted.copy(alpha = 0.7f),
+            tint = colors.textSecondary.copy(alpha = 0.7f),
             modifier = Modifier.size(28.dp)
         )
         Text(
@@ -808,7 +808,7 @@ fun SplitBillLogItemCard(
                 Icon(
                     imageVector = PhosphorIcons.DeleteOutline,
                     contentDescription = "Delete ${bill.title}",
-                    tint = colors.textMuted,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -862,7 +862,7 @@ fun SplitBillLogItemCard(
                             Icon(
                                 imageVector = PhosphorIcons.Person,
                                 contentDescription = null,
-                                tint = if (participant.hasPaid) colors.mintTextOnSurface else colors.textSecondary,
+                                tint = colors.textSecondary,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -918,7 +918,7 @@ fun SplitBillLogItemCard(
                 Icon(
                     imageVector = PhosphorIcons.CheckCircle,
                     contentDescription = null,
-                    tint = colors.mintTextOnSurface,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))

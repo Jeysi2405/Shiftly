@@ -324,7 +324,7 @@ fun DutiesScreenContent(
                     ShiftlyAnimatedIcon(
                         imageVector = PhosphorIcons.Add,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(

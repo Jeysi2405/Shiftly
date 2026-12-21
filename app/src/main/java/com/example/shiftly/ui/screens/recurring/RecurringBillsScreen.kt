@@ -214,7 +214,7 @@ fun RecurringBillsScreenContent(
                         Icon(
                             imageVector = PhosphorIcons.EventRepeat,
                             contentDescription = null,
-                            tint = colors.textMuted.copy(alpha = 0.7f),
+                            tint = colors.textSecondary.copy(alpha = 0.7f),
                             modifier = Modifier.size(28.dp)
                         )
                         Text(
@@ -296,7 +296,7 @@ fun RecurringBillsScreenContent(
                         Icon(
                             imageVector = PhosphorIcons.ArrowBack,
                             contentDescription = "Back",
-                            tint = colors.textPrimary
+                            tint = colors.textSecondary
                         )
                     }
                     Text(
@@ -329,7 +329,7 @@ fun RecurringBillsScreenContent(
                     Icon(
                         imageVector = PhosphorIcons.Add,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(

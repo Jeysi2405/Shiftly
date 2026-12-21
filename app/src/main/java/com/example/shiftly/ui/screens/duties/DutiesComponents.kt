@@ -696,7 +696,7 @@ fun ShiftCalendarCard(
                     Icon(
                         imageVector = PhosphorIcons.ChevronLeft,
                         contentDescription = "Previous month",
-                        tint = colors.textPrimary,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -739,7 +739,7 @@ fun ShiftCalendarCard(
                     Icon(
                         imageVector = PhosphorIcons.ChevronRight,
                         contentDescription = "Next month",
-                        tint = colors.textPrimary,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }

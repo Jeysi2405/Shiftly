@@ -300,7 +300,7 @@ fun ExpenseScreenContent(
                     Icon(
                         imageVector = PhosphorIcons.Add,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -373,7 +373,7 @@ fun ExpenseScreenContent(
                         Icon(
                             imageVector = PhosphorIcons.Search,
                             contentDescription = null,
-                            tint = colors.textMuted,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                         Box(modifier = Modifier.weight(1f)) {
@@ -412,7 +412,7 @@ fun ExpenseScreenContent(
                                 Icon(
                                     imageVector = PhosphorIcons.Close,
                                     contentDescription = "Clear search",
-                                    tint = colors.textMuted,
+                                    tint = colors.textSecondary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }

@@ -89,35 +89,21 @@ internal fun ToolGroupRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isActive) colors.textPrimary else colors.textMuted,
+                tint = colors.textSecondary,
                 modifier = Modifier.size(20.dp)
             )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        lineHeight = 19.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (isActive) secondaryText else emptyHint,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp,
-                        lineHeight = 15.sp
-                    ).tabular(),
-                    color = if (isActive) secondaryColor else colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = DmSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
 
         if (isActive) {
@@ -164,7 +150,7 @@ internal fun ToolActionCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = colors.textSecondaryStrong,
+                tint = colors.textSecondary,
                 modifier = Modifier.size(18.dp)
             )
             Text(
@@ -240,7 +226,7 @@ internal fun ToolCompactRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = colors.textMuted,
+                tint = colors.textSecondary,
                 modifier = Modifier.size(18.dp)
             )
             Text(
@@ -256,16 +242,5 @@ internal fun ToolCompactRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Text(
-            text = hint,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = DmSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp
-            ),
-            color = colors.textMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }

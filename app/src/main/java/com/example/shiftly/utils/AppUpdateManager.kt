@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.6.6",
+            versionName = "4.6.7",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Updated box color to #222222 and changed the plus button to #0057E7",
+                "Removed hint text from Tools rows and icon boxes from Select category",
+                "Made icons across the app a uniform gray",
+                "Simplified the card color picker and Edit card screen",
+                "Changed the View label color on Home cards to gray"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.6.6",
+            publishedDate = "Dec 21, 2026",
             changes = listOf(
                 "Updated box contrast to #333333 and switched all fonts to DM Sans",
                 "Removed hint text from Settings rows",

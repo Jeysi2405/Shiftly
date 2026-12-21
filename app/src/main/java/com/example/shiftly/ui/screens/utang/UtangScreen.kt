@@ -360,7 +360,7 @@ fun UtangScreen(
                         Icon(
                             imageVector = PhosphorIcons.Payments,
                             contentDescription = null,
-                            tint = colors.textMuted.copy(alpha = 0.7f),
+                            tint = colors.textSecondary.copy(alpha = 0.7f),
                             modifier = Modifier.size(28.dp)
                         )
                         Text(
@@ -550,7 +550,7 @@ fun UtangScreen(
                         Icon(
                             imageVector = PhosphorIcons.ArrowBack,
                             contentDescription = "Back",
-                            tint = colors.textPrimary
+                            tint = colors.textSecondary
                         )
                     }
                     Text(
@@ -583,7 +583,7 @@ fun UtangScreen(
                     Icon(
                         imageVector = PhosphorIcons.Add,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -796,7 +796,7 @@ private fun AddEditUtangSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete utang",
-                                tint = colors.coralBright.copy(alpha = 0.85f),
+                                tint = colors.textSecondary.copy(alpha = 0.85f),
                                 modifier = Modifier.size(21.dp)
                             )
                         }

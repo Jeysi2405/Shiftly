@@ -13,8 +13,8 @@ val PureWhite = Color(0xFFFFFFFF)
 // Dark Mode — Pitch-Black OLED Palette
 // =============================================================================
 internal val DarkBackground = Color(0xFF000000)
-internal val DarkCardSurface = Color(0xFF333333)
-internal val DarkCardElevated = Color(0xFF3D3D3D)
+internal val DarkCardSurface = Color(0xFF222222)
+internal val DarkCardElevated = Color(0xFF2C2C2C)
 internal val DarkSheetSurface = Color(0xFF121216)
 internal val DarkInputSurface = Color(0xFF24242C)
 internal val DarkHairlineBorder = Color(0xFF2C2C35)

@@ -437,7 +437,7 @@ fun SplitBillScreenContent(
                         Icon(
                             imageVector = PhosphorIcons.ArrowBack,
                             contentDescription = "Back",
-                            tint = colors.textPrimary
+                            tint = colors.textSecondary
                         )
                     }
                     Text(
@@ -470,7 +470,7 @@ fun SplitBillScreenContent(
                     Icon(
                         imageVector = PhosphorIcons.Add,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(

@@ -220,7 +220,7 @@ fun RecentActivityScreenContent(
                         ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.Add,
                             contentDescription = null,
-                            tint = colors.azureAccent,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
@@ -294,7 +294,7 @@ fun RecentActivityScreenContent(
                                 Icon(
                                     imageVector = PhosphorIcons.Close,
                                     contentDescription = "Clear month filter",
-                                    tint = colors.azureAccent,
+                                    tint = colors.textSecondary,
                                     modifier = Modifier.size(12.dp)
                                 )
                             }
@@ -311,7 +311,7 @@ fun RecentActivityScreenContent(
                         Icon(
                             imageVector = PhosphorIcons.CalendarToday,
                             contentDescription = "Select month",
-                            tint = if (state.selectedMonth != null) colors.azureAccent else colors.textPrimary,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -506,7 +506,7 @@ private fun ActivitySearchBox(
         Icon(
             imageVector = PhosphorIcons.Search,
             contentDescription = null,
-            tint = colors.textMuted,
+            tint = colors.textSecondary,
             modifier = Modifier.size(18.dp)
         )
         Box(
@@ -550,7 +550,7 @@ private fun ActivitySearchBox(
                 Icon(
                     imageVector = PhosphorIcons.Close,
                     contentDescription = "Clear search",
-                    tint = colors.textMuted,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -674,7 +674,7 @@ private fun RecentActivityEmptyState(
                 ShiftlyAnimatedIcon(
                     imageVector = PhosphorIcons.History,
                     contentDescription = null,
-                    tint = colors.iconNeutral,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(22.dp)
                 )
             }

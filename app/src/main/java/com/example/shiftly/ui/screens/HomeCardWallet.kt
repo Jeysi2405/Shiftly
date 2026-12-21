@@ -438,7 +438,7 @@ fun HomeStackedCardWallet(
                     Icon(
                         imageVector = PhosphorIcons.CreditCard,
                         contentDescription = null,
-                        tint = colors.textMuted,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
@@ -1146,7 +1146,7 @@ internal fun AddEditBankCardSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete card",
-                                tint = colors.coralBright.copy(alpha = 0.85f),
+                                tint = colors.textSecondary.copy(alpha = 0.85f),
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -1308,10 +1308,10 @@ internal fun AddEditBankCardSheet(
                         )
                     }
 
-                    // Card color swatches + "+" custom picker
+                    // Simple solid color swatches
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "Card color",
+                            text = "Color",
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = DmSansFontFamily,
                                 fontWeight = FontWeight.Medium,
@@ -1327,27 +1327,35 @@ internal fun AddEditBankCardSheet(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            BankCardTheme.entries.forEach { theme ->
-                                val isSelected = !cardStyle.isCustom && cardStyle.themeKey.equals(theme.key, ignoreCase = true)
+                            STANDARD_CARD_COLORS.forEach { swatch ->
+                                val hex = swatch.toHexString()
+                                val isSelected = cardStyle.styleMode == CardStyleMode.SOLID &&
+                                    cardStyle.startColor.toHexString().equals(hex, ignoreCase = true)
                                 Box(
                                     modifier = Modifier
-                                        .size(48.dp)
+                                        .size(44.dp)
                                         .clip(CircleShape)
                                         .clickable(role = Role.RadioButton) {
                                             haptics.lightTick()
-                                            cardStyle = BankCardStyleSpec.fromPreset(theme)
+                                            cardStyle = cardStyle.copy(
+                                                styleMode = CardStyleMode.SOLID,
+                                                primaryColorHex = hex,
+                                                secondaryColorHex = hex,
+                                                cardFinish = CardFinish.MINIMAL,
+                                                textColorMode = CardTextColorMode.AUTO
+                                            )
                                         }
                                         .semantics {
                                             selected = isSelected
-                                            contentDescription = theme.label
+                                            contentDescription = hex
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(if (isSelected) 38.dp else 34.dp)
+                                            .size(if (isSelected) 36.dp else 32.dp)
                                             .clip(CircleShape)
-                                            .background(Brush.linearGradient(listOf(theme.start, theme.end))),
+                                            .background(swatch),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (isSelected) {
@@ -1355,110 +1363,14 @@ internal fun AddEditBankCardSheet(
                                                 imageVector = PhosphorIcons.Check,
                                                 contentDescription = null,
                                                 tint = Color.White,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(16.dp)
                                             )
                                         }
                                     }
                                 }
-                            }
-
-                            // Custom "+" swatch button
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .clickable(role = Role.Button) {
-                                        haptics.lightTick()
-                                        showColorPicker = true
-                                    }
-                                    .semantics { contentDescription = "Custom color picker" },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(if (cardStyle.isCustom) flatInputFill else flatInputFill),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (cardStyle.isCustom) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(36.dp)
-                                                .clip(CircleShape)
-                                                .background(cardStyle.resolvedBrush()),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = PhosphorIcons.Add,
-                                                contentDescription = null,
-                                                tint = cardStyle.contentColor(),
-                                                modifier = Modifier.size(19.dp)
-                                            )
-                                        }
-                                    } else {
-                                        Icon(
-                                            imageVector = PhosphorIcons.Add,
-                                            contentDescription = null,
-                                            tint = colors.textPrimary,
-                                            modifier = Modifier.size(19.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        if (cardStyle.isCustom) {
-                            val modeLabel = cardStyle.styleMode.label
-                            val finishLabel = cardStyle.cardFinish.label
-                            val hexSummary = if (cardStyle.styleMode == CardStyleMode.SOLID) {
-                                cardStyle.startColor.toHexString()
-                            } else {
-                                "${cardStyle.startColor.toHexString()} → ${cardStyle.endColor.toHexString()}"
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(flatInputFill)
-                                    .clickable(role = Role.Button) {
-                                        haptics.lightTick()
-                                        showColorPicker = true
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(12.dp)
-                                        .clip(CircleShape)
-                                        .background(cardStyle.resolvedBrush())
-                                )
-                                Text(
-                                    text = "$modeLabel · $finishLabel · $hexSummary",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = DmSansFontFamily,
-                                        fontSize = 11.sp,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = colors.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
                             }
                         }
                     }
-
-                    Text(
-                        text = "Card number, valid thru, and CVV stay encrypted on your device and are never included in plain JSON backups.",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp
-                        ),
-                        color = colors.textMuted
-                    )
                 }
 
                 // Sticky top fade when scrolling
@@ -1821,7 +1733,7 @@ private fun CardVaultPinSheet(
                                             Icon(
                                                 imageVector = PhosphorIcons.Fingerprint,
                                                 contentDescription = "Use biometrics",
-                                                tint = colors.azureAccent,
+                                                tint = colors.textSecondary,
                                                 modifier = Modifier.size(26.dp)
                                             )
                                         }
@@ -1845,7 +1757,7 @@ private fun CardVaultPinSheet(
                                         Icon(
                                             imageVector = PhosphorIcons.Backspace,
                                             contentDescription = "Backspace",
-                                            tint = colors.textSecondaryStrong,
+                                            tint = colors.textSecondary,
                                             modifier = Modifier.size(22.dp)
                                         )
                                     }

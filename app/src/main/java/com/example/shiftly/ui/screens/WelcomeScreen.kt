@@ -652,7 +652,7 @@ private fun RateAndScheduleStepContent(
                     value = startLocal.format(timeFormatter),
                     onClick = onPickStartTime,
                     leadingIconVector = PhosphorIcons.AccessTime,
-                    leadingIconTint = colors.textPrimary,
+                    leadingIconTint = colors.textSecondary,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -664,7 +664,7 @@ private fun RateAndScheduleStepContent(
                     onClick = onPickEndTime,
                     labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
                     leadingIconVector = PhosphorIcons.AccessTime,
-                    leadingIconTint = colors.textPrimary,
+                    leadingIconTint = colors.textSecondary,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -981,7 +981,7 @@ private fun ActiveLoansStepContent(
                     Icon(
                         imageVector = PhosphorIcons.Add,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -1093,7 +1093,7 @@ private fun NotificationsStepContent(
                             PhosphorIcons.NotificationsNone
                         },
                         contentDescription = null,
-                        tint = if (notificationsEnabled) colors.azureAccent else colors.textPrimary,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(22.dp)
                     )
                 }

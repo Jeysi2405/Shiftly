@@ -671,7 +671,7 @@ private fun LoanPaymentEditorBottomSheet(
                         showDatePicker = true
                     },
                     leadingIconVector = PhosphorIcons.CalendarToday,
-                    leadingIconTint = colors.textSecondaryStrong,
+                    leadingIconTint = colors.textSecondary,
                     isTabular = true,
                     showChevron = false,
                     modifier = Modifier.fillMaxWidth()
@@ -1166,7 +1166,7 @@ private fun LoanEditorFormContent(
                             value = startDate.format(dateFormatter),
                             onClick = { showStartDatePicker = true },
                             leadingIcon = PhosphorIcons.CalendarToday,
-                            leadingIconTint = colors.textSecondaryStrong,
+                            leadingIconTint = colors.textSecondary,
                             showTrailingIcon = false,
                             isTabular = true,
                             horizontalPadding = 12.dp,
@@ -1181,7 +1181,7 @@ private fun LoanEditorFormContent(
                             value = formatOrdinalDayOfMonth(dueDayOfMonth),
                             onClick = { showDueDatePicker = true },
                             leadingIcon = PhosphorIcons.CalendarToday,
-                            leadingIconTint = colors.textSecondaryStrong,
+                            leadingIconTint = colors.textSecondary,
                             showTrailingIcon = false,
                             isTabular = true,
                             horizontalPadding = 12.dp,
@@ -1503,7 +1503,7 @@ fun ActiveLoansScreen(
                     Icon(
                         imageVector = PhosphorIcons.Add,
                         contentDescription = null,
-                        tint = colors.azureAccent,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -1822,7 +1822,7 @@ private fun LoanPaymentRowItem(
                 Icon(
                     imageVector = PhosphorIcons.Delete,
                     contentDescription = "Delete payment",
-                    tint = colors.textMuted,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -1895,7 +1895,7 @@ fun LoanDetailScreen(
                         ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.Edit,
                             contentDescription = "Edit loan",
-                            tint = colors.textSecondaryStrong,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1909,7 +1909,7 @@ fun LoanDetailScreen(
                         ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.Delete,
                             contentDescription = "Delete loan",
-                            tint = colors.coralInk,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
