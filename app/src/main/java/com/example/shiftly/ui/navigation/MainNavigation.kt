@@ -959,8 +959,8 @@ private fun UnifiedQuickActionBottomSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 12.dp, bottom = 20.dp),
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Anchored fixed header (drag handle + tab toggle never jump)
@@ -1149,10 +1149,10 @@ private fun QuickActionSegmentedSwitcher(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(52.dp)
             .oledFlatSurface(
-                shape = CircleShape,
-                backgroundColor = colors.card,
+                shape = RoundedCornerShape(14.dp),
+                backgroundColor = colors.inputSurface,
                 borderColor = Color.Transparent
             )
             .padding(4.dp)
@@ -1168,14 +1168,14 @@ private fun QuickActionSegmentedSwitcher(
             label = "quickSegmentedThumbOffset"
         )
 
-        // Sliding single-color blue pill thumb (4dp inset from track edge)
+        // Sliding active thumb matching shared corner radius
         Box(
             modifier = Modifier
                 .offset(x = thumbOffsetX)
                 .width(slotWidth)
                 .fillMaxHeight()
-                .clip(CircleShape)
-                .background(colors.azurePrimary, CircleShape)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.azurePrimary, RoundedCornerShape(10.dp))
         )
 
         Row(
@@ -1198,7 +1198,7 @@ private fun QuickActionSegmentedSwitcher(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(10.dp))
                         .shiftlyPressEffect(interactionSource)
                         .clickable(
                             interactionSource = interactionSource,
@@ -1407,7 +1407,7 @@ private fun QuickExpenseFormContent(
                 leadingIconTint = colors.textSecondary,
                 showChevron = true,
                 centerContent = false,
-                minBoxHeight = 60.dp,
+                minBoxHeight = 52.dp,
                 modifier = Modifier.weight(1f)
             )
 
@@ -1420,7 +1420,7 @@ private fun QuickExpenseFormContent(
                 isTabular = true,
                 showChevron = true,
                 centerContent = false,
-                minBoxHeight = 60.dp,
+                minBoxHeight = 52.dp,
                 animateValueKey = selectedWalletOption?.key ?: selectedWalletKey,
                 modifier = Modifier.weight(1f)
             )
@@ -1994,10 +1994,10 @@ private fun QuickShiftFormContent(
         )
 
         ShiftlyBoldTextField(
-            label = "Shift note",
+            label = "Shift note (optional)",
             value = shiftNote,
             onValueChange = { shiftNote = it },
-            placeholder = "Optional note",
+            placeholder = "Add a note",
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -2007,7 +2007,7 @@ private fun QuickShiftFormContent(
                     .fillMaxWidth()
                     .oledFlatSurface(
                         shape = RoundedCornerShape(14.dp),
-                        backgroundColor = colors.card,
+                        backgroundColor = colors.inputSurface,
                         borderColor = Color.Transparent
                     )
                     .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -2209,8 +2209,10 @@ private fun QuickShiftTimeSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 20.dp),
+                    .padding(top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
@@ -2650,7 +2652,7 @@ private fun SelectLoanGridBottomSheet(
                                         .defaultMinSize(minHeight = 68.dp)
                                         .oledFlatSurface(
                                             shape = RoundedCornerShape(14.dp),
-                                            backgroundColor = if (isSelected) colors.navActivePillFill else colors.inputSurface,
+                                            backgroundColor = if (isSelected) colors.azurePrimary else colors.inputSurface,
                                             borderColor = Color.Transparent
                                         )
                                         .shiftlyPressEffect(cardInteraction)
@@ -2672,11 +2674,11 @@ private fun SelectLoanGridBottomSheet(
                                         Text(
                                             text = loan.name,
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = SpaceGroteskFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
+                                                fontFamily = DmSansFontFamily,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                                 fontSize = 14.sp
                                             ),
-                                            color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                            color = if (isSelected) colors.onAccent else colors.textPrimary,
                                             textAlign = TextAlign.Center,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
@@ -2840,7 +2842,7 @@ internal fun QuickAddWalletPickerSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 22.dp),
+                    .padding(top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Drag handle
@@ -2895,9 +2897,8 @@ internal fun QuickAddWalletPickerSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 360.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(colors.card, RoundedCornerShape(18.dp))
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     wallets.forEach { option ->
                         val isSelected = option.key.equals(selectedWalletKey, ignoreCase = true)
@@ -2908,16 +2909,18 @@ internal fun QuickAddWalletPickerSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 56.dp)
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                                .clip(RoundedCornerShape(14.dp))
                                 .background(
-                                    color = if (isSelected) colors.azureAccent.copy(alpha = 0.14f) else Color.Transparent
+                                    color = if (isSelected) colors.azurePrimary else colors.inputSurface,
+                                    shape = RoundedCornerShape(14.dp)
                                 )
                                 .shiftlyPressClickable(role = Role.RadioButton) {
                                     haptics.lightTick()
                                     onSelect(option)
                                     onDismiss()
                                 }
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
                                 .semantics(mergeDescendants = true) {
                                     selected = isSelected
                                     contentDescription = option.displayName
@@ -2940,9 +2943,9 @@ internal fun QuickAddWalletPickerSheet(
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontFamily = DmSansFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 14.sp
+                                            fontSize = 15.sp
                                         ),
-                                        color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                        color = if (isSelected) colors.onAccent else colors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false)
@@ -2955,7 +2958,7 @@ internal fun QuickAddWalletPickerSheet(
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 11.sp
                                             ).tabular(),
-                                            color = colors.textMuted,
+                                            color = if (isSelected) colors.onAccent.copy(alpha = 0.8f) else colors.textMuted,
                                             maxLines = 1
                                         )
                                     }
@@ -2968,7 +2971,7 @@ internal fun QuickAddWalletPickerSheet(
                                             fontWeight = FontWeight.Medium,
                                             fontSize = 11.sp
                                         ),
-                                        color = colors.iosOrange,
+                                        color = if (isSelected) colors.onAccent.copy(alpha = 0.9f) else colors.iosOrange,
                                         maxLines = 1
                                     )
                                 }
@@ -2979,10 +2982,10 @@ internal fun QuickAddWalletPickerSheet(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = DmSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
+                                    fontSize = 14.sp
                                 ).tabular(),
                                 color = when {
-                                    isSelected -> colors.azureAccent
+                                    isSelected -> colors.onAccent
                                     isShortForAmount -> colors.iosOrange
                                     isZeroOrNegative -> colors.textMuted
                                     else -> colors.textPrimary
@@ -2997,9 +3000,9 @@ internal fun QuickAddWalletPickerSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(colors.card, RoundedCornerShape(14.dp))
+                        .background(colors.inputSurface, RoundedCornerShape(14.dp))
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             onAddWallet()
@@ -3080,7 +3083,7 @@ private fun QuickAddDayTypePickerSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 22.dp),
+                    .padding(top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Drag handle
@@ -3145,9 +3148,9 @@ private fun QuickAddDayTypePickerSheet(
                             else -> colors.textSecondary
                         }
                         val badgeBg = when {
-                            multiplier > 1.0 -> badgeTint.copy(alpha = if (isSelected) 0.22f else 0.14f)
-                            isSelected -> colors.azureAccent.copy(alpha = 0.16f)
-                            else -> colors.cardElevated
+                            isSelected -> colors.onAccent.copy(alpha = 0.18f)
+                            multiplier > 1.0 -> badgeTint.copy(alpha = 0.14f)
+                            else -> colors.sheetSurface
                         }
 
                         val rateSubtitle = remember(option, hourlyRate, hasRate, hasChosenTime, timeBoundsMillis, currencySymbol) {
@@ -3173,10 +3176,10 @@ private fun QuickAddDayTypePickerSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 56.dp)
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(
-                                    color = if (isSelected) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface,
+                                    color = if (isSelected) colors.azurePrimary else colors.inputSurface,
                                     shape = RoundedCornerShape(14.dp)
                                 )
                                 .shiftlyPressClickable(role = Role.RadioButton) {
@@ -3199,11 +3202,11 @@ private fun QuickAddDayTypePickerSheet(
                                 Text(
                                     text = option.label,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = SpaceGroteskFontFamily,
+                                        fontFamily = DmSansFontFamily,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 14.sp
+                                        fontSize = 15.sp
                                     ),
-                                    color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                    color = if (isSelected) colors.onAccent else colors.textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -3215,7 +3218,7 @@ private fun QuickAddDayTypePickerSheet(
                                             fontWeight = FontWeight.Medium,
                                             fontSize = 11.sp
                                         ).tabular(),
-                                        color = colors.textSecondary,
+                                        color = if (isSelected) colors.onAccent.copy(alpha = 0.85f) else colors.textSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -3230,8 +3233,8 @@ private fun QuickAddDayTypePickerSheet(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(badgeBg, CircleShape)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(badgeBg, RoundedCornerShape(10.dp))
                                         .padding(horizontal = 9.dp, vertical = 4.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -3242,7 +3245,7 @@ private fun QuickAddDayTypePickerSheet(
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 11.sp
                                         ).tabular(),
-                                        color = if (isSelected && multiplier == 1.0) colors.azureAccent else badgeTint,
+                                        color = if (isSelected) colors.onAccent else badgeTint,
                                         maxLines = 1
                                     )
                                 }
@@ -3250,7 +3253,7 @@ private fun QuickAddDayTypePickerSheet(
                                     Icon(
                                         imageVector = PhosphorIcons.Check,
                                         contentDescription = "Selected",
-                                        tint = colors.textSecondary,
+                                        tint = colors.onAccent,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }

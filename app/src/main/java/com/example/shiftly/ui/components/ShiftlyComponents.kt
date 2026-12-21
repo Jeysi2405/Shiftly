@@ -164,6 +164,13 @@ import com.example.shiftly.ui.theme.DmSansFontFamily
 private val ControlBoxShape = ShiftlyShapes.Control
 private val PrimaryButtonShape = CircleShape
 private val DialogCardShape = ShiftlyShapes.Dialog
+private val SheetHorizontalPadding = 20.dp
+private val SheetTopPadding = 12.dp
+private val SheetBottomPadding = 24.dp
+private val SheetFieldSpacing = 12.dp
+private val SheetFieldLabelSpacing = 6.dp
+private val SheetInputHeight = 52.dp
+private val SheetButtonHeight = 52.dp
 
 /**
  * Tactile spring press micro-interaction: subtle 0.97x scale bounce and opacity feedback
@@ -363,9 +370,9 @@ fun ShiftlyToolSheetContainer(
                     .navigationBarsPadding()
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = SheetHorizontalPadding)
+                    .padding(top = SheetTopPadding, bottom = SheetBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(SheetFieldSpacing)
             ) {
                 // Drag handle
                 Box(
@@ -410,10 +417,10 @@ fun <T> ShiftlySegmentedToggle(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(SheetInputHeight)
             .oledFlatSurface(
-                shape = CircleShape,
-                backgroundColor = colors.surface,
+                shape = ControlBoxShape,
+                backgroundColor = colors.inputSurface,
                 borderColor = Color.Transparent
             )
             .padding(4.dp)
@@ -434,8 +441,8 @@ fun <T> ShiftlySegmentedToggle(
                 .offset(x = thumbOffsetX)
                 .width(slotWidth)
                 .fillMaxHeight()
-                .clip(CircleShape)
-                .background(colors.azurePrimary, CircleShape)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.azurePrimary, RoundedCornerShape(10.dp))
         )
 
         Row(
@@ -460,7 +467,7 @@ fun <T> ShiftlySegmentedToggle(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(10.dp))
                         .shiftlyPressEffect(interactionSource)
                         .clickable(
                             interactionSource = interactionSource,
@@ -555,11 +562,11 @@ fun ShiftlySheetBottomButtons(
         val actionInteraction = remember { MutableInteractionSource() }
         Surface(
             shape = PrimaryButtonShape,
-            color = if (actionEnabled) actionContainerColor else actionContainerColor.copy(alpha = 0.35f),
+            color = if (actionEnabled) actionContainerColor else colors.inputSurface,
             shadowElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
-                .height(52.dp)
+                .height(SheetButtonHeight)
                 .clip(PrimaryButtonShape)
                 .shiftlyPressEffect(interactionSource = actionInteraction, enabled = actionEnabled)
                 .clickable(
@@ -578,9 +585,9 @@ fun ShiftlySheetBottomButtons(
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
+                        fontSize = 15.sp
                     ),
-                    color = if (actionEnabled) colors.onAccent else colors.onAccent.copy(alpha = 0.55f)
+                    color = if (actionEnabled) colors.onAccent else colors.disabledContent
                 )
             }
         }
@@ -765,9 +772,10 @@ private fun ShiftlyPickerBottomSheetShell(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = SheetHorizontalPadding)
+                    .padding(top = SheetTopPadding, bottom = SheetBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(SheetFieldSpacing)
             ) {
                 // Drag handle
                 Box(
@@ -844,7 +852,7 @@ private fun ShiftlyPickerBottomSheetShell(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 50.dp)
+                        .height(SheetButtonHeight)
                 ) {
                     Text(
                         text = confirmLabel,
@@ -913,10 +921,10 @@ fun ShiftlyDatePickerDialog(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(ControlBoxShape)
                         .background(
-                            color = if (isChipSelected) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface,
-                            shape = RoundedCornerShape(14.dp)
+                            color = if (isChipSelected) colors.azurePrimary else colors.inputSurface,
+                            shape = ControlBoxShape
                         )
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
@@ -934,7 +942,7 @@ fun ShiftlyDatePickerDialog(
                             fontWeight = if (isChipSelected) FontWeight.Bold else FontWeight.Medium,
                             fontSize = 13.sp
                         ),
-                        color = if (isChipSelected) colors.azureAccent else colors.textPrimary,
+                        color = if (isChipSelected) colors.onAccent else colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1117,21 +1125,14 @@ fun ShiftlyDatePickerDialog(
                                     Box(
                                         modifier = Modifier
                                             .size(40.dp)
-                                            .clip(CircleShape)
+                                            .clip(ControlBoxShape)
                                             .background(
-                                                color = if (isSelected) colors.azurePrimary else Color.Transparent,
-                                                shape = CircleShape
-                                            )
-                                            .then(
-                                                if (isToday && !isSelected) {
-                                                    Modifier.border(
-                                                        width = 1.dp,
-                                                        color = colors.azureAccent.copy(alpha = 0.72f),
-                                                        shape = CircleShape
-                                                    )
-                                                } else {
-                                                    Modifier
-                                                }
+                                                color = when {
+                                                    isSelected -> colors.azurePrimary
+                                                    isToday -> colors.azureAccent.copy(alpha = 0.14f)
+                                                    else -> Color.Transparent
+                                                },
+                                                shape = ControlBoxShape
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -1351,23 +1352,23 @@ fun ShiftlyTimePickerDialog(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            // Balanced AM / PM pill toggle
+            // Balanced AM / PM toggle matching shared corner radius
             Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(colors.inputSurface, RoundedCornerShape(16.dp))
-                    .padding(3.dp),
+                    .clip(ControlBoxShape)
+                    .background(colors.inputSurface, ControlBoxShape)
+                    .padding(4.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 listOf("AM" to false, "PM" to true).forEach { (periodLabel, targetPm) ->
                     val selectedPeriod = isPm == targetPm
                     Box(
                         modifier = Modifier
-                            .defaultMinSize(minWidth = 52.dp, minHeight = 36.dp)
-                            .clip(RoundedCornerShape(13.dp))
+                            .defaultMinSize(minWidth = 52.dp, minHeight = 48.dp)
+                            .clip(RoundedCornerShape(10.dp))
                             .background(
                                 color = if (selectedPeriod) colors.azurePrimary else Color.Transparent,
-                                shape = RoundedCornerShape(13.dp)
+                                shape = RoundedCornerShape(10.dp)
                             )
                             .shiftlyPressClickable(role = Role.RadioButton) {
                                 setPeriod(targetPm)
@@ -1450,14 +1451,14 @@ private fun TimeValueBlock(
     focusRequester: FocusRequester? = null
 ) {
     val colors = ShiftlyColors.current
-    val bgColor = if (isActive) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface
-    val contentColor = if (isActive) colors.azureAccent else colors.textPrimary
+    val bgColor = if (isActive) colors.azurePrimary else colors.inputSurface
+    val contentColor = if (isActive) colors.onAccent else colors.textPrimary
 
     Box(
         modifier = Modifier
             .size(width = 86.dp, height = 74.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(bgColor, RoundedCornerShape(18.dp))
+            .clip(ControlBoxShape)
+            .background(bgColor, ControlBoxShape)
             .then(
                 if (!isKeyboardMode) {
                     Modifier.shiftlyPressClickable(role = Role.Button, onClick = onClick)
@@ -1939,8 +1940,8 @@ fun ShiftlyPrimaryPillButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.azurePrimary,
             contentColor = colors.onAzurePrimary,
-            disabledContainerColor = colors.azurePrimary.copy(alpha = 0.35f),
-            disabledContentColor = colors.onAzurePrimary.copy(alpha = 0.72f)
+            disabledContainerColor = colors.inputSurface,
+            disabledContentColor = colors.disabledContent
         ),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
@@ -2274,9 +2275,9 @@ fun ShiftlyMonthPickerSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = SheetHorizontalPadding)
+                    .padding(top = SheetTopPadding, bottom = SheetBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(SheetFieldSpacing)
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth(),
@@ -2334,10 +2335,10 @@ fun ShiftlyMonthPickerSheet(
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
-                                    .clip(CircleShape)
+                                    .clip(ControlBoxShape)
                                     .background(
                                         color = if (isSelectedYear) colors.azurePrimary else colors.inputSurface,
-                                        shape = CircleShape
+                                        shape = ControlBoxShape
                                     )
                                     .shiftlyPressClickable(role = Role.RadioButton) {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -2972,6 +2973,8 @@ fun ShiftlyFormTextField(
     val baseStyle = MaterialTheme.typography.bodyLarge.copy(
         fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
         color = colors.textPrimary,
         textAlign = TextAlign.Start,
         platformStyle = PlatformTextStyle(includeFontPadding = false)
@@ -2981,7 +2984,7 @@ fun ShiftlyFormTextField(
     } else {
         baseStyle
     }
-    val prefixSpacing = if (formatThousands) 0.dp else 4.dp
+    val prefixSpacing = if (formatThousands || leadingPrefix?.trim()?.length == 1) 0.dp else 4.dp
     val visualTransformation = if (formatThousands) {
         ShiftlyThousandsVisualTransformation
     } else {
@@ -2990,12 +2993,14 @@ fun ShiftlyFormTextField(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(SheetFieldLabelSpacing)
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily
+                fontFamily = DmSansFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp
             ),
             color = colors.textSecondary
         )
@@ -3007,13 +3012,13 @@ fun ShiftlyFormTextField(
             tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = SheetInputHeight)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .heightIn(min = SheetInputHeight)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (leadingPrefix != null) {
@@ -3082,9 +3087,9 @@ fun ShiftlyFormSelectorField(
     showTrailingIcon: Boolean = true,
     isTabular: Boolean = false,
     containerColor: Color = ShiftlyColors.current.inputSurface,
-    horizontalPadding: Dp = 16.dp,
-    iconSpacing: Dp = 10.dp,
-    valueFontSize: TextUnit = 16.sp,
+    horizontalPadding: Dp = 14.dp,
+    iconSpacing: Dp = 8.dp,
+    valueFontSize: TextUnit = 15.sp,
     showBorder: Boolean = false
 ) {
     val colors = ShiftlyColors.current
@@ -3092,6 +3097,7 @@ fun ShiftlyFormSelectorField(
         fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = valueFontSize,
+        lineHeight = 20.sp,
         color = colors.textPrimary,
         textAlign = TextAlign.Start,
         platformStyle = PlatformTextStyle(includeFontPadding = false)
@@ -3099,12 +3105,14 @@ fun ShiftlyFormSelectorField(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(SheetFieldLabelSpacing)
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily
+                fontFamily = DmSansFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp
             ),
             color = labelColor
         )
@@ -3116,14 +3124,14 @@ fun ShiftlyFormSelectorField(
             tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = SheetInputHeight)
                 .clip(ControlBoxShape)
                 .shiftlyPressClickable(role = Role.Button, onClick = onClick)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = SheetInputHeight)
                     .padding(horizontal = horizontalPadding, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically

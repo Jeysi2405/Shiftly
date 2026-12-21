@@ -217,8 +217,8 @@ fun ShiftlyBlueSaveButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.azurePrimary,
             contentColor = colors.onAccent,
-            disabledContainerColor = colors.azurePrimary.copy(alpha = 0.35f),
-            disabledContentColor = colors.onAccent.copy(alpha = 0.65f)
+            disabledContainerColor = colors.inputSurface,
+            disabledContentColor = colors.disabledContent
         ),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
@@ -229,8 +229,8 @@ fun ShiftlyBlueSaveButton(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .height(50.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+            .height(52.dp)
             .shiftlyPressEffect(interaction, enabled = enabled)
     ) {
         Text(
@@ -238,8 +238,8 @@ fun ShiftlyBlueSaveButton(
             style = MaterialTheme.typography.labelLarge.copy(
                 fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                lineHeight = 18.sp
+                fontSize = 15.sp,
+                lineHeight = 20.sp
             ),
             maxLines = 1
         )
@@ -262,23 +262,23 @@ fun ShiftlyBoldSelectorField(
     showChevron: Boolean = true,
     trailingIconVector: ImageVector = PhosphorIcons.ChevronRight,
     centerContent: Boolean = false,
-    minBoxHeight: Dp = 48.dp,
+    minBoxHeight: Dp = 52.dp,
     animateValueKey: Any? = null
 ) {
     val colors = ShiftlyColors.current
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
+            style = MaterialTheme.typography.labelMedium.copy(
                 fontFamily = DmSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-                lineHeight = 15.sp
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
             ),
-            color = labelColor,
+            color = if (labelColor == colors.textSecondaryStrong) colors.textSecondary else labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -323,10 +323,11 @@ fun ShiftlyBoldSelectorField(
                         ) {
                             Text(
                                 text = curValue,
-                                style = MaterialTheme.typography.bodyMedium.copy(
+                                style = MaterialTheme.typography.bodyLarge.copy(
                                     fontFamily = DmSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp,
                                     textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
                                     platformStyle = PlatformTextStyle(includeFontPadding = false),
                                     fontFeatureSettings = if (isTabular) "tnum" else null
@@ -402,14 +403,15 @@ fun ShiftlyBoldTextField(
     val colors = ShiftlyColors.current
     val inputTextStyle = MaterialTheme.typography.bodyLarge.copy(
         fontFamily = DmSansFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 15.sp,
+        lineHeight = 20.sp,
         color = valueColor,
         textAlign = TextAlign.Start,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
         fontFeatureSettings = if (isTabular) "tnum" else null
     )
-    val prefixSpacing = if (formatThousands) 1.dp else 6.dp
+    val prefixSpacing = if (formatThousands || leadingPrefix?.trim()?.length == 1) 0.dp else 4.dp
     val visualTransformation = if (formatThousands) {
         ShiftlyThousandsVisualTransformation
     } else {
@@ -417,24 +419,24 @@ fun ShiftlyBoldTextField(
     }
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
+            style = MaterialTheme.typography.labelMedium.copy(
                 fontFamily = DmSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-                lineHeight = 15.sp
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
             ),
-            color = labelColor,
+            color = if (labelColor == colors.textSecondaryStrong) colors.textSecondary else labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = 52.dp)
                 .oledFlatSurface(
                     shape = HomeInputBoxShape,
                     backgroundColor = colors.inputSurface,
@@ -445,16 +447,16 @@ fun ShiftlyBoldTextField(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (!leadingPrefix.isNullOrEmpty()) {
                     Text(
                         text = leadingPrefix.trim(),
                         style = inputTextStyle.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = prefixColor
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (value.isEmpty()) colors.textMuted else prefixColor
                         )
                     )
                     Spacer(modifier = Modifier.width(prefixSpacing))
@@ -474,7 +476,7 @@ fun ShiftlyBoldTextField(
                                     text = placeholder,
                                     style = inputTextStyle.copy(
                                         fontWeight = FontWeight.Normal,
-                                        color = colors.textSecondary
+                                        color = colors.textMuted
                                     ),
                                     textAlign = TextAlign.Start,
                                     maxLines = 1,
@@ -508,12 +510,11 @@ fun ShiftlyHeroAmountField(
     focusRequester: FocusRequester? = null
 ) {
     val colors = ShiftlyColors.current
-    val amountTextStyle = MaterialTheme.typography.headlineMedium.copy(
-        fontFamily = SpaceGroteskFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.4).sp,
+    val amountTextStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontFamily = DmSansFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
         color = valueColor,
         textAlign = TextAlign.Start,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
@@ -521,24 +522,24 @@ fun ShiftlyHeroAmountField(
     )
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
+            style = MaterialTheme.typography.labelMedium.copy(
                 fontFamily = DmSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-                lineHeight = 15.sp
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
             ),
-            color = labelColor,
+            color = if (labelColor == colors.textSecondaryStrong) colors.textSecondary else labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 60.dp)
+                .heightIn(min = 52.dp)
                 .oledFlatSurface(
                     shape = HomeInputBoxShape,
                     backgroundColor = colors.inputSurface,
@@ -549,19 +550,17 @@ fun ShiftlyHeroAmountField(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 60.dp)
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = currencySymbol.trim(),
                     style = amountTextStyle.copy(
-                        fontSize = 24.sp,
-                        lineHeight = 30.sp,
-                        color = if (value.isEmpty()) colors.textSecondary else valueColor
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (value.isEmpty()) colors.textMuted else valueColor
                     )
                 )
-                Spacer(modifier = Modifier.width(2.dp))
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
@@ -576,8 +575,8 @@ fun ShiftlyHeroAmountField(
                                 Text(
                                     text = placeholder,
                                     style = amountTextStyle.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.textSecondary
+                                        fontWeight = FontWeight.Normal,
+                                        color = colors.textMuted
                                     ),
                                     textAlign = TextAlign.Start,
                                     maxLines = 1,
@@ -634,7 +633,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 22.dp),
+                    .padding(top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
@@ -688,7 +687,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                         .fillMaxWidth()
                         .heightIn(max = 380.dp)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     options.forEach { option ->
                         val isSelected = selectedOption != null && equalsPredicate(option, selectedOption)
@@ -701,17 +700,17 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                 .fillMaxWidth()
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
                                 .heightIn(min = 52.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(HomeInputBoxShape)
                                 .background(
-                                    color = if (isSelected) colors.azureAccent.copy(alpha = 0.12f) else Color.Transparent,
-                                    shape = RoundedCornerShape(12.dp)
+                                    color = if (isSelected) colors.azurePrimary else colors.inputSurface,
+                                    shape = HomeInputBoxShape
                                 )
                                 .shiftlyPressClickable(role = Role.RadioButton) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onSelect(option)
                                     onDismiss()
                                 }
-                                .padding(horizontal = 12.dp, vertical = 12.dp)
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
                                 .semantics(mergeDescendants = true) {
                                     selected = isSelected
                                     contentDescription = label
@@ -722,13 +721,13 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                             Row(
                                 modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 if (iconVector != null) {
                                     Icon(
                                         imageVector = iconVector,
                                         contentDescription = null,
-                                        tint = colors.textSecondary,
+                                        tint = if (isSelected) colors.onAccent else colors.textSecondary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -739,12 +738,12 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = SpaceGroteskFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 15.sp,
                                             fontFeatureSettings = "tnum"
                                         ),
-                                        color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                        color = if (isSelected) colors.onAccent else colors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -758,7 +757,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                                 letterSpacing = 0.3.sp,
                                                 fontFeatureSettings = "tnum"
                                             ),
-                                            color = colors.textSecondary,
+                                            color = if (isSelected) colors.onAccent.copy(alpha = 0.85f) else colors.textSecondary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -772,10 +771,10 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                 if (showSubtitleAsPill && !subtitle.isNullOrBlank()) {
                                     Box(
                                         modifier = Modifier
-                                            .clip(CircleShape)
+                                            .clip(RoundedCornerShape(10.dp))
                                             .background(
-                                                color = if (isSelected) colors.azureAccent.copy(alpha = 0.16f) else colors.inputSurface,
-                                                shape = CircleShape
+                                                color = if (isSelected) colors.onAccent.copy(alpha = 0.18f) else colors.sheetSurface,
+                                                shape = RoundedCornerShape(10.dp)
                                             )
                                             .padding(horizontal = 8.dp, vertical = 3.dp),
                                         contentAlignment = Alignment.Center
@@ -788,7 +787,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                                 fontSize = 11.sp,
                                                 fontFeatureSettings = "tnum"
                                             ),
-                                            color = if (isSelected) colors.azureAccent else colors.textSecondary,
+                                            color = if (isSelected) colors.onAccent else colors.textSecondary,
                                             maxLines = 1
                                         )
                                     }
@@ -797,8 +796,8 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                     Icon(
                                         imageVector = PhosphorIcons.Check,
                                         contentDescription = "Selected",
-                                        tint = colors.textSecondary,
-                                        modifier = Modifier.size(20.dp)
+                                        tint = colors.onAccent,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
@@ -1846,33 +1845,52 @@ fun NotificationInboxBottomSheet(
                         modifier = Modifier.semantics { heading() }
                     )
 
-                    if (notifications.isNotEmpty()) {
-                        val clearInteraction = remember { MutableInteractionSource() }
-                        Box(
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .shiftlyPressEffect(clearInteraction)
-                                .clickable(
-                                    interactionSource = clearInteraction,
-                                    indication = null,
-                                    role = Role.Button
-                                ) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onClearAll()
-                                }
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (notifications.isNotEmpty()) {
+                            val clearInteraction = remember { MutableInteractionSource() }
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.inputSurface, CircleShape)
+                                    .shiftlyPressEffect(clearInteraction)
+                                    .clickable(
+                                        interactionSource = clearInteraction,
+                                        indication = null,
+                                        role = Role.Button
+                                    ) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onClearAll()
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Clear all",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = DmSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = colors.textSecondaryStrong
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onDismiss()
+                            },
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Text(
-                                text = "Clear all",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondaryStrong
+                            Icon(
+                                imageVector = PhosphorIcons.Close,
+                                contentDescription = "Close",
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -1983,8 +2001,8 @@ private fun NotificationSheetItem(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 60.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.card, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.inputSurface, RoundedCornerShape(14.dp))
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -2317,34 +2335,26 @@ fun HomeLoanPaymentFormContent(
         ) {
         if (showLoanHeader && loan != null) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(HomeInputBoxShape)
+                    .background(colors.inputSurface, HomeInputBoxShape)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "Log loan payment",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        lineHeight = 15.sp
-                    ),
-                    color = colors.textMuted,
-                    maxLines = 1
-                )
-                Text(
                     text = loan.name,
-                    style = MaterialTheme.typography.titleLarge.copy(
+                    style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "Remaining balance: ${formatHomeCurrency(currencySymbol, loan.remainingBalance)}",
-                    style = MaterialTheme.typography.bodyMedium.copy(
+                    style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontFeatureSettings = "tnum"
@@ -2442,6 +2452,7 @@ fun HomeLoanPaymentBottomSheet(
     onSave: (amountPaid: Double, datePaidMillis: Long) -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -2479,6 +2490,39 @@ fun HomeLoanPaymentBottomSheet(
                             .clip(CircleShape)
                             .background(colors.dragHandle)
                     )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Log payment",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = SpaceGroteskFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp
+                        ),
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                    )
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            onDismiss()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.Close,
+                            contentDescription = "Close",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
 
                 HomeLoanPaymentFormContent(

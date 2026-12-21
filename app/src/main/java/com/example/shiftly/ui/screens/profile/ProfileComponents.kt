@@ -778,8 +778,8 @@ fun FeedbackBottomSheet(
                     .imePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Drag handle
                 Box(
@@ -850,12 +850,13 @@ fun FeedbackBottomSheet(
                         ),
                         color = colors.textSecondary
                     )
-                    // Flat pill track with single solid active pill matching Settings theme picker
+                    // Segmented toggle matching shared corner radius
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
+                            .height(52.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.inputSurface, RoundedCornerShape(14.dp))
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -864,11 +865,11 @@ fun FeedbackBottomSheet(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .clip(CircleShape)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(10.dp))
                                     .background(
                                         color = if (isSelected) colors.azurePrimary else Color.Transparent,
-                                        shape = CircleShape
+                                        shape = RoundedCornerShape(10.dp)
                                     )
                                     .shiftlyPressClickable(role = Role.RadioButton) {
                                         if (!isSelected) {
@@ -929,8 +930,8 @@ fun FeedbackBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 56.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(colors.card, RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.inputSurface, RoundedCornerShape(14.dp))
                         .shiftlyPressClickable(role = Role.Switch) {
                             haptics.lightTick()
                             includeDeviceInfo = !includeDeviceInfo
@@ -1120,8 +1121,8 @@ fun AppUpdateBottomSheet(
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .padding(top = 12.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth(),
@@ -1234,7 +1235,7 @@ fun AppUpdateBottomSheet(
                         onClick = onDismiss,
                         shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.cardElevated,
+                            containerColor = colors.inputSurface,
                             contentColor = colors.textPrimary
                         ),
                         elevation = ButtonDefaults.buttonElevation(
@@ -1283,8 +1284,8 @@ fun AppUpdateBottomSheet(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = colors.cardElevated,
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.inputSurface,
                         shadowElevation = 0.dp,
                         tonalElevation = 0.dp,
                         modifier = Modifier.fillMaxWidth()
@@ -1413,7 +1414,7 @@ fun AppUpdateBottomSheet(
                         onClick = onCancelDownload,
                         shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.cardElevated,
+                            containerColor = colors.inputSurface,
                             contentColor = colors.textPrimary
                         ),
                         elevation = ButtonDefaults.buttonElevation(
@@ -1487,8 +1488,8 @@ fun AppUpdateBottomSheet(
 
                 is UpdateState.Error -> {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = colors.cardElevated,
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.inputSurface,
                         shadowElevation = 0.dp,
                         tonalElevation = 0.dp,
                         modifier = Modifier.fillMaxWidth()
@@ -1868,8 +1869,8 @@ private fun ExportCsvActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 64.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.card, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.inputSurface, RoundedCornerShape(14.dp))
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1935,8 +1936,8 @@ fun RestoreBackupConfirmSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Drag handle
                 Box(
@@ -2029,7 +2030,7 @@ fun RestoreBackupConfirmSheet(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 50.dp)
+                        .height(52.dp)
                 ) {
                     Text(
                         text = "Choose backup file",

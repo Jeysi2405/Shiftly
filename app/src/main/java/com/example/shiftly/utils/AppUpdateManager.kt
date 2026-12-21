@@ -106,8 +106,20 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.6.7",
+            versionName = "4.6.8",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made every bottom sheet use the same #0e1111 background and #222222 flat boxes",
+                "Unified headers, close buttons, drag handles, spacing, and bottom padding across all sheets",
+                "Matched input box sizes, text sizes, ₱0 placeholders, and (optional) labels",
+                "Unified picker tiles, toggles, and Paid/Unpaid badges with one blue highlight",
+                "Matched primary, muted disabled, and red delete button styles across all sheets",
+                "Shortened Est. savings / reduced to Est. saved and kept tap targets at least 48dp"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.6.7",
+            publishedDate = "",
             changes = listOf(
                 "Updated box color to #222222 and changed the plus button to #0057E7",
                 "Removed hint text from Tools rows and icon boxes from Select category",

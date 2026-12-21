@@ -603,8 +603,8 @@ private fun LoanPaymentEditorBottomSheet(
                     .imePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Drag handle
                 Box(
@@ -787,7 +787,7 @@ fun AddEditInstallmentLoanSheet(
                     .navigationBarsPadding()
                     .imePadding()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 22.dp)
+                    .padding(top = 12.dp, bottom = 24.dp)
             ) {
                 // Drag handle
                 Box(
@@ -1244,9 +1244,9 @@ private fun LoanEditorFormContent(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = colors.card,
-                            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+                            shape = RoundedCornerShape(14.dp),
+                            color = colors.inputSurface,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -2389,7 +2389,7 @@ private fun LoanMultilineNoteField(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge.copy(
+            style = MaterialTheme.typography.labelMedium.copy(
                 fontFamily = DmSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
@@ -2409,7 +2409,7 @@ private fun LoanMultilineNoteField(
                     text = placeholder,
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = DmSansFontFamily,
-                        fontSize = 14.sp
+                        fontSize = 15.sp
                     ),
                     color = colors.textMuted
                 )
@@ -2422,7 +2422,7 @@ private fun LoanMultilineNoteField(
                 maxLines = 4,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
                     fontFamily = DmSansFontFamily,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     color = colors.textPrimary
                 ),
                 cursorBrush = SolidColor(colors.azureAccent),
@@ -2569,8 +2569,8 @@ internal fun LoanDueDayPickerDialog(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Drag handle
                 Box(
@@ -2634,7 +2634,7 @@ internal fun LoanDueDayPickerDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 48.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(14.dp))
                                         .background(
                                             if (isSelected) colors.azurePrimary else colors.inputSurface
                                         )
@@ -2837,8 +2837,8 @@ private fun LoanPayoffSimulatorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.card, RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(14.dp))
+                .background(colors.inputSurface, RoundedCornerShape(14.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -2853,7 +2853,7 @@ private fun LoanPayoffSimulatorSheet(
                 valueColor = colors.textPrimary
             )
             SimulatorMetricRow(
-                label = "Est. savings / reduced",
+                label = "Est. saved",
                 value = formatHomeCurrency(currencySymbol, estInterestSaved + balanceReduced),
                 valueColor = if (estInterestSaved + balanceReduced > 0.0005) colors.mintInk else colors.textPrimary
             )
@@ -2869,8 +2869,8 @@ private fun LoanPayoffSimulatorSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(colors.card, RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.inputSurface, RoundedCornerShape(14.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {

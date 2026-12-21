@@ -1236,19 +1236,24 @@ private fun CashInHandSheet(
             )
 
             Button(
-                onClick = { if (parsedAddAmount > 0.0) onAddCash(parsedAddAmount) },
+                onClick = {
+                    if (parsedAddAmount > 0.0) {
+                        haptics.confirm()
+                        onAddCash(parsedAddAmount)
+                    }
+                },
                 enabled = parsedAddAmount > 0.0,
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.mintBright,
+                    containerColor = colors.azurePrimary,
                     contentColor = colors.onAccent,
-                    disabledContainerColor = flatFill,
-                    disabledContentColor = colors.textMuted
+                    disabledContainerColor = colors.inputSurface,
+                    disabledContentColor = colors.disabledContent
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
             ) {
                 Text(
                     text = "Add cash",
@@ -1274,7 +1279,10 @@ private fun CashInHandSheet(
             )
 
             Button(
-                onClick = { onSaveBalance(parsedBalance) },
+                onClick = {
+                    haptics.confirm()
+                    onSaveBalance(parsedBalance)
+                },
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.azurePrimary,
@@ -1283,7 +1291,7 @@ private fun CashInHandSheet(
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
             ) {
                 Text(
                     text = "Update balance",
@@ -1375,7 +1383,7 @@ private fun AddEditWalletSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete wallet",
-                                tint = colors.textSecondary.copy(alpha = 0.85f),
+                                tint = colors.coralBright,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -1428,19 +1436,24 @@ private fun AddEditWalletSheet(
             }
 
             Button(
-                onClick = { if (isValid) onSave(nameText.trim(), parsedBalance) },
+                onClick = {
+                    if (isValid) {
+                        haptics.confirm()
+                        onSave(nameText.trim(), parsedBalance)
+                    }
+                },
                 enabled = isValid,
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.azurePrimary,
                     contentColor = colors.onAccent,
-                    disabledContainerColor = flatFill,
-                    disabledContentColor = colors.textMuted
+                    disabledContainerColor = colors.inputSurface,
+                    disabledContentColor = colors.disabledContent
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
             ) {
                 Text(
                     text = if (editingWallet == null) "Save wallet" else "Save changes",
@@ -1593,19 +1606,24 @@ private fun WalletTransferSheet(
             }
 
             Button(
-                onClick = { if (isValid) onTransfer(fromWallet, toWallet, parsedAmount, noteText.trim()) },
+                onClick = {
+                    if (isValid) {
+                        haptics.confirm()
+                        onTransfer(fromWallet, toWallet, parsedAmount, noteText.trim())
+                    }
+                },
                 enabled = isValid,
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.azurePrimary,
                     contentColor = colors.onAccent,
-                    disabledContainerColor = flatFill,
-                    disabledContentColor = colors.textMuted
+                    disabledContainerColor = colors.inputSurface,
+                    disabledContentColor = colors.disabledContent
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
             ) {
                 Text(
                     text = "Transfer",
@@ -1673,7 +1691,7 @@ private fun WalletSelectorChip(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 50.dp)
+                .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(fillColor)
                 .clickable(role = Role.Button, onClick = onClick)
@@ -1720,7 +1738,7 @@ private fun WalletFlatField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 50.dp)
+                .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(fillColor)
                 .padding(horizontal = 14.dp),
@@ -1728,7 +1746,7 @@ private fun WalletFlatField(
         ) {
             if (!prefix.isNullOrEmpty()) {
                 Text(
-                    text = prefix,
+                    text = prefix.trim(),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
@@ -1737,7 +1755,9 @@ private fun WalletFlatField(
                     ),
                     color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                if (prefix.trim().length > 1) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
             }
             Box(
                 modifier = Modifier
@@ -1753,7 +1773,7 @@ private fun WalletFlatField(
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabular) "tnum" else null
                         ),
-                        color = colors.textMuted.copy(alpha = 0.7f),
+                        color = colors.textMuted,
                         maxLines = 1
                     )
                 }

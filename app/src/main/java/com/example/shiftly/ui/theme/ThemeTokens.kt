@@ -8,6 +8,6 @@ object ShiftlyShapes {
     val Control = RoundedCornerShape(14.dp)
     val Card = RoundedCornerShape(20.dp)
     val Dialog = RoundedCornerShape(20.dp)
-    val Sheet = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    val Sheet = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     val Button = CircleShape
 }

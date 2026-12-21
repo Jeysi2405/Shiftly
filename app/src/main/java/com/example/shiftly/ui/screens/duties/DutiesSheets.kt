@@ -157,8 +157,10 @@ fun ManualTimeEntryBottomSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth(),
@@ -172,14 +174,24 @@ fun ManualTimeEntryBottomSheet(
                     )
                 }
 
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() }
+                ShiftlySheetHeader(
+                    title = title,
+                    trailingContent = {
+                        IconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onDismiss()
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Close,
+                                contentDescription = "Close",
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                 )
 
                 Row(
@@ -406,10 +418,10 @@ private fun CompactShiftScheduleGrid(
         }
 
         ShiftlyBoldTextField(
-            label = "Shift note",
+            label = "Shift note (optional)",
             value = shiftNote,
             onValueChange = onShiftNoteChange,
-            placeholder = "Optional note",
+            placeholder = "Add a note",
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -450,8 +462,8 @@ fun EstimatedPayBreakdownCard(
 ) {
     val colors = ShiftlyColors.current
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = colors.cardElevated,
+        shape = RoundedCornerShape(14.dp),
+        color = colors.inputSurface,
         shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -607,7 +619,7 @@ fun ScheduledTimePickerBottomSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth(),
@@ -714,16 +726,16 @@ fun ScheduledTimePickerBottomSheet(
                                         selectedPreset.startMinute == preset.startMinute &&
                                         selectedPreset.endHour24 == preset.endHour24 &&
                                         selectedPreset.endMinute == preset.endMinute
-                                    val pillShape = CircleShape
+                                    val tileShape = RoundedCornerShape(14.dp)
 
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
                                             .defaultMinSize(minHeight = 52.dp)
-                                            .clip(pillShape)
+                                            .clip(tileShape)
                                             .background(
-                                                if (isSelected) colors.navActivePillFill else colors.inputSurface,
-                                                pillShape
+                                                if (isSelected) colors.azurePrimary else colors.inputSurface,
+                                                tileShape
                                             )
                                             .combinedClickable(
                                                 onClick = {
@@ -746,7 +758,7 @@ fun ScheduledTimePickerBottomSheet(
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                                 fontSize = 13.sp
                                             ).tabular(),
-                                            color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                            color = if (isSelected) colors.onAccent else colors.textPrimary,
                                             textAlign = TextAlign.Center,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
@@ -804,6 +816,7 @@ fun AddScheduledTimeBottomSheet(
     onConfirm: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var startHour by remember { mutableIntStateOf(initialStartHour.coerceIn(0, 23)) }
     var startMinute by remember { mutableIntStateOf(initialStartMinute.coerceIn(0, 59)) }
@@ -836,17 +849,41 @@ fun AddScheduledTimeBottomSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = "Add scheduled time",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() }
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(colors.dragHandle)
+                    )
+                }
+
+                ShiftlySheetHeader(
+                    title = "Add scheduled time",
+                    trailingContent = {
+                        IconButton(
+                            onClick = {
+                                haptics.lightTick()
+                                onDismiss()
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Close,
+                                contentDescription = "Close",
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                 )
 
                 Row(
@@ -1027,6 +1064,7 @@ fun ManualShiftSheetContent(
     ) -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     var pickedDate by remember(selectedDate) { mutableStateOf(selectedDate) }
     var startHour24 by remember(initialStartHour24) { mutableIntStateOf(initialStartHour24.coerceIn(0, 23)) }
     var startMin by remember(initialStartMinute) { mutableIntStateOf(initialStartMinute.coerceIn(0, 59)) }
@@ -1125,7 +1163,25 @@ fun ManualShiftSheetContent(
             )
         }
 
-        ShiftlySheetHeader(title = title)
+        ShiftlySheetHeader(
+            title = title,
+            trailingContent = {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Close",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        )
 
         CompactShiftScheduleGrid(
             date = pickedDate,
@@ -1350,9 +1406,22 @@ fun ShiftDayPreviewBottomSheet(
                     .navigationBarsPadding()
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(colors.dragHandle)
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1367,7 +1436,7 @@ fun ShiftDayPreviewBottomSheet(
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold
-                            ),
+                            ).tabular(),
                             color = colors.textPrimary,
                             modifier = Modifier.semantics { heading() }
                         )
@@ -1383,16 +1452,29 @@ fun ShiftDayPreviewBottomSheet(
                         )
                     }
 
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Delete,
-                            contentDescription = "Delete shift",
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = onDelete,
+                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Delete,
+                                contentDescription = "Delete shift",
+                                tint = colors.coralBright,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Close,
+                                contentDescription = "Close",
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
 

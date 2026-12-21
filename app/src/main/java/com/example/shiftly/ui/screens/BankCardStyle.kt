@@ -585,11 +585,12 @@ internal fun CardColorPickerSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(sheetBackground)
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp, bottom = 24.dp)
             ) {
                 Button(
                     onClick = {
-                        haptics.lightTick()
+                        haptics.confirm()
                         onApply(draftStyle)
                     },
                     shape = CircleShape,
@@ -600,7 +601,7 @@ internal fun CardColorPickerSheet(
                     elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .height(52.dp)
                 ) {
                     Text(
                         text = "Apply color",

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -796,7 +797,7 @@ private fun AddEditUtangSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete utang",
-                                tint = colors.textSecondary.copy(alpha = 0.85f),
+                                tint = colors.coralBright,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -824,13 +825,14 @@ private fun AddEditUtangSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Pill track toggle matching Settings theme bar
+                // Segmented toggle matching shared corner radius
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(CircleShape)
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(flatFill)
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -840,8 +842,8 @@ private fun AddEditUtangSheet(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(CircleShape)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(if (isSelected) colors.azurePrimary else Color.Transparent)
                                 .clickable(role = Role.RadioButton) {
                                     if (!isSelected) {
@@ -887,10 +889,10 @@ private fun AddEditUtangSheet(
                 )
 
                 UtangFlatInput(
-                    label = "Note",
+                    label = "Note (optional)",
                     value = noteText,
                     onValueChange = { noteText = it },
-                    placeholder = "What is this for? (optional)",
+                    placeholder = "What is this for?",
                     fillColor = flatFill,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                 )
@@ -944,11 +946,13 @@ private fun AddEditUtangSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(sheetBg)
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp, bottom = 24.dp)
             ) {
                 Button(
                     onClick = {
                         if (isValid) {
+                            haptics.confirm()
                             onSave(
                                 personName.trim(),
                                 parsedAmount,
@@ -963,13 +967,13 @@ private fun AddEditUtangSheet(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.azurePrimary,
                         contentColor = colors.onAccent,
-                        disabledContainerColor = flatFill,
-                        disabledContentColor = colors.textMuted
+                        disabledContainerColor = colors.inputSurface,
+                        disabledContentColor = colors.disabledContent
                     ),
                     elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .height(52.dp)
                 ) {
                     Text(
                         text = if (existingEntry == null) "Save utang" else "Save changes",
@@ -1010,7 +1014,7 @@ private fun UtangFlatInput(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 50.dp)
+                .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(fillColor)
                 .padding(horizontal = 14.dp),
@@ -1018,7 +1022,7 @@ private fun UtangFlatInput(
         ) {
             if (!prefix.isNullOrEmpty()) {
                 Text(
-                    text = prefix,
+                    text = prefix.trim(),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
@@ -1027,7 +1031,9 @@ private fun UtangFlatInput(
                     ),
                     color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                if (prefix.trim().length > 1) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
             }
             Box(
                 modifier = Modifier
@@ -1043,7 +1049,7 @@ private fun UtangFlatInput(
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabular) "tnum" else null
                         ),
-                        color = colors.textMuted.copy(alpha = 0.7f),
+                        color = colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

@@ -832,8 +832,8 @@ fun AddExpenseSheetContent(
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
-            .padding(top = 12.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
             modifier = Modifier.fillMaxWidth(),
@@ -876,7 +876,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = PhosphorIcons.Delete,
                             contentDescription = "Delete expense",
-                            tint = colors.textSecondary,
+                            tint = colors.coralBright,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1283,8 +1283,8 @@ fun CategoryPromptSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Drag handle
                 Box(
@@ -1351,10 +1351,10 @@ fun CategoryPromptSheet(
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .defaultMinSize(minWidth = 48.dp, minHeight = 56.dp)
+                                        .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
                                         .clip(RoundedCornerShape(14.dp))
                                         .background(
-                                            color = if (isSelected) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface,
+                                            color = if (isSelected) colors.azurePrimary else colors.inputSurface,
                                             shape = RoundedCornerShape(14.dp)
                                         )
                                         .shiftlyPressClickable(role = Role.RadioButton) {
@@ -1373,17 +1373,17 @@ fun CategoryPromptSheet(
                                     Icon(
                                         imageVector = categoryMaterialIcon(category),
                                         contentDescription = null,
-                                        tint = colors.textSecondary,
+                                        tint = if (isSelected) colors.onAccent else colors.textSecondary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
                                         text = displayLabel,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = SpaceGroteskFontFamily,
+                                            fontFamily = DmSansFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 14.sp
                                         ),
-                                        color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                        color = if (isSelected) colors.onAccent else colors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)

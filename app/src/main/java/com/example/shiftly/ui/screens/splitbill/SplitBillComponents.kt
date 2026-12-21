@@ -323,7 +323,7 @@ fun NewSplitBillSheetContent(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Amount starting at ₱0
             SplitFlatField(
@@ -450,21 +450,21 @@ fun NewSplitBillSheetContent(
                             Row(
                                 modifier = Modifier
                                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isPaid) colors.mintContainer else colors.background)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (isPaid) colors.azurePrimary else colors.sheetSurface)
                                     .clickable(role = Role.Switch) {
                                         haptics.lightTick()
                                         ensurePaidCapacity(index + 1)
                                         customPaidStates[index] = !isPaid
                                     }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
                                     imageVector = if (isPaid) PhosphorIcons.Check else PhosphorIcons.Close,
                                     contentDescription = null,
-                                    tint = if (isPaid) colors.mintInk else colors.textSecondary,
+                                    tint = if (isPaid) colors.onAccent else colors.textSecondary,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
@@ -474,7 +474,7 @@ fun NewSplitBillSheetContent(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.sp
                                     ),
-                                    color = if (isPaid) colors.mintInk else colors.textSecondary
+                                    color = if (isPaid) colors.onAccent else colors.textSecondary
                                 )
                             }
 
@@ -543,11 +543,13 @@ fun NewSplitBillSheetContent(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp)
+                .padding(horizontal = 20.dp)
+                .padding(top = 8.dp, bottom = 24.dp)
         ) {
             Button(
                 onClick = {
                     if (isValid) {
+                        haptics.confirm()
                         onSaveSplitBill(
                             titleInput,
                             totalAmount,
@@ -562,13 +564,13 @@ fun NewSplitBillSheetContent(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.azurePrimary,
                     contentColor = colors.onAccent,
-                    disabledContainerColor = flatFill,
-                    disabledContentColor = colors.textMuted
+                    disabledContainerColor = colors.inputSurface,
+                    disabledContentColor = colors.disabledContent
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
             ) {
                 Text(
                     text = "Save split",
@@ -608,7 +610,7 @@ private fun SplitFlatField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 50.dp)
+                .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(fillColor)
                 .padding(horizontal = 14.dp),
@@ -616,7 +618,7 @@ private fun SplitFlatField(
         ) {
             if (!prefix.isNullOrEmpty()) {
                 Text(
-                    text = prefix,
+                    text = prefix.trim(),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
@@ -625,7 +627,9 @@ private fun SplitFlatField(
                     ),
                     color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                if (prefix.trim().length > 1) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
             }
             Box(
                 modifier = Modifier
@@ -641,7 +645,7 @@ private fun SplitFlatField(
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabular) "tnum" else null
                         ),
-                        color = colors.textMuted.copy(alpha = 0.7f),
+                        color = colors.textMuted,
                         maxLines = 1
                     )
                 }

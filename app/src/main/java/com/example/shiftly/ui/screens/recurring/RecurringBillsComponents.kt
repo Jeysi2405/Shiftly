@@ -433,7 +433,7 @@ fun AddEditRecurringBillSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete bill",
-                                tint = colors.textSecondary.copy(alpha = 0.85f),
+                                tint = colors.coralBright,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -461,7 +461,7 @@ fun AddEditRecurringBillSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 RecurringFlatField(
                     label = "Bill name",
@@ -505,14 +505,14 @@ fun AddEditRecurringBillSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minHeight = 50.dp)
+                                .defaultMinSize(minHeight = 52.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(flatFill)
                                 .clickable(role = Role.Button) {
                                     haptics.lightTick()
                                     showCategoryPicker = true
                                 }
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -553,14 +553,14 @@ fun AddEditRecurringBillSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minHeight = 50.dp)
+                                .defaultMinSize(minHeight = 52.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(flatFill)
                                 .clickable(role = Role.Button) {
                                     haptics.lightTick()
                                     showDueDayPicker = true
                                 }
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -609,9 +609,9 @@ fun AddEditRecurringBillSheet(
                                 text = "Account number, reference ID...",
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontFamily = DmSansFontFamily,
-                                    fontSize = 14.sp
+                                    fontSize = 15.sp
                                 ),
-                                color = colors.textMuted.copy(alpha = 0.7f)
+                                color = colors.textMuted
                             )
                         }
                         BasicTextField(
@@ -647,11 +647,13 @@ fun AddEditRecurringBillSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(sheetBg)
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp, bottom = 24.dp)
             ) {
                 Button(
                     onClick = {
                         if (isValid) {
+                            haptics.confirm()
                             onSave(
                                 titleText.trim(),
                                 parsedAmount,
@@ -666,13 +668,13 @@ fun AddEditRecurringBillSheet(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.azurePrimary,
                         contentColor = colors.onAccent,
-                        disabledContainerColor = flatFill,
-                        disabledContentColor = colors.textMuted
+                        disabledContainerColor = colors.inputSurface,
+                        disabledContentColor = colors.disabledContent
                     ),
                     elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .height(52.dp)
                 ) {
                     Text(
                         text = if (editingBill == null) "Save bill" else "Save changes",
@@ -736,7 +738,7 @@ private fun RecurringFlatField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 50.dp)
+                .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(fillColor)
                 .padding(horizontal = 14.dp),
@@ -744,7 +746,7 @@ private fun RecurringFlatField(
         ) {
             if (!prefix.isNullOrEmpty()) {
                 Text(
-                    text = prefix,
+                    text = prefix.trim(),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
@@ -753,7 +755,9 @@ private fun RecurringFlatField(
                     ),
                     color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                if (prefix.trim().length > 1) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
             }
             Box(
                 modifier = Modifier
@@ -769,7 +773,7 @@ private fun RecurringFlatField(
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabular) "tnum" else null
                         ),
-                        color = colors.textMuted.copy(alpha = 0.7f),
+                        color = colors.textMuted,
                         maxLines = 1
                     )
                 }

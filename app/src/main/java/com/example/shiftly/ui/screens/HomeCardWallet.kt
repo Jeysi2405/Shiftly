@@ -1146,7 +1146,7 @@ internal fun AddEditBankCardSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete card",
-                                tint = colors.textSecondary.copy(alpha = 0.85f),
+                                tint = colors.coralBright,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -1215,10 +1215,10 @@ internal fun AddEditBankCardSheet(
 
                     // Cardholder name
                     FlatLabeledField(
-                        label = "Cardholder name",
+                        label = "Cardholder name (optional)",
                         value = cardholder,
                         onValueChange = { cardholder = it },
-                        placeholder = "Optional",
+                        placeholder = "Full name",
                         fillColor = flatInputFill,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
                     )
@@ -1333,7 +1333,7 @@ internal fun AddEditBankCardSheet(
                                     cardStyle.startColor.toHexString().equals(hex, ignoreCase = true)
                                 Box(
                                     modifier = Modifier
-                                        .size(44.dp)
+                                        .size(48.dp)
                                         .clip(CircleShape)
                                         .clickable(role = Role.RadioButton) {
                                             haptics.lightTick()
@@ -1394,7 +1394,8 @@ internal fun AddEditBankCardSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(sheetBackground)
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp, bottom = 24.dp)
             ) {
                 Button(
                     onClick = {
@@ -1409,7 +1410,7 @@ internal fun AddEditBankCardSheet(
                                 return@Button
                             }
                         }
-                        haptics.lightTick()
+                        haptics.confirm()
                         val formattedExpiry = if (validThruDigits.length == 4) {
                             "${validThruDigits.take(2)}/${validThruDigits.drop(2)}"
                         } else {
@@ -1437,7 +1438,7 @@ internal fun AddEditBankCardSheet(
                     elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .height(52.dp)
                 ) {
                     Text(
                         text = "Save card",
@@ -1517,7 +1518,7 @@ private fun FlatLabeledField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 50.dp)
+                .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(fillColor)
                 .padding(start = 14.dp, end = if (trailingIcon != null) 2.dp else 14.dp),
@@ -1525,7 +1526,7 @@ private fun FlatLabeledField(
         ) {
             if (!prefix.isNullOrEmpty()) {
                 Text(
-                    text = prefix,
+                    text = prefix.trim(),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = DmSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
@@ -1534,7 +1535,9 @@ private fun FlatLabeledField(
                     ),
                     color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                if (prefix.trim().length > 1) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
             }
 
             Box(
@@ -1551,7 +1554,7 @@ private fun FlatLabeledField(
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabularNumbers) "tnum" else null
                         ),
-                        color = colors.textMuted.copy(alpha = 0.7f),
+                        color = colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1670,19 +1673,43 @@ private fun CardVaultPinSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp)
-                .padding(top = 8.dp, bottom = 28.dp),
+                .padding(horizontal = 20.dp)
+                .padding(top = 4.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = SpaceGroteskFontFamily,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = colors.textPrimary
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = SpaceGroteskFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    ),
+                    color = colors.textPrimary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() }
+                )
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Close",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 repeat(4) { index ->
