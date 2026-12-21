@@ -105,8 +105,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.2",
+            versionName = "4.7.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made all icons across the app crisp white while keeping the bottom navigation bar icons as they are",
+                "Added smooth micro-animations when screens, bottom sheets, dialogs, and icons open or respond",
+                "Added a thin top-lit depth outline to cards and group boxes while keeping inputs and pickers clean and flat"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.2",
+            publishedDate = "",
             changes = listOf(
                 "Switched all app fonts to Google Sans and removed DM Sans",
                 "Changed icons to crisp white across Tools, Settings, and Quick Add",

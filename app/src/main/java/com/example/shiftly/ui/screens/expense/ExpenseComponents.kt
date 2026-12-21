@@ -85,6 +85,8 @@ import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyDialogEntrance
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
@@ -181,7 +183,10 @@ fun ExpenseSummaryCard(
         shape = RoundedCornerShape(20.dp),
         color = colors.card,
         shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
     ) {
         Column(
             modifier = Modifier
@@ -335,7 +340,10 @@ fun ExpenseEmptyCard(
         shape = ShiftlyShapes.Card,
         color = colors.card,
         shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ShiftlyShapes.Card)
+            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
     ) {
         Column(
             modifier = Modifier
@@ -347,7 +355,7 @@ fun ExpenseEmptyCard(
             Icon(
                 imageVector = PhosphorIcons.ReceiptLong,
                 contentDescription = null,
-                tint = colors.textSecondary.copy(alpha = 0.72f),
+                tint = colors.iconNeutral,
                 modifier = Modifier.size(28.dp)
             )
             Text(
@@ -376,7 +384,7 @@ fun ExpenseEmptyCard(
                 Icon(
                     imageVector = PhosphorIcons.Add,
                     contentDescription = null,
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -425,11 +433,10 @@ fun ExpenseDayGroupRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        val iconTileBg = categoryAccentColor(expense.category, colors)
         Icon(
             imageVector = categoryMaterialIcon(expense.category),
             contentDescription = expense.category,
-            tint = iconTileBg,
+            tint = colors.iconNeutral,
             modifier = Modifier.size(20.dp)
         )
 
@@ -479,7 +486,7 @@ fun ExpenseDayGroupRow(
                         Icon(
                             imageVector = PhosphorIcons.AttachFile,
                             contentDescription = null,
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(11.dp)
                         )
                         Text(
@@ -555,11 +562,10 @@ fun ExpenseItemCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val iconTileBg = categoryAccentColor(expense.category, colors)
             Icon(
                 imageVector = categoryMaterialIcon(expense.category),
                 contentDescription = expense.category,
-                tint = iconTileBg,
+                tint = colors.iconNeutral,
                 modifier = Modifier.size(20.dp)
             )
 
@@ -609,7 +615,7 @@ fun ExpenseItemCard(
                             Icon(
                                 imageVector = PhosphorIcons.AttachFile,
                                 contentDescription = null,
-                                tint = colors.textSecondary,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(11.dp)
                             )
                             Text(
@@ -946,7 +952,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = PhosphorIcons.Delete,
                             contentDescription = "Delete expense",
-                            tint = colors.coralBright,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -961,7 +967,7 @@ fun AddExpenseSheetContent(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1133,7 +1139,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Remove receipt",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -1164,7 +1170,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = PhosphorIcons.Gallery,
                             contentDescription = null,
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1214,7 +1220,7 @@ fun AddExpenseSheetContent(
                         Icon(
                             imageVector = PhosphorIcons.Camera,
                             contentDescription = null,
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1522,6 +1528,7 @@ fun ReceiptViewerDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
+                .shiftlyDialogEntrance()
         ) {
             Column(
                 modifier = Modifier
@@ -1574,7 +1581,7 @@ fun ReceiptViewerDialog(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }

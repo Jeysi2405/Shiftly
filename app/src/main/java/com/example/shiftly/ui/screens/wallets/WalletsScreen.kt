@@ -74,6 +74,7 @@ import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.shiftlyCard
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.AddEditBankCardSheet
 import com.example.shiftly.ui.screens.BankCardStyleSpec
@@ -416,6 +417,7 @@ fun WalletsScreen(
                         .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
                         .clip(ShiftlyShapes.Card)
                         .background(colors.card)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -465,6 +467,7 @@ fun WalletsScreen(
                             Icon(
                                 imageVector = PhosphorIcons.SwapHoriz,
                                 contentDescription = null,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -566,7 +569,7 @@ fun WalletsScreen(
                                         Icon(
                                             imageVector = icon,
                                             contentDescription = null,
-                                            tint = colors.textSecondary,
+                                            tint = colors.iconNeutral,
                                             modifier = Modifier.size(22.dp)
                                         )
                                     }
@@ -957,7 +960,7 @@ private fun NewAccountChoiceSheet(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.textSecondary
+                        tint = colors.iconNeutral
                     )
                 }
             }
@@ -978,7 +981,7 @@ private fun NewAccountChoiceSheet(
                 Icon(
                     imageVector = PhosphorIcons.CreditCard,
                     contentDescription = null,
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(22.dp)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1018,7 +1021,7 @@ private fun NewAccountChoiceSheet(
                 Icon(
                     imageVector = PhosphorIcons.AccountBalanceWallet,
                     contentDescription = null,
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(22.dp)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1101,7 +1104,7 @@ private fun CashInHandSheet(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.textSecondary
+                        tint = colors.iconNeutral
                     )
                 }
             }
@@ -1265,7 +1268,7 @@ private fun AddEditWalletSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete wallet",
-                                tint = colors.coralBright,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -1280,7 +1283,7 @@ private fun AddEditWalletSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary
+                            tint = colors.iconNeutral
                         )
                     }
                 }
@@ -1406,7 +1409,7 @@ private fun WalletTransferSheet(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.textSecondary
+                        tint = colors.iconNeutral
                     )
                 }
             }

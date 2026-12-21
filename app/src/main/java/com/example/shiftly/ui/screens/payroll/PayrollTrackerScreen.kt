@@ -54,6 +54,7 @@ import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
@@ -293,6 +294,7 @@ fun PayrollTrackerScreen(
                             .shiftlyLightCardElevation(shape = RoundedCornerShape(20.dp), elevation = 4.dp)
                             .clip(RoundedCornerShape(20.dp))
                             .background(colors.card, RoundedCornerShape(20.dp))
+                            .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
                             .padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
@@ -422,6 +424,7 @@ fun PayrollTrackerScreen(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(colors.card, RoundedCornerShape(20.dp))
+                                .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -561,6 +564,7 @@ fun PayrollTrackerScreen(
                                     .shiftlyLightCardElevation(shape = RoundedCornerShape(16.dp), elevation = 4.dp)
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(colors.card, RoundedCornerShape(16.dp))
+                                    .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
                                     .padding(vertical = 24.dp, horizontal = 16.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -584,6 +588,7 @@ fun PayrollTrackerScreen(
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(16.dp))
                                             .background(colors.card, RoundedCornerShape(16.dp))
+                                            .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
                                             .padding(horizontal = 16.dp, vertical = 12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically

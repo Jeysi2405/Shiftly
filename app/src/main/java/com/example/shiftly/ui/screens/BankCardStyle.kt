@@ -434,7 +434,7 @@ internal fun CardColorPickerSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary
+                            tint = colors.iconNeutral
                         )
                     }
                 }

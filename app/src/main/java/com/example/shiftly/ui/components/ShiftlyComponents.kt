@@ -78,6 +78,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -165,7 +166,42 @@ private val SheetInputHeight = ShiftlySpacing.InputHeight
 private val SheetButtonHeight = ShiftlySpacing.ButtonHeight
 
 /**
- * Canonical flat borderless Shiftly card surface with consistent light-mode elevation.
+ * Top-lit 3D glass bevel depth outline for dashboard/list cards and group boxes:
+ * subtle bright top rim fading into a softer bottom edge plus faint top inner sheen in Dark mode.
+ */
+@Composable
+fun Modifier.shiftlyCardDepthOutline(shape: Shape = ShiftlyShapes.Card): Modifier {
+    val colors = ShiftlyColors.current
+    val borderBrush = if (colors.isDark) {
+        Brush.verticalGradient(
+            0.0f to Color.White.copy(alpha = 0.20f),
+            0.42f to Color.White.copy(alpha = 0.07f),
+            1.0f to Color.Black.copy(alpha = 0.45f)
+        )
+    } else {
+        Brush.verticalGradient(
+            0.0f to Color.White.copy(alpha = 0.90f),
+            0.45f to Color(0xFF1A2233).copy(alpha = 0.08f),
+            1.0f to Color(0xFF1A2233).copy(alpha = 0.16f)
+        )
+    }
+    return this
+        .drawWithContent {
+            drawContent()
+            if (colors.isDark) {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0.0f to Color.White.copy(alpha = 0.045f),
+                        0.28f to Color.Transparent
+                    )
+                )
+            }
+        }
+        .border(width = 1.dp, brush = borderBrush, shape = shape)
+}
+
+/**
+ * Canonical Shiftly card surface with top-lit 3D glass bevel depth outline and light-mode elevation.
  */
 @Composable
 fun Modifier.shiftlyCard(
@@ -177,6 +213,7 @@ fun Modifier.shiftlyCard(
         .shiftlyLightCardElevation(shape = shape, elevation = lightElevation)
         .clip(shape)
         .background(containerColor, shape)
+        .shiftlyCardDepthOutline(shape = shape)
 }
 
 /**
@@ -298,10 +335,11 @@ fun ShiftlyTopBarActionPill(
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         if (leadingIcon != null) {
-            Icon(
+            ShiftlyAnimatedIcon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                tint = colors.textSecondary,
+                tint = colors.iconNeutral,
+                animateOnMount = true,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -316,10 +354,11 @@ fun ShiftlyTopBarActionPill(
             maxLines = 1
         )
         if (trailingIcon != null) {
-            Icon(
+            ShiftlyAnimatedIcon(
                 imageVector = trailingIcon,
                 contentDescription = null,
-                tint = colors.textSecondary,
+                tint = colors.iconNeutral,
+                animateOnMount = true,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -424,25 +463,33 @@ fun Modifier.shiftlyPressEffect(
 }
 
 /**
- * Subtle spring entrance modifier for modal bottom sheet content, bypassed when Reduce Motion is enabled.
+ * Crisp spring entrance modifier for modal bottom sheet content, bypassed when Reduce Motion is enabled.
  */
 @Composable
 fun Modifier.shiftlySheetEntrance(): Modifier {
     val reduceMotion = rememberReduceMotionEnabled()
     val density = LocalDensity.current
-    val initialOffsetPx = remember(density) { with(density) { 20.dp.toPx() } }
+    val initialOffsetPx = remember(density) { with(density) { 28.dp.toPx() } }
     val offsetY = remember { Animatable(if (reduceMotion) 0f else initialOffsetPx) }
-    val alpha = remember { Animatable(if (reduceMotion) 1f else 0.90f) }
+    val scale = remember { Animatable(if (reduceMotion) 1f else ShiftlyMotion.SHEET_ENTER_SCALE) }
+    val alpha = remember { Animatable(if (reduceMotion) 1f else 0.82f) }
 
     LaunchedEffect(reduceMotion) {
         if (reduceMotion) {
             offsetY.snapTo(0f)
+            scale.snapTo(1f)
             alpha.snapTo(1f)
         } else {
             launch {
                 offsetY.animateTo(
                     targetValue = 0f,
-                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 540f)
+                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 580f)
+                )
+            }
+            launch {
+                scale.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 600f)
                 )
             }
             launch {
@@ -456,6 +503,102 @@ fun Modifier.shiftlySheetEntrance(): Modifier {
 
     return this.graphicsLayer {
         translationY = offsetY.value
+        scaleX = scale.value
+        scaleY = scale.value
+        this.alpha = alpha.value
+    }
+}
+
+/**
+ * Crisp spring pop-in modifier for dialogs, menus, and popups, bypassed when Reduce Motion is enabled.
+ */
+@Composable
+fun Modifier.shiftlyDialogEntrance(): Modifier {
+    val reduceMotion = rememberReduceMotionEnabled()
+    val density = LocalDensity.current
+    val initialOffsetPx = remember(density) { with(density) { 10.dp.toPx() } }
+    val offsetY = remember { Animatable(if (reduceMotion) 0f else initialOffsetPx) }
+    val scale = remember { Animatable(if (reduceMotion) 1f else ShiftlyMotion.DIALOG_ENTER_SCALE) }
+    val alpha = remember { Animatable(if (reduceMotion) 1f else 0f) }
+
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            offsetY.snapTo(0f)
+            scale.snapTo(1f)
+            alpha.snapTo(1f)
+        } else {
+            launch {
+                offsetY.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 620f)
+                )
+            }
+            launch {
+                scale.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 620f)
+                )
+            }
+            launch {
+                alpha.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = ShiftlyMotion.DIALOG_ENTER_ALPHA_MS, easing = FastOutSlowInEasing)
+                )
+            }
+        }
+    }
+
+    return this.graphicsLayer {
+        translationY = offsetY.value
+        scaleX = scale.value
+        scaleY = scale.value
+        this.alpha = alpha.value
+    }
+}
+
+/**
+ * Subtle crisp entrance modifier for full-screen dialog routes (Legal, Changelog), bypassed when Reduce Motion is enabled.
+ */
+@Composable
+fun Modifier.shiftlyScreenEntrance(): Modifier {
+    val reduceMotion = rememberReduceMotionEnabled()
+    val density = LocalDensity.current
+    val initialOffsetPx = remember(density) { with(density) { 14.dp.toPx() } }
+    val offsetY = remember { Animatable(if (reduceMotion) 0f else initialOffsetPx) }
+    val scale = remember { Animatable(if (reduceMotion) 1f else ShiftlyMotion.SCREEN_ENTER_SCALE) }
+    val alpha = remember { Animatable(if (reduceMotion) 1f else 0f) }
+
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            offsetY.snapTo(0f)
+            scale.snapTo(1f)
+            alpha.snapTo(1f)
+        } else {
+            launch {
+                offsetY.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 560f)
+                )
+            }
+            launch {
+                scale.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)
+                )
+            }
+            launch {
+                alpha.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)
+                )
+            }
+        }
+    }
+
+    return this.graphicsLayer {
+        translationY = offsetY.value
+        scaleX = scale.value
+        scaleY = scale.value
         this.alpha = alpha.value
     }
 }
@@ -672,10 +815,11 @@ fun ShiftlySheetCloseIconButton(
         },
         modifier = modifier.size(48.dp)
     ) {
-        Icon(
+        ShiftlyAnimatedIcon(
             imageVector = PhosphorIcons.Close,
             contentDescription = "Close",
-            tint = colors.textSecondary,
+            tint = colors.iconNeutral,
+            animateOnMount = true,
             modifier = Modifier.size(20.dp)
         )
     }
@@ -755,6 +899,7 @@ fun ShiftlyDialogShell(
                 modifier = Modifier
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()
+                    .shiftlyDialogEntrance()
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -849,7 +994,7 @@ private fun ShiftlyPickerBottomSheetShell(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -982,7 +1127,7 @@ fun ShiftlyDatePickerDialog(
                 Icon(
                     imageVector = PhosphorIcons.ArrowDown,
                     contentDescription = "Change year or month",
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -1002,7 +1147,7 @@ fun ShiftlyDatePickerDialog(
                         Icon(
                             imageVector = PhosphorIcons.ChevronLeft,
                             contentDescription = "Previous month",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -1016,7 +1161,7 @@ fun ShiftlyDatePickerDialog(
                         Icon(
                             imageVector = PhosphorIcons.ChevronRight,
                             contentDescription = "Next month",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -1349,7 +1494,7 @@ fun ShiftlyTimePickerDialog(
                 Icon(
                     imageVector = if (useKeyboardInput) PhosphorIcons.Schedule else PhosphorIcons.Keyboard,
                     contentDescription = if (useKeyboardInput) "Switch to clock" else "Type time",
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(21.dp)
                 )
             }
@@ -1610,7 +1755,7 @@ fun ShiftlyManualTimeRangeDialog(
                         Icon(
                             imageVector = PhosphorIcons.ChevronLeft,
                             contentDescription = "Back to start time",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -1643,7 +1788,7 @@ fun ShiftlyManualTimeRangeDialog(
                     Icon(
                         imageVector = if (useKeyboardInput) PhosphorIcons.Schedule else PhosphorIcons.Keyboard,
                         contentDescription = if (useKeyboardInput) "Switch to clock" else "Type time",
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(21.dp)
                     )
                 }
@@ -1657,7 +1802,7 @@ fun ShiftlyManualTimeRangeDialog(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -2148,6 +2293,8 @@ fun ShiftlyGlassCard(
             .then(
                 if (showBorder) {
                     Modifier.border(width = 1.dp, color = colors.hairlineRim, shape = shape)
+                } else if (containerColor == colors.card) {
+                    Modifier.shiftlyCardDepthOutline(shape = shape)
                 } else {
                     Modifier
                 }
@@ -2180,7 +2327,7 @@ fun ShiftlyIosIconTile(
         ShiftlyAnimatedIcon(
             imageVector = imageVector,
             contentDescription = contentDescription,
-            tint = ShiftlyColors.current.textSecondary,
+            tint = ShiftlyColors.current.iconNeutral,
             triggerKey = triggerKey,
             animateOnMount = animateOnMount,
             modifier = Modifier.size(iconSize)
@@ -2358,8 +2505,9 @@ fun ShiftlySubScreenTopBar(
                 ShiftlyAnimatedIcon(
                     imageVector = PhosphorIcons.ArrowBack,
                     contentDescription = "Back",
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     triggerKey = backTapCount,
+                    animateOnMount = true,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -2536,7 +2684,7 @@ fun ShiftlyMonthYearPickerSheet(
                     Icon(
                         imageVector = PhosphorIcons.ChevronLeft,
                         contentDescription = "Back to year",
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -2563,7 +2711,7 @@ fun ShiftlyMonthYearPickerSheet(
                 Icon(
                     imageVector = PhosphorIcons.Close,
                     contentDescription = "Close",
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -2764,7 +2912,7 @@ fun ShiftlyMonthPickerSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -2901,7 +3049,7 @@ private fun ShiftlyFilterDropdownPill(
             Icon(
                 imageVector = PhosphorIcons.ArrowDown,
                 contentDescription = null,
-                tint = colors.textSecondary,
+                tint = colors.iconNeutral,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -3021,6 +3169,7 @@ fun ShiftlyConfirmDialog(
                 modifier = Modifier
                     .widthIn(max = 380.dp)
                     .fillMaxWidth()
+                    .shiftlyDialogEntrance()
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -3053,7 +3202,8 @@ fun ShiftlyConfirmDialog(
                         backgroundColor = iconBgColor,
                         size = 36.dp,
                         iconSize = 28.dp,
-                        iconTint = iconTint
+                        iconTint = iconTint,
+                        animateOnMount = true
                     )
                     Text(
                         text = message,
@@ -3111,6 +3261,7 @@ fun ShiftlyDeleteConfirmDialog(
                 modifier = Modifier
                     .widthIn(max = 380.dp)
                     .fillMaxWidth()
+                    .shiftlyDialogEntrance()
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -3456,9 +3607,9 @@ fun ShiftlyFormSelectorField(
     labelColor: Color = ShiftlyColors.current.textSecondary,
     labelFontSize: TextUnit = 13.sp,
     leadingIcon: ImageVector? = null,
-    leadingIconTint: Color = ShiftlyColors.current.azureInk,
+    leadingIconTint: Color = ShiftlyColors.current.iconNeutral,
     trailingIcon: ImageVector = PhosphorIcons.ChevronRight,
-    trailingIconTint: Color = ShiftlyColors.current.textSecondary,
+    trailingIconTint: Color = ShiftlyColors.current.iconNeutral,
     showTrailingIcon: Boolean = true,
     isTabular: Boolean = false,
     containerColor: Color = ShiftlyColors.current.inputSurface,

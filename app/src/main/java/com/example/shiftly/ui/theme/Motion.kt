@@ -14,7 +14,14 @@ object ShiftlyMotion {
     const val PRESS_SCALE = 0.97f
     const val TAB_SWITCH_DURATION_MS = 180
     const val TAB_EXIT_DURATION_MS = 140
-    const val SHEET_ENTER_ALPHA_MS = 160
+    const val SCREEN_ENTER_MS = 230
+    const val SCREEN_EXIT_MS = 170
+    const val SCREEN_ENTER_SCALE = 0.975f
+    const val SCREEN_EXIT_SCALE = 0.985f
+    const val SHEET_ENTER_SCALE = 0.975f
+    const val SHEET_ENTER_ALPHA_MS = 180
+    const val DIALOG_ENTER_SCALE = 0.93f
+    const val DIALOG_ENTER_ALPHA_MS = 160
 }
 
 /**

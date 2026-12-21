@@ -95,6 +95,7 @@ import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
@@ -173,7 +174,8 @@ fun Modifier.oledFlatSurface(
     shape: Shape = GlassSubMetricShape,
     backgroundColor: Color = ShiftlyColors.current.card,
     borderColor: Color = Color.Transparent,
-    shadowElevation: Dp = if (!ShiftlyColors.current.isDark && backgroundColor == ShiftlyColors.current.card) 4.dp else 0.dp
+    shadowElevation: Dp = if (!ShiftlyColors.current.isDark && backgroundColor == ShiftlyColors.current.card) 4.dp else 0.dp,
+    withDepthOutline: Boolean = (backgroundColor == ShiftlyColors.current.card && borderColor == Color.Transparent)
 ): Modifier = this
     .shiftlyLightCardElevation(shape = shape, elevation = shadowElevation)
     .clip(shape)
@@ -185,6 +187,8 @@ fun Modifier.oledFlatSurface(
                 color = borderColor,
                 shape = shape
             )
+        } else if (withDepthOutline) {
+            Modifier.shiftlyCardDepthOutline(shape = shape)
         } else {
             Modifier
         }
@@ -249,14 +253,14 @@ fun ShiftlyBoldSelectorField(
     subtitle: String? = null,
     subtitleColor: Color = ShiftlyColors.current.textSecondary,
     leadingIconVector: ImageVector? = null,
-    leadingIconTint: Color = ShiftlyColors.current.textPrimary,
+    leadingIconTint: Color = ShiftlyColors.current.iconNeutral,
     labelColor: Color = ShiftlyColors.current.textSecondaryStrong,
     labelFontSize: TextUnit = 13.sp,
     valueColor: Color = ShiftlyColors.current.textPrimary,
     isTabular: Boolean = false,
     showChevron: Boolean = true,
     trailingIconVector: ImageVector = PhosphorIcons.ChevronRight,
-    trailingIconTint: Color = ShiftlyColors.current.textSecondary,
+    trailingIconTint: Color = ShiftlyColors.current.iconNeutral,
     centerContent: Boolean = false,
     minBoxHeight: Dp = 52.dp,
     animateValueKey: Any? = null
@@ -305,10 +309,12 @@ fun ShiftlyBoldSelectorField(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, if (centerContent) Alignment.CenterHorizontally else Alignment.Start)
                 ) {
                     if (leadingIconVector != null) {
-                        Icon(
+                        ShiftlyAnimatedIcon(
                             imageVector = leadingIconVector,
                             contentDescription = null,
                             tint = leadingIconTint,
+                            triggerKey = animateValueKey ?: leadingIconVector,
+                            animateOnMount = true,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -369,10 +375,11 @@ fun ShiftlyBoldSelectorField(
                 }
                 if (showChevron) {
                     Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
+                    ShiftlyAnimatedIcon(
                         imageVector = trailingIconVector,
                         contentDescription = "Select $label",
                         tint = trailingIconTint,
+                        animateOnMount = true,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -596,10 +603,11 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                         },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(
+                        ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
+                            animateOnMount = true,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -647,10 +655,12 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 if (iconVector != null) {
-                                    Icon(
+                                    ShiftlyAnimatedIcon(
                                         imageVector = iconVector,
                                         contentDescription = null,
-                                        tint = if (isSelected) colors.onAccent else colors.textSecondary,
+                                        tint = if (isSelected) colors.onAccent else colors.iconNeutral,
+                                        triggerKey = isSelected,
+                                        animateOnMount = true,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -877,8 +887,9 @@ fun HomeAppBarHeader(
                 ShiftlyAnimatedIcon(
                     imageVector = if (unreadCount > 0 && !isInboxOpen) PhosphorIcons.NotificationsActive else PhosphorIcons.Notifications,
                     contentDescription = null,
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     triggerKey = isInboxOpen,
+                    animateOnMount = true,
                     modifier = Modifier.size(22.dp)
                 )
                 if (unreadCount > 0 && !isInboxOpen) {
@@ -935,10 +946,11 @@ private fun HomeCardViewPill(
             maxLines = 1,
             softWrap = false
         )
-        Icon(
+        ShiftlyAnimatedIcon(
             imageVector = PhosphorIcons.ChevronRight,
             contentDescription = null,
-            tint = colors.textSecondary.copy(alpha = 0.8f),
+            tint = colors.iconNeutral,
+            animateOnMount = true,
             modifier = Modifier.size(15.dp)
         )
     }
@@ -1007,10 +1019,12 @@ fun HomeCashFlowHeroCard(
                 },
                 modifier = Modifier.size(48.dp)
             ) {
-                Icon(
+                ShiftlyAnimatedIcon(
                     imageVector = if (isHidden) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
                     contentDescription = if (isHidden) "Show balances" else "Hide balances",
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
+                    triggerKey = isHidden,
+                    animateOnMount = true,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -1658,10 +1672,11 @@ fun NotificationInboxBottomSheet(
                             },
                             modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(
+                            ShiftlyAnimatedIcon(
                                 imageVector = PhosphorIcons.Close,
                                 contentDescription = "Close",
-                                tint = colors.textSecondary,
+                                tint = colors.iconNeutral,
+                                animateOnMount = true,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -1683,10 +1698,11 @@ fun NotificationInboxBottomSheet(
                                 .background(colors.inputSurface, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
+                            ShiftlyAnimatedIcon(
                                 imageVector = PhosphorIcons.Check,
                                 contentDescription = null,
-                                tint = colors.textSecondary,
+                                tint = colors.iconNeutral,
+                                animateOnMount = true,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -1790,10 +1806,11 @@ private fun NotificationSheetItem(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
+            ShiftlyAnimatedIcon(
                 imageVector = iconVector,
                 contentDescription = null,
-                tint = colors.textSecondary,
+                tint = colors.iconNeutral,
+                animateOnMount = true,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -1983,8 +2000,8 @@ private fun NotificationHeadsUpCard(
                 ShiftlyAnimatedIcon(
                     imageVector = iconVector,
                     contentDescription = null,
-                    tint = colors.textSecondary,
-                    animateOnMount = false,
+                    tint = colors.iconNeutral,
+                    animateOnMount = true,
                     modifier = Modifier.size(20.dp)
                 )
 
@@ -2073,7 +2090,7 @@ fun HomeLoanPaymentFormContent(
     submitLabel: String = "Log payment",
     minHeight: Dp = 0.dp,
     labelFontSize: TextUnit = 13.sp,
-    iconTint: Color = ShiftlyColors.current.textSecondary,
+    iconTint: Color = ShiftlyColors.current.iconNeutral,
     onAmountChange: (Double) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -2293,10 +2310,11 @@ fun HomeLoanPaymentBottomSheet(
                         },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(
+                        ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
+                            animateOnMount = true,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -2359,7 +2377,8 @@ fun HomeAttentionStrip(
                 ShiftlyAnimatedIcon(
                     imageVector = primary.icon,
                     contentDescription = null,
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
+                    animateOnMount = true,
                     modifier = Modifier.size(19.dp)
                 )
 
@@ -2441,7 +2460,8 @@ fun HomeAttentionStrip(
                             ShiftlyAnimatedIcon(
                                 imageVector = item.icon,
                                 contentDescription = null,
-                                tint = colors.textSecondary,
+                                tint = colors.iconNeutral,
+                                animateOnMount = true,
                                 modifier = Modifier.size(19.dp)
                             )
                             Column(

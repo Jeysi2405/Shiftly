@@ -75,7 +75,9 @@ import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
@@ -98,10 +100,12 @@ private fun SettingsIconBadge(
     highlighted: Boolean = false
 ) {
     val colors = ShiftlyColors.current
-    Icon(
+    ShiftlyAnimatedIcon(
         imageVector = icon,
         contentDescription = null,
-        tint = if (colors.isDark) PureWhite else colors.textPrimary,
+        tint = colors.iconNeutral,
+        triggerKey = highlighted,
+        animateOnMount = true,
         modifier = Modifier.size(20.dp)
     )
 }
@@ -239,7 +243,8 @@ fun SettingsOutlinedGroupBox(
             .fillMaxWidth()
             .shiftlyLightCardElevation(shape = boxShape, elevation = 4.dp)
             .clip(boxShape)
-            .background(colors.card, boxShape),
+            .background(colors.card, boxShape)
+            .shiftlyCardDepthOutline(shape = boxShape),
         content = content
     )
 }
@@ -642,6 +647,7 @@ fun LegalInfoBottomSheet(
                 .fillMaxSize()
                 .background(colors.background)
                 .statusBarsPadding()
+                .shiftlyScreenEntrance()
         ) {
             ShiftlySubScreenTopBar(
                 title = topic.sheetTitle,
@@ -679,6 +685,7 @@ fun LegalInfoBottomSheet(
                                 .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
                                 .clip(ShiftlyShapes.Card)
                                 .background(colors.card, ShiftlyShapes.Card)
+                                .shiftlyCardDepthOutline(shape = ShiftlyShapes.Card)
                                 .padding(horizontal = 18.dp, vertical = 18.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -819,7 +826,7 @@ fun FeedbackBottomSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1164,7 +1171,7 @@ fun AppUpdateBottomSheet(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1206,7 +1213,7 @@ fun AppUpdateBottomSheet(
                         ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.CheckCircle,
                             contentDescription = null,
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             animateOnMount = false,
                             modifier = Modifier.size(32.dp)
                         )
@@ -1442,7 +1449,7 @@ fun AppUpdateBottomSheet(
                         ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.CheckCircle,
                             contentDescription = null,
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             animateOnMount = false,
                             modifier = Modifier.size(32.dp)
                         )
@@ -1563,6 +1570,7 @@ fun ViewLogBottomSheet(
                 .fillMaxSize()
                 .background(colors.background)
                 .statusBarsPadding()
+                .shiftlyScreenEntrance()
         ) {
             ShiftlySubScreenTopBar(
                 title = "Changelog",
@@ -1624,6 +1632,7 @@ fun ViewLogBottomSheet(
                                         .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
                                         .clip(ShiftlyShapes.Card)
                                         .background(colors.card, ShiftlyShapes.Card)
+                                        .shiftlyCardDepthOutline(shape = ShiftlyShapes.Card)
                                         .padding(horizontal = 18.dp, vertical = 16.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
@@ -1821,7 +1830,7 @@ fun ExportCsvBottomSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1977,7 +1986,7 @@ fun RestoreBackupConfirmSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }

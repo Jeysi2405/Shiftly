@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.RecurringBillEntity
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
@@ -89,6 +90,7 @@ fun RecurringBillsSummaryCard(
             .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
             .clip(ShiftlyShapes.Card)
             .background(colors.card)
+            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -290,7 +292,7 @@ fun RecurringBillRowItem(
                     Icon(
                         imageVector = PhosphorIcons.CheckCircle,
                         contentDescription = null,
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
@@ -417,7 +419,7 @@ fun AddEditRecurringBillSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete bill",
-                                tint = colors.coralBright,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -432,7 +434,7 @@ fun AddEditRecurringBillSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary
+                            tint = colors.iconNeutral
                         )
                     }
                 }
@@ -503,7 +505,7 @@ fun AddEditRecurringBillSheet(
                             Icon(
                                 imageVector = categoryMaterialIcon(category),
                                 contentDescription = null,
-                                tint = colors.textSecondary,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
@@ -551,7 +553,7 @@ fun AddEditRecurringBillSheet(
                             Icon(
                                 imageVector = PhosphorIcons.CalendarToday,
                                 contentDescription = null,
-                                tint = colors.textSecondary,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(

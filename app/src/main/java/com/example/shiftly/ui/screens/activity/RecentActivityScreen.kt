@@ -73,6 +73,7 @@ import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.oledFlatSurface
@@ -268,7 +269,7 @@ fun RecentActivityScreenContent(
                                 Icon(
                                     imageVector = PhosphorIcons.Close,
                                     contentDescription = "Clear month filter",
-                                    tint = colors.textSecondary,
+                                    tint = colors.iconNeutral,
                                     modifier = Modifier.size(12.dp)
                                 )
                             }
@@ -285,7 +286,7 @@ fun RecentActivityScreenContent(
                         Icon(
                             imageVector = PhosphorIcons.CalendarToday,
                             contentDescription = "Select month",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -480,7 +481,7 @@ private fun ActivitySearchBox(
         Icon(
             imageVector = PhosphorIcons.Search,
             contentDescription = null,
-            tint = colors.textSecondary,
+            tint = colors.iconNeutral,
             modifier = Modifier.size(18.dp)
         )
         Box(
@@ -524,7 +525,7 @@ private fun ActivitySearchBox(
                 Icon(
                     imageVector = PhosphorIcons.Close,
                     contentDescription = "Clear search",
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -629,7 +630,10 @@ private fun RecentActivityEmptyState(
         shape = ShiftlyShapes.Card,
         color = colors.card,
         shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ShiftlyShapes.Card)
+            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
     ) {
         Column(
             modifier = Modifier
@@ -648,7 +652,7 @@ private fun RecentActivityEmptyState(
                 ShiftlyAnimatedIcon(
                     imageVector = PhosphorIcons.History,
                     contentDescription = null,
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(22.dp)
                 )
             }

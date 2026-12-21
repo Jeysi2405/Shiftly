@@ -302,7 +302,7 @@ fun ExpenseScreenContent(
                     Icon(
                         imageVector = PhosphorIcons.CalendarToday,
                         contentDescription = "Select month and year",
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -360,7 +360,7 @@ fun ExpenseScreenContent(
                         Icon(
                             imageVector = PhosphorIcons.Search,
                             contentDescription = null,
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(18.dp)
                         )
                         Box(modifier = Modifier.weight(1f)) {
@@ -399,7 +399,7 @@ fun ExpenseScreenContent(
                                 Icon(
                                     imageVector = PhosphorIcons.Close,
                                     contentDescription = "Clear search",
-                                    tint = colors.textSecondary,
+                                    tint = colors.iconNeutral,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }

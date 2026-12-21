@@ -17,6 +17,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -527,25 +529,58 @@ private fun MainDashboardShell(
                         .fillMaxSize()
                         .consumeWindowInsets(innerPadding)
                 ) {
+                    val reduceMotionNav = rememberReduceMotionEnabled()
                     NavHost(
                         navController = navController,
                         startDestination = Screen.Home.route,
                         modifier = Modifier.fillMaxSize(),
                         enterTransition = {
-                            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                                slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 16 }
+                            if (reduceMotionNav) {
+                                EnterTransition.None
+                            } else {
+                                fadeIn(tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)) +
+                                    scaleIn(
+                                        initialScale = ShiftlyMotion.SCREEN_ENTER_SCALE,
+                                        animationSpec = tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)
+                                    ) +
+                                    slideInHorizontally(tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)) { it / 20 }
+                            }
                         },
                         exitTransition = {
-                            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                                slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { -it / 24 }
+                            if (reduceMotionNav) {
+                                ExitTransition.None
+                            } else {
+                                fadeOut(tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)) +
+                                    scaleOut(
+                                        targetScale = ShiftlyMotion.SCREEN_EXIT_SCALE,
+                                        animationSpec = tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)
+                                    ) +
+                                    slideOutHorizontally(tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)) { -it / 28 }
+                            }
                         },
                         popEnterTransition = {
-                            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                                slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { -it / 16 }
+                            if (reduceMotionNav) {
+                                EnterTransition.None
+                            } else {
+                                fadeIn(tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)) +
+                                    scaleIn(
+                                        initialScale = ShiftlyMotion.SCREEN_ENTER_SCALE,
+                                        animationSpec = tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)
+                                    ) +
+                                    slideInHorizontally(tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)) { -it / 20 }
+                            }
                         },
                         popExitTransition = {
-                            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                                slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { it / 24 }
+                            if (reduceMotionNav) {
+                                ExitTransition.None
+                            } else {
+                                fadeOut(tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)) +
+                                    scaleOut(
+                                        targetScale = ShiftlyMotion.SCREEN_EXIT_SCALE,
+                                        animationSpec = tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)
+                                    ) +
+                                    slideOutHorizontally(tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)) { it / 28 }
+                            }
                         }
                     ) {
                     composable(Screen.Home.route) {
@@ -1215,10 +1250,12 @@ private fun QuickActionSegmentedSwitcher(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
+                    ShiftlyAnimatedIcon(
                         imageVector = if (isSelected) tab.activeIcon else tab.icon,
                         contentDescription = null,
-                        tint = if (isSelected) colors.onAccent else if (colors.isDark) PureWhite else colors.textPrimary,
+                        tint = if (isSelected) colors.onAccent else colors.iconNeutral,
+                        triggerKey = isSelected,
+                        animateOnMount = true,
                         modifier = Modifier.size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))

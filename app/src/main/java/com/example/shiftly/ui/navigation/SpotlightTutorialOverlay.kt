@@ -53,6 +53,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyDialogEntrance
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -261,6 +263,9 @@ internal fun BottomNavSpotlightTutorialOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 380.dp)
+                    .shiftlyDialogEntrance()
+                    .clip(RoundedCornerShape(20.dp))
+                    .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
             ) {
                 Column(
                     modifier = Modifier

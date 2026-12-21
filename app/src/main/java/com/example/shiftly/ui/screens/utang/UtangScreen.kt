@@ -79,6 +79,7 @@ import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.formatHomeCurrency
@@ -224,6 +225,7 @@ fun UtangScreen(
                         .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
                         .clip(ShiftlyShapes.Card)
                         .background(colors.card)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                         .padding(18.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
@@ -358,7 +360,7 @@ fun UtangScreen(
                         Icon(
                             imageVector = PhosphorIcons.Payments,
                             contentDescription = null,
-                            tint = colors.textSecondary.copy(alpha = 0.7f),
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(28.dp)
                         )
                         Text(
@@ -724,7 +726,7 @@ private fun AddEditUtangSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete utang",
-                                tint = colors.coralBright,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -739,7 +741,7 @@ private fun AddEditUtangSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary
+                            tint = colors.iconNeutral
                         )
                     }
                 }

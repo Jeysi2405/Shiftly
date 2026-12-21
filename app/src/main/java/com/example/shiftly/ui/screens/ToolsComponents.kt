@@ -20,10 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
-import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
@@ -72,10 +72,11 @@ internal fun ToolGroupRow(
                 .weight(1f)
                 .padding(end = 12.dp)
         ) {
-            Icon(
+            ShiftlyAnimatedIcon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (colors.isDark) PureWhite else colors.textPrimary,
+                tint = colors.iconNeutral,
+                animateOnMount = true,
                 modifier = Modifier.size(20.dp)
             )
             Text(

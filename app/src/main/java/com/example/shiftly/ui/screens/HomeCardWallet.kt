@@ -430,7 +430,7 @@ fun HomeStackedCardWallet(
                     Icon(
                         imageVector = PhosphorIcons.CreditCard,
                         contentDescription = null,
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
@@ -1126,7 +1126,7 @@ internal fun AddEditBankCardSheet(
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
                                 contentDescription = "Delete card",
-                                tint = colors.coralBright,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -1141,7 +1141,7 @@ internal fun AddEditBankCardSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary
+                            tint = colors.iconNeutral
                         )
                     }
                 }
@@ -1279,7 +1279,7 @@ internal fun AddEditBankCardSheet(
                                             PhosphorIcons.Eye
                                         },
                                         contentDescription = if (cvvVisible) "Hide CVV" else "Show CVV",
-                                        tint = colors.textSecondary,
+                                        tint = colors.iconNeutral,
                                         modifier = Modifier.size(19.dp)
                                     )
                                 }
@@ -1669,7 +1669,7 @@ private fun CardVaultPinSheet(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1724,7 +1724,7 @@ private fun CardVaultPinSheet(
                                             Icon(
                                                 imageVector = PhosphorIcons.Fingerprint,
                                                 contentDescription = "Use biometrics",
-                                                tint = colors.textSecondary,
+                                                tint = colors.iconNeutral,
                                                 modifier = Modifier.size(26.dp)
                                             )
                                         }
@@ -1748,7 +1748,7 @@ private fun CardVaultPinSheet(
                                         Icon(
                                             imageVector = PhosphorIcons.Backspace,
                                             contentDescription = "Backspace",
-                                            tint = colors.textSecondary,
+                                            tint = colors.iconNeutral,
                                             modifier = Modifier.size(22.dp)
                                         )
                                     }

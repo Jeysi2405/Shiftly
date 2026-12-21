@@ -107,6 +107,7 @@ import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
@@ -214,7 +215,8 @@ private fun LoanDueReminderBanner(
             ShiftlyAnimatedIcon(
                 imageVector = PhosphorIcons.Notifications,
                 contentDescription = null,
-                tint = accent,
+                tint = colors.iconNeutral,
+                animateOnMount = true,
                 modifier = Modifier.size(20.dp)
             )
             Column(
@@ -278,6 +280,7 @@ private fun InstallmentLoanSummaryCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ShiftlyShapes.Card)
+            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -642,7 +645,7 @@ private fun LoanPaymentEditorBottomSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -824,7 +827,7 @@ fun AddEditInstallmentLoanSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1515,7 +1518,10 @@ fun ActiveLoansScreen(
                     shape = RoundedCornerShape(20.dp),
                     color = colors.card,
                     shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
                 ) {
                     Column(
                         modifier = Modifier
@@ -1735,6 +1741,7 @@ private fun LoanPaymentRowItem(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .background(colors.card, RoundedCornerShape(14.dp))
+                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp))
                 .shiftlyPressClickable(role = Role.Button) {
                     haptics.lightTick()
                     onEdit()
@@ -1791,7 +1798,7 @@ private fun LoanPaymentRowItem(
                 Icon(
                     imageVector = PhosphorIcons.Delete,
                     contentDescription = "Delete payment",
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -1864,7 +1871,7 @@ fun LoanDetailScreen(
                         ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.Edit,
                             contentDescription = "Edit loan",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1878,7 +1885,7 @@ fun LoanDetailScreen(
                         ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.Delete,
                             contentDescription = "Delete loan",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1914,7 +1921,10 @@ fun LoanDetailScreen(
                     shape = RoundedCornerShape(20.dp),
                     color = colors.card,
                     shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
                 ) {
                     Column(
                         modifier = Modifier
@@ -2097,7 +2107,10 @@ fun LoanDetailScreen(
                         shape = ShiftlyShapes.Card,
                         color = colors.card,
                         shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ShiftlyShapes.Card)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                     ) {
                         val breakdownItems = remember(loan, entry.actualTotalPaid, balancesHidden, colors) {
                             buildList {
@@ -2182,6 +2195,7 @@ fun LoanDetailScreen(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(colors.card, RoundedCornerShape(16.dp))
+                                .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
                                 .padding(24.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -2450,10 +2464,12 @@ private fun LoanDetailNoteSection(note: String) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(
+                ShiftlyAnimatedIcon(
                     imageVector = if (copied) PhosphorIcons.Check else PhosphorIcons.Copy,
                     contentDescription = if (copied) "Copied" else "Copy note",
-                    tint = if (copied) colors.mintInk else colors.azureAccent,
+                    tint = colors.iconNeutral,
+                    triggerKey = copied,
+                    animateOnMount = true,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
@@ -2472,7 +2488,10 @@ private fun LoanDetailNoteSection(note: String) {
             shape = RoundedCornerShape(16.dp),
             color = colors.card,
             shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
         ) {
             SelectionContainer {
                 Text(
@@ -2581,7 +2600,7 @@ internal fun LoanDueDayPickerDialog(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -2694,7 +2713,7 @@ private fun LoanPayoffSimulatorSheet(
                 Icon(
                     imageVector = PhosphorIcons.Close,
                     contentDescription = "Close",
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(20.dp)
                 )
             }

@@ -34,7 +34,8 @@ internal fun isSystemAnimationEnabled(context: Context): Boolean = runCatching {
 private enum class IconMicroMotion {
     POP,
     RING,
-    SPIN
+    SPIN,
+    NUDGE
 }
 
 private fun microMotionFor(imageVector: ImageVector): IconMicroMotion = when (imageVector) {
@@ -45,12 +46,15 @@ private fun microMotionFor(imageVector: ImageVector): IconMicroMotion = when (im
     PhosphorIcons.Repeat,
     PhosphorIcons.SettingsActive,
     PhosphorIcons.SettingsInactive -> IconMicroMotion.SPIN
+    PhosphorIcons.ArrowBack,
+    PhosphorIcons.ChevronLeft,
+    PhosphorIcons.ChevronRight -> IconMicroMotion.NUDGE
     else -> IconMicroMotion.POP
 }
 
 /**
  * Centralized Material Icon renderer with lightweight tactile micro-interactions.
- * Runs a subtle spring micro-motion whenever [triggerKey] changes or [animateOnMount] is true.
+ * Runs a subtle crisp spring micro-motion whenever [triggerKey] changes or [animateOnMount] is true.
  */
 @Composable
 fun ShiftlyAnimatedIcon(
@@ -67,6 +71,7 @@ fun ShiftlyAnimatedIcon(
     val motion = remember(imageVector) { microMotionFor(imageVector) }
     val scale = remember { Animatable(1f) }
     val rotation = remember { Animatable(0f) }
+    val offsetX = remember { Animatable(0f) }
     var hasMounted by remember { mutableStateOf(false) }
 
     LaunchedEffect(triggerKey, imageVector) {
@@ -79,24 +84,24 @@ fun ShiftlyAnimatedIcon(
         when (motion) {
             IconMicroMotion.RING -> {
                 val scaleJob = launch {
-                    scale.snapTo(0.90f)
+                    scale.snapTo(0.88f)
                     scale.animateTo(
                         targetValue = 1f,
                         animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
+                            dampingRatio = 0.72f,
+                            stiffness = 620f
                         )
                     )
                 }
                 val rotJob = launch {
-                    rotation.animateTo(14f, tween(70, easing = FastOutSlowInEasing))
-                    rotation.animateTo(-12f, tween(80, easing = FastOutSlowInEasing))
-                    rotation.animateTo(7f, tween(70, easing = FastOutSlowInEasing))
+                    rotation.animateTo(13f, tween(65, easing = FastOutSlowInEasing))
+                    rotation.animateTo(-10f, tween(70, easing = FastOutSlowInEasing))
+                    rotation.animateTo(5f, tween(60, easing = FastOutSlowInEasing))
                     rotation.animateTo(
                         targetValue = 0f,
                         animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
+                            dampingRatio = 0.74f,
+                            stiffness = 600f
                         )
                     )
                 }
@@ -110,18 +115,18 @@ fun ShiftlyAnimatedIcon(
                     scale.animateTo(
                         targetValue = 1f,
                         animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
+                            dampingRatio = 0.74f,
+                            stiffness = 620f
                         )
                     )
                 }
                 val rotJob = launch {
-                    rotation.snapTo(-45f)
+                    rotation.snapTo(-40f)
                     rotation.animateTo(
                         targetValue = 0f,
                         animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow
+                            dampingRatio = 0.76f,
+                            stiffness = 500f
                         )
                     )
                 }
@@ -129,13 +134,39 @@ fun ShiftlyAnimatedIcon(
                 rotJob.join()
             }
 
+            IconMicroMotion.NUDGE -> {
+                val scaleJob = launch {
+                    scale.snapTo(0.90f)
+                    scale.animateTo(
+                        targetValue = 1f,
+                        animationSpec = spring(
+                            dampingRatio = 0.76f,
+                            stiffness = 640f
+                        )
+                    )
+                }
+                val nudgeJob = launch {
+                    val startOffset = if (imageVector == PhosphorIcons.ChevronRight) -6f else 6f
+                    offsetX.snapTo(startOffset)
+                    offsetX.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.76f,
+                            stiffness = 640f
+                        )
+                    )
+                }
+                scaleJob.join()
+                nudgeJob.join()
+            }
+
             IconMicroMotion.POP -> {
                 scale.snapTo(0.84f)
                 scale.animateTo(
                     targetValue = 1f,
                     animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium
+                        dampingRatio = 0.72f,
+                        stiffness = 620f
                     )
                 )
             }
@@ -151,6 +182,7 @@ fun ShiftlyAnimatedIcon(
             scaleX = scale.value
             scaleY = scale.value
             rotationZ = rotation.value
+            translationX = offsetX.value
         }
     )
 }

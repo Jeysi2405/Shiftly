@@ -207,7 +207,7 @@ fun RecurringBillsScreenContent(
                         Icon(
                             imageVector = PhosphorIcons.EventRepeat,
                             contentDescription = null,
-                            tint = colors.textSecondary.copy(alpha = 0.7f),
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(28.dp)
                         )
                         Text(

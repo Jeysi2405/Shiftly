@@ -75,6 +75,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.shiftly.ui.components.icons.PhosphorIcons
+import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private const val DEVELOPER_FEEDBACK_EMAIL = "jameschristian.huelar24@gmail.com"
@@ -448,10 +449,11 @@ private fun SettingsScreenContent(
                         },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(
+                        ShiftlyAnimatedIcon(
                             imageVector = PhosphorIcons.ArrowBack,
                             contentDescription = "Back",
-                            tint = if (colors.isDark) PureWhite else colors.textPrimary,
+                            tint = colors.iconNeutral,
+                            animateOnMount = true,
                             modifier = Modifier.size(22.dp)
                         )
                     }

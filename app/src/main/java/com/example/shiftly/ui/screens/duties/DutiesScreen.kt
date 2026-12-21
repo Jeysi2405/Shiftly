@@ -425,7 +425,7 @@ fun DutiesScreenContent(
                     Icon(
                         imageVector = PhosphorIcons.ArrowDown,
                         contentDescription = null,
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier
                             .size(20.dp)
                             .rotate(historyChevronRotation)

@@ -70,6 +70,7 @@ import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyCard
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
@@ -119,6 +120,7 @@ fun SplitBillSummaryCard(
             .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
             .clip(ShiftlyShapes.Card)
             .background(colors.card)
+            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -279,7 +281,7 @@ fun NewSplitBillSheetContent(
                 Icon(
                     imageVector = PhosphorIcons.Close,
                     contentDescription = "Close",
-                    tint = colors.textSecondary
+                    tint = colors.iconNeutral
                 )
             }
         }
@@ -422,7 +424,7 @@ fun NewSplitBillSheetContent(
                             Icon(
                                 imageVector = PhosphorIcons.Remove,
                                 contentDescription = null,
-                                tint = if (personCount > 2) colors.textPrimary else colors.disabledContent,
+                                tint = if (personCount > 2) colors.iconNeutral else colors.iconNeutral.copy(alpha = 0.35f),
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -459,7 +461,7 @@ fun NewSplitBillSheetContent(
                             Icon(
                                 imageVector = PhosphorIcons.Add,
                                 contentDescription = null,
-                                tint = if (personCount < 20) colors.textPrimary else colors.disabledContent,
+                                tint = if (personCount < 20) colors.iconNeutral else colors.iconNeutral.copy(alpha = 0.35f),
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -564,7 +566,7 @@ fun SplitBillEmptyCard() {
         Icon(
             imageVector = PhosphorIcons.ReceiptLong,
             contentDescription = null,
-            tint = colors.textSecondary.copy(alpha = 0.7f),
+            tint = colors.iconNeutral,
             modifier = Modifier.size(28.dp)
         )
         Text(
@@ -676,7 +678,7 @@ fun SplitBillLogItemCard(
                 Icon(
                     imageVector = PhosphorIcons.DeleteOutline,
                     contentDescription = "Delete ${bill.title}",
-                    tint = colors.textSecondary,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -938,7 +940,7 @@ private fun SplitParticipantRow(
                 Icon(
                     imageVector = if (participant.hasPaid) PhosphorIcons.Check else PhosphorIcons.Close,
                     contentDescription = if (participant.hasPaid) "Paid" else "Unpaid",
-                    tint = statusColor,
+                    tint = colors.iconNeutral,
                     modifier = Modifier.size(18.dp)
                 )
             }

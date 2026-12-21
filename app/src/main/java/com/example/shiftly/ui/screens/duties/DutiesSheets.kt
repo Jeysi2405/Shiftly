@@ -1301,7 +1301,7 @@ fun ShiftDayPreviewBottomSheet(
                             Icon(
                                 imageVector = PhosphorIcons.Delete,
                                 contentDescription = "Delete shift",
-                                tint = colors.coralBright,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -1312,7 +1312,7 @@ fun ShiftDayPreviewBottomSheet(
                             Icon(
                                 imageVector = PhosphorIcons.Close,
                                 contentDescription = "Close",
-                                tint = colors.textSecondary,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -1335,7 +1335,7 @@ fun ShiftDayPreviewBottomSheet(
                     Icon(
                         imageVector = PhosphorIcons.AccessTime,
                         contentDescription = null,
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))

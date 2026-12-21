@@ -365,7 +365,7 @@ fun SplitBillScreenContent(
                         Icon(
                             imageVector = PhosphorIcons.CalendarToday,
                             contentDescription = "Select month and year",
-                            tint = colors.textSecondary,
+                            tint = colors.iconNeutral,
                             modifier = Modifier.size(22.dp)
                         )
                     }

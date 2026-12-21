@@ -94,6 +94,7 @@ import com.example.shiftly.ui.components.ShiftlyFormSelectorField
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.screens.formatHomeCurrency
@@ -974,7 +975,7 @@ private fun ActiveLoansStepContent(
                     Icon(
                         imageVector = PhosphorIcons.Add,
                         contentDescription = null,
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -1086,7 +1087,7 @@ private fun NotificationsStepContent(
                             PhosphorIcons.NotificationsNone
                         },
                         contentDescription = null,
-                        tint = colors.textSecondary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -1220,7 +1221,10 @@ private fun LegalPreviewBox(
             shape = RoundedCornerShape(14.dp),
             color = colors.card,
             shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp))
         ) {
             Column(
                 modifier = Modifier

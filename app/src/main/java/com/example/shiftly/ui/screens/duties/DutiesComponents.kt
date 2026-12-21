@@ -71,7 +71,9 @@ import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
@@ -197,7 +199,7 @@ fun TimeBreakdownCard(
                                 Icon(
                                     imageVector = PhosphorIcons.Edit,
                                     contentDescription = "Edit hourly rate",
-                                    tint = colors.textSecondary,
+                                    tint = colors.iconNeutral,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -559,6 +561,7 @@ fun EditHourlyRateBottomSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlySheetEntrance()
                 .smokedGlassSheet(shape = SmokedSheetTopShape)
         ) {
             Column(
@@ -596,7 +599,7 @@ fun EditHourlyRateBottomSheet(
                             Icon(
                                 imageVector = PhosphorIcons.Close,
                                 contentDescription = "Close",
-                                tint = colors.textSecondary,
+                                tint = colors.iconNeutral,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -911,7 +914,10 @@ fun ShiftHistoryEmptyCard() {
         shape = RoundedCornerShape(16.dp),
         color = colors.card,
         shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
     ) {
         Box(
             modifier = Modifier
@@ -1014,6 +1020,13 @@ fun ShiftHistoryItemCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
+                .then(
+                    if (containerColor == colors.card) {
+                        Modifier.shiftlyCardDepthOutline(shape)
+                    } else {
+                        Modifier
+                    }
+                )
                 .clickable(onClick = onEditNote)
         ) {
             Column(
