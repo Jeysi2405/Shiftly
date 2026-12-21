@@ -79,6 +79,7 @@ fun ToolsScreen(
     repository: ShiftlyRepository,
     onOpenExpense: () -> Unit,
     onOpenSplitBill: () -> Unit,
+    onOpenUtang: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
     onOpenRecurringBills: () -> Unit = {},
     onOpenPayrollTracker: () -> Unit = {},
@@ -86,107 +87,22 @@ fun ToolsScreen(
     onQuickAddExpense: () -> Unit = onOpenExpense,
     onShowMessage: (String) -> Unit = {}
 ) {
-    val colors = ShiftlyColors.current
     val viewModel: ToolsViewModel = viewModel(factory = ToolsViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val haptics = LocalHapticFeedback.current
 
-    var showUtangSheet by remember { mutableStateOf(false) }
-    var showUtangHistorySheet by remember { mutableStateOf(false) }
-
-    val onOpenUtangTracker = remember { { showUtangSheet = true } }
     val onOpenInstallmentLoans = remember(onOpenLoans) { { onOpenLoans() } }
 
     ToolsScreenContent(
         state = state,
         onOpenExpense = onOpenExpense,
         onOpenSplitBill = onOpenSplitBill,
-        onOpenUtangTracker = onOpenUtangTracker,
+        onOpenUtangTracker = onOpenUtang,
         onOpenInstallmentLoans = onOpenInstallmentLoans,
         onOpenRecurringBills = onOpenRecurringBills,
         onOpenPayrollTracker = onOpenPayrollTracker,
         onOpenWallets = onOpenWallets,
         onQuickAddExpense = onQuickAddExpense
     )
-
-    if (showUtangSheet) {
-        ShiftlyToolSheetContainer(
-            title = "Utang",
-            onDismiss = { showUtangSheet = false },
-            trailingContent = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
-                            .oledFlatSurface(
-                                shape = CircleShape,
-                                backgroundColor = colors.cardElevated,
-                                borderColor = colors.border
-                            )
-                            .shiftlyPressClickable(role = Role.Button) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                showUtangHistorySheet = true
-                            }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.History,
-                            contentDescription = null,
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "History",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = TikTokSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1
-                        )
-                    }
-                    IconButton(
-                        onClick = { showUtangSheet = false },
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close",
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        ) {
-            UtangSheetContent(
-                currencySymbol = state.currencySymbol,
-                entries = state.iouEntries,
-                onSaveEntries = { updated ->
-                    viewModel.updateIouEntries(updated)
-                    onShowMessage("Utang saved")
-                },
-                onDismiss = { showUtangSheet = false }
-            )
-        }
-    }
-
-    if (showUtangHistorySheet) {
-        UtangHistoryBottomSheet(
-            currencySymbol = state.currencySymbol,
-            entries = state.iouEntries,
-            onSaveEntries = { updated ->
-                viewModel.updateIouEntries(updated)
-            },
-            onDismiss = { showUtangHistorySheet = false }
-        )
-    }
 }
 
 private data class ToolTileSpec(

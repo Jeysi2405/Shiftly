@@ -200,6 +200,7 @@ import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.payroll.PayrollTrackerScreen
 import com.example.shiftly.ui.screens.profile.ProfileScreen
 import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
+import com.example.shiftly.ui.screens.utang.UtangScreen
 import com.example.shiftly.ui.screens.wallets.WalletsScreen
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
@@ -332,6 +333,7 @@ private fun MainDashboardShell(
         currentRoute == Screen.RecurringBills.route ||
         currentRoute == Screen.PayrollTracker.route ||
         currentRoute == Screen.Wallets.route ||
+        currentRoute == Screen.Utang.route ||
         currentRoute?.startsWith("loan_detail") == true ||
         currentRoute?.startsWith("edit_loan") == true
 
@@ -608,6 +610,11 @@ private fun MainDashboardShell(
                                     isQuickActionSheetOpen = true
                                 },
                                 onOpenSplitBill = onOpenSplitBill,
+                                onOpenUtang = {
+                                    navController.navigate(Screen.Utang.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onOpenLoans = { navController.navigate(Screen.ActiveLoans.route) },
                                 onOpenRecurringBills = {
                                     navController.navigate(Screen.RecurringBills.route) {
@@ -769,7 +776,8 @@ private fun MainDashboardShell(
                             RecurringBillsScreen(
                                 repository = repository,
                                 onBack = onPopBack,
-                                onShowMessage = showMessage
+                                onShowMessage = showMessage,
+                                onShowUndoMessage = showUndoMessage
                             )
                         }
                     }
@@ -787,7 +795,18 @@ private fun MainDashboardShell(
                             WalletsScreen(
                                 repository = repository,
                                 onBack = onPopBack,
-                                onShowMessage = showMessage
+                                onShowMessage = showMessage,
+                                onShowUndoMessage = showUndoMessage
+                            )
+                        }
+                    }
+                    composable(Screen.Utang.route) {
+                        Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
+                            UtangScreen(
+                                repository = repository,
+                                onBack = onPopBack,
+                                onShowMessage = showMessage,
+                                onShowUndoMessage = showUndoMessage
                             )
                         }
                     }

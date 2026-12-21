@@ -100,6 +100,12 @@ sealed class Screen(
         icon = Icons.Outlined.AccountBalanceWallet
     )
 
+    data object Utang : Screen(
+        route = "utang",
+        label = "Utang",
+        icon = Icons.Outlined.AccountBalanceWallet
+    )
+
     companion object {
         val bottomNavItems: List<Screen> by lazy {
             listOf(Home, Tools)

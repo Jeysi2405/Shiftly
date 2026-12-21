@@ -1001,7 +1001,7 @@ private fun CardSecretRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddEditBankCardSheet(
+internal fun AddEditBankCardSheet(
     currencySymbol: String,
     existingCard: BankCardEntity?,
     onDismiss: () -> Unit,

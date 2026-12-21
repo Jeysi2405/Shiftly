@@ -106,8 +106,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.5.6",
+            versionName = "4.5.7",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Turned Utang into a full screen matching other tools",
+                "Made Split bill, Recurring bills, and Wallets flat and uniform",
+                "Fixed Wallets so cards added on Home show up right away",
+                "Reused shared pickers for category, month, year, and due day",
+                "Removed borders and divider lines across all tool screens"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.5.6",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added a full custom color picker for bank cards",
                 "Added a live card preview while adding or editing",

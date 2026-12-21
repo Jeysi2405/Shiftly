@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 @Immutable
 data class SplitBillUiState(
     val currencySymbol: String = "₱",
+    val balancesHidden: Boolean = false,
     val selectedMonth: YearMonth = YearMonth.now(),
     val availableYears: List<Int> = ShiftlyFormatters.defaultSelectableYears(),
     val billsWithParticipants: List<SplitBillWithParticipants> = emptyList(),
@@ -54,9 +55,10 @@ class SplitBillViewModel(
 
     val uiState: StateFlow<SplitBillUiState> = combine(
         repository.currencySymbol,
+        repository.balancesHidden,
         repository.allSplitBills,
         _selectedMonth
-    ) { currency, allBills, selectedMonth ->
+    ) { currency, hidden, allBills, selectedMonth ->
         val filteredBills = filterBillsByMonth(allBills, selectedMonth)
         val summary = SplitBillMath.summarizeAllParticipants(filteredBills)
         val dataYears = allBills.map { LocalDate.ofEpochDay(it.bill.dateEpochDay).year }
@@ -64,6 +66,7 @@ class SplitBillViewModel(
 
         SplitBillUiState(
             currencySymbol = currency,
+            balancesHidden = hidden,
             selectedMonth = selectedMonth,
             availableYears = years,
             billsWithParticipants = filteredBills,

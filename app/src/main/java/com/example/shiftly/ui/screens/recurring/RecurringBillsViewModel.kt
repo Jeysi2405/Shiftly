@@ -32,6 +32,7 @@ data class RecurringBillUiItem(
 @Immutable
 data class RecurringBillsUiState(
     val currencySymbol: String = "₱",
+    val balancesHidden: Boolean = false,
     val currentMonthLabel: String = "",
     val monthlyTotal: Double = 0.0,
     val unpaidTotal: Double = 0.0,
@@ -57,9 +58,10 @@ class RecurringBillsViewModel(
 
     val uiState: StateFlow<RecurringBillsUiState> = combine(
         repository.currencySymbol,
+        repository.balancesHidden,
         repository.allRecurringBills,
         repository.allExpenses
-    ) { currency, bills, expenses ->
+    ) { currency, hidden, bills, expenses ->
         val today = LocalDate.now()
         val currentMonth = YearMonth.from(today)
         val currentMonthKey = currentMonth.toString()
@@ -98,6 +100,7 @@ class RecurringBillsViewModel(
 
         RecurringBillsUiState(
             currencySymbol = currency,
+            balancesHidden = hidden,
             currentMonthLabel = monthLabel,
             monthlyTotal = bills.sumOf { it.amount.coerceAtLeast(0.0) },
             unpaidTotal = unpaid.sumOf { it.entity.amount.coerceAtLeast(0.0) },
@@ -120,13 +123,14 @@ class RecurringBillsViewModel(
         amount: Double,
         category: String,
         dueDayOfMonth: Int,
-        note: String
+        note: String,
+        onInserted: (Long) -> Unit = {}
     ) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty() || !amount.isFinite() || amount <= 0.0) return
         viewModelScope.launch {
             if (existing == null) {
-                repository.insertRecurringBill(
+                val id = repository.insertRecurringBill(
                     RecurringBillEntity(
                         title = cleanTitle,
                         amount = amount,
@@ -136,6 +140,7 @@ class RecurringBillsViewModel(
                         createdAtMillis = System.currentTimeMillis()
                     )
                 )
+                onInserted(id)
             } else {
                 repository.updateRecurringBill(
                     existing.copy(
@@ -153,6 +158,22 @@ class RecurringBillsViewModel(
     fun deleteBill(bill: RecurringBillEntity) {
         viewModelScope.launch {
             repository.deleteRecurringBill(bill)
+        }
+    }
+
+    fun restoreBill(bill: RecurringBillEntity) {
+        viewModelScope.launch {
+            repository.insertRecurringBill(bill)
+        }
+    }
+
+    fun deleteBillById(id: Long) {
+        if (id <= 0L) return
+        viewModelScope.launch {
+            val target = uiState.value.let { s ->
+                (s.unpaidBills + s.paidBills).firstOrNull { it.entity.id == id }?.entity
+            }
+            if (target != null) repository.deleteRecurringBill(target)
         }
     }
 
