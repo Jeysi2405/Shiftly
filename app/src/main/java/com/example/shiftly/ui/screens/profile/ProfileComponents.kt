@@ -1,7 +1,12 @@
 package com.example.shiftly.ui.screens.profile
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -125,6 +130,12 @@ fun SettingsAppearanceCard(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    var isExpanded by remember { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "appearanceChevronRotation"
+    )
     val trackShape = CircleShape
     val pillShape = CircleShape
     val subtitle = when (selectedMode) {
@@ -134,13 +145,17 @@ fun SettingsAppearanceCard(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .shiftlyPressClickable(role = Role.Button) {
+                    haptics.lightTick()
+                    isExpanded = !isExpanded
+                }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -171,61 +186,76 @@ fun SettingsAppearanceCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            Icon(
+                imageVector = PhosphorIcons.ArrowDown,
+                contentDescription = if (isExpanded) "Collapse appearance options" else "Expand appearance options",
+                tint = colors.textMuted,
+                modifier = Modifier
+                    .size(18.dp)
+                    .graphicsLayer { rotationZ = chevronRotation }
+            )
         }
 
-        // Single flat pill track with one solid active pill (zero nested borders)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(trackShape)
-                .background(colors.inputSurface, trackShape)
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        AnimatedVisibility(
+            visible = isExpanded,
+            enter = expandVertically(animationSpec = tween(220)) + fadeIn(animationSpec = tween(180)),
+            exit = shrinkVertically(animationSpec = tween(180)) + fadeOut(animationSpec = tween(140))
         ) {
-            AppThemeMode.entries.forEach { mode ->
-                val isSelected = mode == selectedMode
-                val icon = when (mode) {
-                    AppThemeMode.DARK -> if (isSelected) PhosphorIcons.DarkModeFill else PhosphorIcons.DarkMode
-                    AppThemeMode.LIGHT -> if (isSelected) PhosphorIcons.LightModeFill else PhosphorIcons.LightMode
-                    AppThemeMode.SYSTEM -> if (isSelected) PhosphorIcons.BrightnessAutoFill else PhosphorIcons.BrightnessAuto
-                }
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .clip(pillShape)
-                        .background(
-                            color = if (isSelected) colors.azurePrimary else Color.Transparent,
-                            shape = pillShape
-                        )
-                        .shiftlyPressClickable(role = Role.RadioButton) {
-                            if (!isSelected) {
-                                haptics.lightTick()
-                                onSelectMode(mode)
+            // Single flat pill track with one solid active pill (zero nested borders)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
+                    .clip(trackShape)
+                    .background(colors.inputSurface, trackShape)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                AppThemeMode.entries.forEach { mode ->
+                    val isSelected = mode == selectedMode
+                    val icon = when (mode) {
+                        AppThemeMode.DARK -> if (isSelected) PhosphorIcons.DarkModeFill else PhosphorIcons.DarkMode
+                        AppThemeMode.LIGHT -> if (isSelected) PhosphorIcons.LightModeFill else PhosphorIcons.LightMode
+                        AppThemeMode.SYSTEM -> if (isSelected) PhosphorIcons.BrightnessAutoFill else PhosphorIcons.BrightnessAuto
+                    }
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .clip(pillShape)
+                            .background(
+                                color = if (isSelected) colors.azurePrimary else Color.Transparent,
+                                shape = pillShape
+                            )
+                            .shiftlyPressClickable(role = Role.RadioButton) {
+                                if (!isSelected) {
+                                    haptics.lightTick()
+                                    onSelectMode(mode)
+                                }
                             }
-                        }
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
-                        .semantics { selected = isSelected },
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (isSelected) colors.onAccent else colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = mode.label,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 13.sp
-                        ),
-                        color = if (isSelected) colors.onAccent else colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                            .semantics { selected = isSelected },
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = if (isSelected) colors.onAccent else colors.textSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = mode.label,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = DmSansFontFamily,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                fontSize = 13.sp
+                            ),
+                            color = if (isSelected) colors.onAccent else colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

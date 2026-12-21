@@ -371,6 +371,7 @@ fun HomeStackedCardWallet(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 28.dp)
                 .padding(horizontal = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -409,36 +410,6 @@ fun HomeStackedCardWallet(
                         )
                     }
                 }
-            }
-
-            Row(
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .shiftlyPressClickable(role = Role.Button) {
-                        haptics.lightTick()
-                        editingCard = null
-                        showAddEditSheet = true
-                    }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Icon(
-                    imageVector = PhosphorIcons.Add,
-                    contentDescription = "Add card",
-                    tint = colors.azureAccent,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = "Add",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.azureAccent
-                )
             }
         }
 

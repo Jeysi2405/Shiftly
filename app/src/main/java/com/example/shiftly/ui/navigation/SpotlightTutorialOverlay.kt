@@ -88,8 +88,8 @@ private val SPOTLIGHT_STEPS = listOf(
         isCircle = false
     ),
     SpotlightStepItem(
-        title = "Profile",
-        description = "Profile manages settings, backups, preferences, and app updates.",
+        title = "Settings",
+        description = "Settings manages backups, preferences, and app updates.",
         isCircle = false
     )
 )

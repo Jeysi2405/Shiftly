@@ -106,8 +106,20 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.6.1",
+            versionName = "4.6.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Updated the app icon to the new crisp white and blue logo on pitch black",
+                "Changed the center + button in the bottom bar to a dark blue gradient",
+                "Removed the shift timer from the Home screen",
+                "Renamed the Profile tab back to Settings with the gear icon",
+                "Made Appearance options in Settings stay collapsed until tapped",
+                "Removed the + Add button next to Wallet and the small logo on Home"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.6.1",
+            publishedDate = "Dec 21, 2026",
             changes = listOf(
                 "Redesigned the bottom bar with Home, Tools, a center + button, Activity, and Profile",
                 "Moved Recent Activity from Home into its own Activity tab",

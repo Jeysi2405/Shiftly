@@ -896,30 +896,19 @@ fun HomeAppBarHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Text(
+            text = "Shifty",
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontFamily = SpaceGroteskFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp,
+                lineHeight = 28.sp
+            ),
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() }
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_shiftly_logo_mark),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(colors.textPrimary),
-                modifier = Modifier.size(28.dp)
-            )
-            Text(
-                text = "Shifty",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = SpaceGroteskFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    lineHeight = 26.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        )
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             val bellInteraction = remember { MutableInteractionSource() }
@@ -1523,196 +1512,72 @@ fun HomePayAndLoansRow(
 }
 
 /**
- * Slim borderless interactive strip for active shifts (running pay/timer) or bills due soon.
+ * Slim borderless interactive strip for bills due soon.
  */
 @Composable
 fun HomeLiveActionStrip(
-    liveShiftStartMillis: Long,
-    defaultHourlyRate: Double,
     dueSoonBill: HomeUpcomingBillItem?,
     currencySymbol: String,
     balancesHidden: Boolean,
-    onClockInClick: () -> Unit,
-    onStopShiftClick: () -> Unit,
     onBillClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val bill = dueSoonBill ?: return
     val colors = ShiftlyColors.current
-    val isShiftLive = liveShiftStartMillis > 0L
-
-    var nowMillis by remember(liveShiftStartMillis) { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(isShiftLive) {
-        while (isShiftLive) {
-            delay(1_000L)
-            nowMillis = System.currentTimeMillis()
-        }
-    }
-
-    if (isShiftLive) {
-        val elapsedSeconds = ((nowMillis - liveShiftStartMillis).coerceAtLeast(0L)) / 1_000L
-        val hrs = elapsedSeconds / 3_600L
-        val mins = (elapsedSeconds % 3_600L) / 60L
-        val secs = elapsedSeconds % 60L
-        val timerLabel = String.format(Locale.US, "%02d:%02d:%02d", hrs, mins, secs)
-        val runningPay = (elapsedSeconds / 3_600.0) * defaultHourlyRate.coerceAtLeast(0.0)
-
+    val accent = if (bill.isOverdue) colors.coralBright else colors.azureAccent
+    val textAccent = if (bill.isOverdue) colors.coralTextOnSurface else colors.azureAccent
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .oledFlatSurface(
+                shape = RoundedCornerShape(16.dp),
+                backgroundColor = colors.card,
+                borderColor = Color.Transparent
+            )
+            .shiftlyPressClickable(role = Role.Button, onClick = onBillClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .oledFlatSurface(
-                    shape = RoundedCornerShape(16.dp),
-                    backgroundColor = colors.card,
-                    borderColor = Color.Transparent
-                )
-                .shiftlyPressClickable(role = Role.Button, onClick = onStopShiftClick)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(colors.mintBright)
-                )
-                Text(
-                    text = "Live shift · $timerLabel",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(accent)
+            )
             Text(
-                text = if (balancesHidden) {
-                    "$currencySymbol ••• · End"
-                } else {
-                    "${formatHomeCurrency(currencySymbol, runningPay)} · End"
-                },
+                text = "${bill.title} · ${bill.dueLabel}",
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = DmSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    fontFeatureSettings = "tnum"
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
                 ),
-                color = colors.mintTextOnSurface,
-                maxLines = 1
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
-    } else if (dueSoonBill != null) {
-        val accent = if (dueSoonBill.isOverdue) colors.coralBright else colors.azureAccent
-        val textAccent = if (dueSoonBill.isOverdue) colors.coralTextOnSurface else colors.azureAccent
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .oledFlatSurface(
-                    shape = RoundedCornerShape(16.dp),
-                    backgroundColor = colors.card,
-                    borderColor = Color.Transparent
-                )
-                .shiftlyPressClickable(role = Role.Button, onClick = onBillClick)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(accent)
-                )
-                Text(
-                    text = "${dueSoonBill.title} · ${dueSoonBill.dueLabel}",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text(
-                text = if (balancesHidden) {
-                    "$currencySymbol ••• · Pay"
-                } else {
-                    "${formatHomeCurrency(currencySymbol, dueSoonBill.amount)} · Pay"
-                },
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = DmSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    fontFeatureSettings = "tnum"
-                ),
-                color = textAccent,
-                maxLines = 1
-            )
-        }
-    } else {
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .oledFlatSurface(
-                    shape = RoundedCornerShape(16.dp),
-                    backgroundColor = colors.card,
-                    borderColor = Color.Transparent
-                )
-                .shiftlyPressClickable(role = Role.Button, onClick = onClockInClick)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = PhosphorIcons.Schedule,
-                    contentDescription = null,
-                    tint = colors.azureAccent,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = "Shift timer",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp
-                    ),
-                    color = colors.textSecondaryStrong,
-                    maxLines = 1
-                )
-            }
-            Text(
-                text = "Clock in",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = DmSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                ),
-                color = colors.azureAccent,
-                maxLines = 1
-            )
-        }
+        Text(
+            text = if (balancesHidden) {
+                "$currencySymbol ••• · Pay"
+            } else {
+                "${formatHomeCurrency(currencySymbol, bill.amount)} · Pay"
+            },
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = DmSansFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                fontFeatureSettings = "tnum"
+            ),
+            color = textAccent,
+            maxLines = 1
+        )
     }
 }
 

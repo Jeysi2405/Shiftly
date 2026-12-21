@@ -3403,7 +3403,15 @@ fun FloatingPillBottomBar(
                                     scaleY = fabScale
                                 }
                                 .clip(CircleShape)
-                                .background(colors.textPrimary, CircleShape)
+                                .background(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(
+                                            Color(0xFF0B1F4D),
+                                            Color(0xFF1D4ED8)
+                                        )
+                                    ),
+                                    shape = CircleShape
+                                )
                                 .clickable(
                                     interactionSource = fabInteraction,
                                     indication = null,
@@ -3420,7 +3428,7 @@ fun FloatingPillBottomBar(
                             ShiftlyAnimatedIcon(
                                 imageVector = PhosphorIcons.Add,
                                 contentDescription = null,
-                                tint = colors.card,
+                                tint = Color.White,
                                 animateOnMount = false,
                                 modifier = Modifier
                                     .size(22.dp)

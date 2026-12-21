@@ -116,14 +116,6 @@ fun HomeScreen(
         onOpenSettings = onOpenSettings,
         onLogShiftClick = onLogShiftClick,
         onToggleBalancesHidden = { viewModel.toggleBalancesHidden(state.balancesHidden) },
-        onClockInLiveShift = {
-            viewModel.clockInLiveShift()
-            onShowMessage("Live shift timer started")
-        },
-        onStopLiveShift = {
-            viewModel.stopLiveShift()
-            onLogShiftClick()
-        },
         onSaveCard = { id, bank, balance, holder, number, cvv, validThru, style, existing ->
             viewModel.saveBankCard(id, bank, balance, holder, number, cvv, validThru, style, existing)
         },
@@ -190,8 +182,6 @@ fun HomeScreenContent(
     onOpenSettings: () -> Unit = {},
     onLogShiftClick: () -> Unit = onNavigateToDuties,
     onToggleBalancesHidden: () -> Unit = {},
-    onClockInLiveShift: () -> Unit = {},
-    onStopLiveShift: () -> Unit = {},
     onSaveCard: (
         id: Long,
         bankName: String,
@@ -307,17 +297,15 @@ fun HomeScreenContent(
                 )
             }
 
-            item(key = "live_action_strip", contentType = "live_action_strip") {
-                HomeLiveActionStrip(
-                    liveShiftStartMillis = state.liveShiftStartMillis,
-                    defaultHourlyRate = state.defaultHourlyRate,
-                    dueSoonBill = state.dueSoonBill,
-                    currencySymbol = currency,
-                    balancesHidden = state.balancesHidden,
-                    onClockInClick = onClockInLiveShift,
-                    onStopShiftClick = onStopLiveShift,
-                    onBillClick = onNavigateToRecurringBills
-                )
+            if (state.dueSoonBill != null) {
+                item(key = "live_action_strip", contentType = "live_action_strip") {
+                    HomeLiveActionStrip(
+                        dueSoonBill = state.dueSoonBill,
+                        currencySymbol = currency,
+                        balancesHidden = state.balancesHidden,
+                        onBillClick = onNavigateToRecurringBills
+                    )
+                }
             }
 
             if (attentionItems.isNotEmpty()) {

@@ -53,9 +53,9 @@ sealed class Screen(
     data object Profile : Screen(
         route = "profile",
         label = "Settings",
-        icon = PhosphorIcons.Person,
-        activeIcon = PhosphorIcons.PersonActive,
-        navLabel = "Profile"
+        icon = PhosphorIcons.SettingsInactive,
+        activeIcon = PhosphorIcons.SettingsActive,
+        navLabel = "Settings"
     )
 
     data object ActiveLoans : Screen(

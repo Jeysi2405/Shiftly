@@ -481,18 +481,6 @@ class HomeViewModel(
         }
     }
 
-    fun clockInLiveShift() {
-        viewModelScope.launch {
-            repository.clockInLiveShift(System.currentTimeMillis())
-        }
-    }
-
-    fun stopLiveShift() {
-        viewModelScope.launch {
-            repository.clearLiveShift()
-        }
-    }
-
     fun saveBankCard(
         id: Long = 0L,
         bankName: String,
