@@ -104,6 +104,7 @@ fun DutiesScreen(
         onToggleNetDeductions = viewModel::toggleShowNetAfterDeductions,
         onSelectMonth = { viewModel.selectCalendarMonth(it) },
         onSelectYear = { viewModel.selectCalendarYear(it) },
+        onSelectMonthYear = { year, month -> viewModel.selectCalendarMonthYear(year, month) },
         onSelectCalendarDate = { clickedDate ->
             val existingShift = state.shiftsByEpochDay[clickedDate.toEpochDay()]
             if (existingShift != null) {
@@ -285,6 +286,7 @@ fun DutiesScreenContent(
     onToggleNetDeductions: (Boolean) -> Unit = {},
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
+    onSelectMonthYear: ((year: Int, monthValue: Int) -> Unit)? = null,
     onSelectCalendarDate: (LocalDate) -> Unit = {},
     onEditShift: (ShiftEntity) -> Unit = {},
     onDeleteShift: (ShiftEntity) -> Unit = {},
@@ -292,7 +294,7 @@ fun DutiesScreenContent(
     todayOverride: LocalDate? = null
 ) {
     val colors = ShiftlyColors.current
-    var isHistoryExpanded by rememberSaveable { mutableStateOf(true) }
+    var isHistoryExpanded by rememberSaveable { mutableStateOf(false) }
     val historyChevronRotation by animateFloatAsState(
         targetValue = if (isHistoryExpanded) 180f else 0f,
         label = "historyChevronRotation"
@@ -371,6 +373,7 @@ fun DutiesScreenContent(
                         availableYears = state.availableYears,
                         onSelectMonth = onSelectMonth,
                         onSelectYear = onSelectYear,
+                        onSelectMonthYear = onSelectMonthYear,
                         onSelectDate = onSelectCalendarDate,
                         todayOverride = todayOverride
                     )

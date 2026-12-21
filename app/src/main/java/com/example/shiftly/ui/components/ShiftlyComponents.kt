@@ -9,6 +9,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -930,60 +932,12 @@ fun ShiftlyDatePickerDialog(
         (minY..maxY).toList()
     }
     val months = remember { (1..12).toList() }
-    val quickChips = remember(today) {
-        listOf(
-            "Today" to today,
-            "Yesterday" to today.minusDays(1),
-            "Tomorrow" to today.plusDays(1)
-        )
-    }
 
     ShiftlyPickerBottomSheetShell(
         title = title ?: "Select date",
         onDismiss = onDismiss,
         onConfirm = { onConfirm(selectedDate) }
     ) {
-        // One-tap quick date chips
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            quickChips.forEach { (chipLabel, chipDate) ->
-                val isChipSelected = selectedDate == chipDate
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .clip(ControlBoxShape)
-                        .background(
-                            color = if (isChipSelected) colors.azurePrimary else colors.inputSurface,
-                            shape = ControlBoxShape
-                        )
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            selectedDate = chipDate
-                            displayedMonth = YearMonth.from(chipDate)
-                            pendingYear = chipDate.year
-                            pickerMode = DatePickerViewMode.CALENDAR
-                        }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = chipLabel,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = if (isChipSelected) FontWeight.Bold else FontWeight.Medium,
-                            fontSize = 13.sp
-                        ),
-                        color = if (isChipSelected) colors.onAccent else colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-
         // Month & year switcher + 48.dp arrows
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1545,6 +1499,375 @@ fun ShiftlyTimePickerDialog(
                     }
                 )
             }
+        }
+    }
+}
+
+/**
+ * Two-step sliding manual time range picker:
+ * Step 1 prompts Start time with a single "Next" button;
+ * slides horizontally to Step 2 (End time) with a single "Done" button.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShiftlyManualTimeRangeDialog(
+    initialStartHour: Int,
+    initialStartMinute: Int,
+    initialEndHour: Int,
+    initialEndMinute: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
+
+    var isEndStep by remember { mutableStateOf(false) }
+    var startHour by remember(initialStartHour) { mutableIntStateOf(initialStartHour.coerceIn(0, 23)) }
+    var startMinute by remember(initialStartMinute) { mutableIntStateOf(initialStartMinute.coerceIn(0, 59)) }
+    var endHour by remember(initialEndHour) { mutableIntStateOf(initialEndHour.coerceIn(0, 23)) }
+    var endMinute by remember(initialEndMinute) { mutableIntStateOf(initialEndMinute.coerceIn(0, 59)) }
+    var editingHour by remember(isEndStep) { mutableStateOf(true) }
+    var useKeyboardInput by remember { mutableStateOf(false) }
+
+    val activeHour24 = if (isEndStep) endHour else startHour
+    val activeMinute = if (isEndStep) endMinute else startMinute
+    val isPm = activeHour24 >= 12
+    val activeHour12 = when {
+        activeHour24 % 12 == 0 -> 12
+        else -> activeHour24 % 12
+    }
+
+    var hourInputText by remember(isEndStep) { mutableStateOf(activeHour12.toString().padStart(2, '0')) }
+    var minuteInputText by remember(isEndStep) { mutableStateOf(activeMinute.toString().padStart(2, '0')) }
+
+    fun setActiveTime(newHour24: Int, newMinute: Int) {
+        val clampedH = newHour24.coerceIn(0, 23)
+        val clampedM = newMinute.coerceIn(0, 59)
+        if (isEndStep) {
+            endHour = clampedH
+            endMinute = clampedM
+        } else {
+            startHour = clampedH
+            startMinute = clampedM
+        }
+        val h12 = if (clampedH % 12 == 0) 12 else clampedH % 12
+        hourInputText = h12.toString().padStart(2, '0')
+        minuteInputText = clampedM.toString().padStart(2, '0')
+    }
+
+    fun toHour24(h12: Int, pm: Boolean): Int {
+        val clamped = h12.coerceIn(1, 12)
+        return when {
+            pm && clamped == 12 -> 12
+            pm -> clamped + 12
+            !pm && clamped == 12 -> 0
+            else -> clamped
+        }
+    }
+
+    fun commitKeyboardIfNeeded() {
+        if (useKeyboardInput) {
+            val parsedH = hourInputText.toIntOrNull()?.coerceIn(1, 12) ?: activeHour12
+            val parsedM = minuteInputText.toIntOrNull()?.coerceIn(0, 59) ?: activeMinute
+            setActiveTime(toHour24(parsedH, isPm), parsedM)
+        }
+    }
+
+    val hourFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(useKeyboardInput, isEndStep) {
+        if (useKeyboardInput) {
+            val h12 = if (activeHour24 % 12 == 0) 12 else activeHour24 % 12
+            hourInputText = h12.toString().padStart(2, '0')
+            minuteInputText = activeMinute.toString().padStart(2, '0')
+            runCatching { hourFocusRequester.requestFocus() }
+        }
+    }
+
+    ShiftlyModalBottomSheet(onDismiss = onDismiss) {
+        // Header with back arrow on End time + keyboard toggle + close
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                if (isEndStep) {
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            commitKeyboardIfNeeded()
+                            isEndStep = false
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.ChevronLeft,
+                            contentDescription = "Back to start time",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = if (isEndStep) "End time" else "Start time",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        lineHeight = 26.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        useKeyboardInput = !useKeyboardInput
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = if (useKeyboardInput) PhosphorIcons.Schedule else PhosphorIcons.Keyboard,
+                        contentDescription = if (useKeyboardInput) "Switch to clock" else "Type time",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Close",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+
+        // Slide horizontally between Start time and End time
+        AnimatedContent(
+            targetState = isEndStep,
+            transitionSpec = {
+                val dur = if (reduceMotion) 0 else 220
+                if (targetState) {
+                    (slideInHorizontally(animationSpec = tween(dur)) { it / 2 } + fadeIn(tween(dur)))
+                        .togetherWith(slideOutHorizontally(animationSpec = tween(dur)) { -it / 2 } + fadeOut(tween(dur / 2)))
+                } else {
+                    (slideInHorizontally(animationSpec = tween(dur)) { -it / 2 } + fadeIn(tween(dur)))
+                        .togetherWith(slideOutHorizontally(animationSpec = tween(dur)) { it / 2 } + fadeOut(tween(dur / 2)))
+                }
+            },
+            label = "manualTimeRangeSlide"
+        ) { endStep ->
+            val stepH24 = if (endStep) endHour else startHour
+            val stepMin = if (endStep) endMinute else startMinute
+            val stepPm = stepH24 >= 12
+            val stepH12 = if (stepH24 % 12 == 0) 12 else stepH24 % 12
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TimeValueBlock(
+                        text = if (useKeyboardInput) hourInputText else stepH12.toString().padStart(2, '0'),
+                        isActive = editingHour,
+                        isKeyboardMode = useKeyboardInput,
+                        focusRequester = hourFocusRequester,
+                        onClick = {
+                            if (!editingHour) {
+                                haptics.lightTick()
+                                editingHour = true
+                            }
+                        },
+                        onFocus = { editingHour = true },
+                        onValueChange = { raw ->
+                            val digits = raw.filter { it.isDigit() }.take(2)
+                            hourInputText = digits
+                            val num = digits.toIntOrNull()
+                            if (num != null && num in 1..12) {
+                                setActiveTime(toHour24(num, stepPm), stepMin)
+                            }
+                        }
+                    )
+
+                    Text(
+                        text = ":",
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontFamily = DmSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 32.sp
+                        ).tabular(),
+                        color = colors.textMuted,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+
+                    TimeValueBlock(
+                        text = if (useKeyboardInput) minuteInputText else stepMin.toString().padStart(2, '0'),
+                        isActive = !editingHour,
+                        isKeyboardMode = useKeyboardInput,
+                        onClick = {
+                            if (editingHour) {
+                                haptics.lightTick()
+                                editingHour = false
+                            }
+                        },
+                        onFocus = { editingHour = false },
+                        onValueChange = { raw ->
+                            val digits = raw.filter { it.isDigit() }.take(2)
+                            minuteInputText = digits
+                            val num = digits.toIntOrNull()
+                            if (num != null && num in 0..59) {
+                                setActiveTime(stepH24, num)
+                            }
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(
+                        modifier = Modifier
+                            .clip(ControlBoxShape)
+                            .background(colors.inputSurface, ControlBoxShape)
+                            .padding(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        listOf("AM" to false, "PM" to true).forEach { (periodLabel, targetPm) ->
+                            val selectedPeriod = stepPm == targetPm
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 52.dp, minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        color = if (selectedPeriod) colors.azurePrimary else Color.Transparent,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .shiftlyPressClickable(role = Role.RadioButton) {
+                                        if (targetPm != stepPm) {
+                                            haptics.lightTick()
+                                            val updatedH = if (targetPm) (stepH24 + 12).coerceAtMost(23) else (stepH24 - 12).coerceAtLeast(0)
+                                            setActiveTime(updatedH, stepMin)
+                                        }
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .semantics { selected = selectedPeriod },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = periodLabel,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = DmSansFontFamily,
+                                        fontWeight = if (selectedPeriod) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = if (selectedPeriod) colors.onAccent else colors.textSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (useKeyboardInput) {
+                    Text(
+                        text = "Tap hours or minutes to type (1–12 and 00–59)",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = DmSansFontFamily,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = colors.textMuted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CalmRadialClockDial(
+                            value = if (editingHour) stepH12 else stepMin,
+                            isHourMode = editingHour,
+                            onValueChange = { newVal ->
+                                if (editingHour) {
+                                    if (newVal != stepH12) {
+                                        haptics.lightTick()
+                                        setActiveTime(toHour24(newVal, stepPm), stepMin)
+                                    }
+                                } else {
+                                    if (newVal != stepMin) {
+                                        haptics.lightTick()
+                                        setActiveTime(stepH24, newVal)
+                                    }
+                                }
+                            },
+                            onInteractionEnd = {
+                                if (editingHour) {
+                                    editingHour = false
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Single bottom button: "Next" on Start time, "Done" on End time
+        Button(
+            onClick = {
+                haptics.lightTick()
+                commitKeyboardIfNeeded()
+                if (!isEndStep) {
+                    isEndStep = true
+                } else {
+                    onConfirm(startHour, startMinute, endHour, endMinute)
+                }
+            },
+            shape = PrimaryButtonShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.azurePrimary,
+                contentColor = colors.onAzurePrimary
+            ),
+            elevation = ButtonDefaults.buttonElevation(
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(SheetButtonHeight)
+        ) {
+            Text(
+                text = if (isEndStep) "Done" else "Next",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = DmSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                )
+            )
         }
     }
 }

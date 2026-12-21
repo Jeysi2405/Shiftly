@@ -1,23 +1,33 @@
 package com.example.shiftly.ui.screens.duties
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -56,7 +66,7 @@ import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyGlassCard
-import com.example.shiftly.ui.components.ShiftlyMonthPickerSheet
+import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
@@ -68,6 +78,8 @@ import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
@@ -168,9 +180,9 @@ fun TimeBreakdownCard(
                         ) {
                             Text(
                                 text = if (balancesHidden && hasRate) {
-                                    "${currencySymbol}••••/hr"
+                                    "${currencySymbol}••••/hour"
                                 } else if (hasRate) {
-                                    "${formatHomeCurrency(currencySymbol, defaultHourlyRate)}/hr"
+                                    "${formatHomeCurrency(currencySymbol, defaultHourlyRate)}/hour"
                                 } else {
                                     "Set rate"
                                 },
@@ -219,37 +231,83 @@ fun TimeBreakdownCard(
 
                     if (onToggleNetDeductions != null) {
                         val haptics = rememberShiftlyHaptics()
-                        Row(
+                        val reduceMotion = rememberReduceMotionEnabled()
+                        val trackColor = if (colors.isDark) colors.sheetSurface else colors.inputSurface
+
+                        Box(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(colors.inputSurface)
-                                .padding(3.dp),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .defaultMinSize(minHeight = 48.dp)
+                                .selectableGroup(),
+                            contentAlignment = Alignment.Center
                         ) {
-                            listOf(false to "Gross", true to "Net").forEach { (isNet, label) ->
-                                val selected = showNetAfterDeductions == isNet
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .width(124.dp)
+                                    .height(38.dp)
+                                    .clip(CircleShape)
+                                    .background(trackColor, CircleShape)
+                                    .padding(3.dp)
+                            ) {
+                                val segmentWidth = maxWidth / 2
+                                val thumbOffsetX by animateDpAsState(
+                                    targetValue = if (showNetAfterDeductions) segmentWidth else 0.dp,
+                                    animationSpec = if (reduceMotion) {
+                                        tween(0)
+                                    } else {
+                                        spring(dampingRatio = 0.78f, stiffness = 520f)
+                                    },
+                                    label = "grossNetToggleThumb"
+                                )
+
                                 Box(
                                     modifier = Modifier
-                                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                        .offset(x = thumbOffsetX)
+                                        .width(segmentWidth)
+                                        .fillMaxHeight()
                                         .clip(CircleShape)
-                                        .background(if (selected) colors.azurePrimary else Color.Transparent)
-                                        .clickable(role = Role.Tab) {
-                                            haptics.lightTick()
-                                            onToggleNetDeductions(isNet)
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    contentAlignment = Alignment.Center
+                                        .background(colors.azurePrimary, CircleShape)
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = DmSansFontFamily,
-                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                            fontSize = 12.sp
-                                        ),
-                                        color = if (selected) colors.onAccent else colors.textSecondary
-                                    )
+                                    listOf(false to "Gross", true to "Net").forEach { (isNet, label) ->
+                                        val selected = showNetAfterDeductions == isNet
+                                        val textColor by animateColorAsState(
+                                            targetValue = if (selected) colors.onAccent else colors.textSecondary,
+                                            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 160),
+                                            label = "grossNetLabelColor"
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                                .clip(CircleShape)
+                                                .clickable(
+                                                    interactionSource = remember { MutableInteractionSource() },
+                                                    indication = null,
+                                                    role = Role.Tab
+                                                ) {
+                                                    if (!selected) {
+                                                        haptics.lightTick()
+                                                        onToggleNetDeductions(isNet)
+                                                    }
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = DmSansFontFamily,
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                    fontSize = 12.sp
+                                                ),
+                                                color = textColor,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -410,10 +468,12 @@ private fun CutoffIncomeColumn(
         dateRange
     }
 
+    val innerCardColor = if (colors.isDark) colors.sheetSurface else colors.inputSurface
+
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.inputSurface)
+            .clip(ShiftlyShapes.Control)
+            .background(innerCardColor, ShiftlyShapes.Control)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -549,7 +609,7 @@ fun EditHourlyRateBottomSheet(
                     onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
                     placeholder = "0",
                     leadingPrefix = currencySymbol,
-                    trailingSuffix = "/hr",
+                    trailingSuffix = "/hour",
                     keyboardType = KeyboardType.Decimal,
                     isTabular = true
                 )
@@ -597,8 +657,12 @@ private fun TimeBreakdownTile(
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
+    val innerCardColor = if (colors.isDark) colors.sheetSurface else colors.inputSurface
     Column(
-        modifier = modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+        modifier = modifier
+            .clip(ShiftlyShapes.Control)
+            .background(innerCardColor, ShiftlyShapes.Control)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
@@ -633,6 +697,7 @@ fun ShiftCalendarCard(
     availableYears: List<Int> = ShiftlyFormatters.defaultSelectableYears(),
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
+    onSelectMonthYear: ((year: Int, monthValue: Int) -> Unit)? = null,
     onSelectDate: (LocalDate) -> Unit,
     todayOverride: LocalDate? = null
 ) {
@@ -678,36 +743,19 @@ fun ShiftCalendarCard(
 
     ShiftlyGlassCard(contentPadding = PaddingValues(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
+            Box(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                contentAlignment = Alignment.Center
             ) {
-                IconButton(
-                    onClick = {
-                        val prev = displayedMonth.minusMonths(1)
-                        if (prev.year != displayedMonth.year) onSelectYear(prev.year)
-                        onSelectMonth(prev.monthValue)
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.ChevronLeft,
-                        contentDescription = "Previous month",
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Row(
+                Box(
                     modifier = Modifier
+                        .defaultMinSize(minWidth = 88.dp, minHeight = 44.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .shiftlyPressClickable(role = Role.Button) {
                             showMonthPicker = true
                         }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = monthYearLabel,
@@ -717,28 +765,6 @@ fun ShiftCalendarCard(
                             fontSize = 15.sp
                         ).tabular(),
                         color = colors.textPrimary
-                    )
-                    Icon(
-                        imageVector = PhosphorIcons.ArrowDown,
-                        contentDescription = "Select month and year",
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        val next = displayedMonth.plusMonths(1)
-                        if (next.year != displayedMonth.year) onSelectYear(next.year)
-                        onSelectMonth(next.monthValue)
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.ChevronRight,
-                        contentDescription = "Next month",
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -862,13 +888,18 @@ fun ShiftCalendarCard(
     }
 
     if (showMonthPicker) {
-        ShiftlyMonthPickerSheet(
-            selectedMonth = displayedMonth.monthValue,
-            onSelectMonth = onSelectMonth,
-            onDismiss = { showMonthPicker = false },
-            selectedYear = displayedMonth.year,
+        ShiftlyMonthYearPickerSheet(
+            selectedMonth = displayedMonth,
             availableYears = (availableYears + displayedMonth.year).distinct().sortedDescending(),
-            onSelectYear = onSelectYear
+            onSelectMonthYear = { year, month ->
+                if (onSelectMonthYear != null) {
+                    onSelectMonthYear(year, month)
+                } else {
+                    onSelectYear(year)
+                    onSelectMonth(month)
+                }
+            },
+            onDismiss = { showMonthPicker = false }
         )
     }
 }

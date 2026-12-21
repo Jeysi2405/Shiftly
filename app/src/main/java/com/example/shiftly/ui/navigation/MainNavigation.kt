@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
@@ -13,8 +14,10 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -130,6 +133,7 @@ import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
@@ -149,9 +153,12 @@ import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.ToolsScreen
-import com.example.shiftly.ui.screens.duties.AddScheduledTimeBottomSheet
+import com.example.shiftly.ui.screens.duties.CompactShiftScheduleGrid
+import com.example.shiftly.ui.screens.duties.DayTypePickerBottomSheet
 import com.example.shiftly.ui.screens.duties.DutiesScreen
 import com.example.shiftly.ui.screens.duties.DutiesViewModel
+import com.example.shiftly.ui.screens.duties.EstimatedPayBreakdownCard
+import com.example.shiftly.ui.screens.duties.ScheduledTimePickerBottomSheet
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
 import com.example.shiftly.ui.screens.expense.ExpenseScreen
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
@@ -1041,6 +1048,7 @@ private fun UnifiedQuickActionBottomSheet(
                                     hourlyRate = dutiesState.defaultHourlyRate,
                                     currencySymbol = dutiesState.currencySymbol,
                                     savedPresets = dutiesState.shiftTimePresets,
+                                    blockedEpochDays = dutiesState.loggedEpochDays,
                                     onChildPickerVisibleChange = { hasChildPickerOpen = it },
                                     onSavePreset = { startH, startM, endH, endM ->
                                         dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM)
@@ -1050,7 +1058,7 @@ private fun UnifiedQuickActionBottomSheet(
                                         dutiesViewModel.deleteShiftTimePreset(presetId)
                                         onShowMessage("Scheduled time deleted")
                                     },
-                                    onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType ->
+                                    onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType, workdayCost ->
                                         dutiesViewModel.logManualShift(
                                             date = date,
                                             startHour = startHour,
@@ -1059,6 +1067,7 @@ private fun UnifiedQuickActionBottomSheet(
                                             endMinute = endMinute,
                                             overtimeNote = note,
                                             dayType = dayType,
+                                            workdayCost = workdayCost,
                                             onResult = { saved ->
                                                 if (saved) {
                                                     onDismiss()
@@ -1709,6 +1718,7 @@ private fun QuickShiftFormContent(
     hourlyRate: Double,
     currencySymbol: String,
     savedPresets: List<ShiftTimePreset>,
+    blockedEpochDays: Set<Long> = emptySet(),
     onChildPickerVisibleChange: (Boolean) -> Unit = {},
     onSavePreset: (startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _ -> },
     onDeletePreset: (String) -> Unit = {},
@@ -1719,14 +1729,11 @@ private fun QuickShiftFormContent(
         endHour: Int,
         endMinute: Int,
         note: String,
-        dayType: DayType
+        dayType: DayType,
+        workdayCost: Double
     ) -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
-    val locale = LocalConfiguration.current.locales[0]
-    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
-    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
     val zone = remember { ZoneId.systemDefault() }
 
     var selectedDate by remember { mutableStateOf(defaultDate) }
@@ -1736,24 +1743,17 @@ private fun QuickShiftFormContent(
     var endMinute by remember { mutableIntStateOf(0) }
     var selectedDayType by remember { mutableStateOf(DayType.ORDINARY) }
     var shiftNote by remember { mutableStateOf("") }
+    var workdayCostText by remember { mutableStateOf("") }
+    var hasChosenTime by remember { mutableStateOf(false) }
 
-    var showDatePicker by remember { mutableStateOf(false) }
-    var showStartTimePicker by remember { mutableStateOf(false) }
-    var showEndTimePicker by remember { mutableStateOf(false) }
+    var gridChildPickerOpen by remember { mutableStateOf(false) }
     var showDayTypePicker by remember { mutableStateOf(false) }
     var showPresetTimePicker by remember { mutableStateOf(false) }
-    var showAddPresetSheet by remember { mutableStateOf(false) }
 
-    val anyChildPickerOpen = showDatePicker || showStartTimePicker || showEndTimePicker ||
-        showDayTypePicker || showPresetTimePicker || showAddPresetSheet
+    val anyChildPickerOpen = gridChildPickerOpen || showDayTypePicker || showPresetTimePicker
     LaunchedEffect(anyChildPickerOpen) {
         onChildPickerVisibleChange(anyChildPickerOpen)
     }
-
-    var hasSelectedPreset by remember { mutableStateOf(false) }
-    var hasPickedTime by remember { mutableStateOf(false) }
-    val hasChosenTime = hasSelectedPreset || hasPickedTime
-    val canSaveShift = hasChosenTime
 
     val availablePresets = remember(savedPresets) {
         savedPresets.map { it.copy(label = ShiftlyFormatters.sanitizePresetLabel(it.label)) }
@@ -1767,9 +1767,6 @@ private fun QuickShiftFormContent(
         }
     }
     val displayedMatchedPreset = if (hasChosenTime) matchedPreset else null
-
-    val startLocal = remember(startHour, startMinute) { LocalTime.of(startHour, startMinute) }
-    val endLocal = remember(endHour, endMinute) { LocalTime.of(endHour, endMinute) }
 
     val computedShiftPreview = remember(
         selectedDate,
@@ -1798,6 +1795,11 @@ private fun QuickShiftFormContent(
         totalMinutes to wageDetails
     }
 
+    val isDateAlreadyLogged = remember(selectedDate, blockedEpochDays) {
+        selectedDate.toEpochDay() in blockedEpochDays
+    }
+    val canSaveShift = hasChosenTime && !isDateAlreadyLogged
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1808,230 +1810,73 @@ private fun QuickShiftFormContent(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            ShiftlyBoldSelectorField(
-                label = "Date",
-                value = selectedDate.format(dateFormatter),
-                onClick = { showDatePicker = true },
-                leadingIconVector = PhosphorIcons.CalendarToday,
-                leadingIconTint = colors.textSecondary,
-                isTabular = true,
-                showChevron = false,
-                centerContent = true,
-                modifier = Modifier.weight(1f)
-            )
-
-            ShiftlyBoldSelectorField(
-                label = "Shift time",
-                value = when {
-                    displayedMatchedPreset != null -> displayedMatchedPreset.label
-                    hasChosenTime -> "${startLocal.format(timeFormatter)} to ${endLocal.format(timeFormatter)}"
-                    else -> "Pick time"
+            CompactShiftScheduleGrid(
+                date = selectedDate,
+                startHour24 = startHour,
+                startMinute = startMinute,
+                endHour24 = endHour,
+                endMinute = endMinute,
+                hasChosenTime = hasChosenTime,
+                selectedDayType = selectedDayType,
+                isEditing = false,
+                showPresets = true,
+                matchedPresetLabel = displayedMatchedPreset?.label,
+                hasPresets = availablePresets.isNotEmpty(),
+                shiftNote = shiftNote,
+                onDateChanged = { selectedDate = it },
+                onManualTimeConfirmed = { sH, sM, eH, eM ->
+                    startHour = sH
+                    startMinute = sM
+                    endHour = eH
+                    endMinute = eM
+                    hasChosenTime = true
                 },
-                valueColor = if (hasChosenTime) colors.textPrimary else colors.textSecondary,
-                onClick = { showPresetTimePicker = true },
-                leadingIconVector = PhosphorIcons.Schedule,
-                leadingIconTint = colors.textSecondary,
-                isTabular = true,
-                showChevron = false,
-                centerContent = true,
-                modifier = Modifier.weight(1f)
+                onDayTypeClick = { showDayTypePicker = true },
+                onPresetTimeClick = { showPresetTimePicker = true },
+                onShiftNoteChange = { shiftNote = it },
+                onChildPickerVisibleChange = { gridChildPickerOpen = it }
             )
-        }
 
-        // Saved presets & + Save preset moved directly onto the Shift quick-add tab
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Saved presets",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textMuted,
-                    modifier = Modifier.padding(horizontal = 2.dp)
-                )
-                TextButton(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        showAddPresetSheet = true
-                    },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+            if (isDateAlreadyLogged) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.coralContainer,
+                    shadowElevation = 0.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "+ Save preset",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.azureAccent
-                    )
-                }
-            }
-
-            if (availablePresets.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.inputSurface)
-                        .shiftlyPressClickable(role = Role.Button) { showAddPresetSheet = true }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                ) {
-                    Text(
-                        text = "No saved shift times yet — tap to add one",
+                        text = "A shift is already logged for this date.",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = DmSansFontFamily,
-                            fontSize = 12.sp
+                            fontWeight = FontWeight.Medium
                         ),
-                        color = colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = colors.coralInk,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                     )
                 }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    availablePresets.forEach { preset ->
-                        val isSelected = displayedMatchedPreset?.id == preset.id
-                        Row(
-                            modifier = Modifier
-                                .heightIn(min = 44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (isSelected) colors.navActivePillFill else colors.inputSurface
-                                )
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    startHour = preset.startHour24
-                                    startMinute = preset.startMinute
-                                    endHour = preset.endHour24
-                                    endMinute = preset.endMinute
-                                    hasSelectedPreset = true
-                                }
-                                .padding(start = 12.dp, end = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = preset.label,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = DmSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = if (isSelected) colors.azureAccent else colors.textPrimary,
-                                maxLines = 1
-                            )
-                            IconButton(
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onDeletePreset(preset.id)
-                                },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Close,
-                                    contentDescription = "Delete preset",
-                                    tint = colors.textSecondary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                        }
-                    }
-                }
             }
-        }
 
-        val shiftDurationLabel = remember(computedShiftPreview.first) {
-            ShiftlyFormatters.formatHours(computedShiftPreview.first / 60.0, compact = true)
-        }
-        val cleanDayTypeLabel = remember(selectedDayType) {
-            "${selectedDayType.label} (${selectedDayType.multiplierLabel})"
-        }
-
-        ShiftlyBoldSelectorField(
-            label = "Day type",
-            value = cleanDayTypeLabel,
-            onClick = { showDayTypePicker = true },
-            showChevron = true,
-            centerContent = false,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        ShiftlyBoldTextField(
-            label = "Shift note (optional)",
-            value = shiftNote,
-            onValueChange = { shiftNote = it },
-            placeholder = "Add a note",
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        if (hasChosenTime) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .oledFlatSurface(
-                        shape = RoundedCornerShape(14.dp),
-                        backgroundColor = colors.inputSurface,
-                        borderColor = Color.Transparent
-                    )
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "$shiftDurationLabel estimated",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = colors.textSecondaryStrong
-                )
-                Text(
-                    text = formatHomeCurrency(currencySymbol, computedShiftPreview.second.totalEarned),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = colors.mintTextOnSurface
-                )
-            }
-        } else {
-            Text(
-                text = "Pick a shift time to preview hours and pay",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
-                    fontSize = 12.sp
-                ),
-                color = colors.textMuted,
-                modifier = Modifier.padding(horizontal = 2.dp)
+            ShiftlyFormTextField(
+                label = "Workday cost (optional)",
+                value = workdayCostText,
+                onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                placeholder = "0",
+                leadingPrefix = currencySymbol,
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                isTabular = true
             )
-        }
+
+            AnimatedVisibility(
+                visible = hasChosenTime,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                EstimatedPayBreakdownCard(
+                    totalMinutes = computedShiftPreview.first,
+                    currencySymbol = currencySymbol,
+                    wageDetails = computedShiftPreview.second
+                )
+            }
         }
 
         Column(
@@ -2039,252 +1884,61 @@ private fun QuickShiftFormContent(
                 .fillMaxWidth()
                 .padding(top = 12.dp)
         ) {
-        ShiftlyBlueSaveButton(
-            text = "Save shift",
-            enabled = canSaveShift,
-            onClick = {
-                if (canSaveShift) {
-                    onSave(
-                        selectedDate,
-                        startHour,
-                        startMinute,
-                        endHour,
-                        endMinute,
-                        shiftNote.trim(),
-                        selectedDayType
-                    )
+            ShiftlyBlueSaveButton(
+                text = "Save shift",
+                enabled = canSaveShift,
+                onClick = {
+                    if (canSaveShift) {
+                        onSave(
+                            selectedDate,
+                            startHour,
+                            startMinute,
+                            endHour,
+                            endMinute,
+                            shiftNote.trim(),
+                            selectedDayType,
+                            (workdayCostText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                        )
+                    }
                 }
-            }
-        )
+            )
         }
     }
 
-    if (showDatePicker) {
-        ShiftlyDatePickerDialog(
-            initialDate = selectedDate,
-            onDismiss = { showDatePicker = false },
-            onConfirm = { picked ->
-                selectedDate = picked
-                showDatePicker = false
-            }
-        )
-    }
-
-    if (showStartTimePicker) {
-        ShiftlyTimePickerDialog(
-            initialHour = startHour,
-            initialMinute = startMinute,
-            title = "Start time",
-            onDismiss = { showStartTimePicker = false },
-            onConfirm = { h, m ->
-                startHour = h
-                startMinute = m
-                hasPickedTime = true
-                showStartTimePicker = false
-            }
-        )
-    }
-
-    if (showEndTimePicker) {
-        ShiftlyTimePickerDialog(
-            initialHour = endHour,
-            initialMinute = endMinute,
-            title = "End time",
-            onDismiss = { showEndTimePicker = false },
-            onConfirm = { h, m ->
-                endHour = h
-                endMinute = m
-                hasPickedTime = true
-                showEndTimePicker = false
-            }
-        )
-    }
-
     if (showDayTypePicker) {
-        QuickAddDayTypePickerSheet(
+        DayTypePickerBottomSheet(
             selectedDayType = selectedDayType,
-            hourlyRate = hourlyRate,
-            currencySymbol = currencySymbol,
-            shiftDate = selectedDate,
-            startHour = startHour,
-            startMinute = startMinute,
-            endHour = endHour,
-            endMinute = endMinute,
-            hasChosenTime = hasChosenTime,
             onSelect = { selectedDayType = it },
             onDismiss = { showDayTypePicker = false }
         )
     }
 
     if (showPresetTimePicker) {
-        QuickShiftTimeSheet(
-            startHour = startHour,
-            startMinute = startMinute,
-            endHour = endHour,
-            endMinute = endMinute,
-            onPickManualStart = {
-                showPresetTimePicker = false
-                showStartTimePicker = true
-            },
-            onPickManualEnd = {
-                showPresetTimePicker = false
-                showEndTimePicker = true
-            },
-            onApplyManual = {
-                hasPickedTime = true
-                showPresetTimePicker = false
-            },
-            onDismiss = { showPresetTimePicker = false }
-        )
-    }
-
-    if (showAddPresetSheet) {
-        AddScheduledTimeBottomSheet(
+        ScheduledTimePickerBottomSheet(
+            presets = availablePresets,
+            selectedPreset = displayedMatchedPreset,
             initialStartHour = startHour,
             initialStartMinute = startMinute,
             initialEndHour = endHour,
             initialEndMinute = endMinute,
-            onDismiss = { showAddPresetSheet = false },
-            onConfirm = { sH, sM, eH, eM ->
+            onSelect = { preset ->
+                startHour = preset.startHour24
+                startMinute = preset.startMinute
+                endHour = preset.endHour24
+                endMinute = preset.endMinute
+                hasChosenTime = true
+            },
+            onAddPreset = { sH, sM, eH, eM ->
                 onSavePreset(sH, sM, eH, eM)
                 startHour = sH
                 startMinute = sM
                 endHour = eH
                 endMinute = eM
-                hasSelectedPreset = true
-                showAddPresetSheet = false
-            }
+                hasChosenTime = true
+            },
+            onDeletePreset = onDeletePreset,
+            onDismiss = { showPresetTimePicker = false }
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun QuickShiftTimeSheet(
-    startHour: Int,
-    startMinute: Int,
-    endHour: Int,
-    endMinute: Int,
-    onPickManualStart: () -> Unit,
-    onPickManualEnd: () -> Unit,
-    onApplyManual: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    val locale = LocalConfiguration.current.locales[0]
-    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("hh:mm a", locale) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = QuickActionSheetShape,
-        dragHandle = null
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = QuickActionSheetShape)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Shift time",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
-                    )
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onDismiss()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Manual time",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textMuted
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ShiftlyBoldSelectorField(
-                        label = "Start",
-                        value = LocalTime.of(startHour, startMinute).format(timeFormatter),
-                        onClick = onPickManualStart,
-                        isTabular = true,
-                        showChevron = false,
-                        centerContent = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ShiftlyBoldSelectorField(
-                        label = "End",
-                        value = LocalTime.of(endHour, endMinute).format(timeFormatter),
-                        onClick = onPickManualEnd,
-                        isTabular = true,
-                        showChevron = false,
-                        centerContent = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                ShiftlyBlueSaveButton(
-                    text = "Use manual time",
-                    onClick = onApplyManual
-                )
-            }
-        }
     }
 }
 
@@ -3002,239 +2656,6 @@ internal fun QuickAddWalletPickerSheet(
                         ),
                         color = colors.azureAccent
                     )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun QuickAddDayTypePickerSheet(
-    selectedDayType: DayType,
-    hourlyRate: Double,
-    currencySymbol: String,
-    shiftDate: LocalDate,
-    startHour: Int,
-    startMinute: Int,
-    endHour: Int,
-    endMinute: Int,
-    hasChosenTime: Boolean,
-    onSelect: (DayType) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val zone = remember { ZoneId.systemDefault() }
-    val hasRate = hourlyRate.isFinite() && hourlyRate > 0.0
-
-    val timeBoundsMillis = remember(shiftDate, startHour, startMinute, endHour, endMinute, zone) {
-        val startDt = shiftDate.atTime(LocalTime.of(startHour, startMinute))
-        var endDt = shiftDate.atTime(LocalTime.of(endHour, endMinute))
-        if (!endDt.isAfter(startDt)) {
-            endDt = endDt.plusDays(1)
-        }
-        startDt.atZone(zone).toInstant().toEpochMilli() to endDt.atZone(zone).toInstant().toEpochMilli()
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Drag handle
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Day type",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 26.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
-                    )
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onDismiss()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    DayType.orderedForSelection.forEach { option ->
-                        val isSelected = option == selectedDayType
-                        val multiplier = option.baseMultiplier
-                        val badgeTint = when {
-                            multiplier >= 2.5 -> colors.nightDiffPurple
-                            multiplier >= 2.0 -> colors.iosOrange
-                            multiplier > 1.0 -> colors.azureAccent
-                            else -> colors.textSecondary
-                        }
-                        val badgeBg = when {
-                            isSelected -> colors.onAccent.copy(alpha = 0.18f)
-                            multiplier > 1.0 -> badgeTint.copy(alpha = 0.14f)
-                            else -> colors.sheetSurface
-                        }
-
-                        val rateSubtitle = remember(option, hourlyRate, hasRate, hasChosenTime, timeBoundsMillis, currencySymbol) {
-                            if (!hasRate) {
-                                null
-                            } else {
-                                val effectiveHourly = hourlyRate * multiplier
-                                val hourlyStr = "${formatHomeCurrency(currencySymbol, effectiveHourly)}/hr"
-                                if (hasChosenTime) {
-                                    val wage = WageCalculator.calculateTotalEarned(
-                                        startMillis = timeBoundsMillis.first,
-                                        endMillis = timeBoundsMillis.second,
-                                        hourlyRate = hourlyRate,
-                                        dayTypeStr = option.name
-                                    )
-                                    "$hourlyStr · Est. ${formatHomeCurrency(currencySymbol, wage.totalEarned)}"
-                                } else {
-                                    hourlyStr
-                                }
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    color = if (isSelected) colors.azurePrimary else colors.inputSurface,
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                .shiftlyPressClickable(role = Role.RadioButton) {
-                                    haptics.lightTick()
-                                    onSelect(option)
-                                    onDismiss()
-                                }
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
-                                .semantics(mergeDescendants = true) {
-                                    selected = isSelected
-                                    contentDescription = option.label
-                                },
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = option.label,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = DmSansFontFamily,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 15.sp
-                                    ),
-                                    color = if (isSelected) colors.onAccent else colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (!rateSubtitle.isNullOrBlank()) {
-                                    Text(
-                                        text = rateSubtitle,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = DmSansFontFamily,
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 11.sp
-                                        ).tabular(),
-                                        color = if (isSelected) colors.onAccent.copy(alpha = 0.85f) else colors.textSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(badgeBg, RoundedCornerShape(10.dp))
-                                        .padding(horizontal = 9.dp, vertical = 4.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = option.multiplierLabel,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = DmSansFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 11.sp
-                                        ).tabular(),
-                                        color = if (isSelected) colors.onAccent else badgeTint,
-                                        maxLines = 1
-                                    )
-                                }
-                                if (isSelected) {
-                                    Icon(
-                                        imageVector = PhosphorIcons.Check,
-                                        contentDescription = "Selected",
-                                        tint = colors.onAccent,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }

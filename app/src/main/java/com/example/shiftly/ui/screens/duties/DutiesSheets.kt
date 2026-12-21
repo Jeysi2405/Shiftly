@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +51,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,15 +66,15 @@ import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyManualTimeRangeDialog
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetHeader
-import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
-import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
@@ -111,7 +114,6 @@ private fun format12HourTime(time: LocalTime): String {
     return String.format(java.util.Locale.US, "%02d:%02d %s", h12, time.minute, amPm)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManualTimeEntryBottomSheet(
     initialStartHour: Int,
@@ -122,150 +124,113 @@ fun ManualTimeEntryBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
 ) {
+    ShiftlyManualTimeRangeDialog(
+        initialStartHour = initialStartHour,
+        initialStartMinute = initialStartMinute,
+        initialEndHour = initialEndHour,
+        initialEndMinute = initialEndMinute,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayTypePickerBottomSheet(
+    selectedDayType: DayType,
+    onSelect: (DayType) -> Unit,
+    onDismiss: () -> Unit
+) {
     val colors = ShiftlyColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val haptics = LocalHapticFeedback.current
-    var startHour by remember(initialStartHour) { mutableIntStateOf(initialStartHour.coerceIn(0, 23)) }
-    var startMinute by remember(initialStartMinute) { mutableIntStateOf(initialStartMinute.coerceIn(0, 59)) }
-    var endHour by remember(initialEndHour) { mutableIntStateOf(initialEndHour.coerceIn(0, 23)) }
-    var endMinute by remember(initialEndMinute) { mutableIntStateOf(initialEndMinute.coerceIn(0, 59)) }
-    var showStartPicker by remember { mutableStateOf(false) }
-    var showEndPicker by remember { mutableStateOf(false) }
+    val haptics = rememberShiftlyHaptics()
 
-    val startLocal = remember(startHour, startMinute) { LocalTime.of(startHour, startMinute) }
-    val endLocal = remember(endHour, endMinute) { LocalTime.of(endHour, endMinute) }
-    val endsNextDay = !endLocal.isAfter(startLocal)
+    ShiftlyModalBottomSheet(onDismiss = onDismiss) {
+        ShiftlySheetHeader(
+            title = "Day type",
+            trailingContent = {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Close",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        )
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
+        Surface(
+            shape = ShiftlyShapes.Card,
+            color = colors.inputSurface,
+            shadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(6.dp)
             ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
+                DayType.orderedForSelection.forEach { option ->
+                    val isSelected = option == selectedDayType
+                    Row(
                         modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                ShiftlySheetHeader(
-                    title = title,
-                    trailingContent = {
-                        IconButton(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            .fillMaxWidth()
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                            .clip(ShiftlyShapes.Control)
+                            .background(
+                                color = if (isSelected) colors.azurePrimary else Color.Transparent,
+                                shape = ShiftlyShapes.Control
+                            )
+                            .shiftlyPressClickable(role = Role.RadioButton) {
+                                haptics.lightTick()
+                                onSelect(option)
                                 onDismiss()
+                            }
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .semantics(mergeDescendants = true) {
+                                selected = isSelected
+                                contentDescription = option.label
                             },
-                            modifier = Modifier.size(48.dp)
-                        ) {
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = option.label,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = DmSansFontFamily,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 15.sp
+                            ),
+                            color = if (isSelected) colors.onAccent else colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (isSelected) {
+                            Spacer(modifier = Modifier.width(8.dp))
                             Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Close",
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(20.dp)
+                                imageVector = PhosphorIcons.Check,
+                                contentDescription = "Selected",
+                                tint = colors.onAccent,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    ShiftlyBoldSelectorField(
-                        label = "Start time",
-                        value = format12HourTime(startLocal),
-                        onClick = { showStartPicker = true },
-                        leadingIconVector = PhosphorIcons.AccessTime,
-                        leadingIconTint = colors.textSecondary,
-                        isTabular = true,
-                        showChevron = false,
-                        centerContent = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ShiftlyBoldSelectorField(
-                        label = if (endsNextDay) "End time (+1 day)" else "End time",
-                        value = format12HourTime(endLocal),
-                        onClick = { showEndPicker = true },
-                        labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
-                        leadingIconVector = PhosphorIcons.AccessTime,
-                        leadingIconTint = colors.textSecondary,
-                        isTabular = true,
-                        showChevron = false,
-                        centerContent = true,
-                        modifier = Modifier.weight(1f)
-                    )
                 }
-
-                ShiftlyBlueSaveButton(
-                    text = "Done",
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onConfirm(startHour, startMinute, endHour, endMinute)
-                    }
-                )
             }
         }
-    }
-
-    if (showStartPicker) {
-        ShiftlyTimePickerDialog(
-            title = "Start time",
-            initialHour = startHour,
-            initialMinute = startMinute,
-            onDismiss = { showStartPicker = false },
-            onConfirm = { h, m ->
-                startHour = h
-                startMinute = m
-                showStartPicker = false
-            }
-        )
-    }
-
-    if (showEndPicker) {
-        ShiftlyTimePickerDialog(
-            title = "End time",
-            initialHour = endHour,
-            initialMinute = endMinute,
-            onDismiss = { showEndPicker = false },
-            onConfirm = { h, m ->
-                endHour = h
-                endMinute = m
-                showEndPicker = false
-            }
-        )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CompactShiftScheduleGrid(
+fun CompactShiftScheduleGrid(
     date: LocalDate,
     startHour24: Int,
     startMinute: Int,
@@ -282,7 +247,8 @@ private fun CompactShiftScheduleGrid(
     onManualTimeConfirmed: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit,
     onDayTypeClick: () -> Unit,
     onPresetTimeClick: () -> Unit,
-    onShiftNoteChange: (String) -> Unit
+    onShiftNoteChange: (String) -> Unit,
+    onChildPickerVisibleChange: (Boolean) -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -292,36 +258,54 @@ private fun CompactShiftScheduleGrid(
     var showDatePicker by remember { mutableStateOf(false) }
     var showManualTimeSheet by remember { mutableStateOf(false) }
 
+    LaunchedEffect(showDatePicker, showManualTimeSheet) {
+        onChildPickerVisibleChange(showDatePicker || showManualTimeSheet)
+    }
+
     val startLocal = remember(startHour24, startMinute) { LocalTime.of(startHour24, startMinute) }
     val endLocal = remember(endHour24, endMinute) { LocalTime.of(endHour24, endMinute) }
-    val dayTypeLabel = remember(selectedDayType) {
-        selectedDayType.holidayBadge?.let { "${selectedDayType.shortLabel} ($it)" }
-            ?: selectedDayType.shortLabel
-    }
+    val dayTypeLabel = selectedDayType.shortLabel
     val hasManualTime = hasChosenTime && (!showPresets || matchedPresetLabel == null)
+    val compactManualRange = remember(startHour24, startMinute, endHour24, endMinute) {
+        "${ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyBoldSelectorField(
+                label = "Date",
+                value = date.format(dateFormatter),
+                onClick = { showDatePicker = true },
+                leadingIconVector = PhosphorIcons.CalendarToday,
+                leadingIconTint = colors.textSecondary,
+                isTabular = true,
+                showChevron = false,
+                centerContent = true,
+                modifier = Modifier.weight(1f)
+            )
+
+            ShiftlyBoldSelectorField(
+                label = "Day type",
+                value = dayTypeLabel,
+                onClick = onDayTypeClick,
+                showChevron = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
         if (showPresets) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                ShiftlyBoldSelectorField(
-                    label = "Date",
-                    value = date.format(dateFormatter),
-                    onClick = { showDatePicker = true },
-                    leadingIconVector = PhosphorIcons.CalendarToday,
-                    leadingIconTint = colors.textSecondary,
-                    isTabular = true,
-                    showChevron = false,
-                    centerContent = true,
-                    modifier = Modifier.weight(1f)
-                )
-
                 ShiftlyBoldSelectorField(
                     label = "Scheduled time",
                     value = matchedPresetLabel ?: if (hasPresets) "Select time" else "Add time",
@@ -334,86 +318,58 @@ private fun CompactShiftScheduleGrid(
                     centerContent = true,
                     modifier = Modifier.weight(1f)
                 )
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top
-            ) {
+
                 ShiftlyBoldSelectorField(
-                    label = "Date",
-                    value = date.format(dateFormatter),
-                    onClick = { showDatePicker = true },
-                    leadingIconVector = PhosphorIcons.CalendarToday,
+                    label = "Manual time",
+                    value = if (hasManualTime) compactManualRange else "Enter manually",
+                    valueColor = if (hasManualTime) colors.textPrimary else colors.textMuted,
+                    onClick = { showManualTimeSheet = true },
+                    leadingIconVector = PhosphorIcons.AccessTime,
                     leadingIconTint = colors.textSecondary,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
                     modifier = Modifier.weight(1f)
                 )
-
-                ShiftlyBoldSelectorField(
-                    label = "Day type",
-                    value = dayTypeLabel,
-                    onClick = onDayTypeClick,
-                    showChevron = true,
-                    modifier = Modifier.weight(1f)
+            }
+        } else {
+            val manualInteraction = remember { MutableInteractionSource() }
+            Button(
+                onClick = {
+                    haptics.lightTick()
+                    showManualTimeSheet = true
+                },
+                interactionSource = manualInteraction,
+                shape = ShiftlyShapes.Control,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.inputSurface,
+                    contentColor = colors.textPrimary
+                ),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .shiftlyPressEffect(manualInteraction)
+            ) {
+                Icon(
+                    imageVector = PhosphorIcons.AccessTime,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                val timeRangeText = "${format12HourTime(startLocal)} – ${format12HourTime(endLocal)}"
+                Text(
+                    text = timeRangeText,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = DmSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ).tabular(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-        }
-
-        val manualInteraction = remember { MutableInteractionSource() }
-        Button(
-            onClick = {
-                haptics.lightTick()
-                showManualTimeSheet = true
-            },
-            interactionSource = manualInteraction,
-            shape = ShiftlyShapes.Control,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.inputSurface,
-                contentColor = colors.textPrimary
-            ),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .shiftlyPressEffect(manualInteraction)
-        ) {
-            Icon(
-                imageVector = PhosphorIcons.AccessTime,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            val timeRangeText = "${format12HourTime(startLocal)} – ${format12HourTime(endLocal)}"
-            val timeButtonText = when {
-                isEditing -> timeRangeText
-                hasManualTime -> "Manual · $timeRangeText"
-                else -> "Enter manually"
-            }
-            Text(
-                text = timeButtonText,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = DmSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
-                ).tabular(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        if (showPresets) {
-            ShiftlyBoldSelectorField(
-                label = "Day type",
-                value = dayTypeLabel,
-                onClick = onDayTypeClick,
-                showChevron = true,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
 
         ShiftlyBoldTextField(
@@ -804,7 +760,6 @@ fun ScheduledTimePickerBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddScheduledTimeBottomSheet(
     initialStartHour: Int = 9,
@@ -814,142 +769,14 @@ fun AddScheduledTimeBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
 ) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var startHour by remember { mutableIntStateOf(initialStartHour.coerceIn(0, 23)) }
-    var startMinute by remember { mutableIntStateOf(initialStartMinute.coerceIn(0, 59)) }
-    var endHour by remember { mutableIntStateOf(initialEndHour.coerceIn(0, 23)) }
-    var endMinute by remember { mutableIntStateOf(initialEndMinute.coerceIn(0, 59)) }
-    var showStartPicker by remember { mutableStateOf(false) }
-    var showEndPicker by remember { mutableStateOf(false) }
-
-    val startLocal = remember(startHour, startMinute) { LocalTime.of(startHour, startMinute) }
-    val endLocal = remember(endHour, endMinute) { LocalTime.of(endHour, endMinute) }
-    val endsNextDay = !endLocal.isAfter(startLocal)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                ShiftlySheetHeader(
-                    title = "Add scheduled time",
-                    trailingContent = {
-                        IconButton(
-                            onClick = {
-                                haptics.lightTick()
-                                onDismiss()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Close",
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    ShiftlyBoldSelectorField(
-                        label = "Start time",
-                        value = format12HourTime(startLocal),
-                        onClick = { showStartPicker = true },
-                        leadingIconVector = PhosphorIcons.AccessTime,
-                        leadingIconTint = colors.textSecondary,
-                        isTabular = true,
-                        showChevron = false,
-                        centerContent = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ShiftlyBoldSelectorField(
-                        label = if (endsNextDay) "End time (+1 day)" else "End time",
-                        value = format12HourTime(endLocal),
-                        onClick = { showEndPicker = true },
-                        labelColor = if (endsNextDay) colors.textPrimary else colors.textSecondaryStrong,
-                        leadingIconVector = PhosphorIcons.AccessTime,
-                        leadingIconTint = colors.textSecondary,
-                        isTabular = true,
-                        showChevron = false,
-                        centerContent = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                ShiftlyBlueSaveButton(
-                    text = "Save",
-                    onClick = { onConfirm(startHour, startMinute, endHour, endMinute) }
-                )
-            }
-        }
-    }
-
-    if (showStartPicker) {
-        ShiftlyTimePickerDialog(
-            title = "Start time",
-            initialHour = startHour,
-            initialMinute = startMinute,
-            onDismiss = { showStartPicker = false },
-            onConfirm = { h, m ->
-                startHour = h
-                startMinute = m
-                showStartPicker = false
-            }
-        )
-    }
-
-    if (showEndPicker) {
-        ShiftlyTimePickerDialog(
-            title = "End time",
-            initialHour = endHour,
-            initialMinute = endMinute,
-            onDismiss = { showEndPicker = false },
-            onConfirm = { h, m ->
-                endHour = h
-                endMinute = m
-                showEndPicker = false
-            }
-        )
-    }
+    ShiftlyManualTimeRangeDialog(
+        initialStartHour = initialStartHour,
+        initialStartMinute = initialStartMinute,
+        initialEndHour = initialEndHour,
+        initialEndMinute = initialEndMinute,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1293,13 +1120,8 @@ fun ManualShiftSheetContent(
     }
 
     if (showDayTypeSheet) {
-        ShiftlyBoldOptionPickerSheet(
-            title = "Day type",
-            options = DayType.orderedForSelection,
-            selectedOption = selectedDayType,
-            optionLabel = { it.label },
-            optionSubtitle = { it.holidayBadge },
-            showSubtitleAsPill = true,
+        DayTypePickerBottomSheet(
+            selectedDayType = selectedDayType,
             onSelect = { selectedDayType = it },
             onDismiss = { showDayTypeSheet = false }
         )
@@ -1360,12 +1182,7 @@ fun ShiftDayPreviewBottomSheet(
         shiftLocalDate.format(weekdayFormatter)
     }
     val dayTypeLabel = remember(shift.dayType) {
-        val parsed = runCatching { DayType.valueOf(shift.dayType) }.getOrNull()
-        if (parsed != null) {
-            parsed.holidayBadge?.let { "${parsed.shortLabel} ($it)" } ?: parsed.shortLabel
-        } else {
-            shift.dayType
-        }
+        runCatching { DayType.valueOf(shift.dayType).shortLabel }.getOrNull() ?: shift.dayType
     }
     val timeRangeText = remember(shift.timeInMillis, shift.timeOutMillis, zone) {
         val start = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime()

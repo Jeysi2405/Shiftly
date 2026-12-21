@@ -105,8 +105,20 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.0",
+            versionName = "4.7.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made Gross and Net a smooth animated sliding toggle on Work Shift",
+                "Put Regular, Night diff, Overtime, and Cutoff salary totals in their own clean cards and spelled out /hour",
+                "Simplified the Work Shift calendar by removing arrows, using the Year-to-Month picker, and starting Shift history closed",
+                "Made Log Shift identical in Work Shift and Quick Add with Date beside Day type and Scheduled time beside Manual time",
+                "Upgraded manual time entry to slide smoothly from Start time (Next) to End time (Done)",
+                "Unified Day type options into one clean card without multiplier badges and simplified the date picker"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.0",
+            publishedDate = "",
             changes = listOf(
                 "Fixed the active nav bar highlight box and added small labels under each icon",
                 "Grouped Wallets accounts into one clean card without dividers or icon boxes",

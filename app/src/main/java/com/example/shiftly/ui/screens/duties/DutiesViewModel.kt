@@ -370,6 +370,10 @@ class DutiesViewModel(
         _displayedMonth.value = YearMonth.of(year, current.monthValue)
     }
 
+    fun selectCalendarMonthYear(year: Int, monthValue: Int) {
+        _displayedMonth.value = YearMonth.of(year, monthValue.coerceIn(1, 12))
+    }
+
     class Factory(private val repository: ShiftlyRepository) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
