@@ -105,8 +105,20 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.1",
+            versionName = "4.7.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Switched all app fonts to Google Sans and removed DM Sans",
+                "Changed icons to crisp white across Tools, Settings, and Quick Add",
+                "Made Tools section titles larger and white",
+                "Made Home card labels larger and moved View closer to the top-right corner",
+                "Placed Description beside Amount in Quick Add Expenses and Shift note beside Workday cost",
+                "Increased input label sizes in Quick Add and grouped Select wallet options into one clean box"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.1",
+            publishedDate = "",
             changes = listOf(
                 "Made Gross and Net a smooth animated sliding toggle on Work Shift",
                 "Put Regular, Night diff, Overtime, and Cutoff salary totals in their own clean cards and spelled out /hour",

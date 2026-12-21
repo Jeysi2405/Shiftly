@@ -49,7 +49,7 @@ import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 @Composable
 fun RecurringBillsScreen(
@@ -213,7 +213,7 @@ fun RecurringBillsScreenContent(
                         Text(
                             text = "No recurring bills yet",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
@@ -223,7 +223,7 @@ fun RecurringBillsScreenContent(
                         Text(
                             text = "Tap + New to track monthly bills.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontSize = 13.sp
                             ),
                             color = colors.textMuted,
@@ -319,7 +319,7 @@ private fun RecurringBillsGroupSection(
         Text(
             text = header,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
             ),

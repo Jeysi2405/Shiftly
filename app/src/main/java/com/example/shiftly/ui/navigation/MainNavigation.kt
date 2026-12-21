@@ -178,6 +178,7 @@ import com.example.shiftly.ui.screens.wallets.WalletsScreen
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.screens.splitbill.SplitBillScreen
 import com.example.shiftly.ui.screens.toHomeActiveLoanItems
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -202,7 +203,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private enum class QuickActionTab(
     val label: String,
@@ -467,7 +468,7 @@ private fun MainDashboardShell(
                                 Text(
                                     text = data.visuals.message,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Medium
                                     ),
                                     color = colors.textPrimary,
@@ -488,7 +489,7 @@ private fun MainDashboardShell(
                                         Text(
                                             text = actionLabel,
                                             style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold
                                             ),
                                             color = colors.azureAccent
@@ -824,6 +825,7 @@ private fun MainDashboardShell(
 }
 
 private val QuickActionSheetShape = SmokedSheetTopShape
+private val QuickAddInputLabelSize = 15.sp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1216,14 +1218,14 @@ private fun QuickActionSegmentedSwitcher(
                     Icon(
                         imageVector = if (isSelected) tab.activeIcon else tab.icon,
                         contentDescription = null,
-                        tint = contentColor,
+                        tint = if (isSelected) colors.onAccent else if (colors.isDark) PureWhite else colors.textPrimary,
                         modifier = Modifier.size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = tab.label,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
                             lineHeight = 18.sp
@@ -1374,20 +1376,38 @@ private fun QuickExpenseFormContent(
             .heightIn(min = 528.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
+        val quickAddIconTint = if (colors.isDark) PureWhite else colors.textPrimary
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-        ShiftlyHeroAmountField(
-            label = "Amount",
-            value = amountText,
-            onValueChange = { input ->
-                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
-            },
-            currencySymbol = currencySymbol,
-            placeholder = "0",
-            focusRequester = amountFocusRequester
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyHeroAmountField(
+                label = "Amount",
+                value = amountText,
+                onValueChange = { input ->
+                    amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
+                },
+                currencySymbol = currencySymbol,
+                placeholder = "0",
+                labelFontSize = QuickAddInputLabelSize,
+                focusRequester = amountFocusRequester,
+                modifier = Modifier.weight(1f)
+            )
+
+            ShiftlyBoldTextField(
+                label = "Description",
+                value = description,
+                onValueChange = { description = it },
+                placeholder = "What's this for?",
+                labelFontSize = QuickAddInputLabelSize,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1399,8 +1419,10 @@ private fun QuickExpenseFormContent(
                 value = categoryDisplayLabel(selectedCategory),
                 onClick = { showCategoryPrompt = true },
                 leadingIconVector = categoryMaterialIcon(selectedCategory),
-                leadingIconTint = colors.textSecondary,
+                leadingIconTint = quickAddIconTint,
+                labelFontSize = QuickAddInputLabelSize,
                 showChevron = true,
+                trailingIconTint = quickAddIconTint,
                 centerContent = false,
                 minBoxHeight = 52.dp,
                 modifier = Modifier.weight(1f)
@@ -1412,8 +1434,10 @@ private fun QuickExpenseFormContent(
                 subtitle = selectedWalletOption?.let { formatHomeCurrency(currencySymbol, it.balance) },
                 subtitleColor = if ((selectedWalletOption?.balance ?: 0.0) <= 0.0) colors.textMuted else colors.textSecondary,
                 onClick = { showWalletPrompt = true },
+                labelFontSize = QuickAddInputLabelSize,
                 isTabular = true,
                 showChevron = true,
+                trailingIconTint = quickAddIconTint,
                 centerContent = false,
                 minBoxHeight = 52.dp,
                 animateValueKey = selectedWalletOption?.key ?: selectedWalletKey,
@@ -1431,7 +1455,8 @@ private fun QuickExpenseFormContent(
                 value = selectedDate.format(dateFormatter),
                 onClick = { showDatePicker = true },
                 leadingIconVector = PhosphorIcons.CalendarToday,
-                leadingIconTint = colors.textSecondary,
+                leadingIconTint = quickAddIconTint,
+                labelFontSize = QuickAddInputLabelSize,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
@@ -1443,21 +1468,14 @@ private fun QuickExpenseFormContent(
                 value = selectedTime.format(timeFormatter),
                 onClick = { showTimePicker = true },
                 leadingIconVector = PhosphorIcons.AccessTime,
-                leadingIconTint = colors.textSecondary,
+                leadingIconTint = quickAddIconTint,
+                labelFontSize = QuickAddInputLabelSize,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
                 modifier = Modifier.weight(1f)
             )
         }
-
-        ShiftlyBoldTextField(
-            label = "Description",
-            value = description,
-            onValueChange = { description = it },
-            placeholder = "What's this for?",
-            modifier = Modifier.fillMaxWidth()
-        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1466,13 +1484,13 @@ private fun QuickExpenseFormContent(
         ) {
             Text(
                 text = "Receipt",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    lineHeight = 15.sp
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = QuickAddInputLabelSize,
+                    lineHeight = 20.sp
                 ),
-                color = colors.textSecondaryStrong
+                color = colors.textSecondary
             )
 
             if (receiptThumbRequest != null) {
@@ -1491,7 +1509,7 @@ private fun QuickExpenseFormContent(
                     Text(
                         text = "Attached",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ),
@@ -1513,7 +1531,7 @@ private fun QuickExpenseFormContent(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Remove receipt",
-                            tint = colors.textSecondary,
+                            tint = quickAddIconTint,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -1544,14 +1562,14 @@ private fun QuickExpenseFormContent(
                         Icon(
                             imageVector = PhosphorIcons.Gallery,
                             contentDescription = null,
-                            tint = colors.textSecondary,
+                            tint = quickAddIconTint,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Gallery",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             )
@@ -1594,14 +1612,14 @@ private fun QuickExpenseFormContent(
                         Icon(
                             imageVector = PhosphorIcons.Camera,
                             contentDescription = null,
-                            tint = colors.textSecondary,
+                            tint = quickAddIconTint,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             )
@@ -1621,7 +1639,7 @@ private fun QuickExpenseFormContent(
                 Text(
                     text = clue,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted,
@@ -1810,6 +1828,7 @@ private fun QuickShiftFormContent(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            val quickAddIconTint = if (colors.isDark) PureWhite else colors.textPrimary
             CompactShiftScheduleGrid(
                 date = selectedDate,
                 startHour24 = startHour,
@@ -1823,6 +1842,8 @@ private fun QuickShiftFormContent(
                 matchedPresetLabel = displayedMatchedPreset?.label,
                 hasPresets = availablePresets.isNotEmpty(),
                 shiftNote = shiftNote,
+                workdayCostText = workdayCostText,
+                currencySymbol = currencySymbol,
                 onDateChanged = { selectedDate = it },
                 onManualTimeConfirmed = { sH, sM, eH, eM ->
                     startHour = sH
@@ -1834,6 +1855,9 @@ private fun QuickShiftFormContent(
                 onDayTypeClick = { showDayTypePicker = true },
                 onPresetTimeClick = { showPresetTimePicker = true },
                 onShiftNoteChange = { shiftNote = it },
+                onWorkdayCostChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                labelFontSize = QuickAddInputLabelSize,
+                iconTint = quickAddIconTint,
                 onChildPickerVisibleChange = { gridChildPickerOpen = it }
             )
 
@@ -1847,7 +1871,7 @@ private fun QuickShiftFormContent(
                     Text(
                         text = "A shift is already logged for this date.",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.coralInk,
@@ -1855,16 +1879,6 @@ private fun QuickShiftFormContent(
                     )
                 }
             }
-
-            ShiftlyFormTextField(
-                label = "Workday cost (optional)",
-                value = workdayCostText,
-                onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                placeholder = "0",
-                leadingPrefix = currencySymbol,
-                keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
-                isTabular = true
-            )
 
             AnimatedVisibility(
                 visible = hasChosenTime,
@@ -1981,7 +1995,7 @@ private fun QuickLoanFormContent(
                 Text(
                     text = "No active loans",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -2023,6 +2037,7 @@ private fun QuickLoanFormContent(
             onChildPickerVisibleChange(showLoanPicker || showWalletPicker)
         }
 
+        val quickAddIconTint = if (colors.isDark) PureWhite else colors.textPrimary
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2035,13 +2050,13 @@ private fun QuickLoanFormContent(
             ) {
                 Text(
                     text = "Log loan payment",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        lineHeight = 15.sp
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = QuickAddInputLabelSize,
+                        lineHeight = 20.sp
                     ),
-                    color = colors.textMuted,
+                    color = colors.textSecondary,
                     modifier = Modifier.padding(horizontal = 2.dp)
                 )
 
@@ -2078,7 +2093,7 @@ private fun QuickLoanFormContent(
                                 Text(
                                     text = loanItem.name,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ),
@@ -2090,7 +2105,7 @@ private fun QuickLoanFormContent(
                                     Icon(
                                         imageVector = PhosphorIcons.ArrowDown,
                                         contentDescription = "Switch loan",
-                                        tint = colors.textSecondary,
+                                        tint = quickAddIconTint,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -2098,7 +2113,7 @@ private fun QuickLoanFormContent(
                             Text(
                                 text = "Remaining ${formatHomeCurrency(currencySymbol, loanItem.remainingBalance)}",
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 12.sp,
                                     fontFeatureSettings = "tnum"
@@ -2111,7 +2126,7 @@ private fun QuickLoanFormContent(
                         Text(
                             text = cleanDueLabel,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
                                 fontFeatureSettings = "tnum"
@@ -2127,8 +2142,10 @@ private fun QuickLoanFormContent(
                     subtitle = selectedWalletOption?.let { formatHomeCurrency(currencySymbol, it.balance) },
                     subtitleColor = if ((selectedWalletOption?.balance ?: 0.0) <= 0.0) colors.textMuted else colors.textSecondary,
                     onClick = { showWalletPicker = true },
+                    labelFontSize = QuickAddInputLabelSize,
                     isTabular = true,
                     showChevron = true,
+                    trailingIconTint = quickAddIconTint,
                     centerContent = false,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -2140,6 +2157,8 @@ private fun QuickLoanFormContent(
                 showLoanHeader = false,
                 submitLabel = "Log payment",
                 minHeight = 332.dp,
+                labelFontSize = QuickAddInputLabelSize,
+                iconTint = quickAddIconTint,
                 onAmountChange = { enteredLoanAmount = it },
                 onSave = { amountPaid, datePaidMillis ->
                     val targetLoan = selectedLoan ?: return@HomeLoanPaymentFormContent
@@ -2249,7 +2268,7 @@ private fun SelectLoanGridBottomSheet(
                     Text(
                         text = "Select loan",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -2268,7 +2287,7 @@ private fun SelectLoanGridBottomSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = if (colors.isDark) PureWhite else colors.textPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -2314,7 +2333,7 @@ private fun SelectLoanGridBottomSheet(
                                         Text(
                                             text = loan.name,
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                                 fontSize = 14.sp
                                             ),
@@ -2326,7 +2345,7 @@ private fun SelectLoanGridBottomSheet(
                                         Text(
                                             text = formatHomeCurrency(currencySymbol, loan.remainingBalance),
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 11.sp
                                             ).tabular(),
@@ -2496,7 +2515,7 @@ internal fun QuickAddWalletPickerSheet(
                     Text(
                         text = "Select wallet",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -2516,146 +2535,152 @@ internal fun QuickAddWalletPickerSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = if (colors.isDark) PureWhite else colors.textPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 360.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Surface(
+                    shape = ShiftlyShapes.Card,
+                    color = colors.inputSurface,
+                    shadowElevation = 0.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    wallets.forEach { option ->
-                        val isSelected = option.key.equals(selectedWalletKey, ignoreCase = true)
-                        val isZeroOrNegative = option.balance <= 0.0
-                        val isShortForAmount = enteredAmount > 0.0 && option.balance < enteredAmount - 0.004
-                        val lowBalanceNote = if (isShortForAmount && !isZeroOrNegative) "Low balance" else null
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 420.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(6.dp)
+                    ) {
+                        wallets.forEach { option ->
+                            val isSelected = option.key.equals(selectedWalletKey, ignoreCase = true)
+                            val isZeroOrNegative = option.balance <= 0.0
+                            val isShortForAmount = enteredAmount > 0.0 && option.balance < enteredAmount - 0.004
+                            val lowBalanceNote = if (isShortForAmount && !isZeroOrNegative) "Low balance" else null
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    color = if (isSelected) colors.azurePrimary else colors.inputSurface,
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                .shiftlyPressClickable(role = Role.RadioButton) {
-                                    haptics.lightTick()
-                                    onSelect(option)
-                                    onDismiss()
-                                }
-                                .padding(horizontal = 14.dp, vertical = 12.dp)
-                                .semantics(mergeDescendants = true) {
-                                    selected = isSelected
-                                    contentDescription = option.displayName
-                                },
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
+                            Row(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(1.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = option.displayName,
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = DmSansFontFamily,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 15.sp
-                                        ),
-                                        color = if (isSelected) colors.onAccent else colors.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                                    .clip(ShiftlyShapes.Control)
+                                    .background(
+                                        color = if (isSelected) colors.azurePrimary else Color.Transparent,
+                                        shape = ShiftlyShapes.Control
                                     )
-                                    if (option.isCard && option.last4.isNotEmpty()) {
+                                    .shiftlyPressClickable(role = Role.RadioButton) {
+                                        haptics.lightTick()
+                                        onSelect(option)
+                                        onDismiss()
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                                    .semantics(mergeDescendants = true) {
+                                        selected = isSelected
+                                        contentDescription = option.displayName
+                                    },
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
                                         Text(
-                                            text = "•••• ${option.last4}",
+                                            text = option.displayName,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                fontSize = 15.sp
+                                            ),
+                                            color = if (isSelected) colors.onAccent else colors.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        if (option.isCard && option.last4.isNotEmpty()) {
+                                            Text(
+                                                text = "•••• ${option.last4}",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontSize = 11.sp
+                                                ).tabular(),
+                                                color = if (isSelected) colors.onAccent.copy(alpha = 0.8f) else colors.textMuted,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                    if (lowBalanceNote != null) {
+                                        Text(
+                                            text = lowBalanceNote,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 11.sp
-                                            ).tabular(),
-                                            color = if (isSelected) colors.onAccent.copy(alpha = 0.8f) else colors.textMuted,
+                                            ),
+                                            color = if (isSelected) colors.onAccent.copy(alpha = 0.9f) else colors.iosOrange,
                                             maxLines = 1
                                         )
                                     }
                                 }
-                                if (lowBalanceNote != null) {
-                                    Text(
-                                        text = lowBalanceNote,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = DmSansFontFamily,
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 11.sp
-                                        ),
-                                        color = if (isSelected) colors.onAccent.copy(alpha = 0.9f) else colors.iosOrange,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
 
+                                Text(
+                                    text = formatHomeCurrency(currencySymbol, option.balance),
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    ).tabular(),
+                                    color = when {
+                                        isSelected -> colors.onAccent
+                                        isShortForAmount -> colors.iosOrange
+                                        isZeroOrNegative -> colors.textMuted
+                                        else -> colors.textPrimary
+                                    },
+                                    maxLines = 1
+                                )
+                            }
+                        }
+
+                        // Compact "+ Add wallet" row inside unified box
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                                .clip(ShiftlyShapes.Control)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onAddWallet()
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Add,
+                                contentDescription = null,
+                                tint = if (colors.isDark) PureWhite else colors.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = formatHomeCurrency(currencySymbol, option.balance),
+                                text = "Add wallet",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp
-                                ).tabular(),
-                                color = when {
-                                    isSelected -> colors.onAccent
-                                    isShortForAmount -> colors.iosOrange
-                                    isZeroOrNegative -> colors.textMuted
-                                    else -> colors.textPrimary
-                                },
-                                maxLines = 1
+                                ),
+                                color = colors.azureAccent
                             )
                         }
                     }
-                }
-
-                // Compact "+ Add wallet" row at bottom
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.inputSurface, RoundedCornerShape(14.dp))
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            onAddWallet()
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Add,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Add wallet",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        ),
-                        color = colors.azureAccent
-                    )
                 }
             }
         }
@@ -2891,7 +2916,7 @@ private fun BottomNavItemSlot(
             Text(
                 text = screen.navLabel,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     fontSize = 10.sp,
                     lineHeight = 12.sp

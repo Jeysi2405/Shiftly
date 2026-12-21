@@ -80,7 +80,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 @Composable
 fun ExpenseScreen(
@@ -368,7 +368,7 @@ fun ExpenseScreenContent(
                                 Text(
                                     text = "Search expenses, categories, or wallets...",
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontSize = 14.sp
                                     ),
                                     color = colors.textMuted,
@@ -381,7 +381,7 @@ fun ExpenseScreenContent(
                                 singleLine = true,
                                 cursorBrush = SolidColor(colors.azureAccent),
                                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontSize = 14.sp,
                                     color = colors.textPrimary
                                 ),
@@ -440,7 +440,7 @@ fun ExpenseScreenContent(
                                 Text(
                                     text = categoryDisplayLabel(category),
                                     style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ),
@@ -492,7 +492,7 @@ fun ExpenseScreenContent(
                             Text(
                                 text = dayHeaderLabel,
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),

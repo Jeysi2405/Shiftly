@@ -90,7 +90,7 @@ import com.example.shiftly.ui.theme.tabular
 import java.io.File
 import java.util.Locale
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 @Composable
 private fun SettingsIconBadge(
@@ -101,7 +101,7 @@ private fun SettingsIconBadge(
     Icon(
         imageVector = icon,
         contentDescription = null,
-        tint = colors.textSecondary,
+        tint = if (colors.isDark) PureWhite else colors.textPrimary,
         modifier = Modifier.size(20.dp)
     )
 }
@@ -142,7 +142,7 @@ fun SettingsAppearanceCard(
             Text(
                 text = "Appearance",
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ),
@@ -154,7 +154,7 @@ fun SettingsAppearanceCard(
             Icon(
                 imageVector = PhosphorIcons.ArrowDown,
                 contentDescription = if (isExpanded) "Collapse appearance options" else "Expand appearance options",
-                tint = colors.textSecondary,
+                tint = if (colors.isDark) PureWhite else colors.textPrimary,
                 modifier = Modifier
                     .size(18.dp)
                     .graphicsLayer { rotationZ = chevronRotation }
@@ -206,13 +206,13 @@ fun SettingsAppearanceCard(
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (isSelected) colors.onAccent else colors.textSecondary,
+                            tint = if (isSelected) colors.onAccent else if (colors.isDark) PureWhite else colors.textPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = mode.label,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 fontSize = 13.sp
                             ),
@@ -269,7 +269,7 @@ fun ProfilePitchBlackRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ),
@@ -281,7 +281,7 @@ fun ProfilePitchBlackRow(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium
                     ).tabular(),
                     color = colors.textMuted,
@@ -320,7 +320,7 @@ fun ProfilePitchBlackSwitchRow(
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -379,7 +379,7 @@ fun SettingsInlineUpdateSection(
             Text(
                 text = "Check for updates",
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ),
@@ -413,7 +413,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = if (state is UpdateState.Error) "Retry" else "Check",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.azureAccent
@@ -438,7 +438,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = "Download",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -452,7 +452,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = "Cancel",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.coralBright
@@ -477,7 +477,7 @@ fun SettingsInlineUpdateSection(
                         Text(
                             text = "Install",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -533,7 +533,7 @@ fun SettingsInlineUpdateSection(
                             formatMegabytes(state.downloadedBytes)
                         },
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontFeatureSettings = "tnum"
                         ),
                         color = colors.textMuted
@@ -541,7 +541,7 @@ fun SettingsInlineUpdateSection(
                     Text(
                         text = formatSpeedMbPerSec(state.speedBytesPerSec),
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontFeatureSettings = "tnum"
                         ),
                         color = colors.textMuted
@@ -685,7 +685,7 @@ fun LegalInfoBottomSheet(
                             Text(
                                 text = clause.heading,
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 16.sp,
                                     lineHeight = 22.sp
@@ -695,7 +695,7 @@ fun LegalInfoBottomSheet(
                             Text(
                                 text = clause.body,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontSize = 14.sp,
                                     lineHeight = 23.sp
                                 ),
@@ -799,7 +799,7 @@ fun FeedbackBottomSheet(
                     Text(
                         text = "Send feedback",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -828,7 +828,7 @@ fun FeedbackBottomSheet(
                 Text(
                     text = "Opens your email app with your message pre-filled.",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         lineHeight = 19.sp
                     ),
                     color = colors.textSecondary
@@ -841,7 +841,7 @@ fun FeedbackBottomSheet(
                     Text(
                         text = "Feedback type",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.textSecondary
@@ -880,7 +880,7 @@ fun FeedbackBottomSheet(
                                 Text(
                                     text = option,
                                     style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ),
@@ -945,7 +945,7 @@ fun FeedbackBottomSheet(
                         Text(
                             text = "Include app & device info",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
@@ -954,7 +954,7 @@ fun FeedbackBottomSheet(
                         Text(
                             text = "Adds Shifty version, Android OS, and device model to help troubleshoot issues.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 lineHeight = 18.sp
                             ),
                             color = colors.textMuted
@@ -973,7 +973,7 @@ fun FeedbackBottomSheet(
                     Text(
                         text = "Add details above to send your feedback.",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 12.sp
                         ),
                         color = colors.textMuted,
@@ -1021,7 +1021,7 @@ private fun FeedbackInsetTextField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium
             ),
             color = colors.textSecondary
@@ -1038,7 +1038,7 @@ private fun FeedbackInsetTextField(
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 15.sp,
                         lineHeight = 20.sp
                     ),
@@ -1052,7 +1052,7 @@ private fun FeedbackInsetTextField(
                 keyboardOptions = KeyboardOptions(capitalization = capitalization),
                 cursorBrush = SolidColor(colors.azureAccent),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 15.sp,
                     color = colors.textPrimary,
@@ -1145,7 +1145,7 @@ fun AppUpdateBottomSheet(
                         else -> "Check for updates"
                     },
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1187,7 +1187,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Checking for updates...",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary
@@ -1213,7 +1213,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "You are up to date",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.textPrimary
@@ -1221,7 +1221,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.currentVersion}",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontFeatureSettings = "tnum"
                             ),
                             color = colors.textSecondary
@@ -1245,7 +1245,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Done",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1261,7 +1261,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.latestVersion}",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum"
                             ),
@@ -1271,7 +1271,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = formatMegabytes(state.sizeBytes),
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -1295,7 +1295,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "What changed",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.textPrimary
@@ -1324,7 +1324,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Download",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1345,7 +1345,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "Downloading version ${state.latestVersion}",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -1354,7 +1354,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "${state.percent}%",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -1390,7 +1390,7 @@ fun AppUpdateBottomSheet(
                                     formatMegabytes(state.downloadedBytes)
                                 },
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -1398,7 +1398,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = formatSpeedMbPerSec(state.speedBytesPerSec),
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.textSecondary
@@ -1424,7 +1424,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Cancel download",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1449,7 +1449,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Version ${state.latestVersion} is ready",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum"
                             ),
@@ -1475,7 +1475,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Install update",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1499,7 +1499,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = "Update failed",
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = colors.textPrimary
@@ -1507,7 +1507,7 @@ fun AppUpdateBottomSheet(
                             Text(
                                 text = state.message,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = DmSansFontFamily
+                                    fontFamily = GoogleSansFontFamily
                                 ),
                                 color = colors.textSecondary
                             )
@@ -1532,7 +1532,7 @@ fun AppUpdateBottomSheet(
                         Text(
                             text = "Try again",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -1608,7 +1608,7 @@ fun ViewLogBottomSheet(
                                 Text(
                                     text = "Loading changelog...",
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Medium
                                     ),
                                     color = colors.textSecondary
@@ -1639,7 +1639,7 @@ fun ViewLogBottomSheet(
                                             Text(
                                                 text = "Version ${entry.versionName}",
                                                 style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontFamily = DmSansFontFamily,
+                                                    fontFamily = GoogleSansFontFamily,
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 16.sp
                                                 ).tabular(),
@@ -1656,7 +1656,7 @@ fun ViewLogBottomSheet(
                                                     Text(
                                                         text = "Latest",
                                                         style = MaterialTheme.typography.labelSmall.copy(
-                                                            fontFamily = DmSansFontFamily,
+                                                            fontFamily = GoogleSansFontFamily,
                                                             fontWeight = FontWeight.SemiBold,
                                                             fontSize = 11.sp
                                                         ),
@@ -1669,7 +1669,7 @@ fun ViewLogBottomSheet(
                                             Text(
                                                 text = entry.publishedDate,
                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = DmSansFontFamily,
+                                                    fontFamily = GoogleSansFontFamily,
                                                     fontWeight = FontWeight.Medium,
                                                     fontSize = 12.sp
                                                 ).tabular(),
@@ -1735,7 +1735,7 @@ private fun ReleaseBulletLine(text: String) {
         Text(
             text = formatted,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontSize = 14.sp,
                 lineHeight = 21.sp
             ),
@@ -1801,7 +1801,7 @@ fun ExportCsvBottomSheet(
                     Text(
                         text = "Export CSV",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -1880,7 +1880,7 @@ private fun ExportCsvActionRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ),
@@ -1891,7 +1891,7 @@ private fun ExportCsvActionRow(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium
                 ),
                 color = colors.textMuted,
@@ -1957,7 +1957,7 @@ fun RestoreBackupConfirmSheet(
                     Text(
                         text = "Restore backup",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -1986,7 +1986,7 @@ fun RestoreBackupConfirmSheet(
                 Text(
                     text = "Restoring a backup replaces or merges your current shifts, expenses, loans, and settings with the selected file.",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         lineHeight = 20.sp
                     ),
                     color = colors.textSecondaryStrong
@@ -2002,7 +2002,7 @@ fun RestoreBackupConfirmSheet(
                     Text(
                         text = "For your safety, full card numbers and CVVs are left out of plain JSON backups.",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             lineHeight = 18.sp
                         ),
@@ -2031,7 +2031,7 @@ fun RestoreBackupConfirmSheet(
                     Text(
                         text = "Choose backup file",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         )

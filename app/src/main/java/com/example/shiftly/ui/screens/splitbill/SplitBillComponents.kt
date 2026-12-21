@@ -73,7 +73,7 @@ import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
@@ -130,7 +130,7 @@ fun SplitBillSummaryCard(
             Text(
                 text = "Pending",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp
                 ),
@@ -140,7 +140,7 @@ fun SplitBillSummaryCard(
             Text(
                 text = "$activeSplitBillCount active",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp
                 ).tabular(),
@@ -155,7 +155,7 @@ fun SplitBillSummaryCard(
                 formatHomeCurrency(cleanSymbol, totalPendingAmount)
             },
             style = MaterialTheme.typography.displaySmall.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 32.sp
             ).tabular(),
@@ -263,7 +263,7 @@ fun NewSplitBillSheetContent(
             Text(
                 text = "Add split bill",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
                 ),
@@ -307,7 +307,7 @@ fun NewSplitBillSheetContent(
                 Text(
                     text = "Total amount",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp
                     ),
@@ -325,7 +325,7 @@ fun NewSplitBillSheetContent(
                     Text(
                         text = cleanSymbol,
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 28.sp
                         ).tabular(),
@@ -342,7 +342,7 @@ fun NewSplitBillSheetContent(
                             Text(
                                 text = "0",
                                 style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 28.sp
                                 ).tabular(),
@@ -357,7 +357,7 @@ fun NewSplitBillSheetContent(
                             },
                             singleLine = true,
                             textStyle = MaterialTheme.typography.headlineMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 28.sp,
                                 color = colors.textPrimary
@@ -390,7 +390,7 @@ fun NewSplitBillSheetContent(
                     Text(
                         text = "People",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ),
@@ -430,7 +430,7 @@ fun NewSplitBillSheetContent(
                         Text(
                             text = personCount.toString(),
                             style = MaterialTheme.typography.headlineMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 28.sp
                             ).tabular(),
@@ -480,7 +480,7 @@ fun NewSplitBillSheetContent(
                     Text(
                         text = "Per person",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ),
@@ -494,7 +494,7 @@ fun NewSplitBillSheetContent(
                         Text(
                             text = formatHomeCurrency(cleanSymbol, perPersonShare),
                             style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 24.sp
                             ).tabular(),
@@ -541,7 +541,7 @@ fun NewSplitBillSheetContent(
                 Text(
                     text = "Save split",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -570,7 +570,7 @@ fun SplitBillEmptyCard() {
         Text(
             text = "No split bills this month",
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             ),
@@ -580,7 +580,7 @@ fun SplitBillEmptyCard() {
         Text(
             text = "Tap + New to split a bill.",
             style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontSize = 13.sp
             ),
             color = colors.textMuted,
@@ -642,7 +642,7 @@ fun SplitBillLogItemCard(
                 Text(
                     text = bill.title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
                     ),
@@ -654,7 +654,7 @@ fun SplitBillLogItemCard(
                 Text(
                     text = if (allPaid) "Paid" else "$paidCount/${summary.trackedCount} paid",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp
                     ).tabular(),
@@ -697,7 +697,7 @@ fun SplitBillLogItemCard(
                     formatHomeCurrency(cleanSymbol, bill.perPersonAmount)
                 },
                 style = MaterialTheme.typography.headlineSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 24.sp
                 ).tabular(),
@@ -707,7 +707,7 @@ fun SplitBillLogItemCard(
             Text(
                 text = "per person",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp
                 ),
@@ -863,7 +863,7 @@ private fun SplitParticipantRow(
             Text(
                 text = displayLabel,
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ),
@@ -874,7 +874,7 @@ private fun SplitParticipantRow(
             Text(
                 text = if (balancesHidden) maskedText else formatHomeCurrency(currencySymbol, participant.amountOwed),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp
                 ).tabular(),

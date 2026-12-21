@@ -56,8 +56,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.ShiftEntity
@@ -81,6 +83,7 @@ import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.smokedGlassSheet
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -95,7 +98,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private fun to12HourParts(hour24: Int): Pair<Int, Boolean> {
     val normalized = ((hour24 % 24) + 24) % 24
@@ -158,7 +161,7 @@ fun DayTypePickerBottomSheet(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.textSecondary,
+                        tint = if (colors.isDark) PureWhite else colors.textPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -203,7 +206,7 @@ fun DayTypePickerBottomSheet(
                         Text(
                             text = option.label,
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 15.sp
                             ),
@@ -243,11 +246,16 @@ fun CompactShiftScheduleGrid(
     matchedPresetLabel: String?,
     hasPresets: Boolean,
     shiftNote: String,
+    workdayCostText: String,
+    currencySymbol: String,
     onDateChanged: (LocalDate) -> Unit,
     onManualTimeConfirmed: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit,
     onDayTypeClick: () -> Unit,
     onPresetTimeClick: () -> Unit,
     onShiftNoteChange: (String) -> Unit,
+    onWorkdayCostChange: (String) -> Unit,
+    labelFontSize: TextUnit = 13.sp,
+    iconTint: Color = if (ShiftlyColors.current.isDark) PureWhite else ShiftlyColors.current.textPrimary,
     onChildPickerVisibleChange: (Boolean) -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
@@ -284,7 +292,8 @@ fun CompactShiftScheduleGrid(
                 value = date.format(dateFormatter),
                 onClick = { showDatePicker = true },
                 leadingIconVector = PhosphorIcons.CalendarToday,
-                leadingIconTint = colors.textSecondary,
+                leadingIconTint = iconTint,
+                labelFontSize = labelFontSize,
                 isTabular = true,
                 showChevron = false,
                 centerContent = true,
@@ -295,7 +304,9 @@ fun CompactShiftScheduleGrid(
                 label = "Day type",
                 value = dayTypeLabel,
                 onClick = onDayTypeClick,
+                labelFontSize = labelFontSize,
                 showChevron = true,
+                trailingIconTint = iconTint,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -312,7 +323,8 @@ fun CompactShiftScheduleGrid(
                     valueColor = if (matchedPresetLabel != null) colors.textPrimary else colors.textMuted,
                     onClick = onPresetTimeClick,
                     leadingIconVector = PhosphorIcons.AccessTime,
-                    leadingIconTint = colors.textSecondary,
+                    leadingIconTint = iconTint,
+                    labelFontSize = labelFontSize,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -325,7 +337,8 @@ fun CompactShiftScheduleGrid(
                     valueColor = if (hasManualTime) colors.textPrimary else colors.textMuted,
                     onClick = { showManualTimeSheet = true },
                     leadingIconVector = PhosphorIcons.AccessTime,
-                    leadingIconTint = colors.textSecondary,
+                    leadingIconTint = iconTint,
+                    labelFontSize = labelFontSize,
                     isTabular = true,
                     showChevron = false,
                     centerContent = true,
@@ -354,7 +367,7 @@ fun CompactShiftScheduleGrid(
                 Icon(
                     imageVector = PhosphorIcons.AccessTime,
                     contentDescription = null,
-                    tint = colors.textSecondary,
+                    tint = iconTint,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -362,7 +375,7 @@ fun CompactShiftScheduleGrid(
                 Text(
                     text = timeRangeText,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ).tabular(),
@@ -372,13 +385,32 @@ fun CompactShiftScheduleGrid(
             }
         }
 
-        ShiftlyBoldTextField(
-            label = "Shift note (optional)",
-            value = shiftNote,
-            onValueChange = onShiftNoteChange,
-            placeholder = "Add a note",
-            modifier = Modifier.fillMaxWidth()
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ShiftlyBoldTextField(
+                label = "Shift note",
+                value = shiftNote,
+                onValueChange = onShiftNoteChange,
+                placeholder = "Optional",
+                labelFontSize = labelFontSize,
+                modifier = Modifier.weight(1f)
+            )
+
+            ShiftlyFormTextField(
+                label = "Workday cost",
+                value = workdayCostText,
+                onValueChange = onWorkdayCostChange,
+                placeholder = "0",
+                leadingPrefix = currencySymbol,
+                labelFontSize = labelFontSize,
+                keyboardType = KeyboardType.Decimal,
+                isTabular = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 
     if (showDatePicker) {
@@ -436,7 +468,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = "Estimated pay",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
@@ -445,7 +477,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = formatDurationCompact(totalMinutes),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
                     color = colors.textSecondary
@@ -478,7 +510,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = "Total",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
@@ -487,7 +519,7 @@ fun EstimatedPayBreakdownCard(
                 Text(
                     text = formatHomeCurrency(currencySymbol, wageDetails.totalEarned),
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ).tabular(),
@@ -513,7 +545,7 @@ private fun EstimatedPayBreakdownRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -522,7 +554,7 @@ private fun EstimatedPayBreakdownRow(
         Text(
             text = amountText,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             ).tabular(),
@@ -613,13 +645,13 @@ fun ScheduledTimePickerBottomSheet(
                                 Icon(
                                     imageVector = PhosphorIcons.Add,
                                     contentDescription = null,
-                                    tint = colors.textSecondary,
+                                    tint = if (colors.isDark) PureWhite else colors.textPrimary,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = "Add time",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp
                                     ),
@@ -637,7 +669,7 @@ fun ScheduledTimePickerBottomSheet(
                                 Icon(
                                     imageVector = PhosphorIcons.Close,
                                     contentDescription = "Close",
-                                    tint = colors.textSecondary,
+                                    tint = if (colors.isDark) PureWhite else colors.textPrimary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -658,7 +690,7 @@ fun ScheduledTimePickerBottomSheet(
                         Text(
                             text = "No scheduled times yet. Tap + Add time to create one.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary,
@@ -709,7 +741,7 @@ fun ScheduledTimePickerBottomSheet(
                                         Text(
                                             text = ShiftlyFormatters.sanitizePresetLabel(preset.label),
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                                 fontSize = 13.sp
                                             ).tabular(),
@@ -1002,7 +1034,7 @@ fun ManualShiftSheetContent(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.textSecondary,
+                        tint = if (colors.isDark) PureWhite else colors.textPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1022,6 +1054,8 @@ fun ManualShiftSheetContent(
             matchedPresetLabel = displayedMatchedPreset?.label,
             hasPresets = availablePresets.isNotEmpty(),
             shiftNote = manualNote,
+            workdayCostText = workdayCostText,
+            currencySymbol = currencySymbol,
             onDateChanged = { pickedDate = it },
             onManualTimeConfirmed = { sH, sM, eH, eM ->
                 startHour24 = sH
@@ -1032,7 +1066,8 @@ fun ManualShiftSheetContent(
             },
             onDayTypeClick = { showDayTypeSheet = true },
             onPresetTimeClick = { showPresetTimeSheet = true },
-            onShiftNoteChange = { manualNote = it }
+            onShiftNoteChange = { manualNote = it },
+            onWorkdayCostChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) }
         )
 
         if (isDateAlreadyLogged) {
@@ -1052,7 +1087,7 @@ fun ManualShiftSheetContent(
                     Text(
                         text = "A shift is already logged for this date.",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
                         color = colors.coralInk,
@@ -1075,7 +1110,7 @@ fun ManualShiftSheetContent(
                                 Text(
                                     text = "Edit existing",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     color = colors.coralInk,
@@ -1087,16 +1122,6 @@ fun ManualShiftSheetContent(
                 }
             }
         }
-
-        ShiftlyFormTextField(
-            label = "Workday cost (optional)",
-            value = workdayCostText,
-            onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-            placeholder = "0",
-            leadingPrefix = currencySymbol,
-            keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
-            isTabular = true
-        )
 
         AnimatedVisibility(
             visible = hasChosenTime,
@@ -1250,7 +1275,7 @@ fun ShiftDayPreviewBottomSheet(
                         Text(
                             text = fullDateText,
                             style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold
                             ).tabular(),
                             color = colors.textPrimary,
@@ -1259,7 +1284,7 @@ fun ShiftDayPreviewBottomSheet(
                         Text(
                             text = "$weekdayText · $dayTypeLabel",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium
                             ),
                             color = colors.textSecondary,
@@ -1317,7 +1342,7 @@ fun ShiftDayPreviewBottomSheet(
                     Text(
                         text = timeRangeText,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ).tabular(),
@@ -1343,7 +1368,7 @@ fun ShiftDayPreviewBottomSheet(
                             Text(
                                 text = "Note",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp
                                 ),
@@ -1352,7 +1377,7 @@ fun ShiftDayPreviewBottomSheet(
                             Text(
                                 text = shift.overtimeNote,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ),
                                 color = colors.textPrimary

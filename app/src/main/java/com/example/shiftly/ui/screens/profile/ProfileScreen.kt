@@ -63,6 +63,7 @@ import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -74,7 +75,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private const val DEVELOPER_FEEDBACK_EMAIL = "jameschristian.huelar24@gmail.com"
 private val BACKUP_PICKER_MIME_TYPES = arrayOf("application/zip", "application/json", "text/plain", "*/*")
@@ -450,7 +451,7 @@ private fun SettingsScreenContent(
                         Icon(
                             imageVector = PhosphorIcons.ArrowBack,
                             contentDescription = "Back",
-                            tint = colors.textSecondary,
+                            tint = if (colors.isDark) PureWhite else colors.textPrimary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -505,7 +506,7 @@ private fun SettingsScreenContent(
                             Text(
                                 text = "Data",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -537,7 +538,7 @@ private fun SettingsScreenContent(
                             Text(
                                 text = "App",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -573,7 +574,7 @@ private fun SettingsScreenContent(
                             Text(
                                 text = "Legal",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -612,7 +613,7 @@ private fun SettingsScreenContent(
                             Text(
                                 text = "Shifty",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -622,7 +623,7 @@ private fun SettingsScreenContent(
                             Text(
                                 text = "Version $installedVersion",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 12.sp
                                 ).tabular(),

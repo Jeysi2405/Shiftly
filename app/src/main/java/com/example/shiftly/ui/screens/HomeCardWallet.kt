@@ -94,7 +94,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 enum class BankCardTheme(
     val key: String,
@@ -375,7 +375,7 @@ fun HomeStackedCardWallet(
                 Text(
                     text = "Wallet",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
                         lineHeight = 16.sp
@@ -393,7 +393,7 @@ fun HomeStackedCardWallet(
                         Text(
                             text = "${safeActiveIndex + 1} / ${cards.size}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 11.sp,
                                 fontFeatureSettings = "tnum"
@@ -436,7 +436,7 @@ fun HomeStackedCardWallet(
                     Text(
                         text = "Add bank or wallet card",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp
                         ),
@@ -448,7 +448,7 @@ fun HomeStackedCardWallet(
                 Text(
                     text = "Encrypted",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 11.sp
                     ),
                     color = colors.textSecondary
@@ -785,7 +785,7 @@ private fun FlippableBankCard(
                     Text(
                         text = card.bankName,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             lineHeight = 18.sp
@@ -822,7 +822,7 @@ private fun FlippableBankCard(
                             formatHomeCurrency(currencySymbol, card.balance)
                         },
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 22.sp,
                             lineHeight = 26.sp,
@@ -836,7 +836,7 @@ private fun FlippableBankCard(
                     Text(
                         text = "•••• ${card.last4.ifBlank { "****" }}",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
                             fontFeatureSettings = "tnum"
@@ -872,7 +872,7 @@ private fun FlippableBankCard(
                         Text(
                             text = card.bankName,
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,
                                 lineHeight = 16.sp
@@ -902,7 +902,7 @@ private fun FlippableBankCard(
                         Text(
                             text = if (isRevealed) "Hide" else "Unlock",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 10.sp
                             ),
@@ -984,7 +984,7 @@ private fun CardSecretRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontSize = 9.sp,
                     lineHeight = 11.sp
                 ),
@@ -993,7 +993,7 @@ private fun CardSecretRow(
             Text(
                 text = value,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
                     lineHeight = 13.sp,
@@ -1104,7 +1104,7 @@ internal fun AddEditBankCardSheet(
                 Text(
                     text = if (existingCard == null) "Add card" else "Edit card",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1293,7 +1293,7 @@ internal fun AddEditBankCardSheet(
                         Text(
                             text = "Color",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 13.sp
                             ),
@@ -1423,7 +1423,7 @@ internal fun AddEditBankCardSheet(
                     Text(
                         text = "Save card",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         )
@@ -1486,7 +1486,7 @@ private fun FlatLabeledField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -1508,7 +1508,7 @@ private fun FlatLabeledField(
                 Text(
                     text = prefix.trim(),
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabularNumbers) "tnum" else null
@@ -1530,7 +1530,7 @@ private fun FlatLabeledField(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabularNumbers) "tnum" else null
                         ),
@@ -1544,7 +1544,7 @@ private fun FlatLabeledField(
                     onValueChange = onValueChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabularNumbers) "tnum" else null,
@@ -1566,7 +1566,7 @@ private fun FlatLabeledField(
             Text(
                 text = errorText,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontSize = 11.sp
                 ),
                 color = colors.coralBright
@@ -1650,7 +1650,7 @@ private fun CardVaultPinSheet(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1690,7 +1690,7 @@ private fun CardVaultPinSheet(
             if (errorText != null) {
                 Text(
                     text = errorText!!,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = GoogleSansFontFamily),
                     color = colors.coralBright
                 )
             } else {
@@ -1765,7 +1765,7 @@ private fun CardVaultPinSheet(
                                         Text(
                                             text = key,
                                             style = MaterialTheme.typography.titleLarge.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontFeatureSettings = "tnum"
                                             ),

@@ -63,7 +63,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private fun formatBillEditableAmount(value: Double): String {
     if (!value.isFinite() || value == 0.0) return ""
@@ -100,7 +100,7 @@ fun RecurringBillsSummaryCard(
             Text(
                 text = "Monthly bills",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp
                 ),
@@ -110,7 +110,7 @@ fun RecurringBillsSummaryCard(
                 Text(
                     text = state.currentMonthLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp
                     ),
@@ -126,7 +126,7 @@ fun RecurringBillsSummaryCard(
                 formatHomeCurrency(cleanSymbol, state.monthlyTotal)
             },
             style = MaterialTheme.typography.displaySmall.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 32.sp
             ).tabular(),
@@ -144,7 +144,7 @@ fun RecurringBillsSummaryCard(
                 Text(
                     text = "Remaining unpaid",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted
@@ -156,7 +156,7 @@ fun RecurringBillsSummaryCard(
                         formatHomeCurrency(cleanSymbol, state.unpaidTotal)
                     },
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ).tabular(),
@@ -171,7 +171,7 @@ fun RecurringBillsSummaryCard(
                 Text(
                     text = "Status",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted
@@ -179,7 +179,7 @@ fun RecurringBillsSummaryCard(
                 Text(
                     text = "${state.paidCount} paid · ${state.unpaidCount} due",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ).tabular(),
@@ -231,7 +231,7 @@ fun RecurringBillRowItem(
             Text(
                 text = bill.title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ),
@@ -242,7 +242,7 @@ fun RecurringBillRowItem(
             Text(
                 text = meta,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontSize = 12.sp
                 ).tabular(),
                 color = if (item.isDueSoonOrOverdue) colors.coralTextOnSurface else colors.textMuted,
@@ -253,7 +253,7 @@ fun RecurringBillRowItem(
                 Text(
                     text = bill.note,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 11.5.sp
                     ),
                     color = colors.textMuted,
@@ -274,7 +274,7 @@ fun RecurringBillRowItem(
                     formatHomeCurrency(cleanSymbol, bill.amount)
                 },
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 ).tabular(),
@@ -296,7 +296,7 @@ fun RecurringBillRowItem(
                     Text(
                         text = "Paid",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp
                         ),
@@ -319,7 +319,7 @@ fun RecurringBillRowItem(
                     Text(
                         text = "Mark paid",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp
                         ),
@@ -398,7 +398,7 @@ fun AddEditRecurringBillSheet(
                 Text(
                     text = if (editingBill == null) "Add recurring bill" else "Edit recurring bill",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -480,7 +480,7 @@ fun AddEditRecurringBillSheet(
                         Text(
                             text = "Category",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 13.sp
                             ),
@@ -509,7 +509,7 @@ fun AddEditRecurringBillSheet(
                             Text(
                                 text = category,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 14.sp
                                 ),
@@ -528,7 +528,7 @@ fun AddEditRecurringBillSheet(
                         Text(
                             text = "Due day",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 13.sp
                             ),
@@ -557,7 +557,7 @@ fun AddEditRecurringBillSheet(
                             Text(
                                 text = formatOrdinalDayOfMonth(dueDayOfMonth),
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 14.sp
                                 ).tabular(),
@@ -574,7 +574,7 @@ fun AddEditRecurringBillSheet(
                     Text(
                         text = "Note (optional)",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp
                         ),
@@ -592,7 +592,7 @@ fun AddEditRecurringBillSheet(
                             Text(
                                 text = "Account number, reference ID...",
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontSize = 15.sp
                                 ),
                                 color = colors.textMuted
@@ -605,7 +605,7 @@ fun AddEditRecurringBillSheet(
                             minLines = 2,
                             maxLines = 4,
                             textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontSize = 14.sp,
                                 color = colors.textPrimary
                             ),
@@ -619,7 +619,7 @@ fun AddEditRecurringBillSheet(
                     Text(
                         text = clueText,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 12.sp
                         ),
                         color = colors.textMuted
@@ -663,7 +663,7 @@ fun AddEditRecurringBillSheet(
                     Text(
                         text = if (editingBill == null) "Save bill" else "Save changes",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         )
@@ -713,7 +713,7 @@ private fun RecurringFlatField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -732,7 +732,7 @@ private fun RecurringFlatField(
                 Text(
                     text = prefix.trim(),
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabular) "tnum" else null
@@ -753,7 +753,7 @@ private fun RecurringFlatField(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabular) "tnum" else null
                         ),
@@ -766,7 +766,7 @@ private fun RecurringFlatField(
                     onValueChange = onValueChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabular) "tnum" else null,

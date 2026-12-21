@@ -86,7 +86,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 @Composable
 fun RecentActivityScreen(
@@ -258,7 +258,7 @@ fun RecentActivityScreenContent(
                                 Text(
                                     text = monthLabel,
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.sp
                                     ),
@@ -345,7 +345,7 @@ fun RecentActivityScreenContent(
                                 Text(
                                     text = filter.label,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ),
@@ -395,7 +395,7 @@ fun RecentActivityScreenContent(
                         Text(
                             text = group.headerLabel,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             ),
@@ -491,7 +491,7 @@ private fun ActivitySearchBox(
                 Text(
                     text = "Search activity...",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 14.sp
                     ),
                     color = colors.textMuted,
@@ -504,7 +504,7 @@ private fun ActivitySearchBox(
                 onValueChange = onQueryChange,
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontSize = 14.sp,
                     color = colors.textPrimary
                 ),
@@ -580,7 +580,7 @@ private fun RecentActivityRow(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -591,7 +591,7 @@ private fun RecentActivityRow(
             Text(
                 text = item.metadataLine,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum"
                 ),
@@ -604,7 +604,7 @@ private fun RecentActivityRow(
         Text(
             text = formattedAmount,
             style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 fontFeatureSettings = "tnum"
@@ -655,7 +655,7 @@ private fun RecentActivityEmptyState(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -723,7 +723,7 @@ private fun RecentActivityDetailBottomSheet(
         }
     }
     val amountStyle = MaterialTheme.typography.headlineMedium.copy(
-        fontFamily = DmSansFontFamily,
+        fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Bold,
         fontFeatureSettings = "tnum"
     )
@@ -742,7 +742,7 @@ private fun RecentActivityDetailBottomSheet(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = colors.textPrimary,
@@ -828,7 +828,7 @@ private fun RecentActivityDetailBottomSheet(
             Text(
                 text = "Delete ${typeLabel.lowercase()}",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold
                 )
             )
@@ -852,7 +852,7 @@ private fun DetailRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontSize = 13.sp
             ),
             color = colors.textMuted
@@ -860,7 +860,7 @@ private fun DetailRow(
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp,
                 fontFeatureSettings = "tnum"

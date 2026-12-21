@@ -55,7 +55,7 @@ import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.util.Locale
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 enum class CardStyleMode(val key: String, val label: String) {
     SOLID("SOLID", "Solid"),
@@ -292,7 +292,7 @@ internal fun BankCardPreviewFace(
                 Text(
                     text = displayBank,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     ),
@@ -305,7 +305,7 @@ internal fun BankCardPreviewFace(
                     Text(
                         text = cardholderName.trim(),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ),
@@ -325,7 +325,7 @@ internal fun BankCardPreviewFace(
                 Text(
                     text = balanceDisplay,
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
                         fontFeatureSettings = "tnum"
@@ -338,7 +338,7 @@ internal fun BankCardPreviewFace(
                 Text(
                     text = "•••• $displayLast4",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
                         fontFeatureSettings = "tnum"
@@ -418,7 +418,7 @@ internal fun CardColorPickerSheet(
                     Text(
                         text = "Card color",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -556,7 +556,7 @@ internal fun CardColorPickerSheet(
                     Text(
                         text = "Apply color",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         )

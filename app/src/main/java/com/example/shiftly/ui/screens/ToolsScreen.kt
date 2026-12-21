@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.repository.ShiftlyRepository
@@ -34,6 +35,7 @@ import com.example.shiftly.ui.components.ShiftlySectionHeader
 import com.example.shiftly.ui.components.ShiftlyTabScreenHeader
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlySpacing
 import com.example.shiftly.ui.theme.ShiftlyTheme
@@ -258,7 +260,11 @@ fun ToolsScreenContent(
             toolGroups.forEach { (groupLabel, groupItems) ->
                 item(key = "group_$groupLabel", contentType = "tool_group") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ShiftlySectionHeader(text = groupLabel)
+                        ShiftlySectionHeader(
+                            text = groupLabel,
+                            fontSize = 17.sp,
+                            color = if (colors.isDark) PureWhite else colors.textPrimary
+                        )
                         ToolGroupCard {
                             groupItems.forEach { spec ->
                                 ToolGroupRow(

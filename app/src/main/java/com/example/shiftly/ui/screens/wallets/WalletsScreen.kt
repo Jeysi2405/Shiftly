@@ -99,7 +99,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 @Immutable
 data class WalletBalanceItem(
@@ -422,7 +422,7 @@ fun WalletsScreen(
                     Text(
                         text = "Total wallet balance",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ),
@@ -436,7 +436,7 @@ fun WalletsScreen(
                             formatHomeCurrency(cleanSymbol, state.totalBalance)
                         },
                         style = MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp,
                             lineHeight = 38.sp
@@ -471,7 +471,7 @@ fun WalletsScreen(
                             Text(
                                 text = "Transfer between wallets",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp
                                 )
@@ -486,7 +486,7 @@ fun WalletsScreen(
                 Text(
                     text = "Accounts and wallets",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     ),
@@ -576,7 +576,7 @@ fun WalletsScreen(
                                     Text(
                                         text = item.displayName,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = DmSansFontFamily,
+                                            fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 15.sp
                                         ),
@@ -593,7 +593,7 @@ fun WalletsScreen(
                                     Text(
                                         text = subtitle,
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = DmSansFontFamily,
+                                            fontFamily = GoogleSansFontFamily,
                                             fontSize = 12.sp
                                         ).tabular(),
                                         color = colors.textMuted,
@@ -610,7 +610,7 @@ fun WalletsScreen(
                                     formatHomeCurrency(cleanSymbol, item.currentBalance)
                                 },
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
                                 ).tabular(),
@@ -628,7 +628,7 @@ fun WalletsScreen(
                     Text(
                         text = "Recent transfers",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -667,7 +667,7 @@ fun WalletsScreen(
                                     Text(
                                         text = "${tx.fromWallet} to ${tx.toWallet}",
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = DmSansFontFamily,
+                                            fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 14.sp
                                         ),
@@ -678,7 +678,7 @@ fun WalletsScreen(
                                     Text(
                                         text = if (tx.note.isNotBlank()) "$dateStr · ${tx.note}" else dateStr,
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = DmSansFontFamily,
+                                            fontFamily = GoogleSansFontFamily,
                                             fontSize = 12.sp
                                         ),
                                         color = colors.textMuted,
@@ -693,7 +693,7 @@ fun WalletsScreen(
                                         formatHomeCurrency(cleanSymbol, tx.amount)
                                     },
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp
                                     ).tabular(),
@@ -941,7 +941,7 @@ private fun NewAccountChoiceSheet(
                 Text(
                     text = "Add to wallets",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -985,7 +985,7 @@ private fun NewAccountChoiceSheet(
                     Text(
                         text = "Bank card",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -994,7 +994,7 @@ private fun NewAccountChoiceSheet(
                     Text(
                         text = "Custom color, balance, encrypted details",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 12.sp
                         ),
                         color = colors.textMuted
@@ -1025,7 +1025,7 @@ private fun NewAccountChoiceSheet(
                     Text(
                         text = "Cash or wallet",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         ),
@@ -1034,7 +1034,7 @@ private fun NewAccountChoiceSheet(
                     Text(
                         text = "Track savings, e-wallets, or cash",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 12.sp
                         ),
                         color = colors.textMuted
@@ -1085,7 +1085,7 @@ private fun CashInHandSheet(
                 Text(
                     text = "Cash in hand",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1110,7 +1110,7 @@ private fun CashInHandSheet(
                 Text(
                     text = "Current balance",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted
@@ -1118,7 +1118,7 @@ private fun CashInHandSheet(
                 Text(
                     text = if (balancesHidden) "$currencySymbol ••••" else formatHomeCurrency(currencySymbol, currentBalance),
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp
                     ).tabular(),
@@ -1160,7 +1160,7 @@ private fun CashInHandSheet(
                 Text(
                     text = "Add cash",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -1198,7 +1198,7 @@ private fun CashInHandSheet(
                 Text(
                     text = "Update balance",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -1246,7 +1246,7 @@ private fun AddEditWalletSheet(
                 Text(
                     text = if (editingWallet == null) "Add wallet" else "Edit wallet",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1310,7 +1310,7 @@ private fun AddEditWalletSheet(
                 Text(
                     text = "Enter a wallet name to save.",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted
@@ -1340,7 +1340,7 @@ private fun AddEditWalletSheet(
                 Text(
                     text = if (editingWallet == null) "Save wallet" else "Save changes",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -1390,7 +1390,7 @@ private fun WalletTransferSheet(
                 Text(
                     text = "Transfer between wallets",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -1460,7 +1460,7 @@ private fun WalletTransferSheet(
                 Text(
                     text = if (fromWallet == toWallet) "Choose two different wallets." else "Enter an amount greater than 0.",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted
@@ -1490,7 +1490,7 @@ private fun WalletTransferSheet(
                 Text(
                     text = "Transfer",
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -1544,7 +1544,7 @@ private fun WalletSelectorChip(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -1563,7 +1563,7 @@ private fun WalletSelectorChip(
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 15.sp
                 ),
@@ -1591,7 +1591,7 @@ private fun WalletFlatField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -1610,7 +1610,7 @@ private fun WalletFlatField(
                 Text(
                     text = prefix.trim(),
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabular) "tnum" else null
@@ -1631,7 +1631,7 @@ private fun WalletFlatField(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabular) "tnum" else null
                         ),
@@ -1644,7 +1644,7 @@ private fun WalletFlatField(
                     onValueChange = onValueChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabular) "tnum" else null,

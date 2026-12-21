@@ -22,7 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyPressClickable
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.tabular
@@ -74,13 +75,13 @@ internal fun ToolGroupRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = colors.textSecondary,
+                tint = if (colors.isDark) PureWhite else colors.textPrimary,
                 modifier = Modifier.size(20.dp)
             )
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
                     lineHeight = 19.sp
@@ -95,7 +96,7 @@ internal fun ToolGroupRow(
             Text(
                 text = primaryText,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     lineHeight = 19.sp

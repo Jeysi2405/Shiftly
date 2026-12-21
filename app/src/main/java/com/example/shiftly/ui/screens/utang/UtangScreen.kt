@@ -101,7 +101,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private enum class UtangTab(val label: String, val isLent: Boolean) {
     PAUTANG("Pautang", true),
@@ -234,7 +234,7 @@ fun UtangScreen(
                         Text(
                             text = "Pautang",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp
                             ),
@@ -247,7 +247,7 @@ fun UtangScreen(
                                 formatHomeCurrency(cleanSymbol, state.pautangUnpaidTotal)
                             },
                             style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 24.sp
                             ).tabular(),
@@ -258,7 +258,7 @@ fun UtangScreen(
                         Text(
                             text = "${state.pautangUnpaidCount} unpaid",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontSize = 12.sp
                             ).tabular(),
                             color = colors.textSecondary
@@ -272,7 +272,7 @@ fun UtangScreen(
                         Text(
                             text = "Humiram",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp
                             ),
@@ -285,7 +285,7 @@ fun UtangScreen(
                                 formatHomeCurrency(cleanSymbol, state.humiramUnpaidTotal)
                             },
                             style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 24.sp
                             ).tabular(),
@@ -296,7 +296,7 @@ fun UtangScreen(
                         Text(
                             text = "${state.humiramUnpaidCount} unpaid",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontSize = 12.sp
                             ).tabular(),
                             color = colors.textSecondary
@@ -335,7 +335,7 @@ fun UtangScreen(
                             Text(
                                 text = tab.label,
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                     fontSize = 14.sp
                                 ),
@@ -364,7 +364,7 @@ fun UtangScreen(
                         Text(
                             text = if (activeTab == UtangTab.PAUTANG) "No pautang yet" else "No humiram yet",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             ),
@@ -374,7 +374,7 @@ fun UtangScreen(
                         Text(
                             text = "Tap + New to record one.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontSize = 13.sp
                             ),
                             color = colors.textMuted,
@@ -454,7 +454,7 @@ fun UtangScreen(
                                     Text(
                                         text = entry.personName,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = DmSansFontFamily,
+                                            fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 15.sp,
                                             textDecoration = if (entry.isSettled) TextDecoration.LineThrough else TextDecoration.None
@@ -467,7 +467,7 @@ fun UtangScreen(
                                         Text(
                                             text = "Settled",
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontSize = 11.sp
                                             ),
                                             color = colors.mintTextOnSurface
@@ -485,7 +485,7 @@ fun UtangScreen(
                                     Text(
                                         text = sub,
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = DmSansFontFamily,
+                                            fontFamily = GoogleSansFontFamily,
                                             fontSize = 12.sp
                                         ),
                                         color = colors.textMuted,
@@ -502,7 +502,7 @@ fun UtangScreen(
                                     formatHomeCurrency(cleanSymbol, entry.amount)
                                 },
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
                                 ).tabular(),
@@ -705,7 +705,7 @@ private fun AddEditUtangSheet(
                 Text(
                     text = if (existingEntry == null) "Add utang" else "Edit utang",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
@@ -784,7 +784,7 @@ private fun AddEditUtangSheet(
                             Text(
                                 text = tab.label,
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                     fontSize = 14.sp
                                 ),
@@ -841,7 +841,7 @@ private fun AddEditUtangSheet(
                         Text(
                             text = "Mark settled",
                             style = MaterialTheme.typography.bodyLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 15.sp
                             ),
@@ -861,7 +861,7 @@ private fun AddEditUtangSheet(
                     Text(
                         text = clueText,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 12.sp
                         ),
                         color = colors.textMuted
@@ -905,7 +905,7 @@ private fun AddEditUtangSheet(
                     Text(
                         text = if (existingEntry == null) "Save utang" else "Save changes",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         )
@@ -932,7 +932,7 @@ private fun UtangFlatInput(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp
             ),
@@ -951,7 +951,7 @@ private fun UtangFlatInput(
                 Text(
                     text = prefix.trim(),
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabular) "tnum" else null
@@ -972,7 +972,7 @@ private fun UtangFlatInput(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 15.sp,
                             fontFeatureSettings = if (tabular) "tnum" else null
                         ),
@@ -986,7 +986,7 @@ private fun UtangFlatInput(
                     onValueChange = onValueChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
                         fontFeatureSettings = if (tabular) "tnum" else null,

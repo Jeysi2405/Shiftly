@@ -61,7 +61,7 @@ import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyPressEffect
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -175,7 +175,7 @@ fun SplitBillScreen(
                         Text(
                             text = "Delete both",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             )
                         )
@@ -276,7 +276,7 @@ fun SplitBillScreenContent(
                     Text(
                         text = "History",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         ),
@@ -287,7 +287,7 @@ fun SplitBillScreenContent(
                         Text(
                             text = "${state.totalBillsCount}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontSize = 12.sp
                             ).tabular(),
                             color = colors.textMuted
@@ -316,7 +316,7 @@ fun SplitBillScreenContent(
                         Text(
                             text = dayHeaderLabel,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             ),

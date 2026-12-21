@@ -98,6 +98,7 @@ import com.example.shiftly.ui.screens.ShiftlyHeroAmountField
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.smokedGlassSheet
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -115,7 +116,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private val ExpensePillShape = RoundedCornerShape(14.dp)
 private val ExpenseItemShape = ShiftlyShapes.Card
@@ -197,7 +198,7 @@ fun ExpenseSummaryCard(
                     Text(
                         text = periodLabel,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ).tabular(),
@@ -207,7 +208,7 @@ fun ExpenseSummaryCard(
                     Text(
                         text = countLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ).tabular(),
@@ -216,7 +217,7 @@ fun ExpenseSummaryCard(
                 }
 
                 val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp
                 ).tabular()
@@ -297,7 +298,7 @@ fun ExpenseSummaryCard(
                             Text(
                                 text = "${categoryDisplayLabel(item.category)} · $amountText ($pct%)",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = 11.sp
                                 ).tabular(),
@@ -352,7 +353,7 @@ fun ExpenseEmptyCard(
             Text(
                 text = emptyTitle,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 ).tabular(),
@@ -381,7 +382,7 @@ fun ExpenseEmptyCard(
                 Text(
                     text = "Log expense",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     ),
@@ -436,7 +437,7 @@ fun ExpenseDayGroupRow(
             Text(
                 text = expense.title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -451,7 +452,7 @@ fun ExpenseDayGroupRow(
                 Text(
                     text = "${categoryDisplayLabel(expense.category)} · $walletLabel",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 11.sp
                     ).tabular(),
                     color = colors.textMuted,
@@ -484,7 +485,7 @@ fun ExpenseDayGroupRow(
                         Text(
                             text = "Receipt",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 10.sp
                             ),
@@ -498,7 +499,7 @@ fun ExpenseDayGroupRow(
         Text(
             text = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp
             ).tabular(),
@@ -566,7 +567,7 @@ fun ExpenseItemCard(
                 Text(
                     text = expense.title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -581,7 +582,7 @@ fun ExpenseItemCard(
                     Text(
                         text = "${categoryDisplayLabel(expense.category)} · $walletLabel · $dateLabel",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 11.sp
                         ).tabular(),
                         color = colors.textMuted,
@@ -614,7 +615,7 @@ fun ExpenseItemCard(
                             Text(
                                 text = "Receipt",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 10.sp
                                 ),
@@ -628,7 +629,7 @@ fun ExpenseItemCard(
             Text(
                 text = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 ).tabular(),
@@ -924,7 +925,7 @@ fun AddExpenseSheetContent(
             Text(
                 text = if (isEditing) "Edit expense" else "Add expense",
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
                 ),
@@ -1000,7 +1001,7 @@ fun AddExpenseSheetContent(
                     Text(
                         text = "+$delta",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ).tabular(),
@@ -1087,7 +1088,7 @@ fun AddExpenseSheetContent(
             Text(
                 text = "Receipt",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp
                 ),
@@ -1110,7 +1111,7 @@ fun AddExpenseSheetContent(
                     Text(
                         text = "Attached",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ),
@@ -1170,7 +1171,7 @@ fun AddExpenseSheetContent(
                         Text(
                             text = "Gallery",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             )
@@ -1220,7 +1221,7 @@ fun AddExpenseSheetContent(
                         Text(
                             text = if (isProcessingCameraPhoto) "Saving..." else "Camera",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             )
@@ -1240,7 +1241,7 @@ fun AddExpenseSheetContent(
                 Text(
                     text = clue,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textMuted,
@@ -1377,7 +1378,7 @@ fun CategoryPromptSheet(
                     Text(
                         text = "Select category",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -1397,7 +1398,7 @@ fun CategoryPromptSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.textSecondary,
+                            tint = if (colors.isDark) PureWhite else colors.textPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1442,13 +1443,13 @@ fun CategoryPromptSheet(
                                     Icon(
                                         imageVector = categoryMaterialIcon(category),
                                         contentDescription = null,
-                                        tint = if (isSelected) colors.onAccent else colors.textSecondary,
+                                        tint = if (isSelected) colors.onAccent else if (colors.isDark) PureWhite else colors.textPrimary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
                                         text = displayLabel,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = DmSansFontFamily,
+                                            fontFamily = GoogleSansFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 14.sp
                                         ),
@@ -1461,7 +1462,7 @@ fun CategoryPromptSheet(
                                         Icon(
                                             imageVector = PhosphorIcons.Check,
                                             contentDescription = "Selected",
-                                            tint = colors.textSecondary,
+                                            tint = colors.onAccent,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -1540,7 +1541,7 @@ fun ReceiptViewerDialog(
                         Text(
                             text = expense.title,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = colors.textPrimary,
@@ -1562,7 +1563,7 @@ fun ReceiptViewerDialog(
                         }
                         Text(
                             text = subtitleAnnotated,
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmSansFontFamily).tabular()
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = GoogleSansFontFamily).tabular()
                         )
                     }
 

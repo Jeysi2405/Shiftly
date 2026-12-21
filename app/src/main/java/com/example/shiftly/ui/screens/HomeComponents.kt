@@ -85,6 +85,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.InAppNotificationItem
@@ -121,7 +122,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private val CashFlowHeroShape = ShiftlyShapes.HeroCard
 private val CompactGlassCardShape = ShiftlyShapes.Card
@@ -229,7 +230,7 @@ fun ShiftlyBlueSaveButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 lineHeight = 20.sp
@@ -250,10 +251,12 @@ fun ShiftlyBoldSelectorField(
     leadingIconVector: ImageVector? = null,
     leadingIconTint: Color = ShiftlyColors.current.textPrimary,
     labelColor: Color = ShiftlyColors.current.textSecondaryStrong,
+    labelFontSize: TextUnit = 13.sp,
     valueColor: Color = ShiftlyColors.current.textPrimary,
     isTabular: Boolean = false,
     showChevron: Boolean = true,
     trailingIconVector: ImageVector = PhosphorIcons.ChevronRight,
+    trailingIconTint: Color = ShiftlyColors.current.textSecondary,
     centerContent: Boolean = false,
     minBoxHeight: Dp = 52.dp,
     animateValueKey: Any? = null
@@ -266,10 +269,10 @@ fun ShiftlyBoldSelectorField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
+                fontSize = labelFontSize,
+                lineHeight = (labelFontSize.value + 5f).sp
             ),
             color = if (labelColor == colors.textSecondaryStrong) colors.textSecondary else labelColor,
             maxLines = 1,
@@ -317,7 +320,7 @@ fun ShiftlyBoldSelectorField(
                             Text(
                                 text = curValue,
                                 style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 15.sp,
                                     lineHeight = 20.sp,
@@ -334,7 +337,7 @@ fun ShiftlyBoldSelectorField(
                                 Text(
                                     text = curSubtitle,
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 11.sp,
                                         textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
@@ -369,7 +372,7 @@ fun ShiftlyBoldSelectorField(
                     Icon(
                         imageVector = trailingIconVector,
                         contentDescription = "Select $label",
-                        tint = colors.textSecondary,
+                        tint = trailingIconTint,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -388,6 +391,7 @@ fun ShiftlyBoldTextField(
     leadingPrefix: String? = null,
     prefixColor: Color = ShiftlyColors.current.textPrimary,
     labelColor: Color = ShiftlyColors.current.textSecondary,
+    labelFontSize: TextUnit = 13.sp,
     valueColor: Color = ShiftlyColors.current.textPrimary,
     keyboardType: KeyboardType = KeyboardType.Text,
     isTabular: Boolean = false,
@@ -403,6 +407,7 @@ fun ShiftlyBoldTextField(
         leadingPrefix = leadingPrefix,
         prefixColor = prefixColor,
         labelColor = if (labelColor == colors.textSecondaryStrong) colors.textSecondary else labelColor,
+        labelFontSize = labelFontSize,
         valueColor = valueColor,
         keyboardType = keyboardType,
         isTabular = isTabular,
@@ -423,12 +428,13 @@ fun ShiftlyHeroAmountField(
     label: String = "Amount",
     placeholder: String = "0",
     labelColor: Color = ShiftlyColors.current.textSecondaryStrong,
+    labelFontSize: TextUnit = 13.sp,
     valueColor: Color = ShiftlyColors.current.textPrimary,
     focusRequester: FocusRequester? = null
 ) {
     val colors = ShiftlyColors.current
     val amountTextStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = DmSansFontFamily,
+        fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 15.sp,
         lineHeight = 20.sp,
@@ -444,10 +450,10 @@ fun ShiftlyHeroAmountField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
+                fontSize = labelFontSize,
+                lineHeight = (labelFontSize.value + 5f).sp
             ),
             color = if (labelColor == colors.textSecondaryStrong) colors.textSecondary else labelColor,
             maxLines = 1,
@@ -573,7 +579,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -655,7 +661,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = DmSansFontFamily,
+                                            fontFamily = GoogleSansFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 15.sp,
                                             fontFeatureSettings = "tnum"
@@ -668,7 +674,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                         Text(
                                             text = subtitle,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.Medium,
                                                 fontSize = 11.sp,
                                                 letterSpacing = 0.3.sp,
@@ -699,7 +705,7 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                         Text(
                                             text = subtitle,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 11.sp,
                                                 fontFeatureSettings = "tnum"
@@ -840,7 +846,7 @@ fun HomeAppBarHeader(
         Text(
             text = "Shifty",
             style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
                 lineHeight = 28.sp
@@ -919,11 +925,11 @@ private fun HomeCardViewPill(
         Text(
             text = "View",
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = DmSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
-                lineHeight = 15.sp,
-                letterSpacing = 0.2.sp
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                letterSpacing = 0.1.sp
             ),
             color = colors.textMuted,
             maxLines = 1,
@@ -946,10 +952,10 @@ private fun HomeSectionHeaderLabel(
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall.copy(
-            fontFamily = DmSansFontFamily,
+            fontFamily = GoogleSansFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-            lineHeight = 16.sp
+            fontSize = 16.sp,
+            lineHeight = 20.sp
         ),
         color = ShiftlyColors.current.textMuted,
         maxLines = 1,
@@ -986,54 +992,53 @@ fun HomeCashFlowHeroCard(
                 borderColor = Color.Transparent
             )
     ) {
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 2.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            val haptics = rememberShiftlyHaptics()
+            IconButton(
+                onClick = {
+                    haptics.lightTick()
+                    onToggleBalancesHidden()
+                },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = if (isHidden) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
+                    contentDescription = if (isHidden) "Show balances" else "Hide balances",
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            if (onViewClick != null) {
+                HomeCardViewPill(
+                    onClick = onViewClick,
+                    contentDescription = "View Cash Flow"
+                )
+            }
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
+                .padding(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 28.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    HomeSectionHeaderLabel(text = "Cash flow")
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        val haptics = rememberShiftlyHaptics()
-                        IconButton(
-                            onClick = {
-                                haptics.lightTick()
-                                onToggleBalancesHidden()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isHidden) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
-                                contentDescription = if (isHidden) "Show balances" else "Hide balances",
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        if (onViewClick != null) {
-                            HomeCardViewPill(
-                                onClick = onViewClick,
-                                contentDescription = "View Cash Flow"
-                            )
-                        }
-                    }
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                HomeSectionHeaderLabel(
+                    text = "Cash flow",
+                    modifier = Modifier.padding(end = 44.dp)
+                )
 
                 if (!hasAnyMovement) {
                     Text(
                         text = if (isHidden) "$currency •••••" else "${currency}0",
                         style = MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp,
                             lineHeight = 38.sp,
@@ -1051,7 +1056,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = "1. Tap + to add a shift or expense",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontSize = 13.sp
                             ),
                             color = colors.textSecondary,
@@ -1061,7 +1066,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = "2. Watch your totals update here",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontSize = 13.sp
                             ),
                             color = colors.textMuted,
@@ -1074,7 +1079,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = "$currency •••••",
                             style = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 36.sp,
                                 lineHeight = 42.sp,
@@ -1088,7 +1093,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = formatHomeCurrency(currency, state.netCashFlow),
                             style = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 36.sp,
                                 lineHeight = 42.sp,
@@ -1117,7 +1122,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = "Gain",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,
                                 lineHeight = 16.sp
@@ -1130,7 +1135,7 @@ fun HomeCashFlowHeroCard(
                                 Text(
                                     text = "$currency ••••",
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         lineHeight = 20.sp,
@@ -1147,7 +1152,7 @@ fun HomeCashFlowHeroCard(
                                         showPlus = true
                                     ),
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         lineHeight = 20.sp,
@@ -1162,7 +1167,7 @@ fun HomeCashFlowHeroCard(
                             Text(
                                 text = "None yet",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 15.sp,
                                     lineHeight = 20.sp
@@ -1180,7 +1185,7 @@ fun HomeCashFlowHeroCard(
                         Text(
                             text = "Loss",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,
                                 lineHeight = 16.sp
@@ -1193,7 +1198,7 @@ fun HomeCashFlowHeroCard(
                                 Text(
                                     text = "$currency ••••",
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         lineHeight = 20.sp,
@@ -1210,7 +1215,7 @@ fun HomeCashFlowHeroCard(
                                         showMinus = true
                                     ),
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         lineHeight = 20.sp,
@@ -1225,7 +1230,7 @@ fun HomeCashFlowHeroCard(
                             Text(
                                 text = "None yet",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 15.sp,
                                     lineHeight = 20.sp
@@ -1281,7 +1286,7 @@ fun HomePayAndLoansRow(
                     borderColor = Color.Transparent
                 )
                 .shiftlyPressClickable(role = Role.Button, onClick = onPayClick)
-                .padding(16.dp),
+                .padding(start = 16.dp, top = 10.dp, end = 10.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -1292,21 +1297,21 @@ fun HomePayAndLoansRow(
                 Text(
                     text = "Pay",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp
                     ),
                     color = colors.textMuted,
                     maxLines = 1
                 )
                 Text(
                     text = "View",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp
                     ),
                     color = colors.textSecondary,
                     maxLines = 1
@@ -1320,7 +1325,7 @@ fun HomePayAndLoansRow(
                     formatHomeCurrency(currencySymbol, cutoffSummary.totalEarnings)
                 },
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     lineHeight = 22.sp,
@@ -1328,19 +1333,21 @@ fun HomePayAndLoansRow(
                 ),
                 color = if (hasCutoffShifts) colors.textPrimary else colors.textMuted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = 6.dp)
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = payMeta,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum"
                 ),
                 color = colors.textSecondaryStrong,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = 6.dp)
             )
         }
 
@@ -1355,7 +1362,7 @@ fun HomePayAndLoansRow(
                     borderColor = Color.Transparent
                 )
                 .shiftlyPressClickable(role = Role.Button, onClick = onLoansClick)
-                .padding(16.dp),
+                .padding(start = 16.dp, top = 10.dp, end = 10.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -1366,21 +1373,21 @@ fun HomePayAndLoansRow(
                 Text(
                     text = "Loans",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp
                     ),
                     color = colors.textMuted,
                     maxLines = 1
                 )
                 Text(
                     text = "View",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp
                     ),
                     color = colors.textSecondary,
                     maxLines = 1
@@ -1397,14 +1404,15 @@ fun HomePayAndLoansRow(
                 Text(
                     text = topLoan.name,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         lineHeight = 22.sp
                     ),
                     color = colors.textPrimary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 6.dp)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -1414,18 +1422,20 @@ fun HomePayAndLoansRow(
                         "${formatHomeCurrency(currencySymbol, monthly)}/mo"
                     },
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 12.sp,
                         fontFeatureSettings = "tnum"
                     ),
                     color = colors.textSecondaryStrong,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 6.dp)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(end = 6.dp)
                         .height(4.dp)
                         .clip(CircleShape)
                         .background(colors.progressTrack)
@@ -1442,23 +1452,25 @@ fun HomePayAndLoansRow(
                 Text(
                     text = "No loans",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         lineHeight = 22.sp
                     ),
                     color = colors.textMuted,
-                    maxLines = 1
+                    maxLines = 1,
+                    modifier = Modifier.padding(end = 6.dp)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Track in Tools",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontSize = 12.sp
                     ),
                     color = colors.textSecondaryStrong,
-                    maxLines = 1
+                    maxLines = 1,
+                    modifier = Modifier.padding(end = 6.dp)
                 )
             }
         }
@@ -1508,7 +1520,7 @@ fun HomeLiveActionStrip(
             Text(
                 text = "${bill.title} · ${bill.dueLabel}",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp
                 ),
@@ -1524,7 +1536,7 @@ fun HomeLiveActionStrip(
                 "${formatHomeCurrency(currencySymbol, bill.amount)} · Pay"
             },
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
                 fontFeatureSettings = "tnum"
@@ -1596,7 +1608,7 @@ fun NotificationInboxBottomSheet(
                     Text(
                         text = "Notifications",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             lineHeight = 26.sp
@@ -1631,7 +1643,7 @@ fun NotificationInboxBottomSheet(
                                 Text(
                                     text = "Clear all",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp
                                     ),
@@ -1681,7 +1693,7 @@ fun NotificationInboxBottomSheet(
                         Text(
                             text = "All caught up",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 16.sp
                             ),
@@ -1691,7 +1703,7 @@ fun NotificationInboxBottomSheet(
                         Text(
                             text = "You have no new reminders or alerts.",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontSize = 13.sp
                             ),
                             color = colors.textMuted,
@@ -1798,7 +1810,7 @@ private fun NotificationSheetItem(
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = if (!item.isRead) FontWeight.Bold else FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -1817,7 +1829,7 @@ private fun NotificationSheetItem(
                             Text(
                                 text = timeLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 11.sp
                                 ).tabular(),
@@ -1838,7 +1850,7 @@ private fun NotificationSheetItem(
             Text(
                 text = item.message,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontSize = 13.sp,
                     lineHeight = 18.sp
                 ),
@@ -1988,7 +2000,7 @@ private fun NotificationHeadsUpCard(
                         Text(
                             text = item.title,
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             ),
@@ -2002,7 +2014,7 @@ private fun NotificationHeadsUpCard(
                             Text(
                                 text = timeLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 10.sp,
                                     letterSpacing = 0.5.sp
@@ -2014,7 +2026,7 @@ private fun NotificationHeadsUpCard(
                     Text(
                         text = item.message,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 13.sp
                         ),
                         color = colors.textSecondaryStrong,
@@ -2060,6 +2072,8 @@ fun HomeLoanPaymentFormContent(
     showLoanHeader: Boolean = true,
     submitLabel: String = "Log payment",
     minHeight: Dp = 0.dp,
+    labelFontSize: TextUnit = 13.sp,
+    iconTint: Color = ShiftlyColors.current.textSecondary,
     onAmountChange: (Double) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -2105,7 +2119,7 @@ fun HomeLoanPaymentFormContent(
                 Text(
                     text = loan.name,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -2115,7 +2129,7 @@ fun HomeLoanPaymentFormContent(
                 Text(
                     text = "Remaining balance: ${formatHomeCurrency(currencySymbol, loan.remainingBalance)}",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontFeatureSettings = "tnum"
                     ),
@@ -2135,6 +2149,7 @@ fun HomeLoanPaymentFormContent(
             currencySymbol = currencySymbol,
             placeholder = "0",
             labelColor = if (isOverRemaining) colors.coralTextOnSurface else colors.textSecondaryStrong,
+            labelFontSize = labelFontSize,
             valueColor = if (isOverRemaining) colors.coralTextOnSurface else colors.textPrimary
         )
 
@@ -2143,9 +2158,11 @@ fun HomeLoanPaymentFormContent(
             value = selectedDate.format(dateFormatter),
             onClick = { showDatePicker = true },
             leadingIconVector = PhosphorIcons.CalendarToday,
-            leadingIconTint = colors.textSecondary,
+            leadingIconTint = iconTint,
+            labelFontSize = labelFontSize,
             isTabular = true,
             showChevron = true,
+            trailingIconTint = iconTint,
             centerContent = false,
             modifier = Modifier.fillMaxWidth()
         )
@@ -2159,7 +2176,7 @@ fun HomeLoanPaymentFormContent(
             Text(
                 text = clue,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontSize = 12.sp
                 ),
                 color = if (isOverRemaining) colors.coralTextOnSurface else colors.textMuted,
@@ -2260,7 +2277,7 @@ fun HomeLoanPaymentBottomSheet(
                     Text(
                         text = "Log payment",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -2353,7 +2370,7 @@ fun HomeAttentionStrip(
                     Text(
                         text = primary.title,
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         ).tabular(),
@@ -2364,7 +2381,7 @@ fun HomeAttentionStrip(
                     Text(
                         text = primary.subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 12.sp
                         ).tabular(),
                         color = colors.textSecondaryStrong,
@@ -2398,7 +2415,7 @@ fun HomeAttentionStrip(
                         Text(
                             text = if (expanded) "Hide" else "+${secondaryItems.size}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
                                 letterSpacing = 0.4.sp
@@ -2434,7 +2451,7 @@ fun HomeAttentionStrip(
                                 Text(
                                     text = item.title,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 14.sp
                                     ).tabular(),
@@ -2445,7 +2462,7 @@ fun HomeAttentionStrip(
                                 Text(
                                     text = item.subtitle,
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontSize = 12.sp
                                     ).tabular(),
                                     color = colors.textSecondaryStrong,

@@ -57,7 +57,7 @@ import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import kotlin.math.roundToInt
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private data class SpotlightStepItem(
     val title: String,
@@ -276,7 +276,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                         Text(
                             text = currentStep.title,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp
                             ),
@@ -285,7 +285,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                         Text(
                             text = "${stepIndex + 1} of ${SPOTLIGHT_STEPS.size}",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.azureAccent
@@ -295,7 +295,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                     Text(
                         text = currentStep.description,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             lineHeight = 20.sp
                         ),
                         color = colors.textSecondary
@@ -316,7 +316,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                             Text(
                                 text = "Skip",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium
                                 ),
                                 color = colors.textSecondary
@@ -342,7 +342,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                             Text(
                                 text = if (isLast) "Done" else "Next",
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp
                                 )

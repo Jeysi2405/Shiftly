@@ -78,7 +78,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private const val PAYROLL_MASKED_AMOUNT = "•••••"
 
@@ -300,7 +300,7 @@ fun PayrollTrackerScreen(
                             Text(
                                 text = "Accrued 13th month · ${state.selectedYear}",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 12.sp
                                 ).tabular(),
@@ -308,7 +308,7 @@ fun PayrollTrackerScreen(
                             )
 
                             val heroStyle = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 32.sp,
                                 lineHeight = 38.sp
@@ -345,7 +345,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = "YTD shift pay",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontSize = 11.sp
                                     ),
                                     color = colors.textMuted
@@ -353,7 +353,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = formatPayrollAmount(state.currencySymbol, state.ytdBasicPay, balancesHidden),
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ).tabular(),
@@ -367,7 +367,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = "Projected year-end",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontSize = 11.sp
                                     ),
                                     color = colors.textMuted
@@ -375,7 +375,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = formatPayrollAmount(state.currencySymbol, state.projectedYearEndPayout, balancesHidden),
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ).tabular(),
@@ -399,7 +399,7 @@ fun PayrollTrackerScreen(
                             Text(
                                 text = "Deductions",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -409,7 +409,7 @@ fun PayrollTrackerScreen(
                             Text(
                                 text = "Total ${formatPayrollAmount(state.currencySymbol, liveDeductionsTotal, balancesHidden)}",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp
                                 ).tabular(),
@@ -522,7 +522,7 @@ fun PayrollTrackerScreen(
                             Text(
                                 text = "Monthly breakdown",
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = DmSansFontFamily,
+                                    fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 ),
@@ -544,7 +544,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = if (showAllMonths) "Hide empty" else "Show all months",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 11.sp
                                     ),
@@ -567,7 +567,7 @@ fun PayrollTrackerScreen(
                                 Text(
                                     text = "No shifts recorded in ${state.selectedYear} yet",
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Medium
                                     ).tabular(),
                                     color = colors.textMuted
@@ -592,7 +592,7 @@ fun PayrollTrackerScreen(
                                             Text(
                                                 text = item.monthName,
                                                 style = MaterialTheme.typography.titleSmall.copy(
-                                                    fontFamily = DmSansFontFamily,
+                                                    fontFamily = GoogleSansFontFamily,
                                                     fontWeight = FontWeight.SemiBold,
                                                     fontSize = 14.sp
                                                 ),
@@ -603,7 +603,7 @@ fun PayrollTrackerScreen(
                                             Text(
                                                 text = "Basic pay ${formatPayrollAmount(state.currencySymbol, item.basicPay, balancesHidden)}",
                                                 style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontFamily = DmSansFontFamily,
+                                                    fontFamily = GoogleSansFontFamily,
                                                     fontSize = 12.sp
                                                 ).tabular(),
                                                 color = colors.textMuted
@@ -612,7 +612,7 @@ fun PayrollTrackerScreen(
                                         Text(
                                             text = formatPayrollAmount(state.currencySymbol, item.accruedShare, balancesHidden),
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 14.sp
                                             ).tabular(),

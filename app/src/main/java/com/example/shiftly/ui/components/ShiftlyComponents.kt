@@ -151,7 +151,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private val ControlBoxShape = ShiftlyShapes.Control
 private val PrimaryButtonShape = ShiftlyShapes.Button
@@ -185,17 +185,19 @@ fun Modifier.shiftlyCard(
 @Composable
 fun ShiftlySectionHeader(
     text: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = 13.sp,
+    color: Color = ShiftlyColors.current.textMuted
 ) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium.copy(
-            fontFamily = DmSansFontFamily,
+            fontFamily = GoogleSansFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-            lineHeight = 16.sp
+            fontSize = fontSize,
+            lineHeight = (fontSize.value + 4f).sp
         ),
-        color = ShiftlyColors.current.textMuted,
+        color = color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
@@ -306,7 +308,7 @@ fun ShiftlyTopBarActionPill(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
             ).tabular(),
@@ -535,7 +537,7 @@ fun ShiftlySheetHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Bold
             ),
             color = colors.textPrimary,
@@ -609,7 +611,7 @@ fun ShiftlySheetBottomButtons(
                 Text(
                     text = cancelLabel,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     ),
@@ -642,7 +644,7 @@ fun ShiftlySheetBottomButtons(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     ),
@@ -703,7 +705,7 @@ fun ShiftlySheetCloseButton(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ),
@@ -820,7 +822,7 @@ private fun ShiftlyPickerBottomSheetShell(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     lineHeight = 26.sp
@@ -878,7 +880,7 @@ private fun ShiftlyPickerBottomSheetShell(
             Text(
                 text = confirmLabel,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 )
@@ -971,7 +973,7 @@ fun ShiftlyDatePickerDialog(
                 Text(
                     text = headerText,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp
                     ).tabular(),
@@ -1067,7 +1069,7 @@ fun ShiftlyDatePickerDialog(
                                         Text(
                                             text = year.toString(),
                                             style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
                                                 fontSize = 14.sp
                                             ).tabular(),
@@ -1117,7 +1119,7 @@ fun ShiftlyDatePickerDialog(
                                         Text(
                                             text = label,
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = if (isSelectedMonth) FontWeight.Bold else FontWeight.Medium,
                                                 fontSize = 14.sp
                                             ),
@@ -1147,7 +1149,7 @@ fun ShiftlyDatePickerDialog(
                                     Text(
                                         text = dayLabel,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = DmSansFontFamily,
+                                            fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 11.sp
                                         ),
@@ -1200,7 +1202,7 @@ fun ShiftlyDatePickerDialog(
                                                 Text(
                                                     text = dayNum.toString(),
                                                     style = MaterialTheme.typography.bodySmall.copy(
-                                                        fontFamily = DmSansFontFamily,
+                                                        fontFamily = GoogleSansFontFamily,
                                                         fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
                                                         fontSize = 14.sp
                                                     ).tabular(),
@@ -1328,7 +1330,7 @@ fun ShiftlyTimePickerDialog(
                     Text(
                         text = "Now",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ),
@@ -1384,7 +1386,7 @@ fun ShiftlyTimePickerDialog(
             Text(
                 text = ":",
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp
                 ).tabular(),
@@ -1443,7 +1445,7 @@ fun ShiftlyTimePickerDialog(
                         Text(
                             text = periodLabel,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = if (selectedPeriod) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 13.sp
                             ),
@@ -1458,7 +1460,7 @@ fun ShiftlyTimePickerDialog(
             Text(
                 text = "Tap hours or minutes to type (1–12 and 00–59)",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontSize = 12.sp
                 ).tabular(),
                 color = colors.textMuted,
@@ -1616,7 +1618,7 @@ fun ShiftlyManualTimeRangeDialog(
                 Text(
                     text = if (isEndStep) "End time" else "Start time",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         lineHeight = 26.sp
@@ -1716,7 +1718,7 @@ fun ShiftlyManualTimeRangeDialog(
                     Text(
                         text = ":",
                         style = MaterialTheme.typography.headlineLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp
                         ).tabular(),
@@ -1778,7 +1780,7 @@ fun ShiftlyManualTimeRangeDialog(
                                 Text(
                                     text = periodLabel,
                                     style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = if (selectedPeriod) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ),
@@ -1793,7 +1795,7 @@ fun ShiftlyManualTimeRangeDialog(
                     Text(
                         text = "Tap hours or minutes to type (1–12 and 00–59)",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontSize = 12.sp
                         ).tabular(),
                         color = colors.textMuted,
@@ -1863,7 +1865,7 @@ fun ShiftlyManualTimeRangeDialog(
             Text(
                 text = if (isEndStep) "Done" else "Next",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 )
@@ -1907,7 +1909,7 @@ private fun TimeValueBlock(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 textStyle = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp,
                     textAlign = TextAlign.Center,
@@ -1924,7 +1926,7 @@ private fun TimeValueBlock(
             Text(
                 text = text,
                 style = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp
                 ).tabular(),
@@ -2069,7 +2071,7 @@ private fun CalmRadialClockDial(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = if (isMarkerSelected) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 14.sp
                     ).tabular(),
@@ -2310,7 +2312,7 @@ fun ShiftlySecondaryTextButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.SemiBold
             ),
             color = if (enabled) colors.azureAccent else colors.disabledContent
@@ -2364,7 +2366,7 @@ fun ShiftlySubScreenTopBar(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
                 color = colors.textPrimary,
@@ -2541,7 +2543,7 @@ fun ShiftlyMonthYearPickerSheet(
                 Text(
                     text = if (step == MonthYearStep.YEAR) "Select year" else "Select month · $pickedYear",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ).tabular(),
@@ -2612,7 +2614,7 @@ fun ShiftlyMonthYearPickerSheet(
                                         Text(
                                             text = yr.toString(),
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
                                                 fontSize = 14.sp
                                             ).tabular(),
@@ -2666,7 +2668,7 @@ fun ShiftlyMonthYearPickerSheet(
                                         Text(
                                             text = label,
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = DmSansFontFamily,
+                                                fontFamily = GoogleSansFontFamily,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                 fontSize = 14.sp
                                             ),
@@ -2743,7 +2745,7 @@ fun ShiftlyMonthPickerSheet(
                     Text(
                         text = if (selectedYear != null) "Select month & year" else "Month",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
@@ -2793,7 +2795,7 @@ fun ShiftlyMonthPickerSheet(
                                 Text(
                                     text = yr.toString(),
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DmSansFontFamily,
+                                        fontFamily = GoogleSansFontFamily,
                                         fontWeight = if (isSelectedYear) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ).tabular(),
@@ -2840,7 +2842,7 @@ fun ShiftlyMonthPickerSheet(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = DmSansFontFamily,
+                                            fontFamily = GoogleSansFontFamily,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 14.sp
                                         ),
@@ -2886,7 +2888,7 @@ private fun ShiftlyFilterDropdownPill(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = DmSansFontFamily,
+                    fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 ).let { if (isTabular) it.tabular() else it },
@@ -2941,7 +2943,7 @@ fun ShiftlySectionHeader(
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = DmSansFontFamily,
+                        fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold
                     ).tabular(),
                     color = countTextColor
@@ -2961,7 +2963,7 @@ fun ShiftlySectionHeader(
                     Text(
                         text = trailingText,
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = colors.azureInk
@@ -3036,7 +3038,7 @@ fun ShiftlyConfirmDialog(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
@@ -3055,7 +3057,7 @@ fun ShiftlyConfirmDialog(
                     )
                     Text(
                         text = message,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DmSansFontFamily),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = GoogleSansFontFamily),
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center
                     )
@@ -3125,7 +3127,7 @@ fun ShiftlyDeleteConfirmDialog(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
@@ -3136,7 +3138,7 @@ fun ShiftlyDeleteConfirmDialog(
                     Text(
                         text = message,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = DmSansFontFamily
+                            fontFamily = GoogleSansFontFamily
                         ),
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center
@@ -3217,7 +3219,7 @@ fun ShiftlySwipeActionRow(
                     Text(
                         text = startToEndAction.label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = startToEndAction.contentColor
@@ -3240,7 +3242,7 @@ fun ShiftlySwipeActionRow(
                     Text(
                         text = endToStartAction.label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = DmSansFontFamily,
+                            fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = endToStartAction.contentColor
@@ -3317,6 +3319,7 @@ fun ShiftlyFormTextField(
     leadingPrefix: String? = null,
     prefixColor: Color = ShiftlyColors.current.textSecondary,
     labelColor: Color = ShiftlyColors.current.textSecondary,
+    labelFontSize: TextUnit = 13.sp,
     valueColor: Color = ShiftlyColors.current.textPrimary,
     trailingSuffix: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
@@ -3331,7 +3334,7 @@ fun ShiftlyFormTextField(
 ) {
     val colors = ShiftlyColors.current
     val baseStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = DmSansFontFamily,
+        fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 15.sp,
         lineHeight = 20.sp,
@@ -3358,11 +3361,14 @@ fun ShiftlyFormTextField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
+                fontSize = labelFontSize,
+                lineHeight = (labelFontSize.value + 5f).sp
             ),
-            color = labelColor
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Surface(
             shape = ControlBoxShape,
@@ -3448,6 +3454,7 @@ fun ShiftlyFormSelectorField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     labelColor: Color = ShiftlyColors.current.textSecondary,
+    labelFontSize: TextUnit = 13.sp,
     leadingIcon: ImageVector? = null,
     leadingIconTint: Color = ShiftlyColors.current.azureInk,
     trailingIcon: ImageVector = PhosphorIcons.ChevronRight,
@@ -3462,7 +3469,7 @@ fun ShiftlyFormSelectorField(
 ) {
     val colors = ShiftlyColors.current
     val valueStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = DmSansFontFamily,
+        fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = valueFontSize,
         lineHeight = 20.sp,
@@ -3478,11 +3485,14 @@ fun ShiftlyFormSelectorField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DmSansFontFamily,
+                fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
+                fontSize = labelFontSize,
+                lineHeight = (labelFontSize.value + 5f).sp
             ),
-            color = labelColor
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Surface(
             shape = ControlBoxShape,

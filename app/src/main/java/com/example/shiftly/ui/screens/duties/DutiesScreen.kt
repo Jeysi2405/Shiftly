@@ -74,7 +74,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.DmSansFontFamily
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 @Composable
 fun DutiesScreen(
@@ -406,7 +406,7 @@ fun DutiesScreenContent(
                         Text(
                             text = "Shift history",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = colors.textPrimary,
@@ -415,7 +415,7 @@ fun DutiesScreenContent(
                         Text(
                             text = state.displayedShifts.size.toString(),
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = DmSansFontFamily,
+                                fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold
                             ).tabular(),
                             color = colors.textSecondary
