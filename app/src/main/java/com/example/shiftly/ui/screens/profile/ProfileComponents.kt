@@ -101,13 +101,39 @@ private fun SettingsIconBadge(
     highlighted: Boolean = false
 ) {
     val colors = ShiftlyColors.current
-    ShiftlyAnimatedIcon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = colors.iconNeutral,
-        triggerKey = highlighted,
-        animateOnMount = true,
-        modifier = Modifier.size(20.dp)
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(ShiftlyShapes.Chip)
+            .background(colors.inputSurface, ShiftlyShapes.Chip)
+            .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT),
+        contentAlignment = Alignment.Center
+    ) {
+        ShiftlyAnimatedIcon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.iconNeutral,
+            triggerKey = highlighted,
+            animateOnMount = true,
+            modifier = Modifier.size(17.dp)
+        )
+    }
+}
+
+@Composable
+fun SettingsGroupDivider() {
+    val colors = ShiftlyColors.current
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(1.dp)
+            .background(dividerColor)
     )
 }
 
@@ -119,27 +145,15 @@ fun SettingsAppearanceCard(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    var isExpanded by remember { mutableStateOf(false) }
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 200),
-        label = "appearanceChevronRotation"
-    )
-    val trackShape = CircleShape
-    val pillShape = CircleShape
 
     Column(
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .shiftlyPressClickable(role = Role.Button) {
-                    haptics.lightTick()
-                    isExpanded = !isExpanded
-                }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -148,7 +162,7 @@ fun SettingsAppearanceCard(
                 text = "Appearance",
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 15.sp
                 ),
                 color = colors.textPrimary,
@@ -156,77 +170,71 @@ fun SettingsAppearanceCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            Icon(
-                imageVector = PhosphorIcons.ArrowDown,
-                contentDescription = if (isExpanded) "Collapse appearance options" else "Expand appearance options",
-                tint = if (colors.isDark) PureWhite else colors.textPrimary,
-                modifier = Modifier
-                    .size(18.dp)
-                    .graphicsLayer { rotationZ = chevronRotation }
+            Text(
+                text = selectedMode.label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ),
+                color = colors.textMuted
             )
         }
 
-        AnimatedVisibility(
-            visible = isExpanded,
-            enter = expandVertically(animationSpec = tween(220)) + fadeIn(animationSpec = tween(180)),
-            exit = shrinkVertically(animationSpec = tween(180)) + fadeOut(animationSpec = tween(140))
+        // Direct 1-tap theme selector (no extra accordion tap needed)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ShiftlyShapes.Control)
+                .background(colors.inputSurface, ShiftlyShapes.Control)
+                .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            // Single flat pill track with one solid active pill (zero nested borders)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
-                    .clip(trackShape)
-                    .background(colors.inputSurface, trackShape)
-                    .shiftlyCardDepthOutline(trackShape, ShiftlyOutlineVariant.INPUT)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                AppThemeMode.entries.forEach { mode ->
-                    val isSelected = mode == selectedMode
-                    val icon = when (mode) {
-                        AppThemeMode.DARK -> if (isSelected) PhosphorIcons.DarkModeFill else PhosphorIcons.DarkMode
-                        AppThemeMode.LIGHT -> if (isSelected) PhosphorIcons.LightModeFill else PhosphorIcons.LightMode
-                        AppThemeMode.SYSTEM -> if (isSelected) PhosphorIcons.BrightnessAutoFill else PhosphorIcons.BrightnessAuto
-                    }
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .clip(pillShape)
-                            .background(
-                                color = if (isSelected) colors.azurePrimary else Color.Transparent,
-                                shape = pillShape
-                            )
-                            .shiftlyPressClickable(role = Role.RadioButton) {
-                                if (!isSelected) {
-                                    haptics.lightTick()
-                                    onSelectMode(mode)
-                                }
+            AppThemeMode.entries.forEach { mode ->
+                val isSelected = mode == selectedMode
+                val icon = when (mode) {
+                    AppThemeMode.DARK -> if (isSelected) PhosphorIcons.DarkModeFill else PhosphorIcons.DarkMode
+                    AppThemeMode.LIGHT -> if (isSelected) PhosphorIcons.LightModeFill else PhosphorIcons.LightMode
+                    AppThemeMode.SYSTEM -> if (isSelected) PhosphorIcons.BrightnessAutoFill else PhosphorIcons.BrightnessAuto
+                }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 38.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(
+                            color = if (isSelected) colors.azurePrimary else Color.Transparent,
+                            shape = RoundedCornerShape(9.dp)
+                        )
+                        .shiftlyPressClickable(role = Role.RadioButton) {
+                            if (!isSelected) {
+                                haptics.lightTick()
+                                onSelectMode(mode)
                             }
-                            .padding(horizontal = 8.dp, vertical = 8.dp)
-                            .semantics { selected = isSelected },
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = if (isSelected) colors.onAccent else if (colors.isDark) PureWhite else colors.textPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = mode.label,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                fontSize = 13.sp
-                            ),
-                            color = if (isSelected) colors.onAccent else colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 7.dp)
+                        .semantics { selected = isSelected },
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (isSelected) colors.onAccent else colors.iconNeutral,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = mode.label,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = 12.sp
+                        ),
+                        color = if (isSelected) colors.onAccent else colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -319,12 +327,12 @@ fun ProfilePitchBlackSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 58.dp)
             .shiftlyPressClickable(role = Role.Switch) {
                 haptics.lightTick()
                 onRowClick()
             }
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -333,7 +341,7 @@ fun ProfilePitchBlackSwitchRow(
             text = title,
             style = MaterialTheme.typography.titleSmall.copy(
                 fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 15.sp
             ),
             color = colors.textPrimary,
@@ -365,6 +373,16 @@ fun SettingsInlineUpdateSection(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val hasUpdate = state is UpdateState.Available || state is UpdateState.ReadyToInstall
+    val statusSubtitle = when (state) {
+        UpdateState.Checking -> "Checking..."
+        is UpdateState.UpToDate -> "Up to date · v$installedVersion"
+        is UpdateState.Available -> "v${state.latestVersion} available"
+        is UpdateState.Downloading -> "Downloading ${state.percent}%"
+        is UpdateState.ReadyToInstall -> "Ready to install"
+        is UpdateState.Error -> "Could not check"
+        UpdateState.Idle -> "v$installedVersion"
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -377,121 +395,132 @@ fun SettingsInlineUpdateSection(
                     else -> onCheckUpdates()
                 }
             }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 48.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SettingsIconBadge(icon = PhosphorIcons.Refresh, highlighted = hasUpdate)
-            Text(
-                text = "Check for updates",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "App updates",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 15.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = statusSubtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = if (hasUpdate) colors.azureAccent else colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
 
             when (state) {
                 UpdateState.Checking -> {
-                    Box(
-                        modifier = Modifier.size(48.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            color = colors.azureAccent,
-                            strokeWidth = 2.5.dp,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    CircularProgressIndicator(
+                        color = colors.azureAccent,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
                 UpdateState.Idle, is UpdateState.UpToDate, is UpdateState.Error -> {
-                    TextButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onCheckUpdates()
-                        },
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    Box(
+                        modifier = Modifier
+                            .clip(ShiftlyShapes.Chip)
+                            .background(colors.inputSurface, ShiftlyShapes.Chip)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                onCheckUpdates()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = if (state is UpdateState.Error) "Retry" else "Check",
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
                             ),
                             color = colors.azureAccent
                         )
                     }
                 }
                 is UpdateState.Available -> {
-                    Button(
-                        onClick = {
-                            haptics.lightTick()
-                            onDownload()
-                        },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.azurePrimary,
-                            contentColor = PureWhite
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    Box(
+                        modifier = Modifier
+                            .clip(ShiftlyShapes.Chip)
+                            .background(colors.azurePrimary, ShiftlyShapes.Chip)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                onDownload()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "Download",
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            ),
+                            color = PureWhite
                         )
                     }
                 }
                 is UpdateState.Downloading -> {
-                    TextButton(
-                        onClick = onCancelDownload,
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Text(
-                            text = "Cancel",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colors.coralBright
-                        )
-                    }
+                    Text(
+                        text = "Cancel",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.coralTextOnSurface,
+                        modifier = Modifier
+                            .clip(ShiftlyShapes.Chip)
+                            .shiftlyPressClickable(role = Role.Button, onClick = onCancelDownload)
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
                 }
                 is UpdateState.ReadyToInstall -> {
-                    Button(
-                        onClick = {
-                            haptics.lightTick()
-                            onInstall(state.apkFile)
-                        },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.azurePrimary,
-                            contentColor = PureWhite
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    Box(
+                        modifier = Modifier
+                            .clip(ShiftlyShapes.Chip)
+                            .background(colors.azurePrimary, ShiftlyShapes.Chip)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                onInstall(state.apkFile)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "Install",
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            ),
+                            color = PureWhite
                         )
                     }
                 }
@@ -1739,15 +1768,18 @@ private fun ReleaseBulletLine(text: String) {
     if (formatted.isEmpty()) return
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Box(
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .size(5.dp)
-                .clip(CircleShape)
-                .background(colors.azureAccent.copy(alpha = 0.85f))
+        Text(
+            text = "–",
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                lineHeight = 21.sp
+            ),
+            color = colors.textMuted
         )
         Text(
             text = formatted,
@@ -1920,143 +1952,18 @@ private fun ExportCsvActionRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RestoreBackupConfirmSheet(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Drag handle
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Restore backup",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 26.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
-                    )
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onDismiss()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Restoring a backup replaces or merges your current shifts, expenses, loans, and settings with the selected file.",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        lineHeight = 20.sp
-                    ),
-                    color = colors.textSecondaryStrong
-                )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.inputSurface, RoundedCornerShape(14.dp))
-                        .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                ) {
-                    Text(
-                        text = "For your safety, full card numbers and CVVs are left out of plain JSON backups.",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            lineHeight = 18.sp
-                        ),
-                        color = colors.textMuted
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        haptics.lightTick()
-                        onConfirm()
-                    },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.azurePrimary,
-                        contentColor = colors.onAzurePrimary
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(
-                        defaultElevation = 0.dp,
-                        pressedElevation = 0.dp
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    Text(
-                        text = "Choose backup file",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
-                    )
-                }
-            }
-        }
-    }
+    com.example.shiftly.ui.components.ShiftlyConfirmDialog(
+        title = "Restore backup?",
+        message = "This updates your shifts, expenses, loans, and settings from the backup file you pick. Card numbers and CVVs are never stored in plain JSON backups.",
+        noLabel = "Cancel",
+        yesLabel = "Choose file",
+        isDestructive = false,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm
+    )
 }

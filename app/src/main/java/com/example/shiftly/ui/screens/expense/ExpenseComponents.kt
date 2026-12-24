@@ -277,30 +277,23 @@ fun ExpenseSummaryCard(
                 ) {
                     categoryBreakdown.forEach { item ->
                         val pct = (item.fraction * 100f).roundToInt().coerceIn(0, 100)
-                        val dotColor = categoryAccentColor(item.category, colors)
+                        val accentColor = categoryAccentColor(item.category, colors)
                         val isActive = selectedCategory.equals(item.category, ignoreCase = true)
                         val amountText = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, item.totalAmount)
-                        Row(
+                        Box(
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(
-                                    color = if (isActive) dotColor.copy(alpha = 0.16f) else colors.inputSurface,
+                                    color = if (isActive) accentColor.copy(alpha = 0.16f) else colors.inputSurface,
                                     shape = CircleShape
                                 )
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     if (isActive) onSelectCategory("All") else onSelectCategory(item.category)
                                 }
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(dotColor)
-                            )
                             Text(
                                 text = "${categoryDisplayLabel(item.category)} · $amountText ($pct%)",
                                 style = MaterialTheme.typography.labelSmall.copy(
@@ -308,7 +301,7 @@ fun ExpenseSummaryCard(
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = 12.sp
                                 ).tabular(),
-                                color = if (isActive) colors.textPrimary else colors.textSecondary,
+                                color = if (isActive) accentColor else colors.textSecondary,
                                 maxLines = 1
                             )
                         }

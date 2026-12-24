@@ -152,251 +152,263 @@ fun TimeBreakdownCard(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shiftlyCard(ShiftlyShapes.Card)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "$monthLabel summary",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
-                    ),
-                    color = colors.textSecondary,
-                    modifier = Modifier.semantics { heading() }
-                )
-
-                if (defaultHourlyRate > 0.0 || onEditHourlyRate != null) {
-                    val hasRate = defaultHourlyRate > 0.0
-                    Row(
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 32.dp)
-                            .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
-                            .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
-                            .then(
-                                if (onEditHourlyRate != null) {
-                                    Modifier.shiftlyPressClickable(role = Role.Button, onClick = onEditHourlyRate)
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Text(
-                            text = if (balancesHidden && hasRate) {
-                                "${currencySymbol}••••/hr"
-                            } else if (hasRate) {
-                                "${formatHomeCurrency(currencySymbol, defaultHourlyRate)}/hr"
-                            } else {
-                                "Set rate"
-                            },
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp
-                            ).tabular(),
-                            color = if (hasRate) colors.textPrimary else colors.azureAccent
-                        )
-                        if (onEditHourlyRate != null) {
-                            Icon(
-                                imageVector = PhosphorIcons.Edit,
-                                contentDescription = "Edit hourly rate",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(13.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            val heroStyle = MaterialTheme.typography.displaySmall.copy(
+        Text(
+            text = "$monthLabel summary",
+            style = MaterialTheme.typography.labelLarge.copy(
                 fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 34.sp,
-                letterSpacing = (-0.6).sp
-            ).tabular()
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            ),
+            color = colors.textSecondary,
+            modifier = Modifier
+                .padding(horizontal = 4.dp)
+                .semantics { heading() }
+        )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (balancesHidden) {
-                        AnnotatedString("$currencySymbol •••••")
-                    } else {
-                        buildHeroCurrencyAnnotatedString(
-                            formattedAmount = formatHomeCurrency(currencySymbol, displayedAmount),
-                            style = heroStyle,
-                            decimalColor = decimalColor
-                        )
-                    },
-                    style = heroStyle,
-                    color = earningsColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 10.dp)
-                )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlyCard(ShiftlyShapes.Card)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val heroStyle = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 34.sp,
+                    letterSpacing = (-0.6).sp
+                ).tabular()
 
-                if (onToggleNetDeductions != null) {
-                    val haptics = rememberShiftlyHaptics()
-                    val reduceMotion = rememberReduceMotionEnabled()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (balancesHidden) {
+                            AnnotatedString("$currencySymbol •••••")
+                        } else {
+                            buildHeroCurrencyAnnotatedString(
+                                formattedAmount = formatHomeCurrency(currencySymbol, displayedAmount),
+                                style = heroStyle,
+                                decimalColor = decimalColor
+                            )
+                        },
+                        style = heroStyle,
+                        color = earningsColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp)
+                    )
 
-                    Box(
-                        modifier = Modifier.selectableGroup(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        BoxWithConstraints(
-                            modifier = Modifier
-                                .width(108.dp)
-                                .height(34.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
-                                .padding(3.dp)
+                    if (onToggleNetDeductions != null) {
+                        val haptics = rememberShiftlyHaptics()
+                        val reduceMotion = rememberReduceMotionEnabled()
+
+                        Box(
+                            modifier = Modifier.selectableGroup(),
+                            contentAlignment = Alignment.Center
                         ) {
-                            val segmentWidth = maxWidth / 2
-                            val thumbOffsetX by animateDpAsState(
-                                targetValue = if (showNetAfterDeductions) segmentWidth else 0.dp,
-                                animationSpec = if (reduceMotion) {
-                                    tween(0)
-                                } else {
-                                    spring(dampingRatio = 0.80f, stiffness = 540f)
-                                },
-                                label = "grossNetToggleThumb"
-                            )
-
-                            Box(
+                            BoxWithConstraints(
                                 modifier = Modifier
-                                    .offset(x = thumbOffsetX)
-                                    .width(segmentWidth)
-                                    .fillMaxHeight()
+                                    .width(108.dp)
+                                    .height(34.dp)
                                     .clip(CircleShape)
-                                    .background(colors.azurePrimary, CircleShape)
-                            )
-
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .background(colors.inputSurface, CircleShape)
+                                    .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
+                                    .padding(3.dp)
                             ) {
-                                listOf(false to "Gross", true to "Net").forEach { (isNet, label) ->
-                                    val selected = showNetAfterDeductions == isNet
-                                    val textColor by animateColorAsState(
-                                        targetValue = if (selected) colors.onAccent else colors.textSecondary,
-                                        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 150),
-                                        label = "grossNetLabelColor"
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight()
-                                            .clip(CircleShape)
-                                            .clickable(
-                                                interactionSource = remember { MutableInteractionSource() },
-                                                indication = null,
-                                                role = Role.Tab
-                                            ) {
-                                                if (!selected) {
-                                                    haptics.lightTick()
-                                                    onToggleNetDeductions(isNet)
-                                                }
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                                fontSize = 12.sp
-                                            ),
-                                            color = textColor,
-                                            maxLines = 1
+                                val segmentWidth = maxWidth / 2
+                                val thumbOffsetX by animateDpAsState(
+                                    targetValue = if (showNetAfterDeductions) segmentWidth else 0.dp,
+                                    animationSpec = if (reduceMotion) {
+                                        tween(0)
+                                    } else {
+                                        spring(dampingRatio = 0.80f, stiffness = 540f)
+                                    },
+                                    label = "grossNetToggleThumb"
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .offset(x = thumbOffsetX)
+                                        .width(segmentWidth)
+                                        .fillMaxHeight()
+                                        .clip(CircleShape)
+                                        .background(colors.azurePrimary, CircleShape)
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    listOf(false to "Gross", true to "Net").forEach { (isNet, label) ->
+                                        val selected = showNetAfterDeductions == isNet
+                                        val textColor by animateColorAsState(
+                                            targetValue = if (selected) colors.onAccent else colors.textSecondary,
+                                            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 150),
+                                            label = "grossNetLabelColor"
                                         )
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                                .clip(CircleShape)
+                                                .clickable(
+                                                    interactionSource = remember { MutableInteractionSource() },
+                                                    indication = null,
+                                                    role = Role.Tab
+                                                ) {
+                                                    if (!selected) {
+                                                        haptics.lightTick()
+                                                        onToggleNetDeductions(isNet)
+                                                    }
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                    fontSize = 12.sp
+                                                ),
+                                                color = textColor,
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (monthlyWorkdayCost > 0.0005 || (showNetAfterDeductions && governmentDeductionsTotal > 0.0005)) {
+                        val subtitle = if (balancesHidden) {
+                            if (showNetAfterDeductions) "After costs & deductions" else "Includes workday costs"
+                        } else if (showNetAfterDeductions) {
+                            "After ${formatHomeCurrency(currencySymbol, monthlyWorkdayCost + governmentDeductionsTotal)} deductions"
+                        } else {
+                            "Workday costs · ${formatHomeCurrency(currencySymbol, monthlyWorkdayCost)}"
+                        }
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 12.sp
+                            ).tabular(),
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp)
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+
+                    if (defaultHourlyRate > 0.0 || onEditHourlyRate != null) {
+                        val hasRate = defaultHourlyRate > 0.0
+                        Row(
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 30.dp)
+                                .clip(CircleShape)
+                                .background(colors.inputSurface, CircleShape)
+                                .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
+                                .then(
+                                    if (onEditHourlyRate != null) {
+                                        Modifier.shiftlyPressClickable(role = Role.Button, onClick = onEditHourlyRate)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = if (balancesHidden && hasRate) {
+                                    "${currencySymbol}••••/hr"
+                                } else if (hasRate) {
+                                    "${formatHomeCurrency(currencySymbol, defaultHourlyRate)}/hr"
+                                } else {
+                                    "Set rate"
+                                },
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = if (hasRate) colors.textPrimary else colors.azureAccent
+                            )
+                            if (onEditHourlyRate != null) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Edit,
+                                    contentDescription = "Edit hourly rate",
+                                    tint = colors.iconNeutral,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
-            if (monthlyWorkdayCost > 0.0005 || (showNetAfterDeductions && governmentDeductionsTotal > 0.0005)) {
-                val subtitle = if (balancesHidden) {
-                    if (showNetAfterDeductions) "After costs & deductions" else "Includes workday costs"
-                } else if (showNetAfterDeductions) {
-                    "After ${formatHomeCurrency(currencySymbol, monthlyWorkdayCost + governmentDeductionsTotal)} deductions"
-                } else {
-                    "Workday costs · ${formatHomeCurrency(currencySymbol, monthlyWorkdayCost)}"
-                }
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(dividerColor)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TimeBreakdownTile(
+                    label = "Regular",
+                    hours = timeBreakdown.regularHours,
+                    valueColor = if (timeBreakdown.regularHours > 0.0) colors.textPrimary else colors.textMuted,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(28.dp)
+                        .background(dividerColor)
+                )
+                TimeBreakdownTile(
+                    label = "Night diff",
+                    hours = timeBreakdown.nightDiffHours,
+                    valueColor = if (timeBreakdown.nightDiffHours > 0.0) colors.nightDiffPurple else colors.textMuted,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(28.dp)
+                        .background(dividerColor)
+                )
+                TimeBreakdownTile(
+                    label = "Overtime",
+                    hours = timeBreakdown.overtimeHours,
+                    valueColor = if (timeBreakdown.overtimeHours > 0.0) colors.azureAccent else colors.textMuted,
+                    modifier = Modifier.weight(1f)
                 )
             }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(dividerColor)
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TimeBreakdownTile(
-                label = "Regular",
-                hours = timeBreakdown.regularHours,
-                valueColor = if (timeBreakdown.regularHours > 0.0) colors.textPrimary else colors.textMuted,
-                modifier = Modifier.weight(1f)
-            )
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(28.dp)
-                    .background(dividerColor)
-            )
-            TimeBreakdownTile(
-                label = "Night diff",
-                hours = timeBreakdown.nightDiffHours,
-                valueColor = if (timeBreakdown.nightDiffHours > 0.0) colors.nightDiffPurple else colors.textMuted,
-                modifier = Modifier.weight(1f)
-            )
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(28.dp)
-                    .background(dividerColor)
-            )
-            TimeBreakdownTile(
-                label = "Overtime",
-                hours = timeBreakdown.overtimeHours,
-                valueColor = if (timeBreakdown.overtimeHours > 0.0) colors.azureAccent else colors.textMuted,
-                modifier = Modifier.weight(1f)
-            )
         }
     }
 }
@@ -438,14 +450,13 @@ fun CutoffSalaryIncomeCard(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shiftlyCard(ShiftlyShapes.Card)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -471,7 +482,10 @@ fun CutoffSalaryIncomeCard(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlyCard(ShiftlyShapes.Card)
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CutoffIncomeColumn(
@@ -544,28 +558,17 @@ private fun CutoffIncomeColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(accentColor)
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp
+            ),
+            color = colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
 
         Text(
             text = if (balancesHidden) {
@@ -809,142 +812,155 @@ fun ShiftCalendarCard(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shiftlyCard(ShiftlyShapes.Card)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Shift calendar",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
-                    ),
-                    color = colors.textSecondary,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Text(
-                    text = when (monthLoggedCount) {
-                        0 -> "Tap a day to log"
-                        1 -> "1 shift logged"
-                        else -> "$monthLoggedCount shifts logged"
-                    },
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.textMuted
-                )
+            Text(
+                text = "Shift calendar",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.semantics { heading() }
+            )
+            Text(
+                text = when (monthLoggedCount) {
+                    0 -> "Tap a day to log"
+                    1 -> "1 shift logged"
+                    else -> "$monthLoggedCount shifts logged"
+                },
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ).tabular(),
+                color = colors.textMuted
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlyCard(ShiftlyShapes.Card)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Row(
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 36.dp)
+                        .clip(CircleShape)
+                        .background(colors.inputSurface, CircleShape)
+                        .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            showMonthPicker = true
+                        }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = monthYearLabel,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        ).tabular(),
+                        color = colors.textPrimary
+                    )
+                    Icon(
+                        imageVector = PhosphorIcons.ArrowDown,
+                        contentDescription = "Choose month and year",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
 
             Row(
-                modifier = Modifier
-                    .defaultMinSize(minHeight = 36.dp)
-                    .clip(CircleShape)
-                    .background(colors.inputSurface, CircleShape)
-                    .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
-                    .shiftlyPressClickable(role = Role.Button) {
-                        showMonthPicker = true
-                    }
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text(
-                    text = monthYearLabel,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
-                    ).tabular(),
-                    color = colors.textPrimary
-                )
-                Icon(
-                    imageVector = PhosphorIcons.ArrowDown,
-                    contentDescription = "Choose month and year",
-                    tint = colors.iconNeutral,
-                    modifier = Modifier.size(14.dp)
-                )
+                WEEK_HEADERS.forEach { day ->
+                    Text(
+                        text = day,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp
+                        ),
+                        color = colors.textMuted,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
-        }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            WEEK_HEADERS.forEach { day ->
-                Text(
-                    text = day,
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp
-                    ),
-                    color = colors.textMuted,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
+            val daysInMonth = calendarLayout.days.size
+            val startOffset = calendarLayout.startOffset
 
-        val daysInMonth = calendarLayout.days.size
-        val startOffset = calendarLayout.startOffset
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (row in 0 until calendarLayout.rowCount) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        for (col in 0..6) {
+                            val cellIndex = row * 7 + col
+                            val dayIdx = cellIndex - startOffset
 
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            for (row in 0 until calendarLayout.rowCount) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    for (col in 0..6) {
-                        val cellIndex = row * 7 + col
-                        val dayIdx = cellIndex - startOffset
+                            if (dayIdx in 0 until daysInMonth) {
+                                val dayNumber = dayIdx + 1
+                                val cellDate = calendarLayout.days[dayIdx]
+                                val hasLoggedShift = loggedEpochDays.contains(calendarLayout.epochDays[dayIdx])
+                                val isToday = cellDate == today
+                                val cellDescription = cellDescriptions[dayIdx]
 
-                        if (dayIdx in 0 until daysInMonth) {
-                            val dayNumber = dayIdx + 1
-                            val cellDate = calendarLayout.days[dayIdx]
-                            val hasLoggedShift = loggedEpochDays.contains(calendarLayout.epochDays[dayIdx])
-                            val isToday = cellDate == today
-                            val cellDescription = cellDescriptions[dayIdx]
+                                val loggedFill = if (dayNumber <= 15) {
+                                    colors.azureAccent.copy(alpha = 0.16f)
+                                } else {
+                                    colors.mintBright.copy(alpha = 0.16f)
+                                }
+                                val dayTextColor = when {
+                                    isToday -> colors.onAccent
+                                    hasLoggedShift && dayNumber <= 15 -> colors.azureAccent
+                                    hasLoggedShift -> colors.mintTextOnSurface
+                                    else -> colors.textSecondary
+                                }
+                                val dayCircleBg = when {
+                                    isToday -> colors.azurePrimary
+                                    hasLoggedShift -> loggedFill
+                                    else -> Color.Transparent
+                                }
 
-                            val dayTextColor = when {
-                                isToday -> colors.onAccent
-                                hasLoggedShift -> colors.textPrimary
-                                else -> colors.textSecondary
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 46.dp)
-                                    .clip(CalendarCellShape)
-                                    .clickable { onSelectDate(cellDate) }
-                                    .semantics(mergeDescendants = true) {
-                                        contentDescription = cellDescription
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 44.dp)
+                                        .clip(CalendarCellShape)
+                                        .clickable { onSelectDate(cellDate) }
+                                        .semantics(mergeDescendants = true) {
+                                            contentDescription = cellDescription
+                                        },
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(32.dp)
+                                            .size(34.dp)
                                             .clip(CircleShape)
-                                            .background(
-                                                if (isToday) colors.azurePrimary else Color.Transparent,
-                                                CircleShape
-                                            ),
+                                            .background(dayCircleBg, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
@@ -961,32 +977,14 @@ fun ShiftCalendarCard(
                                             color = dayTextColor
                                         )
                                     }
-                                    Box(
-                                        modifier = Modifier.size(5.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (hasLoggedShift) {
-                                            val cutoffDotColor = if (dayNumber <= 15) {
-                                                colors.azureAccent
-                                            } else {
-                                                colors.mintBright
-                                            }
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(5.dp)
-                                                    .clip(CircleShape)
-                                                    .background(cutoffDotColor)
-                                            )
-                                        }
-                                    }
                                 }
+                            } else {
+                                Spacer(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp)
+                                )
                             }
-                        } else {
-                            Spacer(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(46.dp)
-                            )
                         }
                     }
                 }
@@ -1133,7 +1131,6 @@ fun ShiftHistoryItemCard(
                 )
                 .clickable(onClick = onEditNote)
         ) {
-            val cutoffDotColor = if (shiftLocalDate.dayOfMonth <= 15) colors.azureAccent else colors.mintBright
             val isOrdinaryDay = shift.dayType == DayType.ORDINARY.name
             val payStyle = MaterialTheme.typography.titleMedium.copy(
                 fontFamily = GoogleSansFontFamily,
@@ -1152,31 +1149,20 @@ fun ShiftHistoryItemCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Text(
+                        text = dateWeekdayText,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        ).tabular(),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = 10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(cutoffDotColor)
-                        )
-                        Text(
-                            text = dateWeekdayText,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp
-                            ).tabular(),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    )
 
                     Text(
                         text = if (balancesHidden) {

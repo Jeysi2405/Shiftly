@@ -929,21 +929,11 @@ fun HomeAppBarHeader(
                 ShiftlyAnimatedIcon(
                     imageVector = if (unreadCount > 0 && !isInboxOpen) PhosphorIcons.NotificationsActive else PhosphorIcons.Notifications,
                     contentDescription = null,
-                    tint = colors.iconNeutral,
+                    tint = if (unreadCount > 0 && !isInboxOpen) colors.azureAccent else colors.iconNeutral,
                     triggerKey = isInboxOpen,
                     animateOnMount = true,
                     modifier = Modifier.size(21.dp)
                 )
-                if (unreadCount > 0 && !isInboxOpen) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 12.dp, end = 12.dp)
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(colors.azurePrimary)
-                    )
-                }
             }
         }
     }
@@ -1024,196 +1014,182 @@ fun HomeCashFlowHeroCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .homeFlatSurface(
-                shape = CashFlowHeroShape,
-                backgroundColor = colors.card
-            )
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Cash flow",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                        lineHeight = 18.sp
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
-                if (onViewClick != null) {
-                    HomeCardViewPill(
-                        onClick = onViewClick,
-                        contentDescription = "View Cash Flow"
-                    )
-                }
-            }
-
-            if (!hasAnyMovement) {
-                Text(
-                    text = if (isHidden) "$currency •••••" else "${currency}0",
-                    style = MaterialTheme.typography.displayMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 34.sp,
-                        lineHeight = 40.sp,
-                        letterSpacing = (-0.6).sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Tap + below to log a shift or expense",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            } else {
-                Text(
-                    text = if (isHidden) "$currency •••••" else formatHomeCurrency(currency, state.netCashFlow),
-                    style = MaterialTheme.typography.displayMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 38.sp,
-                        lineHeight = 44.sp,
-                        letterSpacing = (-0.8).sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Cash flow",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                ),
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (onViewClick != null) {
+                HomeCardViewPill(
+                    onClick = onViewClick,
+                    contentDescription = "View Cash Flow"
                 )
             }
         }
 
-        if (hasAnyMovement) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(dividerColor)
-            )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .homeFlatSurface(
+                    shape = CashFlowHeroShape,
+                    backgroundColor = colors.card
+                )
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!hasAnyMovement) {
+                    Text(
+                        text = if (isHidden) "$currency •••••" else "${currency}0",
+                        style = MaterialTheme.typography.displayMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 34.sp,
+                            lineHeight = 40.sp,
+                            letterSpacing = (-0.6).sp,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Tap + below to log a shift or expense",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        ),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                } else {
+                    Text(
+                        text = if (isHidden) "$currency •••••" else formatHomeCurrency(currency, state.netCashFlow),
+                        style = MaterialTheme.typography.displayMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 36.sp,
+                            lineHeight = 42.sp,
+                            letterSpacing = (-0.8).sp,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+            if (hasAnyMovement) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(dividerColor)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(colors.mintBright)
-                        )
                         Text(
                             text = "Gain",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 lineHeight = 16.sp
                             ),
                             color = colors.textSecondary,
                             maxLines = 1
                         )
-                    }
-                    Text(
-                        text = when {
-                            !hasGain -> "—"
-                            isHidden -> "$currency ••••"
-                            else -> formatHomeCurrency(
-                                symbol = currency,
-                                amount = state.totalGain.coerceAtLeast(0.0),
-                                showPlus = true
-                            )
-                        },
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
-                            lineHeight = 20.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = if (hasGain) colors.mintTextOnSurface else colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(colors.coralBright)
+                        Text(
+                            text = when {
+                                !hasGain -> "—"
+                                isHidden -> "$currency ••••"
+                                else -> formatHomeCurrency(
+                                    symbol = currency,
+                                    amount = state.totalGain.coerceAtLeast(0.0),
+                                    showPlus = true
+                                )
+                            },
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp,
+                                lineHeight = 20.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = if (hasGain) colors.mintTextOnSurface else colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
                         Text(
                             text = "Loss",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 lineHeight = 16.sp
                             ),
                             color = colors.textSecondary,
                             maxLines = 1
                         )
+                        Text(
+                            text = when {
+                                !hasLoss -> "—"
+                                isHidden -> "$currency ••••"
+                                else -> formatHomeCurrency(
+                                    symbol = currency,
+                                    amount = state.totalLoss.coerceAtLeast(0.0),
+                                    showMinus = true
+                                )
+                            },
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp,
+                                lineHeight = 20.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = if (hasLoss) colors.coralTextOnSurface else colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    Text(
-                        text = when {
-                            !hasLoss -> "—"
-                            isHidden -> "$currency ••••"
-                            else -> formatHomeCurrency(
-                                symbol = currency,
-                                amount = state.totalLoss.coerceAtLeast(0.0),
-                                showMinus = true
-                            )
-                        },
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
-                            lineHeight = 20.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = if (hasLoss) colors.coralTextOnSurface else colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
         }
@@ -1468,36 +1444,47 @@ fun HomeRemindersCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .homeFlatSurface(
-                shape = HomeFlatCardShape,
-                backgroundColor = colors.card
-            )
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (dueSoonBill != null) {
-            val dotColor = if (dueSoonBill.isOverdue) colors.coralBright else colors.azurePrimary
-            val amountColor = if (dueSoonBill.isOverdue) colors.coralTextOnSurface else colors.textPrimary
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .shiftlyPressClickable(role = Role.Button, onClick = onBillClick)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Text(
+            text = "Reminders",
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            ),
+            color = colors.textSecondary,
+            modifier = Modifier
+                .padding(horizontal = 4.dp)
+                .semantics { heading() }
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .homeFlatSurface(
+                    shape = HomeFlatCardShape,
+                    backgroundColor = colors.card
+                )
+        ) {
+            if (dueSoonBill != null) {
+                val amountColor = if (dueSoonBill.isOverdue) colors.coralTextOnSurface else colors.textPrimary
                 Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .shiftlyPressClickable(role = Role.Button, onClick = onBillClick)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(dotColor)
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            .weight(1f)
+                            .padding(end = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
                             text = dueSoonBill.title,
                             style = MaterialTheme.typography.titleSmall.copy(
@@ -1523,68 +1510,61 @@ fun HomeRemindersCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = if (balancesHidden) {
-                            "$currencySymbol •••"
-                        } else {
-                            formatHomeCurrency(currencySymbol, dueSoonBill.amount)
-                        },
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
-                            lineHeight = 18.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = amountColor,
-                        maxLines = 1
-                    )
-                    Icon(
-                        imageVector = PhosphorIcons.ChevronRight,
-                        contentDescription = null,
-                        tint = colors.textMuted,
-                        modifier = Modifier.size(15.dp)
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = if (balancesHidden) {
+                                "$currencySymbol •••"
+                            } else {
+                                formatHomeCurrency(currencySymbol, dueSoonBill.amount)
+                            },
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = amountColor,
+                            maxLines = 1
+                        )
+                        Icon(
+                            imageVector = PhosphorIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
                 }
             }
-        }
 
-        attentionItems.forEachIndexed { index, item ->
-            if (dueSoonBill != null || index > 0) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .height(1.dp)
-                        .background(dividerColor)
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .shiftlyPressClickable(role = Role.Button, onClick = item.onClick)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+            attentionItems.forEachIndexed { index, item ->
+                if (dueSoonBill != null || index > 0) {
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(colors.azurePrimary)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(1.dp)
+                            .background(dividerColor)
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .shiftlyPressClickable(role = Role.Button, onClick = item.onClick)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
                             text = item.title,
                             style = MaterialTheme.typography.titleSmall.copy(
@@ -1610,13 +1590,13 @@ fun HomeRemindersCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Icon(
+                        imageVector = PhosphorIcons.ChevronRight,
+                        contentDescription = null,
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(15.dp)
+                    )
                 }
-                Icon(
-                    imageVector = PhosphorIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = colors.textMuted,
-                    modifier = Modifier.size(15.dp)
-                )
             }
         }
     }
@@ -1635,7 +1615,6 @@ fun HomeLiveActionStrip(
 ) {
     val bill = dueSoonBill ?: return
     val colors = ShiftlyColors.current
-    val accent = if (bill.isOverdue) colors.coralBright else colors.azurePrimary
     val textAccent = if (bill.isOverdue) colors.coralTextOnSurface else colors.azureAccent
     Row(
         modifier = modifier
@@ -1650,29 +1629,20 @@ fun HomeLiveActionStrip(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(accent)
-            )
-            Text(
-                text = "${bill.title} · ${bill.dueLabel}",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = "${bill.title} · ${bill.dueLabel}",
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            ),
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 10.dp)
+        )
         Text(
             text = if (balancesHidden) {
                 "$currencySymbol ••• · Pay"
@@ -1967,32 +1937,17 @@ private fun NotificationSheetItem(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                if (timeLabel.isNotEmpty() || !item.isRead) {
+                if (timeLabel.isNotEmpty()) {
                     Spacer(modifier = Modifier.width(8.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (timeLabel.isNotEmpty()) {
-                            Text(
-                                text = timeLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.textMuted
-                            )
-                        }
-                        if (!item.isRead) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.azureAccent)
-                            )
-                        }
-                    }
+                    Text(
+                        text = timeLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = if (!item.isRead) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = if (!item.isRead) colors.azureAccent else colors.textMuted
+                    )
                 }
             }
             Text(

@@ -432,7 +432,7 @@ fun WalletsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Total balance hero card with compact action bar
+            // Total balance hero card with label outside top-left
             item(key = "total_balance_card") {
                 val heroStyle = MaterialTheme.typography.displaySmall.copy(
                     fontFamily = GoogleSansFontFamily,
@@ -441,58 +441,61 @@ fun WalletsScreen(
                     letterSpacing = (-0.6).sp
                 ).tabular()
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shiftlyCard(ShiftlyShapes.Card)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Total balance",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = "${state.accounts.size} ${if (state.accounts.size == 1) "account" else "accounts"}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ).tabular(),
+                            color = colors.textMuted
+                        )
+                    }
+
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .shiftlyCard(ShiftlyShapes.Card)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp)
                         ) {
                             Text(
-                                text = "Total balance",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary
-                            )
-                            Text(
-                                text = "${state.accounts.size} ${if (state.accounts.size == 1) "account" else "accounts"}",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.textMuted
+                                text = if (state.balancesHidden) {
+                                    AnnotatedString(maskedText)
+                                } else {
+                                    buildHeroCurrencyAnnotatedString(
+                                        formattedAmount = formatHomeCurrency(cleanSymbol, state.totalBalance),
+                                        style = heroStyle,
+                                        decimalColor = colors.textMuted
+                                    )
+                                },
+                                style = heroStyle,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-
-                        Text(
-                            text = if (state.balancesHidden) {
-                                AnnotatedString(maskedText)
-                            } else {
-                                buildHeroCurrencyAnnotatedString(
-                                    formattedAmount = formatHomeCurrency(cleanSymbol, state.totalBalance),
-                                    style = heroStyle,
-                                    decimalColor = colors.textMuted
-                                )
-                            },
-                            style = heroStyle,
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
 
                     Box(
                         modifier = Modifier
@@ -576,6 +579,7 @@ fun WalletsScreen(
                             )
                         }
                     }
+                }
                 }
             }
 

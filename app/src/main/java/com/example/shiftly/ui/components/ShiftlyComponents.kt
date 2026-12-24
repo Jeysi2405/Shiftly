@@ -3120,7 +3120,7 @@ fun ShiftlySectionHeader(
 }
 
 /**
- * Standardized confirmation & delete prompt dialog.
+ * Standardized clean flat confirmation prompt dialog.
  */
 @Composable
 fun ShiftlyConfirmDialog(
@@ -3129,97 +3129,26 @@ fun ShiftlyConfirmDialog(
     imageVector: ImageVector = PhosphorIcons.Delete,
     iconBgColor: Color = ShiftlyColors.current.coralBright,
     iconTint: Color = iconBgColor,
-    noLabel: String = "No",
-    yesLabel: String = "Yes",
+    noLabel: String = "Cancel",
+    yesLabel: String = "Confirm",
     isDestructive: Boolean = true,
     confirmButtonColor: Color = if (isDestructive) ShiftlyColors.current.coralBright else ShiftlyColors.current.azurePrimary,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    val colors = ShiftlyColors.current
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(shiftlySheetScrimColor())
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss
-                )
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Surface(
-                shape = DialogCardShape,
-                color = colors.sheetSurface,
-                shadowElevation = 0.dp,
-                modifier = Modifier
-                    .widthIn(max = 380.dp)
-                    .fillMaxWidth()
-                    .shiftlyDialogEntrance()
-                    .clip(DialogCardShape)
-                    .shiftlyCardDepthOutline(DialogCardShape, ShiftlyOutlineVariant.CARD)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}
-                    )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 20.dp, bottom = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        ),
-                        color = colors.textPrimary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    ShiftlyIosIconTile(
-                        imageVector = imageVector,
-                        backgroundColor = iconBgColor,
-                        size = 36.dp,
-                        iconSize = 28.dp,
-                        iconTint = iconTint,
-                        animateOnMount = true
-                    )
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = GoogleSansFontFamily),
-                        color = colors.textSecondary,
-                        textAlign = TextAlign.Center
-                    )
-                    ShiftlySheetBottomButtons(
-                        onCancel = onDismiss,
-                        onAction = onConfirm,
-                        cancelLabel = noLabel,
-                        actionLabel = yesLabel,
-                        actionContainerColor = confirmButtonColor,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-            }
-        }
-    }
+    ShiftlyFlatConfirmPrompt(
+        title = title,
+        message = message,
+        cancelLabel = noLabel,
+        confirmLabel = yesLabel,
+        confirmButtonColor = confirmButtonColor,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm
+    )
 }
 
 /**
- * Clean iOS-style delete confirmation dialog preventing accidental record deletions.
+ * Clean flat delete confirmation prompt preventing accidental record deletions.
  */
 @Composable
 fun ShiftlyDeleteConfirmDialog(
@@ -3230,7 +3159,35 @@ fun ShiftlyDeleteConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    ShiftlyFlatConfirmPrompt(
+        title = title,
+        message = message,
+        cancelLabel = "Cancel",
+        confirmLabel = confirmLabel,
+        confirmButtonColor = confirmButtonColor,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm
+    )
+}
+
+@Composable
+private fun ShiftlyFlatConfirmPrompt(
+    title: String,
+    message: String,
+    cancelLabel: String,
+    confirmLabel: String,
+    confirmButtonColor: Color,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -3248,55 +3205,119 @@ fun ShiftlyDeleteConfirmDialog(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = DialogCardShape,
+                shape = ShiftlyShapes.Card,
                 color = colors.sheetSurface,
                 shadowElevation = 0.dp,
                 modifier = Modifier
-                    .widthIn(max = 380.dp)
+                    .widthIn(max = 340.dp)
                     .fillMaxWidth()
                     .shiftlyDialogEntrance()
-                    .clip(DialogCardShape)
-                    .shiftlyCardDepthOutline(DialogCardShape, ShiftlyOutlineVariant.CARD)
+                    .clip(ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {}
                     )
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        ),
-                        color = colors.textPrimary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { heading() }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp,
+                                lineHeight = 22.sp
+                            ),
+                            color = colors.textPrimary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp
+                            ),
+                            color = colors.textSecondary
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(dividerColor)
                     )
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = GoogleSansFontFamily
-                        ),
-                        color = colors.textSecondary,
-                        textAlign = TextAlign.Center
-                    )
-                    ShiftlySheetBottomButtons(
-                        onCancel = onDismiss,
-                        onAction = onConfirm,
-                        cancelLabel = "Cancel",
-                        actionLabel = confirmLabel,
-                        actionContainerColor = confirmButtonColor,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 46.dp)
+                                .clip(ShiftlyShapes.Control)
+                                .background(colors.inputSurface, ShiftlyShapes.Control)
+                                .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onDismiss()
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = cancelLabel,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                ),
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 46.dp)
+                                .clip(ShiftlyShapes.Control)
+                                .background(confirmButtonColor, ShiftlyShapes.Control)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.confirm()
+                                    onConfirm()
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = confirmLabel,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                ),
+                                color = colors.onAccent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
         }

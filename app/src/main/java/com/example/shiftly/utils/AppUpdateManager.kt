@@ -105,8 +105,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.10",
+            versionName = "4.7.11",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Moved section labels outside cards at the top-left across Work Shift, Home, Active Loans, Wallets, Activity, Tools, and Settings",
+                "Removed dot indicators across the app for a cleaner, simpler look",
+                "Redesigned Active Loans with 1-tap Log payment on each card, plus cleaner Log Payment and Payoff Simulator bottom sheets",
+                "Redesigned all confirmation and delete prompts with a clean, simple flat layout",
+                "Redesigned Tools, Activity, and Settings with cleaner icon tiles, dividers, direct theme switching, and simpler filters"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.10",
+            publishedDate = "",
             changes = listOf(
                 "Added clear labels to every card on the Work Shift screen so each section is easy to spot",
                 "Redesigned Active Loans with a cleaner summary card, simpler loan cards, and separate Active and Completed sections",

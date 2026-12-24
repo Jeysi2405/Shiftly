@@ -260,9 +260,13 @@ fun ToolsScreenContent(
             toolGroups.forEach { (groupLabel, groupItems) ->
                 item(key = "group_$groupLabel", contentType = "tool_group") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ShiftlySectionHeader(text = groupLabel)
+                        ShiftlySectionHeader(
+                            text = groupLabel,
+                            fontSize = 13.sp,
+                            color = colors.textSecondary
+                        )
                         ToolGroupCard {
-                            groupItems.forEach { spec ->
+                            groupItems.forEachIndexed { idx, spec ->
                                 ToolGroupRow(
                                     title = spec.title,
                                     icon = spec.icon,
@@ -274,6 +278,9 @@ fun ToolsScreenContent(
                                     secondaryColor = spec.secondaryColor,
                                     onClick = spec.onClick
                                 )
+                                if (idx < groupItems.lastIndex) {
+                                    ToolGroupDivider()
+                                }
                             }
                         }
                     }

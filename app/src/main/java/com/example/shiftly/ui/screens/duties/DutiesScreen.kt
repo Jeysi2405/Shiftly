@@ -381,15 +381,15 @@ fun DutiesScreenContent(
                 }
             }
 
-            // 4. Collapsible Monthly Shift History Card
+            // 4. Collapsible Monthly Shift History Header (outside card at top-left)
             item(key = "sheet_header", contentType = "sheet_header") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = if (isHistoryExpanded) 10.dp else 0.dp)
-                        .shiftlyCard(ShiftlyShapes.Card)
+                        .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = if (isHistoryExpanded) 8.dp else 0.dp)
+                        .clip(ShiftlyShapes.Control)
                         .clickable(role = Role.Button) { isHistoryExpanded = !isHistoryExpanded }
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                        .padding(horizontal = 4.dp, vertical = 8.dp)
                         .semantics {
                             contentDescription = if (isHistoryExpanded) {
                                 "Collapse shift history, ${state.displayedShifts.size} shifts"
@@ -434,7 +434,7 @@ fun DutiesScreenContent(
                         contentDescription = null,
                         tint = colors.iconNeutral,
                         modifier = Modifier
-                            .size(18.dp)
+                            .size(16.dp)
                             .rotate(historyChevronRotation)
                     )
                 }

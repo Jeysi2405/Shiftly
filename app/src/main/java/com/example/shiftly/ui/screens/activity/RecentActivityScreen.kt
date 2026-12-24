@@ -67,19 +67,21 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyMonthPickerSheet
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySheetCloseIconButton
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
+import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.formatHomeCurrency
-import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
+import com.example.shiftly.ui.theme.tabular
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -195,6 +197,11 @@ fun RecentActivityScreenContent(
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
 
     Column(
         modifier = Modifier
@@ -204,11 +211,11 @@ fun RecentActivityScreenContent(
     ) {
         if (onBack != null) {
             ShiftlySubScreenTopBar(
-                title = "Recent activity",
+                title = "Activity",
                 onBack = onBack,
                 trailing = {
                     ShiftlyTopBarActionPill(
-                        label = "New",
+                        label = "Add",
                         leadingIcon = PhosphorIcons.Add,
                         onClick = onOpenNew
                     )
@@ -219,76 +226,82 @@ fun RecentActivityScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(colors.background)
-                    .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Activity",
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = MaterialTheme.typography.headlineMedium,
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() }
                 )
 
+                val selectedMonth = state.selectedMonth
+                val monthChipLabel = remember(selectedMonth) {
+                    selectedMonth?.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault())) ?: "All months"
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    state.selectedMonth?.let { ym ->
-                        val monthLabel = remember(ym) {
-                            ym.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()))
-                        }
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .clip(CircleShape)
-                                .background(colors.azureAccent.copy(alpha = 0.16f), CircleShape)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onClearMonthFilter()
-                                }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = monthLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp
-                                    ),
-                                    color = colors.azureAccent,
-                                    maxLines = 1
-                                )
-                                Icon(
-                                    imageVector = PhosphorIcons.Close,
-                                    contentDescription = "Clear month filter",
-                                    tint = colors.iconNeutral,
-                                    modifier = Modifier.size(12.dp)
-                                )
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 36.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (selectedMonth != null) colors.navActivePillFill else colors.card,
+                                CircleShape
+                            )
+                            .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenMonthPicker()
                             }
-                        }
-                    }
-
-                    IconButton(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onOpenMonthPicker()
-                        },
-                        modifier = Modifier.size(48.dp)
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.CalendarToday,
                             contentDescription = "Select month",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(22.dp)
+                            tint = if (selectedMonth != null) colors.azureAccent else colors.iconNeutral,
+                            modifier = Modifier.size(14.dp)
                         )
+                        Text(
+                            text = monthChipLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            ).tabular(),
+                            color = if (selectedMonth != null) colors.azureAccent else colors.textPrimary,
+                            maxLines = 1
+                        )
+                    }
+
+                    if (selectedMonth != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(colors.card, CircleShape)
+                                .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onClearMonthFilter()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Close,
+                                contentDescription = "Clear month filter",
+                                tint = colors.iconNeutral,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -305,17 +318,17 @@ fun RecentActivityScreenContent(
                 .fillMaxSize()
                 .then(if (onBack != null) Modifier.navigationBarsPadding() else Modifier),
             contentPadding = PaddingValues(
-                top = if (onBack != null) 12.dp else 4.dp,
+                top = if (onBack != null) 8.dp else 4.dp,
                 bottom = if (onBack != null) 108.dp else navBarBottomPadding + 108.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "search_and_filters", contentType = "search_and_filters") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     ActivitySearchBox(
                         query = state.searchQuery,
@@ -333,19 +346,29 @@ fun RecentActivityScreenContent(
                             val selected = state.selectedFilter == filter
                             Box(
                                 modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .clip(CircleShape)
-                                    .background(if (selected) colors.azurePrimary else colors.inputSurface)
+                                    .heightIn(min = 38.dp)
+                                    .clip(ShiftlyShapes.Chip)
+                                    .background(
+                                        if (selected) colors.azurePrimary else colors.card,
+                                        ShiftlyShapes.Chip
+                                    )
+                                    .then(
+                                        if (!selected) {
+                                            Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
                                     .shiftlyPressClickable(role = Role.Tab) {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onSelectFilter(filter)
                                     }
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = filter.label,
-                                    style = MaterialTheme.typography.labelLarge.copy(
+                                    style = MaterialTheme.typography.labelMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                         fontSize = 13.sp
@@ -393,37 +416,54 @@ fun RecentActivityScreenContent(
                             .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = group.headerLabel,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.iconNeutral,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .semantics { heading() }
-                        )
-
-                        Box(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .oledFlatSurface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    backgroundColor = colors.card,
-                                    borderColor = Color.Transparent
-                                )
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                group.items.forEach { item ->
-                                    RecentActivityRow(
-                                        item = item,
-                                        currencySymbol = state.currencySymbol,
-                                        balancesHidden = state.balancesHidden,
-                                        onClick = { onItemClick(item) }
+                            Text(
+                                text = group.headerLabel,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                            Text(
+                                text = if (group.items.size == 1) "1 item" else "${group.items.size} items",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = colors.textMuted
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shiftlyCard(ShiftlyShapes.Card)
+                        ) {
+                            group.items.forEachIndexed { idx, item ->
+                                RecentActivityRow(
+                                    item = item,
+                                    currencySymbol = state.currencySymbol,
+                                    balancesHidden = state.balancesHidden,
+                                    onClick = { onItemClick(item) }
+                                )
+                                if (idx < group.items.lastIndex) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp)
+                                            .height(1.dp)
+                                            .background(dividerColor)
                                     )
                                 }
                             }
@@ -463,13 +503,14 @@ private fun ActivitySearchBox(
     onQueryChange: (String) -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = ShiftlyShapes.Control
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 46.dp)
             .clip(shape)
-            .background(colors.inputSurface)
+            .background(colors.card, shape)
+            .shiftlyCardDepthOutline(shape, ShiftlyOutlineVariant.INPUT)
             .padding(start = 14.dp, end = if (query.isNotEmpty()) 4.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -477,8 +518,8 @@ private fun ActivitySearchBox(
         Icon(
             imageVector = PhosphorIcons.Search,
             contentDescription = null,
-            tint = colors.iconNeutral,
-            modifier = Modifier.size(18.dp)
+            tint = colors.textMuted,
+            modifier = Modifier.size(17.dp)
         )
         Box(
             modifier = Modifier.weight(1f),
@@ -516,13 +557,13 @@ private fun ActivitySearchBox(
                     haptics.lightTick()
                     onQueryChange("")
                 },
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(40.dp)
             ) {
                 Icon(
                     imageVector = PhosphorIcons.Close,
                     contentDescription = "Clear search",
                     tint = colors.iconNeutral,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(15.dp)
                 )
             }
         }
@@ -547,6 +588,11 @@ private fun RecentActivityRow(
         item.isInflow -> colors.mintTextOnSurface
         else -> colors.coralTextOnSurface
     }
+    val typeIcon = when (item) {
+        is RecentActivityItem.Shift -> PhosphorIcons.AccessTime
+        is RecentActivityItem.Expense -> PhosphorIcons.ReceiptLong
+        is RecentActivityItem.LoanPayment -> PhosphorIcons.CreditCard
+    }
     val formattedAmount = remember(currencySymbol, item.amount, item.isInflow, isZero, balancesHidden) {
         if (balancesHidden) {
             "$currencySymbol ••••"
@@ -564,51 +610,81 @@ private fun RecentActivityRow(
         modifier = Modifier
             .fillMaxWidth()
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .weight(1f)
-                .padding(end = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+                .padding(end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = item.metadataLine,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontSize = 12.sp,
-                    fontFeatureSettings = "tnum"
-                ),
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(ShiftlyShapes.Chip)
+                    .background(colors.inputSurface, ShiftlyShapes.Chip)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = typeIcon,
+                    contentDescription = null,
+                    tint = colors.iconNeutral,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = item.metadataLine,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 12.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
 
-        Text(
-            text = formattedAmount,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                fontFeatureSettings = "tnum"
-            ),
-            color = amountColor,
-            maxLines = 1
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = formattedAmount,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = amountColor,
+                maxLines = 1
+            )
+            Icon(
+                imageVector = PhosphorIcons.ChevronRight,
+                contentDescription = null,
+                tint = colors.textMuted,
+                modifier = Modifier.size(14.dp)
+            )
+        }
     }
 }
 
@@ -765,25 +841,20 @@ private fun RecentActivityDetailBottomSheet(
             )
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .oledFlatSurface(
-                    shape = ShiftlyShapes.Card,
-                    backgroundColor = colors.inputSurface,
-                    borderColor = Color.Transparent
-                )
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-        ) {
-            DetailRow(label = "Date", value = item.dateLabel)
+        val detailDividerColor = if (colors.isDark) {
+            Color.White.copy(alpha = 0.08f)
+        } else {
+            Color(0xFF1A2233).copy(alpha = 0.09f)
+        }
+        val detailRows = buildList {
+            add("Date" to item.dateLabel)
             when (item) {
                 is RecentActivityItem.Shift -> {
-                    DetailRow(label = "Time", value = item.timeRange)
-                    DetailRow(label = "Duration", value = item.durationLabel)
-                    DetailRow(label = "Day type", value = item.dayTypeLabel)
-                    DetailRow(
-                        label = "Hourly rate",
-                        value = if (balancesHidden) {
+                    add("Time" to item.timeRange)
+                    add("Duration" to item.durationLabel)
+                    add("Day type" to item.dayTypeLabel)
+                    add(
+                        "Hourly rate" to if (balancesHidden) {
                             "$currencySymbol ••••"
                         } else {
                             formatHomeCurrency(currencySymbol, item.entity.lockedHourlyRate)
@@ -791,12 +862,33 @@ private fun RecentActivityDetailBottomSheet(
                     )
                 }
                 is RecentActivityItem.Expense -> {
-                    DetailRow(label = "Time", value = item.timeLabel)
-                    DetailRow(label = "Category", value = item.category)
+                    add("Time" to item.timeLabel)
+                    add("Category" to item.category)
                 }
                 is RecentActivityItem.LoanPayment -> {
-                    DetailRow(label = "Time", value = item.timeLabel)
-                    DetailRow(label = "Loan", value = item.loan.gadgetName)
+                    add("Time" to item.timeLabel)
+                    add("Loan" to item.loan.gadgetName)
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ShiftlyShapes.Card)
+                .background(colors.inputSurface, ShiftlyShapes.Card)
+                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
+                .padding(horizontal = 16.dp)
+        ) {
+            detailRows.forEachIndexed { idx, (label, value) ->
+                DetailRow(label = label, value = value)
+                if (idx < detailRows.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(detailDividerColor)
+                    )
                 }
             }
         }

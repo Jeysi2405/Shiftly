@@ -1320,8 +1320,7 @@ private fun QuickAddSelectChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
-    subtitle: String? = null,
-    dotColor: Color? = null
+    subtitle: String? = null
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -1350,14 +1349,6 @@ private fun QuickAddSelectChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        if (dotColor != null) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) colors.onAccent else dotColor)
-            )
-        }
         if (leadingIcon != null) {
             Icon(
                 imageVector = leadingIcon,
@@ -2767,10 +2758,8 @@ private fun QuickLoanFormContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     activeLoans.forEach { loanItem ->
-                        val isOverdue = loanItem.dueStatus == LoanDueStatus.OVERDUE
                         QuickAddSelectChip(
                             label = loanItem.name,
-                            dotColor = if (isOverdue) colors.coralBright else null,
                             selected = loanItem.id == selectedLoan?.id,
                             onClick = { selectedLoanId = loanItem.id }
                         )

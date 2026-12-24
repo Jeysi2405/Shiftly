@@ -484,14 +484,27 @@ private fun SettingsScreenContent(
                     ),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Grouped Preferences (Appearance + Notifications)
+                    // Grouped Preferences (Appearance + Notifications) with outside label
                     item(key = "settings_preferences_group", contentType = "grouped_rows") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Preferences",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary,
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .semantics { heading() }
+                            )
                             SettingsOutlinedGroupBox {
                                 SettingsAppearanceCard(
                                     selectedMode = state.themeMode,
                                     onSelectMode = onSelectThemeMode
                                 )
+                                SettingsGroupDivider()
                                 ProfilePitchBlackSwitchRow(
                                     icon = PhosphorIcons.Notifications,
                                     title = "Notifications",
@@ -504,17 +517,18 @@ private fun SettingsScreenContent(
                     }
 
                     item(key = "settings_backup_group", contentType = "grouped_rows") {
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Data",
-                                style = MaterialTheme.typography.titleMedium.copy(
+                                style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp,
-                                    lineHeight = 20.sp
+                                    fontSize = 13.sp
                                 ),
-                                color = colors.textPrimary,
-                                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                                color = colors.textSecondary,
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .semantics { heading() }
                             )
                             SettingsOutlinedGroupBox {
                                 ProfilePitchBlackRow(
@@ -522,11 +536,13 @@ private fun SettingsScreenContent(
                                     title = "Export backup",
                                     onClick = onExportBackup
                                 )
+                                SettingsGroupDivider()
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.TableChart,
                                     title = "Export CSV",
                                     onClick = onExportCsv
                                 )
+                                SettingsGroupDivider()
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.Download,
                                     title = "Restore backup",
@@ -537,17 +553,18 @@ private fun SettingsScreenContent(
                     }
 
                     item(key = "settings_updates_group", contentType = "grouped_rows") {
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "App",
-                                style = MaterialTheme.typography.titleMedium.copy(
+                                style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp,
-                                    lineHeight = 20.sp
+                                    fontSize = 13.sp
                                 ),
-                                color = colors.textPrimary,
-                                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                                color = colors.textSecondary,
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .semantics { heading() }
                             )
                             SettingsOutlinedGroupBox {
                                 SettingsInlineUpdateSection(
@@ -559,11 +576,13 @@ private fun SettingsScreenContent(
                                     onCancelDownload = onCancelDownload,
                                     onInstall = onInstallUpdate
                                 )
+                                SettingsGroupDivider()
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.AutoAwesome,
                                     title = "View changelog",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
                                 )
+                                SettingsGroupDivider()
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.ChatBubble,
                                     title = "Feedback",
@@ -574,17 +593,18 @@ private fun SettingsScreenContent(
                     }
 
                     item(key = "settings_legal_group", contentType = "grouped_rows") {
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Legal",
-                                style = MaterialTheme.typography.titleMedium.copy(
+                                style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp,
-                                    lineHeight = 20.sp
+                                    fontSize = 13.sp
                                 ),
-                                color = colors.textPrimary,
-                                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                                color = colors.textSecondary,
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .semantics { heading() }
                             )
                             SettingsOutlinedGroupBox {
                                 ProfilePitchBlackRow(
@@ -592,11 +612,13 @@ private fun SettingsScreenContent(
                                     title = "Disclaimer",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
                                 )
+                                SettingsGroupDivider()
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.Lock,
                                     title = "Privacy",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
                                 )
+                                SettingsGroupDivider()
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.Description,
                                     title = "Terms and conditions",
