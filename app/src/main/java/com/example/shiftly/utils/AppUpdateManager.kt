@@ -105,8 +105,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.14",
+            versionName = "4.7.15",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added a Shifty Home Screen Widget showing your live total balance, current cutoff pay, and 1-tap + Shift and + Expense buttons",
+                "Added app icon long-press shortcuts to jump straight into Log shift, Add expense, Work shift, or Wallets",
+                "Reorganized the app's largest UI files into smaller, cleaner screens and components for faster maintenance"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.14",
+            publishedDate = "",
             changes = listOf(
                 "Added real due-date reminders for upcoming and overdue bills and loans, with tap-to-open directly to the right screen",
                 "Added customizable cutoff schedules (1st & 15th, 5th & 20th, 10th & 25th, or Weekly) plus a 1-tap Deposit to wallet button on payday",

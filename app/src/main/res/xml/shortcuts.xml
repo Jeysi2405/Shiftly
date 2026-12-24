@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="log_shift"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_shift"
+        android:shortcutShortLabel="@string/shortcut_log_shift_short"
+        android:shortcutLongLabel="@string/shortcut_log_shift_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.example.shiftly"
+            android:targetClass="com.example.shiftly.MainActivity">
+            <extra
+                android:name="shiftly_target_route"
+                android:value="quick_add_shift" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="add_expense"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_expense"
+        android:shortcutShortLabel="@string/shortcut_add_expense_short"
+        android:shortcutLongLabel="@string/shortcut_add_expense_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.example.shiftly"
+            android:targetClass="com.example.shiftly.MainActivity">
+            <extra
+                android:name="shiftly_target_route"
+                android:value="quick_add_expense" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="work_shift"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_work_shift"
+        android:shortcutShortLabel="@string/shortcut_work_shift_short"
+        android:shortcutLongLabel="@string/shortcut_work_shift_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.example.shiftly"
+            android:targetClass="com.example.shiftly.MainActivity">
+            <extra
+                android:name="shiftly_target_route"
+                android:value="duties" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="wallets"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_wallets"
+        android:shortcutShortLabel="@string/shortcut_wallets_short"
+        android:shortcutLongLabel="@string/shortcut_wallets_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.example.shiftly"
+            android:targetClass="com.example.shiftly.MainActivity">
+            <extra
+                android:name="shiftly_target_route"
+                android:value="wallets" />
+        </intent>
+    </shortcut>
+</shortcuts>

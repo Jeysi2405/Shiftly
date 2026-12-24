@@ -1,3 +1,18 @@
 <resources>
     <string name="app_name">Shifty</string>
+
+    <string name="shortcut_log_shift_short">Log shift</string>
+    <string name="shortcut_log_shift_long">Log a work shift</string>
+    <string name="shortcut_add_expense_short">Add expense</string>
+    <string name="shortcut_add_expense_long">Record an expense</string>
+    <string name="shortcut_work_shift_short">Work shift</string>
+    <string name="shortcut_work_shift_long">Open work shift calendar</string>
+    <string name="shortcut_wallets_short">Wallets</string>
+    <string name="shortcut_wallets_long">Check wallet balances</string>
+
+    <string name="widget_summary_description">Live wallet balance, active cutoff pay, and quick shift/expense shortcuts.</string>
+    <string name="widget_balance_label">Total balance</string>
+    <string name="widget_cutoff_label">Cutoff pay</string>
+    <string name="widget_action_shift">+ Shift</string>
+    <string name="widget_action_expense">+ Expense</string>
 </resources>

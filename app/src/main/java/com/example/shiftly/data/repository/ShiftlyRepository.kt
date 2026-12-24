@@ -46,6 +46,7 @@ import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.utils.RecurringEngine
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.SplitBillMath
+import com.example.shiftly.widget.ShiftlyWidgetUpdater
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -71,6 +72,10 @@ class ShiftlyRepository(context: Context) {
     private val prefs = UserPreferencesManager(appContext)
     private val notificationMutex = Mutex()
     private val installmentLoanMutex = Mutex()
+
+    private fun notifyWidgets() {
+        ShiftlyWidgetUpdater.requestUpdate(appContext)
+    }
 
     // Preferences
     val defaultHourlyRate: Flow<Double> = prefs.defaultHourlyRate
@@ -220,10 +225,12 @@ class ShiftlyRepository(context: Context) {
 
     suspend fun updateCurrencySymbol(symbol: String) = withContext(Dispatchers.IO) {
         prefs.setCurrencySymbol(symbol)
+        notifyWidgets()
     }
 
     suspend fun updateCutoffSchedule(schedule: CutoffSchedule) = withContext(Dispatchers.IO) {
         prefs.setCutoffSchedule(schedule)
+        notifyWidgets()
     }
 
     suspend fun updateDefaultBreakMinutes(minutes: Int) = withContext(Dispatchers.IO) {
@@ -387,13 +394,14 @@ class ShiftlyRepository(context: Context) {
                 installmentLoanDao.updateInstallmentLoan(loan.copy(paidMonths = newPaidMonths))
                 true
             }
-        }
+        }.also { recorded -> if (recorded) notifyWidgets() }
     }
 
     suspend fun updateLoanPayment(payment: LoanPaymentEntity) = withContext(Dispatchers.IO) {
         installmentLoanMutex.withLock {
             installmentLoanDao.updateLoanPayment(payment)
         }
+        notifyWidgets()
     }
 
     suspend fun deleteLoanPayment(loan: InstallmentLoanEntity, payment: LoanPaymentEntity) = withContext(Dispatchers.IO) {
@@ -405,6 +413,7 @@ class ShiftlyRepository(context: Context) {
                 installmentLoanDao.updateInstallmentLoan(existingLoan.copy(paidMonths = newPaidMonths))
             }
         }
+        notifyWidgets()
     }
 
     suspend fun restoreLoanPayment(loanId: Long, payment: LoanPaymentEntity) = withContext(Dispatchers.IO) {
@@ -416,6 +425,7 @@ class ShiftlyRepository(context: Context) {
                 installmentLoanDao.updateInstallmentLoan(existingLoan.copy(paidMonths = updatedPaidMonths))
             }
         }
+        notifyWidgets()
     }
 
     suspend fun deleteInstallmentLoan(loan: InstallmentLoanEntity) = withContext(Dispatchers.IO) {
@@ -425,6 +435,7 @@ class ShiftlyRepository(context: Context) {
                 installmentLoanDao.deleteInstallmentLoan(loan)
             }
         }
+        notifyWidgets()
     }
 
     // Shifts (supports multiple / split shifts per day)
@@ -432,7 +443,7 @@ class ShiftlyRepository(context: Context) {
 
     suspend fun insertShift(shift: ShiftEntity): Long = withContext(Dispatchers.IO) {
         try {
-            shiftDao.insertShift(shift)
+            shiftDao.insertShift(shift).also { if (it > 0L) notifyWidgets() }
         } catch (_: SQLiteConstraintException) {
             -1L
         }
@@ -441,6 +452,7 @@ class ShiftlyRepository(context: Context) {
     suspend fun updateShift(shift: ShiftEntity): Boolean = withContext(Dispatchers.IO) {
         try {
             shiftDao.updateShift(shift)
+            notifyWidgets()
             true
         } catch (_: SQLiteConstraintException) {
             false
@@ -449,13 +461,14 @@ class ShiftlyRepository(context: Context) {
 
     suspend fun deleteShift(shift: ShiftEntity) = withContext(Dispatchers.IO) {
         shiftDao.deleteShift(shift)
+        notifyWidgets()
     }
 
     // Expenses
     val allExpenses: Flow<List<ExpenseEntity>> = expenseDao.getAllExpenses()
 
     suspend fun insertExpense(expense: ExpenseEntity): Long = withContext(Dispatchers.IO) {
-        expenseDao.insertExpense(expense)
+        expenseDao.insertExpense(expense).also { notifyWidgets() }
     }
 
     suspend fun updateExpense(expense: ExpenseEntity) = withContext(Dispatchers.IO) {
@@ -465,6 +478,7 @@ class ShiftlyRepository(context: Context) {
         if (!oldReceiptPath.isNullOrBlank() && oldReceiptPath != expense.receiptImagePath) {
             ReceiptStorageHelper.deleteReceiptFile(oldReceiptPath)
         }
+        notifyWidgets()
     }
 
     suspend fun deleteExpense(
@@ -480,6 +494,7 @@ class ShiftlyRepository(context: Context) {
         if (deleteReceiptFile) {
             ReceiptStorageHelper.deleteReceiptFile(expense.receiptImagePath)
         }
+        notifyWidgets()
     }
 
     suspend fun deleteReceiptFile(path: String?) = withContext(Dispatchers.IO) {
@@ -527,6 +542,7 @@ class ShiftlyRepository(context: Context) {
                 bill.copy(lastPaidMonthKey = currentMonth.toString())
             )
         }
+        notifyWidgets()
     }
 
     // Wallets & Transfers
@@ -564,11 +580,13 @@ class ShiftlyRepository(context: Context) {
         } else {
             walletDao.updateWallet(sanitized)
         }
+        notifyWidgets()
     }
 
     suspend fun deleteWallet(wallet: WalletEntity) = withContext(Dispatchers.IO) {
         if (!wallet.isDefault) {
             walletDao.deleteWallet(wallet)
+            notifyWidgets()
         }
     }
 
@@ -592,6 +610,7 @@ class ShiftlyRepository(context: Context) {
                 note = note.trim()
             )
         )
+        notifyWidgets()
     }
 
     suspend fun depositPaydayToWallet(
@@ -611,10 +630,12 @@ class ShiftlyRepository(context: Context) {
                 note = note.trim()
             )
         )
+        notifyWidgets()
     }
 
     suspend fun deleteWalletTransfer(transfer: WalletTransferEntity) = withContext(Dispatchers.IO) {
         walletDao.deleteTransfer(transfer)
+        notifyWidgets()
     }
 
     // Split Bills
@@ -662,6 +683,7 @@ class ShiftlyRepository(context: Context) {
             )
             splitBillDao.setBillLoggedToExpense(bill.id, isLogged = true)
         }
+        notifyWidgets()
     }
 
     suspend fun unlogSplitShareExpense(billId: Long) = withContext(Dispatchers.IO) {
@@ -669,6 +691,7 @@ class ShiftlyRepository(context: Context) {
             expenseDao.deleteExpensesByLinkedSplitBillId(billId)
             splitBillDao.setBillLoggedToExpense(billId, isLogged = false)
         }
+        notifyWidgets()
     }
 
     suspend fun deleteSplitBill(bill: SplitBillEntity, deleteLinkedExpense: Boolean = false) =
@@ -1055,6 +1078,8 @@ class ShiftlyRepository(context: Context) {
             governmentDeductions = payload.governmentDeductions
         )
 
+        notifyWidgets()
+
         return "Restored $restoredShiftsCount shift(s), $restoredExpensesCount expense(s), " +
             "$restoredBillsCount split bill(s)" +
             (if (restoredLoansCount > 0) ", $restoredLoansCount loan(s)" else "") +
@@ -1115,6 +1140,7 @@ class ShiftlyRepository(context: Context) {
     // Privacy toggle & Encrypted Bank Cards
     suspend fun setBalancesHidden(hidden: Boolean) = withContext(Dispatchers.IO) {
         prefs.setBalancesHidden(hidden)
+        notifyWidgets()
     }
 
     suspend fun setCardVaultPin(pin: String) = withContext(Dispatchers.IO) {
@@ -1193,14 +1219,17 @@ class ShiftlyRepository(context: Context) {
         } else {
             bankCardDao.updateBankCard(entity)
         }
+        notifyWidgets()
     }
 
     suspend fun restoreBankCard(card: BankCardEntity) = withContext(Dispatchers.IO) {
         bankCardDao.insertBankCard(card)
+        notifyWidgets()
     }
 
     suspend fun deleteBankCard(card: BankCardEntity) = withContext(Dispatchers.IO) {
         bankCardDao.deleteBankCard(card)
+        notifyWidgets()
     }
 
     fun decryptCardNumber(card: BankCardEntity): String = CardCrypto.decrypt(card.encryptedCardNumber)

@@ -24,6 +24,14 @@ object ShiftlyNotificationHelper {
     const val CHANNEL_DUE_ALERTS = "due_date_alerts"
     const val EXTRA_TARGET_ROUTE = "shiftly_target_route"
 
+    const val ROUTE_HOME = "home"
+    const val ROUTE_DUTIES = "duties"
+    const val ROUTE_WALLETS = "wallets"
+    const val ROUTE_RECURRING_BILLS = "recurring_bills"
+    const val ROUTE_ACTIVE_LOANS = "active_loans"
+    const val ROUTE_QUICK_ADD_SHIFT = "quick_add_shift"
+    const val ROUTE_QUICK_ADD_EXPENSE = "quick_add_expense"
+
     private const val NOTIFICATION_ID_SHIFT = 1002
     private const val NOTIFICATION_ID_BILL_DUE = 1003
     private const val NOTIFICATION_ID_LOAN_DUE = 1004

@@ -15,6 +15,7 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.notifications.ShiftlyNotificationHelper
 import com.example.shiftly.utils.RecurringEngine
 import com.example.shiftly.utils.ShiftlyFormatters
+import com.example.shiftly.widget.ShiftlyWidgetUpdater
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -38,6 +39,9 @@ class ShiftlyDailyWorker(
         runCatching {
             repository.pruneOrphanedStorage()
         }
+
+        // Refresh Home Screen Widget so active cutoff window stays accurate on day rollover
+        ShiftlyWidgetUpdater.requestUpdate(applicationContext)
 
         // 2. Evaluate shift reminder + due-date alerts + in-app inbox sync
         val settings = repository.settingsSnapshot.first()
