@@ -105,8 +105,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.7",
+            versionName = "4.7.8",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned Quick Add for Expenses, Shifts, and Loans so logging takes fewer taps and feels faster",
+                "Made Expense amount entry bigger and clearer with 1-tap category chips, optional notes, and compact wallet, date, time, and receipt controls",
+                "Added 1-tap saved schedule chips, Today/Yesterday quick dates, and a live pay summary to Quick Shift so regular shifts can be saved in one tap",
+                "Added 1-tap loan switcher chips, pre-filled payment amounts, and Monthly/Full quick-fill buttons to Quick Loan payments"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.7",
+            publishedDate = "",
             changes = listOf(
                 "Added a clean thin outline around cards, group boxes, inputs, buttons, sheets, and dialogs across the entire app",
                 "Removed drop shadows and heavy borders everywhere for a cleaner, truly flat look in both Dark and Light modes",
