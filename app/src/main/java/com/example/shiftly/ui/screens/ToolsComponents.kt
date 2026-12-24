@@ -16,18 +16,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyCard
-import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -95,22 +91,12 @@ internal fun ToolGroupRow(
                 .weight(1f)
                 .padding(end = 10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(ShiftlyShapes.Chip)
-                    .background(colors.inputSurface, ShiftlyShapes.Chip)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT),
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = colors.iconNeutral,
-                    animateOnMount = true,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.iconNeutral,
+                modifier = Modifier.size(19.dp)
+            )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,

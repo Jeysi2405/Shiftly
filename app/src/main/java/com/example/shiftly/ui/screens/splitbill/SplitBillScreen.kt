@@ -3,6 +3,7 @@ package com.example.shiftly.ui.screens.splitbill
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,23 +12,23 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -37,35 +38,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.local.SplitBillEntity
 import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
-import com.example.shiftly.ui.components.ShiftlyDialogShell
-import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
-import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.components.shiftlyPressEffect
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyDialogEntrance
+import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
-import com.example.shiftly.ui.theme.tabular
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -125,71 +129,158 @@ fun SplitBillScreen(
     pendingDeleteBill?.let { billToDelete ->
         if (billToDelete.isLoggedToExpense) {
             val dismissDialog: () -> Unit = { pendingDeleteBill = null }
-            val deleteBothAction: () -> Unit = {
-                haptics.lightTick()
-                viewModel.deleteSplitBill(billToDelete, deleteLinkedExpense = true)
-                pendingDeleteBill = null
-                onShowMessage("Split bill and expense deleted")
+            val dividerColor = if (colors.isDark) {
+                Color.White.copy(alpha = 0.08f)
+            } else {
+                Color(0xFF1A2233).copy(alpha = 0.09f)
             }
-            ShiftlyDialogShell(
-                title = "Delete split bill?",
-                onDismiss = dismissDialog,
-                actionLabel = "Cancel",
-                onAction = dismissDialog,
-                maxWidth = 380.dp,
-                horizontalOuterPadding = 24.dp,
-                contentHorizontalPadding = 20.dp
+            Dialog(
+                onDismissRequest = dismissDialog,
+                properties = DialogProperties(usePlatformDefaultWidth = false)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ShiftlyIosIconTile(
-                        imageVector = PhosphorIcons.Delete,
-                        backgroundColor = colors.coralBright,
-                        size = 36.dp,
-                        iconSize = 24.dp
-                    )
-                    Text(
-                        text = "\"${billToDelete.title}\" also logged an expense. Delete both or keep it?",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
-                        textAlign = TextAlign.Center
-                    )
-                    val deleteBothInteraction = remember { MutableInteractionSource() }
-                    Button(
-                        onClick = deleteBothAction,
-                        interactionSource = deleteBothInteraction,
-                        shape = ShiftlyShapes.Button,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.coralBright,
-                            contentColor = colors.onAccent
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .shiftlyPressEffect(deleteBothInteraction)
-                    ) {
-                        Text(
-                            text = "Delete both",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(shiftlySheetScrimColor())
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = dismissDialog
                         )
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        shape = ShiftlyShapes.Card,
+                        color = colors.sheetSurface,
+                        shadowElevation = 0.dp,
+                        modifier = Modifier
+                            .widthIn(max = 340.dp)
+                            .fillMaxWidth()
+                            .shiftlyDialogEntrance()
+                            .clip(ShiftlyShapes.Card)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {}
+                            )
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "Delete split bill?",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 17.sp
+                                    ),
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "\"${billToDelete.title}\" also logged an expense. Delete both or keep the expense?",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textSecondary
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(dividerColor)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        viewModel.deleteSplitBill(billToDelete, deleteLinkedExpense = true)
+                                        pendingDeleteBill = null
+                                        onShowMessage("Split bill and expense deleted")
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Delete both",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.coralTextOnSurface
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(dividerColor)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        viewModel.deleteSplitBill(billToDelete, deleteLinkedExpense = false)
+                                        pendingDeleteBill = null
+                                        onShowMessage("Split bill deleted; expense kept")
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Keep expense",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textPrimary
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(dividerColor)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        dismissDialog()
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Cancel",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textSecondary
+                                )
+                            }
+                        }
                     }
-                    ShiftlySecondaryTextButton(
-                        text = "Keep expense",
-                        onClick = {
-                            haptics.lightTick()
-                            viewModel.deleteSplitBill(billToDelete, deleteLinkedExpense = false)
-                            pendingDeleteBill = null
-                            onShowMessage("Split bill deleted; expense kept")
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
         } else {
@@ -264,34 +355,6 @@ fun SplitBillScreenContent(
                 )
             }
 
-            // History header (Sentence case)
-            item(key = "sheet_header", contentType = "sheet_header") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "History",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.iconNeutral,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    if (state.totalBillsCount > 0) {
-                        Text(
-                            text = "${state.totalBillsCount}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 12.sp
-                            ).tabular(),
-                            color = colors.textMuted
-                        )
-                    }
-                }
-            }
-
             if (groupedByDay.isEmpty()) {
                 item(key = "sheet_empty", contentType = "sheet_empty") {
                     SplitBillEmptyCard()
@@ -307,12 +370,16 @@ fun SplitBillScreenContent(
                     }
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
                             text = dayHeaderLabel,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.iconNeutral,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary,
                             maxLines = 1,
                             modifier = Modifier
                                 .padding(horizontal = 4.dp)
@@ -362,7 +429,7 @@ fun SplitBillScreenContent(
                         )
                     }
                     ShiftlyTopBarActionPill(
-                        label = "New",
+                        label = "Add",
                         leadingIcon = PhosphorIcons.Add,
                         onClick = onOpenNewSplit
                     )

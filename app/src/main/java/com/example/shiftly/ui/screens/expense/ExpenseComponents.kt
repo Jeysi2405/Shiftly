@@ -180,48 +180,55 @@ fun ExpenseSummaryCard(
         if (totalReceiptCount > 0) "$base · $totalReceiptCount receipt${if (totalReceiptCount == 1) "" else "s"}" else base
     }
 
-    Surface(
-        shape = ShiftlyShapes.Card,
-        color = colors.card,
-        shadowElevation = 0.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(ShiftlyShapes.Card)
-            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = periodLabel,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = colors.textMuted
-                    )
+            Text(
+                text = periodLabel,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                ).tabular(),
+                color = colors.textSecondary
+            )
 
-                    Text(
-                        text = countLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = colors.textMuted
-                    )
-                }
+            if (expenseCount > 0) {
+                Text(
+                    text = countLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = colors.textMuted
+                )
+            }
+        }
 
+        Surface(
+            shape = ShiftlyShapes.Card,
+            color = colors.card,
+            shadowElevation = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ShiftlyShapes.Card)
+                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 val heroStyle = MaterialTheme.typography.displaySmall.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
@@ -244,7 +251,6 @@ fun ExpenseSummaryCard(
                         color = amountColor
                     )
                 }
-            }
 
             if (categoryBreakdown.isNotEmpty()) {
                 Row(
@@ -305,6 +311,7 @@ fun ExpenseSummaryCard(
                                 maxLines = 1
                             )
                         }
+                        }
                     }
                 }
             }
@@ -342,15 +349,15 @@ fun ExpenseEmptyCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 28.dp),
+                .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Icon(
                 imageVector = PhosphorIcons.ReceiptLong,
                 contentDescription = null,
-                tint = colors.iconNeutral,
-                modifier = Modifier.size(28.dp)
+                tint = colors.textMuted,
+                modifier = Modifier.size(24.dp)
             )
             Text(
                 text = emptyTitle,
@@ -364,7 +371,7 @@ fun ExpenseEmptyCard(
             )
             Row(
                 modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
                     .clip(CircleShape)
                     .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
                     .shiftlyPressClickable(role = Role.Button) {
@@ -378,7 +385,7 @@ fun ExpenseEmptyCard(
                 Icon(
                     imageVector = PhosphorIcons.Add,
                     contentDescription = null,
-                    tint = colors.iconNeutral,
+                    tint = colors.azureAccent,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -480,7 +487,7 @@ fun ExpenseDayGroupRow(
                         Icon(
                             imageVector = PhosphorIcons.AttachFile,
                             contentDescription = null,
-                            tint = colors.iconNeutral,
+                            tint = colors.azureAccent,
                             modifier = Modifier.size(11.dp)
                         )
                         Text(

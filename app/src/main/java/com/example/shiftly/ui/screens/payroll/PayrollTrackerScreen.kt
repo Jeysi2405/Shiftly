@@ -54,13 +54,13 @@ import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
-import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
 import com.example.shiftly.ui.screens.formatHomeCurrency
-import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -250,6 +250,12 @@ fun PayrollTrackerScreen(
         label = "payrollTopFadeAlpha"
     )
 
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -286,28 +292,29 @@ fun PayrollTrackerScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Hero summary card (flat outlined)
+                // Hero summary card with label outside top-left
                 item(key = "thirteenth_summary") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colors.card, RoundedCornerShape(16.dp))
-                            .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = "Accrued 13th month · ${state.selectedYear}",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.textMuted
-                            )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Accrued 13th month · ${state.selectedYear}",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ).tabular(),
+                            color = colors.textSecondary,
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .semantics { heading() }
+                        )
 
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shiftlyCard(ShiftlyShapes.Card)
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
                             val heroStyle = MaterialTheme.typography.displayMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
@@ -336,52 +343,59 @@ fun PayrollTrackerScreen(
                                     softWrap = false
                                 )
                             }
-                        }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = "YTD shift pay",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 12.sp
-                                    ),
-                                    color = colors.textMuted
-                                )
-                                Text(
-                                    text = formatPayrollAmount(state.currencySymbol, state.ytdBasicPay, balancesHidden),
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
-                                    ).tabular(),
-                                    color = colors.textPrimary
-                                )
-                            }
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(dividerColor)
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(
-                                    text = "Projected year-end",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 12.sp
-                                    ),
-                                    color = colors.textMuted
-                                )
-                                Text(
-                                    text = formatPayrollAmount(state.currencySymbol, state.projectedYearEndPayout, balancesHidden),
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
-                                    ).tabular(),
-                                    color = colors.textPrimary
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "YTD shift pay",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = colors.textMuted
+                                    )
+                                    Text(
+                                        text = formatPayrollAmount(state.currencySymbol, state.ytdBasicPay, balancesHidden),
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp
+                                        ).tabular(),
+                                        color = colors.textPrimary
+                                    )
+                                }
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "Projected year-end",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = colors.textMuted
+                                    )
+                                    Text(
+                                        text = formatPayrollAmount(state.currencySymbol, state.projectedYearEndPayout, balancesHidden),
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp
+                                        ).tabular(),
+                                        color = colors.textPrimary
+                                    )
+                                }
                             }
                         }
                     }
@@ -399,8 +413,12 @@ fun PayrollTrackerScreen(
                         ) {
                             Text(
                                 text = "Deductions",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.iconNeutral,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary,
                                 modifier = Modifier.semantics { heading() }
                             )
                             Text(
@@ -417,9 +435,7 @@ fun PayrollTrackerScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(colors.card, RoundedCornerShape(20.dp))
-                                .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
+                                .shiftlyCard(ShiftlyShapes.Card)
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -519,43 +535,38 @@ fun PayrollTrackerScreen(
                         ) {
                             Text(
                                 text = "Monthly breakdown",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.iconNeutral,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary,
                                 modifier = Modifier.semantics { heading() }
                             )
-                            Box(
+                            Text(
+                                text = if (showAllMonths) "Hide empty" else "Show all",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.azureAccent,
+                                maxLines = 1,
                                 modifier = Modifier
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.inputSurface, CircleShape)
+                                    .clip(ShiftlyShapes.Chip)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
                                         showAllMonths = !showAllMonths
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = if (showAllMonths) "Hide empty" else "Show all months",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp
-                                    ),
-                                    color = colors.azureAccent,
-                                    maxLines = 1
-                                )
-                            }
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                            )
                         }
 
                         if (visibleMonths.isEmpty()) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .shiftlyLightCardElevation(shape = RoundedCornerShape(16.dp), elevation = 4.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(colors.card, RoundedCornerShape(16.dp))
-                                    .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
+                                    .shiftlyCard(ShiftlyShapes.Card)
                                     .padding(vertical = 24.dp, horizontal = 16.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -570,16 +581,14 @@ fun PayrollTrackerScreen(
                             }
                         } else {
                             Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .shiftlyCard(ShiftlyShapes.Card)
                             ) {
-                                visibleMonths.forEach { item ->
+                                visibleMonths.forEachIndexed { idx, item ->
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(colors.card, RoundedCornerShape(16.dp))
-                                            .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
                                             .padding(horizontal = 16.dp, vertical = 12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
@@ -613,6 +622,15 @@ fun PayrollTrackerScreen(
                                                 fontSize = 14.sp
                                             ).tabular(),
                                             color = if (item.accruedShare > 0.004) colors.mintInk else colors.textMuted
+                                        )
+                                    }
+                                    if (idx < visibleMonths.lastIndex) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp)
+                                                .height(1.dp)
+                                                .background(dividerColor)
                                         )
                                     }
                                 }

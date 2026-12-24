@@ -1072,7 +1072,7 @@ fun HomeCashFlowHeroCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Tap + below to log a shift or expense",
+                        text = "No activity this month",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Normal,

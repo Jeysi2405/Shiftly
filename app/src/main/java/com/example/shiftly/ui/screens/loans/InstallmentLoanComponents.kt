@@ -476,62 +476,27 @@ private fun InstallmentLoanSummaryCard(
                     .height(1.dp)
                     .background(dividerColor)
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 46.dp)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        onPayClick()
+                    }
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 46.dp)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            onPayClick()
-                        }
-                        .padding(horizontal = 12.dp, vertical = 11.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Log payment",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.azureAccent,
-                        maxLines = 1
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(20.dp)
-                        .background(dividerColor)
+                Text(
+                    text = "Log payment",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ),
+                    color = colors.azureAccent,
+                    maxLines = 1
                 )
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 46.dp)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            onClick()
-                        }
-                        .padding(horizontal = 12.dp, vertical = 11.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Details",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textSecondary,
-                        maxLines = 1
-                    )
-                }
             }
         }
     }
@@ -2341,15 +2306,17 @@ fun ActiveLoansScreen(
                             color = colors.textSecondary,
                             modifier = Modifier.semantics { heading() }
                         )
-                        Text(
-                            text = "${activeLoans.size} active",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ).tabular(),
-                            color = colors.textMuted
-                        )
+                        if (activeLoans.isNotEmpty()) {
+                            Text(
+                                text = "${activeLoans.size} active",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = colors.textMuted
+                            )
+                        }
                     }
 
                     Column(
@@ -2501,7 +2468,7 @@ fun ActiveLoansScreen(
                             modifier = Modifier.size(28.dp)
                         )
                         Text(
-                            text = "No active loans yet",
+                            text = "No loans yet",
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
@@ -2511,7 +2478,7 @@ fun ActiveLoansScreen(
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "Track gadgets, installments, and monthly due dates in one place.",
+                            text = "Add a loan to track monthly due dates.",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontSize = 13.sp

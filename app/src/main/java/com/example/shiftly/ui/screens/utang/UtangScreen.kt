@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -77,11 +78,12 @@ import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
+import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
-import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -198,6 +200,11 @@ fun UtangScreen(
 
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
     val maskedText = "$cleanSymbol ••••"
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
 
     Box(
         modifier = Modifier
@@ -217,114 +224,141 @@ fun UtangScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Flat summary card
+            // Summary card with label outside top-left
             item(key = "utang_summary") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
-                        .clip(ShiftlyShapes.Card)
-                        .background(colors.card)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Card)
-                        .padding(18.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "Pautang",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ),
-                            color = colors.textMuted
-                        )
-                        Text(
-                            text = if (state.balancesHidden) {
-                                maskedText
-                            } else {
-                                formatHomeCurrency(cleanSymbol, state.pautangUnpaidTotal)
-                            },
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 24.sp
-                            ).tabular(),
-                            color = if (state.pautangUnpaidTotal > 0.004) colors.mintTextOnSurface else colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${state.pautangUnpaidCount} unpaid",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 12.sp
-                            ).tabular(),
-                            color = colors.textSecondary
-                        )
-                    }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Summary",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        ),
+                        color = colors.textSecondary,
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .semantics { heading() }
+                    )
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .shiftlyCard(ShiftlyShapes.Card)
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Humiram",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ),
-                            color = colors.textMuted
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "Pautang",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.textMuted
+                            )
+                            Text(
+                                text = if (state.balancesHidden) {
+                                    maskedText
+                                } else {
+                                    formatHomeCurrency(cleanSymbol, state.pautangUnpaidTotal)
+                                },
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp
+                                ).tabular(),
+                                color = if (state.pautangUnpaidTotal > 0.004) colors.mintTextOnSurface else colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${state.pautangUnpaidCount} unpaid",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = colors.textSecondary
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(46.dp)
+                                .background(dividerColor)
                         )
-                        Text(
-                            text = if (state.balancesHidden) {
-                                maskedText
-                            } else {
-                                formatHomeCurrency(cleanSymbol, state.humiramUnpaidTotal)
-                            },
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 24.sp
-                            ).tabular(),
-                            color = if (state.humiramUnpaidTotal > 0.004) colors.coralTextOnSurface else colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${state.humiramUnpaidCount} unpaid",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 12.sp
-                            ).tabular(),
-                            color = colors.textSecondary
-                        )
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "Humiram",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.textMuted
+                            )
+                            Text(
+                                text = if (state.balancesHidden) {
+                                    maskedText
+                                } else {
+                                    formatHomeCurrency(cleanSymbol, state.humiramUnpaidTotal)
+                                },
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp
+                                ).tabular(),
+                                color = if (state.humiramUnpaidTotal > 0.004) colors.coralTextOnSurface else colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${state.humiramUnpaidCount} unpaid",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = colors.textSecondary
+                            )
+                        }
                     }
                 }
             }
 
-            // Single flat pill track toggle matching Settings theme bar
+            // Segmented control matching Settings appearance selector
             item(key = "utang_tabs") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(CircleShape)
-                        .background(colors.inputSurface)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        .clip(ShiftlyShapes.Control)
+                        .background(colors.card, ShiftlyShapes.Control)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     UtangTab.entries.forEach { tab ->
                         val isSelected = tab == activeTab
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(CircleShape)
-                                .background(if (isSelected) colors.azurePrimary else Color.Transparent)
+                                .heightIn(min = 40.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(
+                                    if (isSelected) colors.azurePrimary else Color.Transparent,
+                                    RoundedCornerShape(9.dp)
+                                )
                                 .shiftlyPressClickable(role = Role.RadioButton) {
                                     if (!isSelected) {
                                         haptics.lightTick()
@@ -339,7 +373,7 @@ fun UtangScreen(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    fontSize = 14.sp
+                                    fontSize = 13.sp
                                 ),
                                 color = if (isSelected) colors.onAccent else colors.textSecondary
                             )
@@ -353,15 +387,16 @@ fun UtangScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 40.dp, horizontal = 16.dp),
+                            .shiftlyCard(ShiftlyShapes.Card)
+                            .padding(vertical = 28.dp, horizontal = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.Payments,
                             contentDescription = null,
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(28.dp)
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(24.dp)
                         )
                         Text(
                             text = if (activeTab == UtangTab.PAUTANG) "No pautang yet" else "No humiram yet",
@@ -373,148 +408,151 @@ fun UtangScreen(
                             color = colors.textPrimary,
                             textAlign = TextAlign.Center
                         )
-                        Text(
-                            text = "Tap + New to record one.",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textMuted,
-                            textAlign = TextAlign.Center
-                        )
                     }
                 }
             } else {
-                items(
-                    items = filteredEntries,
-                    key = { it.id },
-                    contentType = { "utang_row" }
-                ) { entry ->
-                    val dateLabel = remember(entry.dateEpochDay, dateFormatter) {
-                        runCatching { LocalDate.ofEpochDay(entry.dateEpochDay).format(dateFormatter) }.getOrDefault("")
-                    }
-                    ShiftlySwipeActionRow(
-                        shape = RoundedCornerShape(14.dp),
-                        startToEndAction = ShiftlySwipeAction(
-                            imageVector = if (entry.isSettled) PhosphorIcons.Refresh else PhosphorIcons.Check,
-                            label = if (entry.isSettled) "Reopen" else "Settle",
-                            backgroundColor = if (entry.isSettled) colors.azurePrimary else colors.mintBright,
-                            onTrigger = {
-                                haptics.lightTick()
-                                val previous = state.entries
-                                val updated = previous.map {
-                                    if (it.id == entry.id) it.copy(isSettled = !it.isSettled) else it
-                                }
-                                viewModel.saveEntries(updated)
-                                onShowUndoMessage(
-                                    if (entry.isSettled) "Reopened ${entry.personName}" else "Marked ${entry.personName} settled",
-                                    { viewModel.saveEntries(previous) },
-                                    {}
-                                )
-                            }
-                        ),
-                        endToStartAction = ShiftlySwipeAction(
-                            imageVector = PhosphorIcons.Delete,
-                            label = "Delete",
-                            backgroundColor = colors.coralBright,
-                            onTrigger = {
-                                haptics.lightTick()
-                                val previous = state.entries
-                                viewModel.saveEntries(previous.filterNot { it.id == entry.id })
-                                onShowUndoMessage(
-                                    "Removed ${entry.personName}",
-                                    { viewModel.saveEntries(previous) },
-                                    {}
-                                )
-                            }
-                        )
+                item(key = "utang_list_group") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .shiftlyCard(ShiftlyShapes.Card)
                     ) {
-                        // Unboxed row directly on pure black
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(colors.background)
-                                .defaultMinSize(minHeight = 56.dp)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    editingEntry = entry
-                                }
-                                .padding(horizontal = 4.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = entry.personName,
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 15.sp,
-                                            textDecoration = if (entry.isSettled) TextDecoration.LineThrough else TextDecoration.None
-                                        ),
-                                        color = if (entry.isSettled) colors.textSecondary else colors.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (entry.isSettled) {
-                                        Text(
-                                            text = "Settled",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontSize = 12.sp
-                                            ),
-                                            color = colors.mintTextOnSurface
+                        filteredEntries.forEachIndexed { idx, entry ->
+                            val dateLabel = remember(entry.dateEpochDay, dateFormatter) {
+                                runCatching { LocalDate.ofEpochDay(entry.dateEpochDay).format(dateFormatter) }.getOrDefault("")
+                            }
+                            ShiftlySwipeActionRow(
+                                shape = ShiftlyShapes.Control,
+                                startToEndAction = ShiftlySwipeAction(
+                                    imageVector = if (entry.isSettled) PhosphorIcons.Refresh else PhosphorIcons.Check,
+                                    label = if (entry.isSettled) "Reopen" else "Settle",
+                                    backgroundColor = if (entry.isSettled) colors.azurePrimary else colors.mintBright,
+                                    onTrigger = {
+                                        haptics.lightTick()
+                                        val previous = state.entries
+                                        val updated = previous.map {
+                                            if (it.id == entry.id) it.copy(isSettled = !it.isSettled) else it
+                                        }
+                                        viewModel.saveEntries(updated)
+                                        onShowUndoMessage(
+                                            if (entry.isSettled) "Reopened ${entry.personName}" else "Marked ${entry.personName} settled",
+                                            { viewModel.saveEntries(previous) },
+                                            {}
                                         )
                                     }
-                                }
-                                val sub = buildString {
-                                    if (dateLabel.isNotBlank()) append(dateLabel)
-                                    if (entry.note.isNotBlank()) {
-                                        if (isNotEmpty()) append(" · ")
-                                        append(entry.note.trim())
+                                ),
+                                endToStartAction = ShiftlySwipeAction(
+                                    imageVector = PhosphorIcons.Delete,
+                                    label = "Delete",
+                                    backgroundColor = colors.coralBright,
+                                    onTrigger = {
+                                        haptics.lightTick()
+                                        val previous = state.entries
+                                        viewModel.saveEntries(previous.filterNot { it.id == entry.id })
+                                        onShowUndoMessage(
+                                            "Removed ${entry.personName}",
+                                            { viewModel.saveEntries(previous) },
+                                            {}
+                                        )
                                     }
-                                }
-                                if (sub.isNotBlank()) {
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(colors.card)
+                                        .defaultMinSize(minHeight = 58.dp)
+                                        .shiftlyPressClickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            editingEntry = entry
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = entry.personName,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 15.sp,
+                                                    textDecoration = if (entry.isSettled) TextDecoration.LineThrough else TextDecoration.None
+                                                ),
+                                                color = if (entry.isSettled) colors.textSecondary else colors.textPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (entry.isSettled) {
+                                                Text(
+                                                    text = "Settled",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontFamily = GoogleSansFontFamily,
+                                                        fontSize = 12.sp
+                                                    ),
+                                                    color = colors.mintTextOnSurface
+                                                )
+                                            }
+                                        }
+                                        val sub = buildString {
+                                            if (dateLabel.isNotBlank()) append(dateLabel)
+                                            if (entry.note.isNotBlank()) {
+                                                if (isNotEmpty()) append(" · ")
+                                                append(entry.note.trim())
+                                            }
+                                        }
+                                        if (sub.isNotBlank()) {
+                                            Text(
+                                                text = sub,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontSize = 12.sp
+                                                ),
+                                                color = colors.textMuted,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+
                                     Text(
-                                        text = sub,
-                                        style = MaterialTheme.typography.bodySmall.copy(
+                                        text = if (state.balancesHidden) {
+                                            maskedText
+                                        } else {
+                                            formatHomeCurrency(cleanSymbol, entry.amount)
+                                        },
+                                        style = MaterialTheme.typography.titleSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
-                                            fontSize = 12.sp
-                                        ),
-                                        color = colors.textMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp
+                                        ).tabular(),
+                                        color = when {
+                                            entry.isSettled -> colors.textMuted
+                                            entry.isLent -> colors.mintTextOnSurface
+                                            else -> colors.coralTextOnSurface
+                                        },
+                                        maxLines = 1
                                     )
                                 }
                             }
-
-                            Text(
-                                text = if (state.balancesHidden) {
-                                    maskedText
-                                } else {
-                                    formatHomeCurrency(cleanSymbol, entry.amount)
-                                },
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                ).tabular(),
-                                color = when {
-                                    entry.isSettled -> colors.textMuted
-                                    entry.isLent -> colors.mintTextOnSurface
-                                    else -> colors.coralTextOnSurface
-                                },
-                                maxLines = 1
-                            )
+                            if (idx < filteredEntries.lastIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .height(1.dp)
+                                        .background(dividerColor)
+                                )
+                            }
                         }
                     }
                 }
@@ -533,7 +571,7 @@ fun UtangScreen(
                 modifier = Modifier.statusBarsPadding(),
                 trailing = {
                     ShiftlyTopBarActionPill(
-                        label = "New",
+                        label = "Add",
                         leadingIcon = PhosphorIcons.Add,
                         onClick = { showAddSheet = true }
                     )

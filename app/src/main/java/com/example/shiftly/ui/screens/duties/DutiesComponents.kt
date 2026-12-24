@@ -221,7 +221,6 @@ fun TimeBreakdownCard(
                                     .height(34.dp)
                                     .clip(CircleShape)
                                     .background(colors.inputSurface, CircleShape)
-                                    .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                                     .padding(3.dp)
                             ) {
                                 val segmentWidth = maxWidth / 2
@@ -327,7 +326,6 @@ fun TimeBreakdownCard(
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 30.dp)
                                 .clip(CircleShape)
                                 .background(colors.inputSurface, CircleShape)
-                                .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                                 .then(
                                     if (onEditHourlyRate != null) {
                                         Modifier.shiftlyPressClickable(role = Role.Button, onClick = onEditHourlyRate)
@@ -469,15 +467,6 @@ fun CutoffSalaryIncomeCard(
                 ),
                 color = colors.textSecondary,
                 modifier = Modifier.semantics { heading() }
-            )
-            Text(
-                text = "$monthShort 1–$endDay",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ).tabular(),
-                color = colors.textMuted
             )
         }
 
@@ -832,19 +821,17 @@ fun ShiftCalendarCard(
                 color = colors.textSecondary,
                 modifier = Modifier.semantics { heading() }
             )
-            Text(
-                text = when (monthLoggedCount) {
-                    0 -> "Tap a day to log"
-                    1 -> "1 shift logged"
-                    else -> "$monthLoggedCount shifts logged"
-                },
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ).tabular(),
-                color = colors.textMuted
-            )
+            if (monthLoggedCount > 0) {
+                Text(
+                    text = if (monthLoggedCount == 1) "1 shift" else "$monthLoggedCount shifts",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = colors.textMuted
+                )
+            }
         }
 
         Column(
@@ -863,7 +850,6 @@ fun ShiftCalendarCard(
                         .defaultMinSize(minHeight = 36.dp)
                         .clip(CircleShape)
                         .background(colors.inputSurface, CircleShape)
-                        .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                         .shiftlyPressClickable(role = Role.Button) {
                             showMonthPicker = true
                         }

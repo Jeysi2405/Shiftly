@@ -45,8 +45,10 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
+import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
@@ -200,15 +202,16 @@ fun RecurringBillsScreenContent(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 36.dp, horizontal = 16.dp),
+                            .shiftlyCard(ShiftlyShapes.Card)
+                            .padding(vertical = 28.dp, horizontal = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.EventRepeat,
                             contentDescription = null,
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(28.dp)
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(24.dp)
                         )
                         Text(
                             text = "No recurring bills yet",
@@ -218,15 +221,6 @@ fun RecurringBillsScreenContent(
                                 fontSize = 15.sp
                             ),
                             color = colors.textPrimary,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = "Tap + New to track monthly bills.",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textMuted,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -272,7 +266,7 @@ fun RecurringBillsScreenContent(
                 modifier = Modifier.statusBarsPadding(),
                 trailing = {
                     ShiftlyTopBarActionPill(
-                        label = "New",
+                        label = "Add",
                         leadingIcon = PhosphorIcons.Add,
                         onClick = onAddBillClick
                     )
@@ -312,25 +306,34 @@ private fun RecurringBillsGroupSection(
     onMarkPaidClick: (RecurringBillUiItem) -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = header,
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.iconNeutral,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            ),
+            color = colors.textSecondary,
             modifier = Modifier
-                .padding(horizontal = 2.dp)
+                .padding(horizontal = 4.dp)
                 .semantics { heading() }
         )
 
-        // Unboxed rows directly on pure black, no dividers
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlyCard(ShiftlyShapes.Card)
         ) {
-            items.forEach { item ->
+            items.forEachIndexed { idx, item ->
                 RecurringBillRowItem(
                     item = item,
                     currencySymbol = currencySymbol,
@@ -338,6 +341,15 @@ private fun RecurringBillsGroupSection(
                     onClick = { onItemClick(item) },
                     onMarkPaid = { onMarkPaidClick(item) }
                 )
+                if (idx < items.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(1.dp)
+                            .background(dividerColor)
+                    )
+                }
             }
         }
     }

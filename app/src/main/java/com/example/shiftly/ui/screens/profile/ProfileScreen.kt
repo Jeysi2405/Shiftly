@@ -578,7 +578,7 @@ private fun SettingsScreenContent(
                                 )
                                 SettingsGroupDivider()
                                 ProfilePitchBlackRow(
-                                    icon = PhosphorIcons.AutoAwesome,
+                                    icon = PhosphorIcons.History,
                                     title = "View changelog",
                                     onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
                                 )

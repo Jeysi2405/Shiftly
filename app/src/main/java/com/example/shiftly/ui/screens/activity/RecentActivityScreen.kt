@@ -240,49 +240,60 @@ fun RecentActivityScreenContent(
                 )
 
                 val selectedMonth = state.selectedMonth
-                val monthChipLabel = remember(selectedMonth) {
-                    selectedMonth?.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault())) ?: "All months"
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .heightIn(min = 36.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (selectedMonth != null) colors.navActivePillFill else colors.card,
-                                CircleShape
-                            )
-                            .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
-                            .shiftlyPressClickable(role = Role.Button) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onOpenMonthPicker()
-                            }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                if (selectedMonth == null) {
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onOpenMonthPicker()
+                        },
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.CalendarToday,
-                            contentDescription = "Select month",
-                            tint = if (selectedMonth != null) colors.azureAccent else colors.iconNeutral,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = monthChipLabel,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp
-                            ).tabular(),
-                            color = if (selectedMonth != null) colors.azureAccent else colors.textPrimary,
-                            maxLines = 1
+                            contentDescription = "Filter by month",
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
+                } else {
+                    val monthChipLabel = remember(selectedMonth) {
+                        selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()))
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .heightIn(min = 36.dp)
+                                .clip(CircleShape)
+                                .background(colors.navActivePillFill, CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onOpenMonthPicker()
+                                }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.CalendarToday,
+                                contentDescription = "Select month",
+                                tint = colors.azureAccent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = monthChipLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = colors.azureAccent,
+                                maxLines = 1
+                            )
+                        }
 
-                    if (selectedMonth != null) {
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
@@ -388,7 +399,7 @@ fun RecentActivityScreenContent(
                         if (state.totalCount == 0) {
                             RecentActivityEmptyState(
                                 title = "No activity yet",
-                                subtitle = "Log a shift or add an expense to see your cash flow timeline here.",
+                                subtitle = "Shifts, expenses, and payments show up here.",
                                 primaryActionText = "Log shift",
                                 onPrimaryAction = onLogShiftClick,
                                 secondaryActionText = "Add expense",
@@ -397,7 +408,7 @@ fun RecentActivityScreenContent(
                         } else {
                             RecentActivityEmptyState(
                                 title = "No matching activity",
-                                subtitle = "Try a different search term or clear your active filter.",
+                                subtitle = "No results for your filter.",
                                 primaryActionText = "Clear filters",
                                 onPrimaryAction = onClearFilters
                             )
@@ -416,34 +427,19 @@ fun RecentActivityScreenContent(
                             .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
+                        Text(
+                            text = group.headerLabel,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary,
+                            maxLines = 1,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = group.headerLabel,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                maxLines = 1,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                            Text(
-                                text = if (group.items.size == 1) "1 item" else "${group.items.size} items",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.textMuted
-                            )
-                        }
+                                .padding(horizontal = 4.dp)
+                                .semantics { heading() }
+                        )
 
                         Column(
                             modifier = Modifier
@@ -621,21 +617,12 @@ private fun RecentActivityRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(ShiftlyShapes.Chip)
-                    .background(colors.inputSurface, ShiftlyShapes.Chip)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = typeIcon,
-                    contentDescription = null,
-                    tint = colors.iconNeutral,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+            Icon(
+                imageVector = typeIcon,
+                contentDescription = null,
+                tint = colors.iconNeutral,
+                modifier = Modifier.size(18.dp)
+            )
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -714,20 +701,12 @@ private fun RecentActivityEmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(ShiftlyShapes.Control)
-                    .background(colors.iconNeutralContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                ShiftlyAnimatedIcon(
-                    imageVector = PhosphorIcons.History,
-                    contentDescription = null,
-                    tint = colors.iconNeutral,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            Icon(
+                imageVector = PhosphorIcons.History,
+                contentDescription = null,
+                tint = colors.textMuted,
+                modifier = Modifier.size(24.dp)
+            )
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(

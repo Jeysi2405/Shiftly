@@ -61,12 +61,13 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
-import com.example.shiftly.ui.components.ShiftlySectionHeader
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.shiftlyCard
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
@@ -265,12 +266,10 @@ fun ExpenseScreenContent(
             .sortedByDescending { it.key }
     }
 
-    val listTitle = remember(state.selectedCategory) {
-        if (state.selectedCategory == "All") {
-            "Expense history"
-        } else {
-            "${categoryDisplayLabel(state.selectedCategory)} expenses"
-        }
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
     }
 
     val showTopFade by remember(listState) {
@@ -307,7 +306,7 @@ fun ExpenseScreenContent(
                     )
                 }
                 ShiftlyTopBarActionPill(
-                    label = "New",
+                    label = "Add",
                     leadingIcon = PhosphorIcons.Add,
                     onClick = onOpenAddExpense
                 )
@@ -344,29 +343,30 @@ fun ExpenseScreenContent(
                     }
                 }
 
-                // 2. Flat borderless search bar
+                // 2. Clean outlined search bar
                 item(key = "expense_search", contentType = "search") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = 46.dp)
                             .clip(ShiftlyShapes.Control)
-                            .background(colors.inputSurface, ShiftlyShapes.Control)
-                            .padding(start = 14.dp, end = 4.dp),
+                            .background(colors.card, ShiftlyShapes.Control)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
+                            .padding(start = 14.dp, end = if (searchQuery.isNotEmpty()) 4.dp else 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.Search,
                             contentDescription = null,
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(18.dp)
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(17.dp)
                         )
                         Box(modifier = Modifier.weight(1f)) {
                             if (searchQuery.isEmpty()) {
                                 Text(
-                                    text = "Search expenses, categories, or wallets...",
+                                    text = "Search expenses...",
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontSize = 14.sp
@@ -394,22 +394,20 @@ fun ExpenseScreenContent(
                                     haptics.lightTick()
                                     onSearchQueryChange("")
                                 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(40.dp)
                             ) {
                                 Icon(
                                     imageVector = PhosphorIcons.Close,
                                     contentDescription = "Clear search",
                                     tint = colors.iconNeutral,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                             }
-                        } else {
-                            Spacer(modifier = Modifier.size(12.dp))
                         }
                     }
                 }
 
-                // 3. Category picker buttons with labels
+                // 3. Category filter chips
                 item(key = "category_buttons", contentType = "category_buttons") {
                     Row(
                         modifier = Modifier
@@ -424,10 +422,17 @@ fun ExpenseScreenContent(
                             Box(
                                 modifier = Modifier
                                     .heightIn(min = 38.dp)
-                                    .clip(CircleShape)
+                                    .clip(ShiftlyShapes.Chip)
                                     .background(
                                         color = if (isSelected) colors.azurePrimary else colors.card,
-                                        shape = CircleShape
+                                        shape = ShiftlyShapes.Chip
+                                    )
+                                    .then(
+                                        if (!isSelected) {
+                                            Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
+                                        } else {
+                                            Modifier
+                                        }
                                     )
                                     .shiftlyPressClickable(role = Role.RadioButton) {
                                         haptics.lightTick()
@@ -450,14 +455,6 @@ fun ExpenseScreenContent(
                             }
                         }
                     }
-                }
-
-                item(key = "sheet_header", contentType = "sheet_header") {
-                    ShiftlySectionHeader(
-                        title = listTitle,
-                        count = displayedExpenses.size,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp)
-                    )
                 }
 
                 if (groupedByDay.isEmpty()) {
@@ -491,8 +488,12 @@ fun ExpenseScreenContent(
                         ) {
                             Text(
                                 text = dayHeaderLabel,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.iconNeutral,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary,
                                 maxLines = 1,
                                 modifier = Modifier
                                     .padding(horizontal = 4.dp)
@@ -503,10 +504,8 @@ fun ExpenseScreenContent(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .shiftlyCard(shape = ShiftlyShapes.Card)
-                                    .padding(vertical = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                dayExpenses.forEach { expense ->
+                                dayExpenses.forEachIndexed { idx, expense ->
                                     ShiftlySwipeActionRow(
                                         shape = ShiftlyShapes.Control,
                                         endToStartAction = ShiftlySwipeAction(
@@ -522,6 +521,15 @@ fun ExpenseScreenContent(
                                             onViewReceipt = onViewReceipt,
                                             onClick = { onEditExpense(expense) },
                                             balancesHidden = balancesHidden
+                                        )
+                                    }
+                                    if (idx < dayExpenses.lastIndex) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp)
+                                                .height(1.dp)
+                                                .background(dividerColor)
                                         )
                                     }
                                 }

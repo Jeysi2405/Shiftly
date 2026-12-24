@@ -73,7 +73,6 @@ import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.formatHomeCurrency
-import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -115,17 +114,13 @@ fun SplitBillSummaryCard(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
-            .clip(ShiftlyShapes.Card)
-            .background(colors.card)
-            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -133,46 +128,58 @@ fun SplitBillSummaryCard(
                 text = "Pending",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
                 ),
-                color = colors.textMuted
-            )
-
-            Text(
-                text = "$activeSplitBillCount active",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ).tabular(),
                 color = colors.textSecondary
             )
+
+            if (activeSplitBillCount > 0) {
+                Text(
+                    text = "$activeSplitBillCount active",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = colors.textMuted
+                )
+            }
         }
 
-        Text(
-            text = if (balancesHidden) {
-                "$cleanSymbol ••••"
-            } else {
-                formatHomeCurrency(cleanSymbol, totalPendingAmount)
-            },
-            style = MaterialTheme.typography.displaySmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 32.sp
-            ).tabular(),
-            color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        if (totalPendingAmount > 0.0) {
-            ShiftlyProgressBar(
-                progress = paidFraction,
-                color = colors.mintBright,
-                trackColor = colors.progressTrack,
-                height = 5.dp
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ShiftlyShapes.Card)
+                .background(colors.card)
+                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = if (balancesHidden) {
+                    "$cleanSymbol ••••"
+                } else {
+                    formatHomeCurrency(cleanSymbol, totalPendingAmount)
+                },
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp
+                ).tabular(),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
+
+            if (totalPendingAmount > 0.0) {
+                ShiftlyProgressBar(
+                    progress = paidFraction,
+                    color = colors.mintBright,
+                    trackColor = colors.progressTrack,
+                    height = 5.dp
+                )
+            }
         }
     }
 }
@@ -559,15 +566,16 @@ fun SplitBillEmptyCard() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 36.dp, horizontal = 16.dp),
+            .shiftlyCard(ShiftlyShapes.Card)
+            .padding(vertical = 28.dp, horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(
             imageVector = PhosphorIcons.ReceiptLong,
             contentDescription = null,
-            tint = colors.iconNeutral,
-            modifier = Modifier.size(28.dp)
+            tint = colors.textMuted,
+            modifier = Modifier.size(24.dp)
         )
         Text(
             text = "No split bills this month",
@@ -577,15 +585,6 @@ fun SplitBillEmptyCard() {
                 fontSize = 15.sp
             ),
             color = colors.textPrimary,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = "Tap + New to split a bill.",
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontSize = 13.sp
-            ),
-            color = colors.textMuted,
             textAlign = TextAlign.Center
         )
     }

@@ -459,15 +459,17 @@ fun WalletsScreen(
                             color = colors.textSecondary,
                             modifier = Modifier.semantics { heading() }
                         )
-                        Text(
-                            text = "${state.accounts.size} ${if (state.accounts.size == 1) "account" else "accounts"}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ).tabular(),
-                            color = colors.textMuted
-                        )
+                        if (state.accounts.size > 1) {
+                            Text(
+                                text = "${state.accounts.size} accounts",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = colors.textMuted
+                            )
+                        }
                     }
 
                     Column(
@@ -497,27 +499,23 @@ fun WalletsScreen(
                             )
                         }
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(dividerColor)
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
                         if (state.accounts.size >= 2) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(dividerColor)
+                            )
+
                             Row(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 48.dp)
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 46.dp)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
                                         showTransferSheet = true
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                    .padding(horizontal = 16.dp, vertical = 11.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -529,7 +527,7 @@ fun WalletsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Transfer",
+                                    text = "Transfer between wallets",
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
@@ -539,47 +537,8 @@ fun WalletsScreen(
                                     maxLines = 1
                                 )
                             }
-
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .height(22.dp)
-                                    .background(dividerColor)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = 48.dp)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    showNewChoiceSheet = true
-                                }
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Add,
-                                contentDescription = null,
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Add to wallets",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textPrimary,
-                                maxLines = 1
-                            )
                         }
                     }
-                }
                 }
             }
 
@@ -663,18 +622,14 @@ fun WalletsScreen(
                                             else -> PhosphorIcons.AccountBalanceWallet
                                         }
                                         Box(
-                                            modifier = Modifier
-                                                .size(38.dp)
-                                                .clip(ShiftlyShapes.Chip)
-                                                .background(colors.inputSurface, ShiftlyShapes.Chip)
-                                                .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT),
+                                            modifier = Modifier.width(38.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = icon,
                                                 contentDescription = null,
                                                 tint = colors.iconNeutral,
-                                                modifier = Modifier.size(19.dp)
+                                                modifier = Modifier.size(20.dp)
                                             )
                                         }
                                     }
@@ -694,7 +649,7 @@ fun WalletsScreen(
                                         val subtitle = when {
                                             card != null && card.last4.isNotBlank() -> "•••• ${card.last4}"
                                             card != null -> "Bank card"
-                                            item.isCashInHand -> "Add or update cash"
+                                            item.isCashInHand -> "Cash"
                                             else -> "Wallet"
                                         }
                                         Text(
@@ -1131,7 +1086,7 @@ private fun NewAccountChoiceSheet(
                 AddWalletChoiceRow(
                     icon = PhosphorIcons.CreditCard,
                     title = "Bank card",
-                    subtitle = "Card preview, color & secure details",
+                    subtitle = "Debit, credit, or e-wallet card",
                     onClick = {
                         haptics.lightTick()
                         onAddCard()
@@ -1149,7 +1104,7 @@ private fun NewAccountChoiceSheet(
                 AddWalletChoiceRow(
                     icon = PhosphorIcons.AccountBalanceWallet,
                     title = "New wallet",
-                    subtitle = "Track e-wallets, savings, or cash",
+                    subtitle = "Savings, e-wallet, or allowance",
                     onClick = {
                         haptics.lightTick()
                         onAddWallet()
@@ -1168,11 +1123,7 @@ private fun NewAccountChoiceSheet(
                     AddWalletChoiceRow(
                         icon = PhosphorIcons.Payments,
                         title = "Cash on hand",
-                        subtitle = if (cashInHandBalanceLabel != null) {
-                            "Current balance · $cashInHandBalanceLabel"
-                        } else {
-                            "Add cash or update balance"
-                        },
+                        subtitle = cashInHandBalanceLabel ?: "Update cash balance",
                         onClick = {
                             haptics.lightTick()
                             onOpenCashInHand()
@@ -1201,21 +1152,12 @@ private fun AddWalletChoiceRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(ShiftlyShapes.Chip)
-                .background(colors.card, ShiftlyShapes.Chip)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = colors.iconNeutral,
-                modifier = Modifier.size(19.dp)
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.iconNeutral,
+            modifier = Modifier.size(20.dp)
+        )
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -1767,7 +1709,6 @@ private fun WalletTransferSheet(
                         .size(34.dp)
                         .clip(CircleShape)
                         .background(colors.card, CircleShape)
-                        .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             val prev = fromWallet

@@ -697,7 +697,7 @@ fun ScheduledTimePickerBottomSheet(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No scheduled times yet. Tap + Add time to create one.",
+                            text = "No saved schedules yet",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium

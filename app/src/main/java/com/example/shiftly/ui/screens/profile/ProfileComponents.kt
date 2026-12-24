@@ -83,7 +83,6 @@ import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
-import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -101,23 +100,12 @@ private fun SettingsIconBadge(
     highlighted: Boolean = false
 ) {
     val colors = ShiftlyColors.current
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(ShiftlyShapes.Chip)
-            .background(colors.inputSurface, ShiftlyShapes.Chip)
-            .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT),
-        contentAlignment = Alignment.Center
-    ) {
-        ShiftlyAnimatedIcon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = colors.iconNeutral,
-            triggerKey = highlighted,
-            animateOnMount = true,
-            modifier = Modifier.size(17.dp)
-        )
-    }
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = if (highlighted) colors.azureAccent else colors.iconNeutral,
+        modifier = Modifier.size(19.dp)
+    )
 }
 
 @Composable
@@ -170,24 +158,14 @@ fun SettingsAppearanceCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            Text(
-                text = selectedMode.label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
-                color = colors.textMuted
-            )
         }
 
-        // Direct 1-tap theme selector (no extra accordion tap needed)
+        // Direct 1-tap theme selector
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(ShiftlyShapes.Control)
                 .background(colors.inputSurface, ShiftlyShapes.Control)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
@@ -718,7 +696,6 @@ fun LegalInfoBottomSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 600.dp)
-                                .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
                                 .clip(ShiftlyShapes.Card)
                                 .background(colors.card, ShiftlyShapes.Card)
                                 .shiftlyCardDepthOutline(shape = ShiftlyShapes.Card)
@@ -1666,7 +1643,6 @@ fun ViewLogBottomSheet(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
                                         .clip(ShiftlyShapes.Card)
                                         .background(colors.card, ShiftlyShapes.Card)
                                         .shiftlyCardDepthOutline(shape = ShiftlyShapes.Card)

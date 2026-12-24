@@ -105,8 +105,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.11",
+            versionName = "4.7.12",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed boxed icon frames across Tools, Settings, Activity, Wallets, and notifications for a lighter, cleaner look",
+                "Replaced filler hints and duplicate buttons across Home, Work Shift, Active Loans, Wallets, and Quick Add with shorter, clearer labels",
+                "Removed double outlines on toggles and chips inside cards",
+                "Unified Expenses, Recurring Bills, Split Bill, Utang, and 13th Month with matching outside top-left labels, grouped cards, and thin dividers",
+                "Updated the Split Bill linked-expense delete prompt to match the flat confirmation layout"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.11",
+            publishedDate = "",
             changes = listOf(
                 "Moved section labels outside cards at the top-left across Work Shift, Home, Active Loans, Wallets, Activity, Tools, and Settings",
                 "Removed dot indicators across the app for a cleaner, simpler look",

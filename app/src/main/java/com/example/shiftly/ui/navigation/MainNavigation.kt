@@ -144,7 +144,6 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
-import com.example.shiftly.ui.components.ShiftlyIosIconTile
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySheetHeader
@@ -455,7 +454,9 @@ private fun MainDashboardShell(
                             color = colors.cardElevated,
                             shadowElevation = 0.dp,
                             tonalElevation = 0.dp,
-                            modifier = Modifier.widthIn(max = 420.dp)
+                            modifier = Modifier
+                                .widthIn(max = 420.dp)
+                                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                         ) {
                             Row(
                                 modifier = Modifier.padding(
@@ -467,13 +468,11 @@ private fun MainDashboardShell(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                ShiftlyIosIconTile(
+                                Icon(
                                     imageVector = PhosphorIcons.CheckCircle,
-                                    backgroundColor = colors.azureAccent,
-                                    size = 24.dp,
-                                    iconSize = 20.dp,
-                                    triggerKey = data.visuals.message,
-                                    animateOnMount = true
+                                    contentDescription = null,
+                                    tint = colors.azureAccent,
+                                    modifier = Modifier.size(18.dp)
                                 )
                                 Text(
                                     text = data.visuals.message,
@@ -1778,7 +1777,7 @@ private fun QuickExpenseFormContent(
                             Box(contentAlignment = Alignment.CenterStart) {
                                 if (description.isEmpty()) {
                                     Text(
-                                        text = "Add note (optional, defaults to ${categoryDisplayLabel(selectedCategory)})",
+                                        text = "Note (optional)",
                                         style = noteStyle.copy(
                                             fontWeight = FontWeight.Normal,
                                             color = colors.textMuted
@@ -2682,15 +2681,6 @@ private fun QuickLoanFormContent(
                         fontSize = 15.sp
                     ),
                     color = colors.textPrimary
-                )
-                Text(
-                    text = "Add an installment loan to log payments here.",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 13.sp
-                    ),
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center
                 )
             }
 

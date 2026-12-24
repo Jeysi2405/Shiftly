@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
-import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
 import com.example.shiftly.ui.screens.expense.categoryMaterialIcon
 import com.example.shiftly.ui.screens.formatHomeCurrency
@@ -82,20 +81,20 @@ fun RecurringBillsSummaryCard(
     val colors = ShiftlyColors.current
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
     val maskedText = "$cleanSymbol ••••"
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
 
-    // Flat hero card, zero borders, zero divider lines
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
-            .clip(ShiftlyShapes.Card)
-            .background(colors.card)
-            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -103,10 +102,10 @@ fun RecurringBillsSummaryCard(
                 text = "Monthly bills",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
                 ),
-                color = colors.textMuted
+                color = colors.textSecondary
             )
             if (state.currentMonthLabel.isNotBlank()) {
                 Text(
@@ -121,72 +120,89 @@ fun RecurringBillsSummaryCard(
             }
         }
 
-        Text(
-            text = if (state.balancesHidden) {
-                maskedText
-            } else {
-                formatHomeCurrency(cleanSymbol, state.monthlyTotal)
-            },
-            style = MaterialTheme.typography.displaySmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 32.sp
-            ).tabular(),
-            color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ShiftlyShapes.Card)
+                .background(colors.card)
+                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Remaining unpaid",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textMuted
-                )
-                Text(
-                    text = if (state.balancesHidden) {
-                        maskedText
-                    } else {
-                        formatHomeCurrency(cleanSymbol, state.unpaidTotal)
-                    },
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    ).tabular(),
-                    color = if (state.unpaidTotal > 0.004) colors.coralTextOnSurface else colors.textMuted
-                )
-            }
+            Text(
+                text = if (state.balancesHidden) {
+                    maskedText
+                } else {
+                    formatHomeCurrency(cleanSymbol, state.monthlyTotal)
+                },
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp
+                ).tabular(),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
 
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(dividerColor)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Status",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textMuted
-                )
-                Text(
-                    text = "${state.paidCount} paid · ${state.unpaidCount} due",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    ).tabular(),
-                    color = colors.textPrimary
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Remaining unpaid",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textMuted
+                    )
+                    Text(
+                        text = if (state.balancesHidden) {
+                            maskedText
+                        } else {
+                            formatHomeCurrency(cleanSymbol, state.unpaidTotal)
+                        },
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        ).tabular(),
+                        color = if (state.unpaidTotal > 0.004) colors.coralTextOnSurface else colors.textMuted
+                    )
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Status",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textMuted
+                    )
+                    Text(
+                        text = "${state.paidCount} paid · ${state.unpaidCount} due",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        ).tabular(),
+                        color = colors.textPrimary
+                    )
+                }
             }
         }
     }
@@ -220,7 +236,7 @@ fun RecurringBillRowItem(
                 haptics.lightTick()
                 onClick()
             }
-            .padding(horizontal = 2.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -292,7 +308,7 @@ fun RecurringBillRowItem(
                     Icon(
                         imageVector = PhosphorIcons.CheckCircle,
                         contentDescription = null,
-                        tint = colors.iconNeutral,
+                        tint = colors.mintTextOnSurface,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
