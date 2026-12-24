@@ -105,8 +105,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.4",
+            versionName = "4.7.5",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Updated the app icon to the new vibrant blue Shifty logo with crisp white and frosted glass S tiles",
+                "Added a matching themed icon so the logo adapts cleanly to Material You home screens",
+                "Updated all square, round, and adaptive app icons across every screen size"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.4",
+            publishedDate = "",
             changes = listOf(
                 "Redesigned outlines across cards, group boxes, bottom sheets, dialogs, and input boxes with an ultra-subtle hairline rim",
                 "Calibrated Google Sans text sizing, spacing, and alignment across every screen for cleaner readability",
