@@ -248,15 +248,17 @@ fun HomeScreenContent(
                 .fillMaxSize()
                 .statusBarsPadding(),
             contentPadding = PaddingValues(
-                top = 8.dp,
+                top = 6.dp,
                 bottom = navBarBottomPadding + 108.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "app_bar_header", contentType = "app_bar_header") {
                 HomeAppBarHeader(
                     unreadCount = state.unreadNotificationCount,
                     isInboxOpen = isInboxOpen,
+                    balancesHidden = state.balancesHidden,
+                    onToggleBalancesHidden = onToggleBalancesHidden,
                     onNotificationClick = onNotificationClick,
                     onSettingsClick = onOpenSettings
                 )
@@ -281,8 +283,7 @@ fun HomeScreenContent(
 
             item(key = "cash_flow_hero_card", contentType = "cash_flow_hero_card") {
                 HomeCashFlowHeroCard(
-                    state = state,
-                    onToggleBalancesHidden = onToggleBalancesHidden
+                    state = state
                 )
             }
 
@@ -297,22 +298,15 @@ fun HomeScreenContent(
                 )
             }
 
-            if (state.dueSoonBill != null) {
-                item(key = "live_action_strip", contentType = "live_action_strip") {
-                    HomeLiveActionStrip(
+            if (state.dueSoonBill != null || attentionItems.isNotEmpty()) {
+                item(key = "reminders_group", contentType = "reminders_group") {
+                    HomeRemindersCard(
                         dueSoonBill = state.dueSoonBill,
+                        attentionItems = attentionItems,
                         currencySymbol = currency,
                         balancesHidden = state.balancesHidden,
                         onBillClick = onNavigateToRecurringBills
                     )
-                }
-            }
-
-            if (attentionItems.isNotEmpty()) {
-                item(key = "attention_strip", contentType = "attention_strip") {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        HomeAttentionStrip(items = attentionItems)
-                    }
                 }
             }
         }

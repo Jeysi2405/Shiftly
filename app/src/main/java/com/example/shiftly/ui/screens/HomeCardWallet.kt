@@ -121,8 +121,8 @@ enum class BankCardTheme(
 }
 
 private val BankCardShape = RoundedCornerShape(18.dp)
-private val CompactCardHeight = 132.dp
-private val StackPeekOffset = 11.dp
+private val CompactCardHeight = 128.dp
+private val StackPeekOffset = 9.dp
 private const val MASKED_BALANCE = "•••••"
 
 private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
@@ -360,45 +360,37 @@ fun HomeStackedCardWallet(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 28.dp)
                 .padding(horizontal = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Text(
+                text = "Wallet",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp
+                ),
+                color = colors.textPrimary,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (cards.size > 1) {
                 Text(
-                    text = "Wallet",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.iconNeutral,
-                    modifier = Modifier.semantics { heading() }
+                    text = "${safeActiveIndex + 1} / ${cards.size}",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = colors.textSecondary
                 )
-                if (cards.size > 1) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(colors.inputSurface)
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "${safeActiveIndex + 1} / ${cards.size}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = colors.textSecondary
-                        )
-                    }
-                }
             }
         }
 
@@ -406,49 +398,46 @@ fun HomeStackedCardWallet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .oledFlatSurface(
-                        shape = RoundedCornerShape(24.dp),
-                        backgroundColor = colors.card,
-                        borderColor = Color.Transparent
+                    .homeFlatSurface(
+                        shape = BankCardShape,
+                        backgroundColor = colors.card
                     )
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         editingCard = null
                         showAddEditSheet = true
                     }
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(
                         imageVector = PhosphorIcons.CreditCard,
                         contentDescription = null,
-                        tint = colors.iconNeutral,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = "Add bank or wallet card",
-                        style = MaterialTheme.typography.bodySmall.copy(
+                        style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp
+                            fontSize = 14.sp
                         ),
-                        color = colors.textMuted,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text(
-                    text = "Encrypted",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textSecondary
+                Icon(
+                    imageVector = PhosphorIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(16.dp)
                 )
             }
         } else {
@@ -771,7 +760,7 @@ private fun FlippableBankCard(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 16.dp, top = 4.dp, end = 4.dp, bottom = 14.dp),
+                    .padding(start = 18.dp, top = 4.dp, end = 6.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -783,7 +772,7 @@ private fun FlippableBankCard(
                         text = card.bankName,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             lineHeight = 18.sp
                         ),
@@ -821,8 +810,9 @@ private fun FlippableBankCard(
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
-                            lineHeight = 26.sp,
+                            fontSize = 24.sp,
+                            lineHeight = 28.sp,
+                            letterSpacing = (-0.3).sp,
                             fontFeatureSettings = "tnum"
                         ),
                         color = contentColor,
@@ -834,7 +824,7 @@ private fun FlippableBankCard(
                         text = "•••• ${card.last4.ifBlank { "****" }}",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                             fontSize = 12.sp,
                             fontFeatureSettings = "tnum"
                         ),

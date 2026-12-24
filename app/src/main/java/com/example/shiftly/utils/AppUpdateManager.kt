@@ -105,8 +105,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.5",
+            versionName = "4.7.6",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned the Home screen with pure flat cards, removing card borders, outlines, and drop shadows",
+                "Moved the hide-balances eye button to the top bar beside notifications for a cleaner Cash flow card",
+                "Simplified Cash flow, Pay, and Loans cards with uniform corners, balanced spacing, and quiet arrow indicators",
+                "Grouped due bills and pending split reminders into one clean flat card"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.5",
+            publishedDate = "",
             changes = listOf(
                 "Updated the app icon to the new vibrant blue Shifty logo with crisp white and frosted glass S tiles",
                 "Added a matching themed icon so the logo adapts cleanly to Material You home screens",
