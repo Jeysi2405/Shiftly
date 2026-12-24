@@ -10,16 +10,16 @@ import androidx.compose.ui.graphics.Color
 val PureWhite = Color(0xFFFFFFFF)
 
 // =============================================================================
-// Dark Mode — Pitch-Black OLED Palette
+// Dark Mode — Pitch-Black OLED Flat Palette
 // =============================================================================
 internal val DarkBackground = Color(0xFF000000)
-internal val DarkCardSurface = Color(0xFF222222)
-internal val DarkCardElevated = Color(0xFF2C2C2C)
-internal val DarkSheetSurface = Color(0xFF0E1111)
+internal val DarkCardSurface = Color(0xFF161619)
+internal val DarkCardElevated = Color(0xFF202024)
+internal val DarkSheetSurface = Color(0xFF0E0E11)
 internal val DarkInputSurface = DarkCardSurface
-internal val DarkHairlineBorder = Color(0xFF2C2C35)
-internal val DarkInputBorder = Color(0xFF353540)
-internal val DarkGlassHairlineRim = Color(0x18FFFFFF)
+internal val DarkHairlineBorder = Color(0xFF2A2A30)
+internal val DarkInputBorder = Color(0xFF313138)
+internal val DarkGlassHairlineRim = Color(0x1EFFFFFF)
 internal val DarkDisabledContent = Color(0xFF5A5D66)
 internal val DarkSwitchOffTrack = Color(0xFF2E2E38)
 internal val DarkTextPrimary = Color(0xFFF3F4F6)
@@ -43,14 +43,14 @@ internal val DarkIosOrangeContainer = Color(0xFF24190A)
 // - Deep slate charcoal ink (#1A1F2B) instead of harsh #000000
 // - WCAG AA/AAA tuned semantic accents for comfortable extended reading
 // =============================================================================
-internal val LightBackground = Color(0xFFE9ECF2)
+internal val LightBackground = Color(0xFFF4F5F7)
 internal val LightCardSurface = PureWhite
-internal val LightCardElevated = Color(0xFFF1F4F9)
+internal val LightCardElevated = Color(0xFFF6F7F9)
 internal val LightSheetSurface = PureWhite
-internal val LightInputSurface = Color(0xFFE6EAF2)
-internal val LightHairlineBorder = Color(0xFFD2D8E4)
-internal val LightInputBorder = Color(0xFFC2C9D8)
-internal val LightGlassHairlineRim = Color(0x1E1A2233)
+internal val LightInputSurface = Color(0xFFF0F2F5)
+internal val LightHairlineBorder = Color(0xFFDCDFE6)
+internal val LightInputBorder = Color(0xFFD0D4DE)
+internal val LightGlassHairlineRim = Color(0x1C1A2233)
 internal val LightDisabledContent = Color(0xFF98A1B2)
 internal val LightSwitchOffTrack = Color(0xFFC5CCD9)
 internal val LightTextPrimary = Color(0xFF1A1F2B)
@@ -144,7 +144,7 @@ val DarkShiftlyColors = ShiftlyColors(
     azureInk = DarkSoftBlue,
     azureContainer = DarkAzureContainer,
     navActivePillFill = DarkSoftBlue.copy(alpha = 0.14f),
-    navBarActivePill = Color(0xFF34343A),
+    navBarActivePill = Color(0xFF222228),
     mintBright = DarkPositiveGreen,
     mintInk = DarkPositiveGreen,
     mintTextOnSurface = DarkPositiveGreen,
@@ -189,7 +189,7 @@ val LightShiftlyColors = ShiftlyColors(
     azureInk = LightSoftBlue,
     azureContainer = LightAzureContainer,
     navActivePillFill = LightSoftBlue.copy(alpha = 0.12f),
-    navBarActivePill = Color(0xFFE6EAF2),
+    navBarActivePill = Color(0xFFECEEF3),
     mintBright = LightPositiveGreen,
     mintInk = LightPositiveGreen,
     mintTextOnSurface = LightPositiveGreen,

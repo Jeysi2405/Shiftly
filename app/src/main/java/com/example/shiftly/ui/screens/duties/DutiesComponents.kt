@@ -911,13 +911,13 @@ fun ShiftCalendarCard(
 fun ShiftHistoryEmptyCard() {
     val colors = ShiftlyColors.current
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = ShiftlyShapes.Card,
         color = colors.card,
-        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
+            .clip(ShiftlyShapes.Card)
+            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
     ) {
         Box(
             modifier = Modifier
@@ -1016,7 +1016,7 @@ fun ShiftHistoryItemCard(
         Surface(
             shape = shape,
             color = containerColor,
-            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)

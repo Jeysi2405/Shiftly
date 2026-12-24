@@ -126,7 +126,7 @@ import kotlinx.coroutines.delay
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
-private val HomeFlatCardShape = RoundedCornerShape(18.dp)
+private val HomeFlatCardShape = ShiftlyShapes.Card
 private val CashFlowHeroShape = HomeFlatCardShape
 private val CompactGlassCardShape = HomeFlatCardShape
 private val GlassSubMetricShape = ShiftlyShapes.Control
@@ -136,7 +136,7 @@ internal val SmokedSheetTopShape = ShiftlyShapes.Sheet
 private const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
 
 /**
- * Pure flat borderless, shadowless Home surface relying solely on clean tonal contrast.
+ * Clean flat Home surface with a crisp uniform thin outline and zero drop shadow.
  */
 @Composable
 internal fun Modifier.homeFlatSurface(
@@ -145,6 +145,7 @@ internal fun Modifier.homeFlatSurface(
 ): Modifier = this
     .clip(shape)
     .background(backgroundColor, shape)
+    .shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.CARD)
 
 /**
  * Flat modal bottom sheet surface adapting to Dark/Light theme with 24dp top radii and zero outline.
@@ -158,41 +159,24 @@ fun Modifier.smokedGlassSheet(
     .shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.SHEET)
 
 /**
- * Subtle soft elevation applied only in Light mode so crisp white cards lift off the
- * soft off-white canvas while Dark mode stays completely flat.
+ * Kept as a flat no-op so all cards stay clean, flat, and shadowless in both Light and Dark themes.
  */
 @Composable
 fun Modifier.shiftlyLightCardElevation(
     shape: Shape,
-    elevation: Dp = 4.dp
-): Modifier {
-    val colors = ShiftlyColors.current
-    return if (!colors.isDark && elevation > 0.dp) {
-        this.shadow(
-            elevation = elevation,
-            shape = shape,
-            clip = false,
-            ambientColor = colors.shadowAmbient,
-            spotColor = colors.shadowSpot
-        )
-    } else {
-        this
-    }
-}
+    elevation: Dp = 0.dp
+): Modifier = this
 
 /**
- * Flat themed surface card (crisp white with soft elevation in Light mode, distinct dark slate in Dark mode).
+ * Flat themed surface card with a crisp uniform thin outline and zero drop shadow.
  */
 @Composable
 fun Modifier.oledFlatSurface(
     shape: Shape = GlassSubMetricShape,
     backgroundColor: Color = ShiftlyColors.current.card,
     borderColor: Color = Color.Transparent,
-    shadowElevation: Dp = if (!ShiftlyColors.current.isDark && backgroundColor == ShiftlyColors.current.card) 4.dp else 0.dp,
-    withDepthOutline: Boolean = (
-        (backgroundColor == ShiftlyColors.current.card || backgroundColor == ShiftlyColors.current.inputSurface) &&
-            borderColor == Color.Transparent
-        )
+    shadowElevation: Dp = 0.dp,
+    withDepthOutline: Boolean = (borderColor == Color.Transparent)
 ): Modifier {
     val colors = ShiftlyColors.current
     val outlineVariant = if (backgroundColor == colors.card) {
@@ -201,7 +185,6 @@ fun Modifier.oledFlatSurface(
         ShiftlyOutlineVariant.INPUT
     }
     return this
-        .shiftlyLightCardElevation(shape = shape, elevation = shadowElevation)
         .clip(shape)
         .background(backgroundColor, shape)
         .then(
@@ -889,13 +872,7 @@ fun HomeAppBarHeader(
     ) {
         Text(
             text = "Shifty",
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-                lineHeight = 28.sp,
-                letterSpacing = (-0.3).sp
-            ),
+            style = MaterialTheme.typography.headlineMedium,
             color = colors.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

@@ -257,15 +257,15 @@ internal fun BottomNavSpotlightTutorialOverlay(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = colors.card,
-                shadowElevation = if (colors.isDark) 0.dp else 8.dp,
+                shadowElevation = 0.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 380.dp)
                     .shiftlyDialogEntrance()
-                    .clip(RoundedCornerShape(20.dp))
-                    .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(16.dp))
+                    .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
             ) {
                 Column(
                     modifier = Modifier

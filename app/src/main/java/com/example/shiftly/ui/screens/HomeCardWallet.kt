@@ -13,6 +13,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -90,6 +91,7 @@ import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.math.BigDecimal
@@ -120,7 +122,7 @@ enum class BankCardTheme(
     }
 }
 
-private val BankCardShape = RoundedCornerShape(18.dp)
+private val BankCardShape = ShiftlyShapes.Card
 private val CompactCardHeight = 128.dp
 private val StackPeekOffset = 9.dp
 private const val MASKED_BALANCE = "•••••"
@@ -737,6 +739,12 @@ private fun FlippableBankCard(
     )
     val showBack = rotation > 90f
 
+    val cardOutlineColor = if (style.useDarkText()) {
+        Color(0xFF0E1015).copy(alpha = 0.14f)
+    } else {
+        Color.White.copy(alpha = 0.15f)
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -747,6 +755,7 @@ private fun FlippableBankCard(
             }
             .clip(BankCardShape)
             .background(brush = style.resolvedBrush())
+            .border(width = 1.dp, color = cardOutlineColor, shape = BankCardShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

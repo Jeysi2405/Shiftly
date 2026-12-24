@@ -2729,7 +2729,7 @@ internal fun QuickAddWalletPickerSheet(
     }
 }
 
-val FloatingGlassNavBarHeight = 84.dp
+val FloatingGlassNavBarHeight = 76.dp
 private val NavActiveItemShape = ShiftlyShapes.Control
 
 /**
@@ -2780,19 +2780,19 @@ fun FloatingPillBottomBar(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = colors.card,
+        color = if (colors.isDark) colors.sheetSurface else colors.card,
         shadowElevation = 0.dp,
         tonalElevation = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Subtle hairline top divider matching the unified outline system
+            // Crisp uniform 1dp flat top outline matching the app-wide thin outline system
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(0.75.dp)
+                    .height(1.dp)
                     .background(
-                        if (colors.isDark) Color.White.copy(alpha = 0.10f)
-                        else Color(0xFF1A2233).copy(alpha = 0.10f)
+                        if (colors.isDark) Color.White.copy(alpha = 0.11f)
+                        else Color(0xFF1A2233).copy(alpha = 0.11f)
                     )
             )
 
@@ -2807,7 +2807,7 @@ fun FloatingPillBottomBar(
                         .fillMaxWidth()
                         .widthIn(max = 520.dp)
                         .height(FloatingGlassNavBarHeight)
-                        .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)
+                        .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 10.dp)
                         .selectableGroup(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -2832,7 +2832,7 @@ fun FloatingPillBottomBar(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(60.dp)
+                                .size(54.dp)
                                 .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
                                 .graphicsLayer {
                                     scaleX = fabScale
@@ -2862,7 +2862,7 @@ fun FloatingPillBottomBar(
                                 tint = Color.White,
                                 animateOnMount = false,
                                 modifier = Modifier
-                                    .size(28.dp)
+                                    .size(25.dp)
                                     .graphicsLayer { rotationZ = fabRotation }
                             )
                         }
@@ -2947,7 +2947,14 @@ private fun BottomNavItemSlot(
                 }
                 .clip(NavActiveItemShape)
                 .background(containerColor, NavActiveItemShape)
-                .padding(vertical = 7.dp, horizontal = 4.dp),
+                .then(
+                    if (selected) {
+                        Modifier.shiftlyCardDepthOutline(NavActiveItemShape, ShiftlyOutlineVariant.INPUT)
+                    } else {
+                        Modifier
+                    }
+                )
+                .padding(vertical = 6.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {

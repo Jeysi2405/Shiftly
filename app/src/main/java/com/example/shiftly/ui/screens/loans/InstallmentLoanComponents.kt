@@ -193,13 +193,14 @@ private fun LoanDueReminderBanner(
     val subline = "${formatLoanAmount(currencySymbol, lead.loan.monthlyPay, balancesHidden)} · Due ${lead.loan.nextDueDate().format(dateFormatter)}"
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = ShiftlyShapes.Card,
         color = container,
         shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(ShiftlyShapes.Card)
+            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onSelectLoan(lead)
@@ -276,7 +277,7 @@ private fun InstallmentLoanSummaryCard(
     Surface(
         shape = ShiftlyShapes.Card,
         color = colors.card,
-        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
             .clip(ShiftlyShapes.Card)
@@ -1515,13 +1516,13 @@ fun ActiveLoansScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = ShiftlyShapes.Card,
                     color = colors.card,
-                    shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+                    shadowElevation = 0.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
+                        .clip(ShiftlyShapes.Card)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                 ) {
                     Column(
                         modifier = Modifier
@@ -1918,13 +1919,13 @@ fun LoanDetailScreen(
             ) {
                 // Hero card (Remaining + Next due + Progress bar)
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = ShiftlyShapes.Card,
                     color = colors.card,
-                    shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+                    shadowElevation = 0.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
+                        .clip(ShiftlyShapes.Card)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                 ) {
                     Column(
                         modifier = Modifier
@@ -2072,6 +2073,7 @@ fun LoanDetailScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
+                                .shiftlyCardDepthOutline(CircleShape)
                         ) {
                             Text(
                                 text = "Payoff simulator",
@@ -2106,7 +2108,7 @@ fun LoanDetailScreen(
                     Surface(
                         shape = ShiftlyShapes.Card,
                         color = colors.card,
-                        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+                        shadowElevation = 0.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(ShiftlyShapes.Card)
@@ -2485,13 +2487,13 @@ private fun LoanDetailNoteSection(note: String) {
         }
 
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = ShiftlyShapes.Card,
             color = colors.card,
-            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
+                .clip(ShiftlyShapes.Card)
+                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
         ) {
             SelectionContainer {
                 Text(

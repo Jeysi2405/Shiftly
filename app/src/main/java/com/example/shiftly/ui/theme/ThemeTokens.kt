@@ -6,17 +6,17 @@ import androidx.compose.ui.unit.dp
 
 object ShiftlyShapes {
     val Chip = RoundedCornerShape(10.dp)
-    val Control = RoundedCornerShape(14.dp)
-    val Card = RoundedCornerShape(20.dp)
-    val HeroCard = RoundedCornerShape(24.dp)
-    val Dialog = RoundedCornerShape(20.dp)
-    val Sheet = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    val Control = RoundedCornerShape(12.dp)
+    val Card = RoundedCornerShape(16.dp)
+    val HeroCard = RoundedCornerShape(16.dp)
+    val Dialog = RoundedCornerShape(18.dp)
+    val Sheet = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     val Button = CircleShape
 }
 
 object ShiftlySpacing {
     val ScreenHorizontal = 16.dp
-    val SectionGap = 16.dp
+    val SectionGap = 14.dp
     val CardPadding = 16.dp
     val SheetHorizontal = 20.dp
     val SheetTop = 12.dp

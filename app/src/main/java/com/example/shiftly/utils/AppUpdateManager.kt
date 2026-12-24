@@ -105,8 +105,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.6",
+            versionName = "4.7.7",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added a clean thin outline around cards, group boxes, inputs, buttons, sheets, and dialogs across the entire app",
+                "Removed drop shadows and heavy borders everywhere for a cleaner, truly flat look in both Dark and Light modes",
+                "Unified rounded corners, calmer card tones, and balanced screen headers across Home, Tools, Activity, Settings, and all tools",
+                "Added simple arrow indicators to Tools and Settings rows and refined the bottom bar for a cleaner layout"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.6",
+            publishedDate = "",
             changes = listOf(
                 "Redesigned the Home screen with pure flat cards, removing card borders, outlines, and drop shadows",
                 "Moved the hide-balances eye button to the top bar beside notifications for a cleaner Cash flow card",

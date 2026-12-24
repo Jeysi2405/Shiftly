@@ -460,7 +460,7 @@ private fun SettingsScreenContent(
                 }
                 Text(
                     text = "Settings",
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = MaterialTheme.typography.headlineMedium,
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -479,10 +479,10 @@ private fun SettingsScreenContent(
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,
-                        top = 12.dp,
+                        top = 10.dp,
                         bottom = navBarBottomPadding + 108.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     // Grouped Preferences (Appearance + Notifications)
                     item(key = "settings_preferences_group", contentType = "grouped_rows") {
@@ -507,8 +507,13 @@ private fun SettingsScreenContent(
                         Column {
                             Text(
                                 text = "Data",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.iconNeutral,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp
+                                ),
+                                color = colors.textPrimary,
                                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                             )
                             SettingsOutlinedGroupBox {
@@ -535,8 +540,13 @@ private fun SettingsScreenContent(
                         Column {
                             Text(
                                 text = "App",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.iconNeutral,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp
+                                ),
+                                color = colors.textPrimary,
                                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                             )
                             SettingsOutlinedGroupBox {
@@ -567,8 +577,13 @@ private fun SettingsScreenContent(
                         Column {
                             Text(
                                 text = "Legal",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.iconNeutral,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp
+                                ),
+                                color = colors.textPrimary,
                                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                             )
                             SettingsOutlinedGroupBox {

@@ -625,7 +625,7 @@ private fun RecentActivityEmptyState(
     Surface(
         shape = ShiftlyShapes.Card,
         color = colors.card,
-        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
             .clip(ShiftlyShapes.Card)

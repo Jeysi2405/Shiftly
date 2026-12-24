@@ -1055,10 +1055,11 @@ private fun NotificationsStepContent(
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = colors.cardElevated,
-            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
+                .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
                 .shiftlyPressClickable(role = Role.Switch) {
                     onToggleNotifications(!notificationsEnabled)
                 }
@@ -1220,7 +1221,7 @@ private fun LegalPreviewBox(
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = colors.card,
-            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))

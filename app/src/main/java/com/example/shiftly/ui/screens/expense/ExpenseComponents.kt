@@ -181,13 +181,13 @@ fun ExpenseSummaryCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = ShiftlyShapes.Card,
         color = colors.card,
-        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
+            .clip(ShiftlyShapes.Card)
+            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
     ) {
         Column(
             modifier = Modifier
@@ -340,7 +340,7 @@ fun ExpenseEmptyCard(
     Surface(
         shape = ShiftlyShapes.Card,
         color = colors.card,
-        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
             .clip(ShiftlyShapes.Card)
@@ -548,8 +548,16 @@ fun ExpenseItemCard(
     Surface(
         shape = shape,
         color = containerColor,
-        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-        modifier = Modifier.fillMaxWidth()
+        shadowElevation = 0.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (containerColor == colors.card) {
+                    Modifier.shiftlyCardDepthOutline(shape)
+                } else {
+                    Modifier
+                }
+            )
     ) {
         Row(
             modifier = Modifier
@@ -1532,7 +1540,7 @@ fun ReceiptViewerDialog(
         Surface(
             shape = ShiftlyShapes.Dialog,
             color = colors.surface,
-            shadowElevation = if (colors.isDark) 0.dp else 8.dp,
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)

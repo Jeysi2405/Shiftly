@@ -286,15 +286,14 @@ fun PayrollTrackerScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Hero summary card (flat borderless)
+                // Hero summary card (flat outlined)
                 item(key = "thirteenth_summary") {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shiftlyLightCardElevation(shape = RoundedCornerShape(20.dp), elevation = 4.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(colors.card, RoundedCornerShape(20.dp))
-                            .shiftlyCardDepthOutline(RoundedCornerShape(20.dp))
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.card, RoundedCornerShape(16.dp))
+                            .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
                             .padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {

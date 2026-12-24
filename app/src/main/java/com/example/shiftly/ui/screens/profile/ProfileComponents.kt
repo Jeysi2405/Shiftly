@@ -243,7 +243,6 @@ fun SettingsOutlinedGroupBox(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shiftlyLightCardElevation(shape = boxShape, elevation = 4.dp)
             .clip(boxShape)
             .background(colors.card, boxShape)
             .shiftlyCardDepthOutline(shape = boxShape),
@@ -264,7 +263,7 @@ fun ProfilePitchBlackRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -277,7 +276,7 @@ fun ProfilePitchBlackRow(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 15.sp
                 ),
                 color = colors.textPrimary,
@@ -289,7 +288,7 @@ fun ProfilePitchBlackRow(
                     text = subtitle,
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Normal
                     ).tabular(),
                     color = colors.textMuted,
                     maxLines = 1,
@@ -297,6 +296,12 @@ fun ProfilePitchBlackRow(
                 )
             }
         }
+        Icon(
+            imageVector = PhosphorIcons.ChevronRight,
+            contentDescription = null,
+            tint = colors.textMuted,
+            modifier = Modifier.size(15.dp)
+        )
     }
 }
 

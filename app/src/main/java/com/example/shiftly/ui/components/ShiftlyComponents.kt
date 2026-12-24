@@ -172,8 +172,7 @@ enum class ShiftlyOutlineVariant {
 }
 
 /**
- * Ultra-subtle Apple/Linear-style hairline rim with a delicate top-edge light catch
- * and continuous soft border around all four edges (zero top wash or disappearing bottom edge).
+ * Clean, flat, uniform thin outline applied consistently across cards, sheets, dialogs, and inputs.
  */
 @Composable
 fun Modifier.shiftlyCardDepthOutline(
@@ -181,49 +180,31 @@ fun Modifier.shiftlyCardDepthOutline(
     variant: ShiftlyOutlineVariant = ShiftlyOutlineVariant.CARD
 ): Modifier {
     val colors = ShiftlyColors.current
-    val strokeWidth = when (variant) {
-        ShiftlyOutlineVariant.CARD, ShiftlyOutlineVariant.SHEET -> 0.75.dp
-        ShiftlyOutlineVariant.INPUT -> 0.6.dp
-    }
-    val borderBrush = if (colors.isDark) {
+    val strokeWidth = 1.dp
+    val outlineColor = if (colors.isDark) {
         when (variant) {
-            ShiftlyOutlineVariant.CARD, ShiftlyOutlineVariant.SHEET -> Brush.verticalGradient(
-                0.0f to Color.White.copy(alpha = 0.14f),
-                0.25f to Color.White.copy(alpha = 0.08f),
-                1.0f to Color.White.copy(alpha = 0.06f)
-            )
-            ShiftlyOutlineVariant.INPUT -> Brush.verticalGradient(
-                0.0f to Color.White.copy(alpha = 0.10f),
-                0.30f to Color.White.copy(alpha = 0.06f),
-                1.0f to Color.White.copy(alpha = 0.045f)
-            )
+            ShiftlyOutlineVariant.CARD, ShiftlyOutlineVariant.SHEET -> Color.White.copy(alpha = 0.11f)
+            ShiftlyOutlineVariant.INPUT -> Color.White.copy(alpha = 0.09f)
         }
     } else {
         when (variant) {
-            ShiftlyOutlineVariant.CARD, ShiftlyOutlineVariant.SHEET -> Brush.verticalGradient(
-                0.0f to Color(0xFF1A2233).copy(alpha = 0.07f),
-                1.0f to Color(0xFF1A2233).copy(alpha = 0.13f)
-            )
-            ShiftlyOutlineVariant.INPUT -> Brush.verticalGradient(
-                0.0f to Color(0xFF1A2233).copy(alpha = 0.06f),
-                1.0f to Color(0xFF1A2233).copy(alpha = 0.10f)
-            )
+            ShiftlyOutlineVariant.CARD, ShiftlyOutlineVariant.SHEET -> Color(0xFF1A2233).copy(alpha = 0.11f)
+            ShiftlyOutlineVariant.INPUT -> Color(0xFF1A2233).copy(alpha = 0.09f)
         }
     }
-    return this.border(width = strokeWidth, brush = borderBrush, shape = shape)
+    return this.border(width = strokeWidth, color = outlineColor, shape = shape)
 }
 
 /**
- * Canonical Shiftly card surface with top-lit 3D glass bevel depth outline and light-mode elevation.
+ * Canonical flat Shiftly card surface with a crisp uniform thin outline and zero drop shadow.
  */
 @Composable
 fun Modifier.shiftlyCard(
     shape: Shape = ShiftlyShapes.Card,
     containerColor: Color = ShiftlyColors.current.card,
-    lightElevation: Dp = 3.dp
+    lightElevation: Dp = 0.dp
 ): Modifier {
     return this
-        .shiftlyLightCardElevation(shape = shape, elevation = lightElevation)
         .clip(shape)
         .background(containerColor, shape)
         .shiftlyCardDepthOutline(shape = shape)
@@ -236,8 +217,8 @@ fun Modifier.shiftlyCard(
 fun ShiftlySectionHeader(
     text: String,
     modifier: Modifier = Modifier,
-    fontSize: TextUnit = 17.sp,
-    color: Color = ShiftlyColors.current.iconNeutral
+    fontSize: TextUnit = 15.sp,
+    color: Color = ShiftlyColors.current.textPrimary
 ) {
     Text(
         text = text,
@@ -257,7 +238,7 @@ fun ShiftlySectionHeader(
 }
 
 /**
- * Canonical pinned top header for main bottom-nav tab screens (30sp bold title + smooth scroll fade).
+ * Canonical pinned top header for main bottom-nav tab screens (24sp bold title + smooth scroll fade).
  */
 @Composable
 fun ShiftlyTabScreenHeader(
@@ -284,7 +265,7 @@ fun ShiftlyTabScreenHeader(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.headlineMedium,
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -303,7 +284,7 @@ fun ShiftlyTabScreenHeader(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(22.dp)
+                .height(20.dp)
                 .graphicsLayer { alpha = topFadeAlpha }
                 .background(
                     brush = Brush.verticalGradient(
@@ -332,13 +313,14 @@ fun ShiftlyTopBarActionPill(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    val containerColor = if (isAccent) colors.navActivePillFill else colors.inputSurface
+    val containerColor = if (isAccent) colors.navActivePillFill else colors.card
     val contentColor = if (isAccent) colors.azureAccent else colors.textPrimary
     Row(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
             .background(containerColor, CircleShape)
+            .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -908,7 +890,7 @@ fun ShiftlyDialogShell(
             Surface(
                 shape = DialogCardShape,
                 color = colors.sheetSurface,
-                shadowElevation = if (colors.isDark) 0.dp else 8.dp,
+                shadowElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()
@@ -2288,34 +2270,25 @@ fun ShiftlyIosSwitch(
 @Composable
 fun ShiftlyGlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 20.dp,
-    contentPadding: PaddingValues = PaddingValues(12.dp),
+    cornerRadius: Dp = 16.dp,
+    contentPadding: PaddingValues = PaddingValues(14.dp),
     showBorder: Boolean = false,
     containerColor: Color = ShiftlyColors.current.card,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = ShiftlyColors.current
     val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
+    val outlineVariant = if (containerColor == colors.inputSurface && colors.inputSurface != colors.card) {
+        ShiftlyOutlineVariant.INPUT
+    } else {
+        ShiftlyOutlineVariant.CARD
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .shiftlyLightCardElevation(
-                shape = shape,
-                elevation = if (containerColor == colors.card) 2.dp else 0.dp
-            )
             .clip(shape)
             .background(containerColor)
-            .then(
-                if (showBorder) {
-                    Modifier.border(width = 1.dp, color = colors.hairlineRim, shape = shape)
-                } else if (containerColor == colors.card) {
-                    Modifier.shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.CARD)
-                } else if (containerColor == colors.inputSurface) {
-                    Modifier.shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.INPUT)
-                } else {
-                    Modifier
-                }
-            )
+            .shiftlyCardDepthOutline(shape = shape, variant = outlineVariant)
             .padding(contentPadding)
     ) {
         Column(content = content)
@@ -3036,10 +3009,11 @@ private fun ShiftlyFilterDropdownPill(
     Surface(
         shape = ControlBoxShape,
         color = colors.card,
-        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+        shadowElevation = 0.dp,
         modifier = modifier
             .heightIn(min = 48.dp)
             .clip(ControlBoxShape)
+            .shiftlyCardDepthOutline(ControlBoxShape, ShiftlyOutlineVariant.INPUT)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription }
     ) {
@@ -3182,7 +3156,7 @@ fun ShiftlyConfirmDialog(
             Surface(
                 shape = DialogCardShape,
                 color = colors.sheetSurface,
-                shadowElevation = if (colors.isDark) 0.dp else 8.dp,
+                shadowElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = 380.dp)
                     .fillMaxWidth()
@@ -3276,7 +3250,7 @@ fun ShiftlyDeleteConfirmDialog(
             Surface(
                 shape = DialogCardShape,
                 color = colors.sheetSurface,
-                shadowElevation = if (colors.isDark) 0.dp else 8.dp,
+                shadowElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = 380.dp)
                     .fillMaxWidth()
