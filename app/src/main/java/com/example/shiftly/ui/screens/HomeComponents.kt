@@ -807,6 +807,8 @@ internal fun formatNotificationTime(
 private fun notificationIconFor(type: InAppNotificationType): ImageVector = when (type) {
     InAppNotificationType.SHIFT_REMINDER -> PhosphorIcons.Schedule
     InAppNotificationType.SPLIT_BILL -> PhosphorIcons.CallSplit
+    InAppNotificationType.BILL_DUE -> PhosphorIcons.EventRepeat
+    InAppNotificationType.LOAN_DUE -> PhosphorIcons.CreditCard
 }
 
 /**

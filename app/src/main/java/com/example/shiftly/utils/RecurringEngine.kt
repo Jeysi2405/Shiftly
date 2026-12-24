@@ -9,9 +9,11 @@ object RecurringEngine {
         isTimerRunning: Boolean = false,
         hourOfDay: Int
     ): Boolean {
+        val startHour = settings.shiftReminderHour.coerceIn(6, 22)
+        val endHour = maxOf(21, startHour + 2).coerceAtMost(23)
         return settings.notificationsEnabled &&
             !hasLoggedShiftToday &&
             !isTimerRunning &&
-            hourOfDay in 12..21
+            hourOfDay in startHour..endHour
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -843,6 +844,7 @@ fun ManualShiftBottomSheet(
     initialNote: String = "",
     initialDayType: DayType = DayType.ORDINARY,
     initialWorkdayCost: Double = 0.0,
+    initialBreakMinutes: Int = 0,
     isEditing: Boolean = false,
     showPresets: Boolean = true,
     blockedEpochDays: Set<Long> = emptySet(),
@@ -858,7 +860,8 @@ fun ManualShiftBottomSheet(
         endMinute: Int,
         note: String,
         dayType: DayType,
-        workdayCost: Double
+        workdayCost: Double,
+        breakMinutes: Int
     ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -891,6 +894,7 @@ fun ManualShiftBottomSheet(
                 initialNote = initialNote,
                 initialDayType = initialDayType,
                 initialWorkdayCost = initialWorkdayCost,
+                initialBreakMinutes = initialBreakMinutes,
                 isEditing = isEditing,
                 showPresets = showPresets,
                 blockedEpochDays = blockedEpochDays,
@@ -919,6 +923,7 @@ fun ManualShiftSheetContent(
     initialNote: String = "",
     initialDayType: DayType = DayType.ORDINARY,
     initialWorkdayCost: Double = 0.0,
+    initialBreakMinutes: Int = 0,
     isEditing: Boolean = false,
     showPresets: Boolean = true,
     blockedEpochDays: Set<Long> = emptySet(),
@@ -934,7 +939,8 @@ fun ManualShiftSheetContent(
         endMinute: Int,
         note: String,
         dayType: DayType,
-        workdayCost: Double
+        workdayCost: Double,
+        breakMinutes: Int
     ) -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -948,6 +954,7 @@ fun ManualShiftSheetContent(
     var workdayCostText by remember(initialWorkdayCost) {
         mutableStateOf(ShiftlyFormatters.formatEditableDecimal(initialWorkdayCost))
     }
+    var breakMinutes by remember(initialBreakMinutes) { mutableIntStateOf(initialBreakMinutes.coerceIn(0, 180)) }
     var selectedDayType by remember(initialDayType) { mutableStateOf(initialDayType) }
     var hasChosenTime by remember(isEditing) { mutableStateOf(isEditing) }
     var showDayTypeSheet by remember { mutableStateOf(false) }
@@ -975,6 +982,7 @@ fun ManualShiftSheetContent(
         endMin,
         hourlyRate,
         selectedDayType,
+        breakMinutes,
         zone
     ) {
         val startDateTime = pickedDate.atTime(LocalTime.of(startHour24, startMin))
@@ -984,14 +992,14 @@ fun ManualShiftSheetContent(
         }
         val startMillis = startDateTime.atZone(zone).toInstant().toEpochMilli()
         val endMillis = endDateTime.atZone(zone).toInstant().toEpochMilli()
-        val totalMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(0L)
         val wageDetails = WageCalculator.calculateTotalEarned(
             startMillis = startMillis,
             endMillis = endMillis,
             hourlyRate = hourlyRate,
-            dayTypeStr = selectedDayType.name
+            dayTypeStr = selectedDayType.name,
+            breakMinutes = breakMinutes
         )
-        totalMinutes to wageDetails
+        wageDetails.regularBaseMinutes to wageDetails
     }
     val totalMinutes = computedShiftPreview.first
     val wageDetails = computedShiftPreview.second
@@ -1010,7 +1018,8 @@ fun ManualShiftSheetContent(
                 endMin,
                 manualNote.trim(),
                 selectedDayType,
-                (workdayCostText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                (workdayCostText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                breakMinutes
             )
         }
     }
@@ -1085,6 +1094,54 @@ fun ManualShiftSheetContent(
             onShiftNoteChange = { manualNote = it },
             onWorkdayCostChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) }
         )
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = "Unpaid meal break",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(0 to "None", 30 to "30m", 45 to "45m", 60 to "60m").forEach { (mins, label) ->
+                    val selected = breakMinutes == mins
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 38.dp)
+                            .clip(ShiftlyShapes.Chip)
+                            .background(
+                                if (selected) colors.azurePrimary else colors.inputSurface,
+                                ShiftlyShapes.Chip
+                            )
+                            .shiftlyPressClickable(role = Role.RadioButton) {
+                                haptics.lightTick()
+                                breakMinutes = mins
+                            }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                fontSize = 12.sp
+                            ),
+                            color = if (selected) colors.onAccent else colors.textSecondary,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
 
         if (isDateAlreadyLogged) {
             Surface(
@@ -1200,46 +1257,35 @@ fun ManualShiftSheetContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShiftDayPreviewBottomSheet(
-    shift: ShiftEntity,
+    shifts: List<ShiftEntity>,
     currencySymbol: String,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
+    onEdit: (ShiftEntity) -> Unit,
+    onDelete: (ShiftEntity) -> Unit,
+    onAddAnotherShift: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val leadShift = shifts.firstOrNull() ?: return
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
     val zone = remember { ZoneId.systemDefault() }
     val fullDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM d, yyyy", locale) }
     val weekdayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE", locale) }
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
 
-    val shiftLocalDate = remember(shift.dateEpochDay) {
-        LocalDate.ofEpochDay(shift.dateEpochDay)
+    val shiftLocalDate = remember(leadShift.dateEpochDay) {
+        LocalDate.ofEpochDay(leadShift.dateEpochDay)
     }
     val fullDateText = remember(shiftLocalDate, fullDateFormatter) {
         shiftLocalDate.format(fullDateFormatter)
     }
     val weekdayText = remember(shiftLocalDate, weekdayFormatter) {
         shiftLocalDate.format(weekdayFormatter)
-    }
-    val dayTypeLabel = remember(shift.dayType) {
-        runCatching { DayType.valueOf(shift.dayType).shortLabel }.getOrNull() ?: shift.dayType
-    }
-    val timeRangeText = remember(shift.timeInMillis, shift.timeOutMillis, zone) {
-        val start = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime()
-        val end = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime()
-        "${format12HourTime(start)} – ${format12HourTime(end)}"
-    }
-    val totalMinutes = remember(shift.timeInMillis, shift.timeOutMillis) {
-        ((shift.timeOutMillis - shift.timeInMillis) / 60_000L).coerceAtLeast(0L)
-    }
-    val wageDetails = remember(shift.timeInMillis, shift.timeOutMillis, shift.lockedHourlyRate, shift.dayType) {
-        WageCalculator.calculateTotalEarned(
-            startMillis = shift.timeInMillis,
-            endMillis = shift.timeOutMillis,
-            hourlyRate = shift.lockedHourlyRate,
-            dayTypeStr = shift.dayType
-        )
     }
 
     ModalBottomSheet(
@@ -1279,46 +1325,202 @@ fun ShiftDayPreviewBottomSheet(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                if (shifts.size == 1) {
+                    val shift = leadShift
+                    val dayTypeLabel = remember(shift.dayType) {
+                        runCatching { DayType.valueOf(shift.dayType).shortLabel }.getOrNull() ?: shift.dayType
+                    }
+                    val timeRangeText = remember(shift.timeInMillis, shift.timeOutMillis, shift.breakMinutes, zone) {
+                        val start = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime()
+                        val end = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime()
+                        val base = "${format12HourTime(start)} – ${format12HourTime(end)}"
+                        if (shift.breakMinutes > 0) "$base · ${shift.breakMinutes}m break" else base
+                    }
+                    val wageDetails = remember(
+                        shift.timeInMillis,
+                        shift.timeOutMillis,
+                        shift.lockedHourlyRate,
+                        shift.dayType,
+                        shift.breakMinutes
                     ) {
+                        WageCalculator.calculateTotalEarned(
+                            startMillis = shift.timeInMillis,
+                            endMillis = shift.timeOutMillis,
+                            hourlyRate = shift.lockedHourlyRate,
+                            dayTypeStr = shift.dayType,
+                            breakMinutes = shift.breakMinutes
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = fullDateText,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ).tabular(),
+                                color = colors.textPrimary,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                            Text(
+                                text = "$weekdayText · $dayTypeLabel",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = { onDelete(shift) },
+                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Delete,
+                                    contentDescription = "Delete shift",
+                                    tint = colors.iconNeutral,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Close,
+                                    contentDescription = "Close",
+                                    tint = colors.iconNeutral,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .oledFlatSurface(
+                                shape = CircleShape,
+                                backgroundColor = colors.inputSurface,
+                                borderColor = Color.Transparent
+                            )
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.AccessTime,
+                            contentDescription = null,
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = fullDateText,
-                            style = MaterialTheme.typography.titleLarge.copy(
+                            text = timeRangeText,
+                            style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
                             ).tabular(),
                             color = colors.textPrimary,
-                            modifier = Modifier.semantics { heading() }
-                        )
-                        Text(
-                            text = "$weekdayText · $dayTypeLabel",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = onDelete,
-                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    if (shift.overtimeNote.isNotBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = colors.inputSurface,
+                            shadowElevation = 0.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
                         ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Delete,
-                                contentDescription = "Delete shift",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(20.dp)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "Note",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.textSecondary
+                                )
+                                Text(
+                                    text = shift.overtimeNote,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    color = colors.textPrimary
+                                )
+                            }
+                        }
+                    }
+
+                    EstimatedPayBreakdownCard(
+                        totalMinutes = wageDetails.regularBaseMinutes,
+                        currencySymbol = currencySymbol,
+                        wageDetails = wageDetails
+                    )
+
+                    ShiftlySheetBottomButtons(
+                        onCancel = onAddAnotherShift,
+                        onAction = { onEdit(shift) },
+                        cancelLabel = "Add shift",
+                        actionLabel = "Edit shift",
+                        actionContainerColor = colors.azurePrimary
+                    )
+                } else {
+                    val dayTotalEarned = shifts.sumOf { it.totalEarned }
+                    val dayTotalMinutes = shifts.sumOf { it.durationMinutes.toLong() }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = fullDateText,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ).tabular(),
+                                color = colors.textPrimary,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                            Text(
+                                text = "$weekdayText · ${shifts.size} shifts · ${formatDurationCompact(dayTotalMinutes)} · ${formatHomeCurrency(currencySymbol, dayTotalEarned)}",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium
+                                ).tabular(),
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         IconButton(
@@ -1333,91 +1535,112 @@ fun ShiftDayPreviewBottomSheet(
                             )
                         }
                     }
-                }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp)
-                        .oledFlatSurface(
-                            shape = CircleShape,
-                            backgroundColor = colors.inputSurface,
-                            borderColor = Color.Transparent
-                        )
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.AccessTime,
-                        contentDescription = null,
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = timeRangeText,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        ).tabular(),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                if (shift.overtimeNote.isNotBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = colors.inputSurface,
-                        shadowElevation = 0.dp,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+                            .clip(ShiftlyShapes.Card)
+                            .background(colors.inputSurface, ShiftlyShapes.Card)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = "Note",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp
-                                ),
-                                color = colors.textSecondary
-                            )
-                            Text(
-                                text = shift.overtimeNote,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ),
-                                color = colors.textPrimary
-                            )
+                        shifts.sortedBy { it.timeInMillis }.forEachIndexed { idx, shift ->
+                            val start = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime()
+                            val end = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime()
+                            val timeStr = "${format12HourTime(start)} – ${format12HourTime(end)}"
+                            val meta = buildList {
+                                add(formatDurationCompact(shift.durationMinutes.toLong()))
+                                if (shift.breakMinutes > 0) add("${shift.breakMinutes}m break")
+                                if (shift.overtimeNote.isNotBlank()) add(shift.overtimeNote)
+                            }.joinToString(" · ")
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        onEdit(shift)
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = timeStr,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.sp
+                                        ).tabular(),
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = meta,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontSize = 12.sp
+                                        ).tabular(),
+                                        color = colors.textMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = formatHomeCurrency(currencySymbol, shift.totalEarned),
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp
+                                        ).tabular(),
+                                        color = colors.mintTextOnSurface,
+                                        maxLines = 1
+                                    )
+                                    IconButton(
+                                        onClick = { onDelete(shift) },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = PhosphorIcons.DeleteOutline,
+                                            contentDescription = "Delete shift",
+                                            tint = colors.textMuted,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (idx < shifts.lastIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp)
+                                        .height(1.dp)
+                                        .background(dividerColor)
+                                )
+                            }
                         }
                     }
+
+                    ShiftlyBlueSaveButton(
+                        text = "Add shift",
+                        onClick = {
+                            haptics.lightTick()
+                            onAddAnotherShift()
+                        }
+                    )
                 }
-
-                EstimatedPayBreakdownCard(
-                    totalMinutes = totalMinutes,
-                    currencySymbol = currencySymbol,
-                    wageDetails = wageDetails
-                )
-
-                ShiftlySheetBottomButtons(
-                    onCancel = onDismiss,
-                    onAction = onEdit,
-                    cancelLabel = "Close",
-                    actionLabel = "Edit shift",
-                    actionContainerColor = colors.azurePrimary
-                )
             }
         }
     }

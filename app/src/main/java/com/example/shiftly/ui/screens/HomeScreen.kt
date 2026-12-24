@@ -73,6 +73,8 @@ fun HomeScreen(
         when (item.type) {
             InAppNotificationType.SHIFT_REMINDER -> onNavigateToDuties()
             InAppNotificationType.SPLIT_BILL -> onNavigateToSplitBill()
+            InAppNotificationType.BILL_DUE -> onNavigateToRecurringBills()
+            InAppNotificationType.LOAN_DUE -> onOpenLoans()
         }
     }
 

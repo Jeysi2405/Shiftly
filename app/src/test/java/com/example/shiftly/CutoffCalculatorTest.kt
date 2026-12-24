@@ -2,7 +2,9 @@ package com.example.shiftly
 
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.utils.CutoffCalculator
+import com.example.shiftly.utils.CutoffSchedule
 import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -80,5 +82,53 @@ class CutoffCalculatorTest {
         assertEquals(800.0, secondCutoffSummary.totalEarnings, 0.001)
         assertEquals(2, secondCutoffSummary.shiftDaysCount)
         assertEquals(8.0, secondCutoffSummary.totalHours, 0.001)
+    }
+
+    @Test
+    fun resolveCutoffWindow_supportsCustomSchedules() {
+        // 5th & 20th: May 10 falls in May 6–20 (1st cutoff); May 25 falls in May 21–Jun 5 (2nd cutoff)
+        val fiveTwentyFirst = CutoffCalculator.resolveCutoffWindow(
+            date = LocalDate.of(2026, 5, 10),
+            schedule = CutoffSchedule.SEMI_MONTHLY_5_20
+        )
+        assertTrue(fiveTwentyFirst.isFirstCutoff)
+        assertEquals(LocalDate.of(2026, 5, 6), fiveTwentyFirst.startDate)
+        assertEquals(LocalDate.of(2026, 5, 20), fiveTwentyFirst.endDate)
+
+        val fiveTwentySecond = CutoffCalculator.resolveCutoffWindow(
+            date = LocalDate.of(2026, 5, 25),
+            schedule = CutoffSchedule.SEMI_MONTHLY_5_20
+        )
+        assertFalse(fiveTwentySecond.isFirstCutoff)
+        assertEquals(LocalDate.of(2026, 5, 21), fiveTwentySecond.startDate)
+        assertEquals(LocalDate.of(2026, 6, 5), fiveTwentySecond.endDate)
+
+        // 10th & 25th: May 4 falls in Apr 26–May 10
+        val tenTwentyFive = CutoffCalculator.resolveCutoffWindow(
+            date = LocalDate.of(2026, 5, 4),
+            schedule = CutoffSchedule.SEMI_MONTHLY_10_25
+        )
+        assertEquals(LocalDate.of(2026, 4, 26), tenTwentyFive.startDate)
+        assertEquals(LocalDate.of(2026, 5, 10), tenTwentyFive.endDate)
+
+        // Weekly: May 14, 2026 (Thursday) -> Mon May 11 – Sun May 17
+        val weekly = CutoffCalculator.resolveCutoffWindow(
+            date = LocalDate.of(2026, 5, 14),
+            schedule = CutoffSchedule.WEEKLY
+        )
+        assertEquals(LocalDate.of(2026, 5, 11), weekly.startDate)
+        assertEquals(LocalDate.of(2026, 5, 17), weekly.endDate)
+    }
+
+    @Test
+    fun resolveDisplayedPair_returnsAdjacentWindowsForCustomSchedule() {
+        val (first, second) = CutoffCalculator.resolveDisplayedPair(
+            month = YearMonth.of(2026, 5),
+            schedule = CutoffSchedule.SEMI_MONTHLY_10_25
+        )
+        assertEquals(LocalDate.of(2026, 5, 11), first.startDate)
+        assertEquals(LocalDate.of(2026, 5, 25), first.endDate)
+        assertEquals(LocalDate.of(2026, 5, 26), second.startDate)
+        assertEquals(LocalDate.of(2026, 6, 10), second.endDate)
     }
 }

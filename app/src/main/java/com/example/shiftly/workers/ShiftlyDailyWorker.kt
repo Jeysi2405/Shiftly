@@ -8,11 +8,18 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.example.shiftly.data.local.actualIsCompleted
+import com.example.shiftly.data.local.daysUntilNextDue
+import com.example.shiftly.data.local.monthlyPay
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.notifications.ShiftlyNotificationHelper
 import com.example.shiftly.utils.RecurringEngine
+import com.example.shiftly.utils.ShiftlyFormatters
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 
@@ -32,7 +39,7 @@ class ShiftlyDailyWorker(
             repository.pruneOrphanedStorage()
         }
 
-        // 2. Evaluate shift reminder + in-app inbox sync
+        // 2. Evaluate shift reminder + due-date alerts + in-app inbox sync
         val settings = repository.settingsSnapshot.first()
         if (!settings.notificationsEnabled) return Result.success()
 
@@ -58,6 +65,77 @@ class ShiftlyDailyWorker(
         ) {
             if (ShiftlyNotificationHelper.showShiftReminder(applicationContext)) {
                 repository.markShiftNotified(todayEpoch)
+            }
+        }
+
+        // 3. Evaluate upcoming & overdue Bills + Loans alerts (once per day)
+        val lastDueDay = repository.getLastDueAlertDay()
+        if (lastDueDay < todayEpoch) {
+            val currency = repository.currencySymbol.first()
+            val currentMonth = YearMonth.from(today)
+            val currentMonthKey = currentMonth.toString()
+            var anyDuePosted = false
+
+            val recurringBills = repository.allRecurringBills.first()
+            val dueBills = recurringBills
+                .filter { it.lastPaidMonthKey != currentMonthKey }
+                .map { bill ->
+                    val clampedDay = bill.dueDayOfMonth.coerceIn(1, currentMonth.lengthOfMonth())
+                    val dueDate = currentMonth.atDay(clampedDay)
+                    bill to ChronoUnit.DAYS.between(today, dueDate)
+                }
+                .filter { (_, daysUntil) -> daysUntil <= 3L }
+                .sortedBy { it.second }
+
+            if (dueBills.isNotEmpty()) {
+                val (leadBill, leadDays) = dueBills.first()
+                val title = when {
+                    dueBills.size > 1 -> "${dueBills.size} recurring bills need attention"
+                    leadDays < 0L -> "${leadBill.title} is overdue"
+                    leadDays == 0L -> "${leadBill.title} is due today"
+                    leadDays == 1L -> "${leadBill.title} is due tomorrow"
+                    else -> "${leadBill.title} due in ${leadDays}d"
+                }
+                val totalAmount = dueBills.sumOf { it.first.amount.coerceAtLeast(0.0) }
+                val message = if (dueBills.size == 1) {
+                    "${ShiftlyFormatters.formatCurrency(currency, leadBill.amount)} · Tap to mark paid."
+                } else {
+                    "${ShiftlyFormatters.formatCurrency(currency, totalAmount)} total due · Tap to review."
+                }
+                if (ShiftlyNotificationHelper.showBillDueAlert(applicationContext, title, message)) {
+                    anyDuePosted = true
+                }
+            }
+
+            val loans = repository.allInstallmentLoans.first()
+            val dueLoans = loans
+                .filter { !it.actualIsCompleted }
+                .map { entry -> entry to entry.loan.daysUntilNextDue(today) }
+                .filter { (_, daysUntil) -> daysUntil <= 3L }
+                .sortedBy { it.second }
+
+            if (dueLoans.isNotEmpty()) {
+                val (leadLoan, leadDays) = dueLoans.first()
+                val title = when {
+                    dueLoans.size > 1 -> "${dueLoans.size} loan payments due soon"
+                    leadDays < 0L -> "${leadLoan.loan.gadgetName} is overdue"
+                    leadDays == 0L -> "${leadLoan.loan.gadgetName} is due today"
+                    leadDays == 1L -> "${leadLoan.loan.gadgetName} is due tomorrow"
+                    else -> "${leadLoan.loan.gadgetName} due in ${leadDays}d"
+                }
+                val message = if (dueLoans.size == 1) {
+                    "${ShiftlyFormatters.formatCurrency(currency, leadLoan.loan.monthlyPay)} monthly payment · Tap to log."
+                } else {
+                    val totalMonthly = dueLoans.sumOf { it.first.loan.monthlyPay.coerceAtLeast(0.0) }
+                    "${ShiftlyFormatters.formatCurrency(currency, totalMonthly)} due · Tap to review loans."
+                }
+                if (ShiftlyNotificationHelper.showLoanDueAlert(applicationContext, title, message)) {
+                    anyDuePosted = true
+                }
+            }
+
+            if (anyDuePosted) {
+                repository.markDueAlertNotified(todayEpoch)
             }
         }
 

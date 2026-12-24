@@ -105,8 +105,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.13",
+            versionName = "4.7.14",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added real due-date reminders for upcoming and overdue bills and loans, with tap-to-open directly to the right screen",
+                "Added customizable cutoff schedules (1st & 15th, 5th & 20th, 10th & 25th, or Weekly) plus a 1-tap Deposit to wallet button on payday",
+                "Added unpaid meal break deductions and split-shift support so you can log multiple shifts on the same day",
+                "Added a Basic vs. Total pay switch on the 13th Month tracker for accurate Philippine basic-pay estimates",
+                "Added App Lock with fingerprint or PIN and new Settings controls for currency, hourly rate, cutoff schedule, default meal break, and reminder time"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.13",
+            publishedDate = "",
             changes = listOf(
                 "Unified wallet and bank card balances so Home, Tools, Wallets, and wallet pickers always show the exact same live balance",
                 "Upgraded Export Backup to a complete ZIP file that includes receipt photos, government deductions, and bank cards with balances across devices",

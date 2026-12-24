@@ -226,4 +226,85 @@ class WageCalculatorTest {
         assertEquals(1130.0, details.totalEarned, 0.01)
         assertEquals(details.totalEarned, details.regularPay + details.nightDiffPay + details.overtimePay, 0.01)
     }
+
+    @Test
+    fun unpaidMealBreak_deductsFromDaytimeFirstAndPreventsFalseOvertime() {
+        // 8:00 AM - 5:00 PM (9h elapsed) with 60m unpaid lunch break = 8h paid, 0h OT
+        val date = LocalDate.of(2026, 5, 19)
+        val start = millisAt(date, 8)
+        val end = millisAt(date, 17)
+
+        val details = WageCalculator.calculateTotalEarned(
+            startMillis = start,
+            endMillis = end,
+            hourlyRate = 100.0,
+            dayTypeStr = DayType.ORDINARY.name,
+            breakMinutes = 60
+        )
+
+        assertEquals(480L, details.regularBaseMinutes)
+        assertEquals(0L, details.overtimeMinutes)
+        assertEquals(0L, details.nightDiffMinutes)
+        assertEquals(800.0, details.regularPay, 0.01)
+        assertEquals(0.0, details.overtimePay, 0.01)
+        assertEquals(800.0, details.totalEarned, 0.01)
+    }
+
+    @Test
+    fun unpaidMealBreak_onEveningShiftPreservesNightDiffAndDeductsFromDaytimeFirst() {
+        // 2:00 PM - 11:00 PM (9h elapsed: 8h daytime 2PM-10PM, 1h NSD 10PM-11PM) with 60m break
+        // Break deducted from daytime -> 8h paid total, 0h OT, full 1h NSD preserved
+        val date = LocalDate.of(2026, 5, 19)
+        val start = millisAt(date, 14)
+        val end = millisAt(date, 23)
+
+        val details = WageCalculator.calculateTotalEarned(
+            startMillis = start,
+            endMillis = end,
+            hourlyRate = 100.0,
+            dayTypeStr = DayType.ORDINARY.name,
+            breakMinutes = 60
+        )
+
+        assertEquals(480L, details.regularBaseMinutes)
+        assertEquals(60L, details.nightDiffMinutes)
+        assertEquals(0L, details.overtimeMinutes)
+        assertEquals(800.0, details.regularPay, 0.01)
+        assertEquals(10.0, details.nightDiffPay, 0.01)
+        assertEquals(810.0, details.totalEarned, 0.01)
+    }
+
+    @Test
+    fun unpaidMealBreak_onFullNightShiftSpillsIntoNightDiffMinutes() {
+        // 10:00 PM - 7:00 AM (9h elapsed: 8h NSD 10PM-6AM, 1h daytime 6AM-7AM) with 90m break
+        // 60m deducted from daytime, remaining 30m from NSD -> 7.5h paid, 7.5h NSD, 0h OT
+        val date = LocalDate.of(2026, 5, 19)
+        val start = millisAt(date, 22)
+        val end = millisAt(date.plusDays(1), 7)
+
+        val details = WageCalculator.calculateTotalEarned(
+            startMillis = start,
+            endMillis = end,
+            hourlyRate = 100.0,
+            dayTypeStr = DayType.ORDINARY.name,
+            breakMinutes = 90
+        )
+
+        assertEquals(450L, details.regularBaseMinutes)
+        assertEquals(450L, details.nightDiffMinutes)
+        assertEquals(0L, details.overtimeMinutes)
+        assertEquals(750.0, details.regularPay, 0.01)
+        assertEquals(75.0, details.nightDiffPay, 0.01)
+        assertEquals(825.0, details.totalEarned, 0.01)
+    }
+
+    @Test
+    fun computeBasicPayForShift_capsAtEightHoursAndExcludesPremiums() {
+        // 10h shift at ₱100/hr -> basic pay caps at 8h = ₱800.00 (no OT/NSD/holiday)
+        assertEquals(800.0, WageCalculator.computeBasicPayForShift(600, 100.0), 0.01)
+        // 4h shift at ₱100/hr -> ₱400.00
+        assertEquals(400.0, WageCalculator.computeBasicPayForShift(240, 100.0), 0.01)
+        // 0 or negative duration -> ₱0.00
+        assertEquals(0.0, WageCalculator.computeBasicPayForShift(0, 100.0), 0.01)
+    }
 }

@@ -34,12 +34,15 @@ import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.data.local.UserPreferencesManager
 import com.example.shiftly.data.local.WalletEntity
 import com.example.shiftly.data.local.WalletTransferEntity
+import com.example.shiftly.data.local.actualIsCompleted
+import com.example.shiftly.data.local.daysUntilNextDue
 import com.example.shiftly.data.local.finalPrice
 import com.example.shiftly.data.local.monthlyPay
 import com.example.shiftly.data.local.normalizedOrNull
 import com.example.shiftly.data.local.paidMonthsClamped
 import com.example.shiftly.data.local.toInstallmentLoanEntity
 import com.example.shiftly.notifications.ShiftlyNotificationHelper
+import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.utils.RecurringEngine
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.SplitBillMath
@@ -151,11 +154,100 @@ class ShiftlyRepository(context: Context) {
                         message = copy.message
                     )
                 }
+
+                // Upcoming / overdue recurring bills within 3 days
+                val today = now.toLocalDate()
+                val currentMonth = YearMonth.from(today)
+                val currentMonthKey = currentMonth.toString()
+                val recurringBills = recurringBillDao.getAllRecurringBillsOnce()
+                val dueBills = recurringBills
+                    .filter { it.lastPaidMonthKey != currentMonthKey }
+                    .map { bill ->
+                        val dueDay = bill.dueDayOfMonth.coerceIn(1, currentMonth.lengthOfMonth())
+                        val dueDate = currentMonth.atDay(dueDay)
+                        bill to (dueDate.toEpochDay() - todayEpoch)
+                    }
+                    .filter { (_, daysUntil) -> daysUntil <= 3L }
+                    .sortedBy { it.second }
+                if (dueBills.isNotEmpty()) {
+                    val (lead, daysUntil) = dueBills.first()
+                    val title = when {
+                        dueBills.size > 1 -> "${dueBills.size} bills due soon"
+                        daysUntil < 0L -> "${lead.title} is overdue"
+                        daysUntil == 0L -> "${lead.title} is due today"
+                        daysUntil == 1L -> "${lead.title} is due tomorrow"
+                        else -> "${lead.title} due in ${daysUntil}d"
+                    }
+                    val totalAmt = dueBills.sumOf { it.first.amount.coerceAtLeast(0.0) }
+                    prefs.recordInAppNotification(
+                        eventKey = "bill_due_${todayEpoch}_${dueBills.size}_${(totalAmt * 100.0).roundToLong()}",
+                        type = InAppNotificationType.BILL_DUE,
+                        title = title,
+                        message = "${ShiftlyFormatters.formatCurrency(currency, totalAmt)} remaining this month."
+                    )
+                }
+
+                // Upcoming / overdue active installment loans within 3 days
+                val loans = installmentLoanDao.getAllInstallmentLoansWithPaymentsOnce()
+                val dueLoans = loans
+                    .filter { !it.actualIsCompleted }
+                    .map { entry -> entry to entry.loan.daysUntilNextDue(today) }
+                    .filter { (_, daysUntil) -> daysUntil <= 3L }
+                    .sortedBy { it.second }
+                if (dueLoans.isNotEmpty()) {
+                    val (lead, daysUntil) = dueLoans.first()
+                    val title = when {
+                        dueLoans.size > 1 -> "${dueLoans.size} loans due soon"
+                        daysUntil < 0L -> "${lead.loan.gadgetName} is overdue"
+                        daysUntil == 0L -> "${lead.loan.gadgetName} is due today"
+                        daysUntil == 1L -> "${lead.loan.gadgetName} is due tomorrow"
+                        else -> "${lead.loan.gadgetName} due in ${daysUntil}d"
+                    }
+                    val totalMonthly = dueLoans.sumOf { it.first.loan.monthlyPay.coerceAtLeast(0.0) }
+                    prefs.recordInAppNotification(
+                        eventKey = "loan_due_${todayEpoch}_${dueLoans.size}_${(totalMonthly * 100.0).roundToLong()}",
+                        type = InAppNotificationType.LOAN_DUE,
+                        title = title,
+                        message = "${ShiftlyFormatters.formatCurrency(currency, totalMonthly)} monthly due."
+                    )
+                }
             }
         }
 
     suspend fun updateDefaultHourlyRate(rate: Double) = withContext(Dispatchers.IO) {
         prefs.setDefaultHourlyRate(rate)
+    }
+
+    suspend fun updateCurrencySymbol(symbol: String) = withContext(Dispatchers.IO) {
+        prefs.setCurrencySymbol(symbol)
+    }
+
+    suspend fun updateCutoffSchedule(schedule: CutoffSchedule) = withContext(Dispatchers.IO) {
+        prefs.setCutoffSchedule(schedule)
+    }
+
+    suspend fun updateDefaultBreakMinutes(minutes: Int) = withContext(Dispatchers.IO) {
+        prefs.setDefaultBreakMinutes(minutes)
+    }
+
+    suspend fun updateShiftReminderHour(hour24: Int) = withContext(Dispatchers.IO) {
+        prefs.setShiftReminderHour(hour24)
+    }
+
+    suspend fun updateThirteenthMonthBasicPayOnly(basicOnly: Boolean) = withContext(Dispatchers.IO) {
+        prefs.setThirteenthMonthBasicPayOnly(basicOnly)
+    }
+
+    suspend fun updateAppLockEnabled(enabled: Boolean) = withContext(Dispatchers.IO) {
+        prefs.setAppLockEnabled(enabled)
+    }
+
+    suspend fun getLastDueAlertDay(): Long = withContext(Dispatchers.IO) {
+        prefs.getLastDueAlertDay()
+    }
+
+    suspend fun markDueAlertNotified(epochDay: Long) = withContext(Dispatchers.IO) {
+        prefs.markDueAlertNotified(epochDay)
     }
 
     suspend fun setOnboardingCompleted(completed: Boolean) = withContext(Dispatchers.IO) {
@@ -335,11 +427,10 @@ class ShiftlyRepository(context: Context) {
         }
     }
 
-    // Shifts (one shift per dateEpochDay enforced at repository + DB levels)
+    // Shifts (supports multiple / split shifts per day)
     val allShifts: Flow<List<ShiftEntity>> = shiftDao.getAllShifts()
 
     suspend fun insertShift(shift: ShiftEntity): Long = withContext(Dispatchers.IO) {
-        if (shiftDao.getShiftByDateOnce(shift.dateEpochDay) != null) return@withContext -1L
         try {
             shiftDao.insertShift(shift)
         } catch (_: SQLiteConstraintException) {
@@ -348,8 +439,6 @@ class ShiftlyRepository(context: Context) {
     }
 
     suspend fun updateShift(shift: ShiftEntity): Boolean = withContext(Dispatchers.IO) {
-        val conflict = shiftDao.getShiftByDateOnce(shift.dateEpochDay)
-        if (conflict != null && conflict.id != shift.id) return@withContext false
         try {
             shiftDao.updateShift(shift)
             true
@@ -497,6 +586,25 @@ class ShiftlyRepository(context: Context) {
         walletDao.insertTransfer(
             WalletTransferEntity(
                 fromWallet = cleanFrom,
+                toWallet = cleanTo,
+                amount = amount,
+                dateEpochDay = dateEpochDay,
+                note = note.trim()
+            )
+        )
+    }
+
+    suspend fun depositPaydayToWallet(
+        toWallet: String,
+        amount: Double,
+        note: String = "Payday deposit",
+        dateEpochDay: Long = LocalDate.now().toEpochDay()
+    ) = withContext(Dispatchers.IO) {
+        val cleanTo = toWallet.trim()
+        if (cleanTo.isEmpty() || !amount.isFinite() || amount <= 0.0) return@withContext
+        walletDao.insertTransfer(
+            WalletTransferEntity(
+                fromWallet = PAYROLL_DEPOSIT_SOURCE,
                 toWallet = cleanTo,
                 amount = amount,
                 dateEpochDay = dateEpochDay,
@@ -739,13 +847,13 @@ class ShiftlyRepository(context: Context) {
         migrateLegacyInstallmentLoans()
 
         db.withTransaction {
-            val existingShiftDates = shiftDao.getAllShiftsOnce()
+            val existingShiftSigs = shiftDao.getAllShiftsOnce()
                 .asSequence()
-                .map { it.dateEpochDay }
+                .map { BackupCodec.shiftSignature(it) }
                 .toMutableSet()
 
             payload.shifts.forEach { shift ->
-                if (existingShiftDates.add(shift.dateEpochDay)) {
+                if (existingShiftSigs.add(BackupCodec.shiftSignature(shift))) {
                     shiftDao.insertShift(shift.copy(id = 0L))
                     restoredShiftsCount++
                 }
@@ -1100,6 +1208,8 @@ class ShiftlyRepository(context: Context) {
     fun decryptCardValidThru(card: BankCardEntity): String = CardCrypto.decrypt(card.encryptedValidThru)
 
     companion object {
+        const val PAYROLL_DEPOSIT_SOURCE = "Payroll"
+
         @SuppressLint("StaticFieldLeak")
         @Volatile
         private var INSTANCE: ShiftlyRepository? = null

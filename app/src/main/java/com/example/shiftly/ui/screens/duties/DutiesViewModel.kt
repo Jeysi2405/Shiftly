@@ -10,6 +10,7 @@ import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.CutoffCalculator
+import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
@@ -35,6 +36,8 @@ data class TimeBreakdown(
 
 @Immutable
 data class DutiesCutoffIncome(
+    val title: String = "",
+    val dateRange: String = "",
     val earnings: Double = 0.0,
     val workdayCost: Double = 0.0,
     val shiftDaysCount: Int = 0,
@@ -45,6 +48,8 @@ data class DutiesCutoffIncome(
 data class DutiesUiState(
     val defaultHourlyRate: Double = 0.0,
     val currencySymbol: String = "₱",
+    val cutoffSchedule: CutoffSchedule = CutoffSchedule.SEMI_MONTHLY_1_15,
+    val defaultBreakMinutes: Int = 0,
     val shiftTimePresets: List<ShiftTimePreset> = ShiftlySettingsSnapshot.DEFAULT_SHIFT_TIME_PRESETS,
     val selectedDutyDate: LocalDate = LocalDate.now(),
     val displayedMonth: YearMonth = YearMonth.now(),
@@ -59,7 +64,7 @@ data class DutiesUiState(
     val firstCutoffIncome: DutiesCutoffIncome = DutiesCutoffIncome(),
     val secondCutoffIncome: DutiesCutoffIncome = DutiesCutoffIncome(),
     val loggedEpochDays: Set<Long> = emptySet(),
-    val shiftsByEpochDay: Map<Long, ShiftEntity> = emptyMap(),
+    val shiftsByEpochDay: Map<Long, List<ShiftEntity>> = emptyMap(),
     val displayedShifts: List<ShiftEntity> = emptyList()
 )
 
@@ -101,7 +106,7 @@ class DutiesViewModel(
         val month = values[3] as YearMonth
         val showNet = values[4] as Boolean
 
-        val shiftsByEpochDay = allShifts.associateBy { it.dateEpochDay }
+        val shiftsByEpochDay = allShifts.groupBy { it.dateEpochDay }
         val monthShifts = allShifts.filter { shift ->
             YearMonth.from(LocalDate.ofEpochDay(shift.dateEpochDay)) == month
         }
@@ -111,38 +116,39 @@ class DutiesViewModel(
         var monthRegMins = 0L
         var monthNightMins = 0L
         var monthOtMins = 0L
-        val firstCutoffEndEpoch = month.atDay(15).toEpochDay()
-        var firstCutoffWorkdayCost = 0.0
-        var secondCutoffWorkdayCost = 0.0
 
         monthShifts.forEach { shift ->
             val details = WageCalculator.calculateTotalEarned(
                 startMillis = shift.timeInMillis,
                 endMillis = shift.timeOutMillis,
                 hourlyRate = shift.lockedHourlyRate,
-                dayTypeStr = shift.dayType
+                dayTypeStr = shift.dayType,
+                breakMinutes = shift.breakMinutes
             )
             val safeWorkdayCost = shift.workdayCost.coerceAtLeast(0.0)
             monthTotalEarned += shift.totalEarned
             monthWorkdayCost += safeWorkdayCost
-            if (shift.dateEpochDay <= firstCutoffEndEpoch) {
-                firstCutoffWorkdayCost += safeWorkdayCost
-            } else {
-                secondCutoffWorkdayCost += safeWorkdayCost
-            }
             monthRegMins += details.regularBaseMinutes
             monthNightMins += details.nightDiffMinutes
             monthOtMins += details.overtimeMinutes
         }
 
-        val firstCutoffSummary = CutoffCalculator.summarizeCutoffShifts(
-            shifts = monthShifts,
-            referenceDate = month.atDay(1)
+        val (firstWindow, secondWindow) = CutoffCalculator.resolveDisplayedPair(
+            month = month,
+            schedule = settings.cutoffSchedule
         )
-        val secondCutoffSummary = CutoffCalculator.summarizeCutoffShifts(
-            shifts = monthShifts,
-            referenceDate = month.atDay(16)
-        )
+        val firstCutoffSummary = CutoffCalculator.summarizeWindow(allShifts, firstWindow)
+        val secondCutoffSummary = CutoffCalculator.summarizeWindow(allShifts, secondWindow)
+        val firstStartEpoch = firstWindow.startDate.toEpochDay()
+        val firstEndEpoch = firstWindow.endDate.toEpochDay()
+        val secondStartEpoch = secondWindow.startDate.toEpochDay()
+        val secondEndEpoch = secondWindow.endDate.toEpochDay()
+        val firstCutoffWorkdayCost = allShifts
+            .filter { it.dateEpochDay in firstStartEpoch..firstEndEpoch }
+            .sumOf { it.workdayCost.coerceAtLeast(0.0) }
+        val secondCutoffWorkdayCost = allShifts
+            .filter { it.dateEpochDay in secondStartEpoch..secondEndEpoch }
+            .sumOf { it.workdayCost.coerceAtLeast(0.0) }
 
         val monthlyTimeBreakdown = TimeBreakdown(
             regularHours = monthRegMins / 60.0,
@@ -155,6 +161,8 @@ class DutiesViewModel(
         DutiesUiState(
             defaultHourlyRate = defaultRate,
             currencySymbol = currency,
+            cutoffSchedule = settings.cutoffSchedule,
+            defaultBreakMinutes = settings.defaultBreakMinutes,
             shiftTimePresets = settings.shiftTimePresets,
             selectedDutyDate = dutyDate,
             displayedMonth = month,
@@ -167,12 +175,16 @@ class DutiesViewModel(
             balancesHidden = balancesHidden,
             monthlyTimeBreakdown = monthlyTimeBreakdown,
             firstCutoffIncome = DutiesCutoffIncome(
+                title = firstWindow.shortTitle,
+                dateRange = firstWindow.shortRange,
                 earnings = firstCutoffSummary.totalEarnings,
                 workdayCost = firstCutoffWorkdayCost,
                 shiftDaysCount = firstCutoffSummary.shiftDaysCount,
                 totalHours = firstCutoffSummary.totalHours
             ),
             secondCutoffIncome = DutiesCutoffIncome(
+                title = secondWindow.shortTitle,
+                dateRange = secondWindow.shortRange,
                 earnings = secondCutoffSummary.totalEarnings,
                 workdayCost = secondCutoffWorkdayCost,
                 shiftDaysCount = secondCutoffSummary.shiftDaysCount,
@@ -215,14 +227,11 @@ class DutiesViewModel(
         overtimeNote: String,
         dayType: DayType,
         workdayCost: Double = 0.0,
+        breakMinutes: Int = 0,
         onResult: (Boolean) -> Unit = {}
     ) {
         val current = uiState.value
         val epochDay = date.toEpochDay()
-        if (current.shiftsByEpochDay.containsKey(epochDay)) {
-            onResult(false)
-            return
-        }
 
         val zone = ZoneId.systemDefault()
         val startDateTime = date.atTime(LocalTime.of(startHour, startMinute))
@@ -234,14 +243,17 @@ class DutiesViewModel(
 
         val startMillis = startDateTime.atZone(zone).toInstant().toEpochMilli()
         val endMillis = endDateTime.atZone(zone).toInstant().toEpochMilli()
-        val durationMinutes = ((endMillis - startMillis) / 60_000L).toInt().coerceAtLeast(1)
+        val rawMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(1L)
+        val safeBreak = breakMinutes.coerceIn(0, (rawMinutes - 1L).coerceAtLeast(0L).toInt())
+        val paidMinutes = (rawMinutes - safeBreak).toInt().coerceAtLeast(1)
         val lockedRate = current.defaultHourlyRate
 
         val totalEarned = WageCalculator.calculateTotalEarned(
             startMillis = startMillis,
             endMillis = endMillis,
             hourlyRate = lockedRate,
-            dayTypeStr = dayType.name
+            dayTypeStr = dayType.name,
+            breakMinutes = safeBreak
         ).totalEarned
 
         viewModelScope.launch {
@@ -250,12 +262,13 @@ class DutiesViewModel(
                     dateEpochDay = epochDay,
                     timeInMillis = startMillis,
                     timeOutMillis = endMillis,
-                    durationMinutes = durationMinutes,
+                    durationMinutes = paidMinutes,
                     lockedHourlyRate = lockedRate,
                     totalEarned = totalEarned,
                     overtimeNote = overtimeNote.trim(),
                     dayType = dayType.name,
-                    workdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                    workdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                    breakMinutes = safeBreak
                 )
             )
             onResult(insertedId > 0L)
@@ -272,15 +285,10 @@ class DutiesViewModel(
         dayType: DayType,
         overtimeNote: String,
         workdayCost: Double = shift.workdayCost,
+        breakMinutes: Int = shift.breakMinutes,
         onResult: (Boolean) -> Unit = {}
     ) {
         val epochDay = date.toEpochDay()
-        val conflict = uiState.value.shiftsByEpochDay[epochDay]
-        if (conflict != null && conflict.id != shift.id) {
-            onResult(false)
-            return
-        }
-
         val zone = ZoneId.systemDefault()
 
         val startDateTime = date.atTime(LocalTime.of(startHour, startMinute))
@@ -291,13 +299,16 @@ class DutiesViewModel(
 
         val startMillis = startDateTime.atZone(zone).toInstant().toEpochMilli()
         val endMillis = endDateTime.atZone(zone).toInstant().toEpochMilli()
-        val durationMinutes = ((endMillis - startMillis) / 60_000L).toInt().coerceAtLeast(1)
+        val rawMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(1L)
+        val safeBreak = breakMinutes.coerceIn(0, (rawMinutes - 1L).coerceAtLeast(0L).toInt())
+        val paidMinutes = (rawMinutes - safeBreak).toInt().coerceAtLeast(1)
 
         val totalEarned = WageCalculator.calculateTotalEarned(
             startMillis = startMillis,
             endMillis = endMillis,
             hourlyRate = shift.lockedHourlyRate,
-            dayTypeStr = dayType.name
+            dayTypeStr = dayType.name,
+            breakMinutes = safeBreak
         ).totalEarned
 
         viewModelScope.launch {
@@ -306,14 +317,25 @@ class DutiesViewModel(
                     dateEpochDay = epochDay,
                     timeInMillis = startMillis,
                     timeOutMillis = endMillis,
-                    durationMinutes = durationMinutes,
+                    durationMinutes = paidMinutes,
                     totalEarned = totalEarned,
                     dayType = dayType.name,
                     overtimeNote = overtimeNote.trim(),
-                    workdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                    workdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                    breakMinutes = safeBreak
                 )
             )
             onResult(updated)
+        }
+    }
+
+    fun depositPaydayToWallet(toWallet: String, amount: Double, label: String) {
+        viewModelScope.launch {
+            repository.depositPaydayToWallet(
+                toWallet = toWallet,
+                amount = amount,
+                note = label
+            )
         }
     }
 

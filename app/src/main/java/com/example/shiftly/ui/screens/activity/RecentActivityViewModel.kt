@@ -353,6 +353,7 @@ class RecentActivityViewModel(
         dayType: DayType,
         overtimeNote: String,
         workdayCost: Double,
+        breakMinutes: Int = shift.breakMinutes,
         onResult: (Boolean) -> Unit = {}
     ) {
         val epochDay = date.toEpochDay()
@@ -364,12 +365,15 @@ class RecentActivityViewModel(
         }
         val startMillis = startDateTime.atZone(zone).toInstant().toEpochMilli()
         val endMillis = endDateTime.atZone(zone).toInstant().toEpochMilli()
-        val durationMinutes = ((endMillis - startMillis) / 60_000L).toInt().coerceAtLeast(1)
+        val rawMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(1L)
+        val safeBreak = breakMinutes.coerceIn(0, (rawMinutes - 1L).coerceAtLeast(0L).toInt())
+        val paidMinutes = (rawMinutes - safeBreak).toInt().coerceAtLeast(1)
         val totalEarned = WageCalculator.calculateTotalEarned(
             startMillis = startMillis,
             endMillis = endMillis,
             hourlyRate = shift.lockedHourlyRate,
-            dayTypeStr = dayType.name
+            dayTypeStr = dayType.name,
+            breakMinutes = safeBreak
         ).totalEarned
 
         viewModelScope.launch {
@@ -378,11 +382,12 @@ class RecentActivityViewModel(
                     dateEpochDay = epochDay,
                     timeInMillis = startMillis,
                     timeOutMillis = endMillis,
-                    durationMinutes = durationMinutes,
+                    durationMinutes = paidMinutes,
                     totalEarned = totalEarned,
                     overtimeNote = overtimeNote.trim(),
                     dayType = dayType.name,
-                    workdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                    workdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                    breakMinutes = safeBreak
                 )
             )
             onResult(updated)

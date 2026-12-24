@@ -21,7 +21,12 @@ data class NotificationCopy(
 
 object ShiftlyNotificationHelper {
     const val CHANNEL_SHIFT = "shift_reminders"
+    const val CHANNEL_DUE_ALERTS = "due_date_alerts"
+    const val EXTRA_TARGET_ROUTE = "shiftly_target_route"
+
     private const val NOTIFICATION_ID_SHIFT = 1002
+    private const val NOTIFICATION_ID_BILL_DUE = 1003
+    private const val NOTIFICATION_ID_LOAN_DUE = 1004
 
     fun formatShiftReminderCopy(): NotificationCopy =
         NotificationCopy(
@@ -39,7 +44,15 @@ object ShiftlyNotificationHelper {
         ).apply {
             description = "Daily reminder to log your shift hours."
         }
+        val dueChannel = NotificationChannel(
+            CHANNEL_DUE_ALERTS,
+            "Bills & Loan Due Alerts",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = "Reminders for upcoming and overdue bills and loans."
+        }
         manager.createNotificationChannel(shiftChannel)
+        manager.createNotificationChannel(dueChannel)
     }
 
     fun canPostNotifications(context: Context): Boolean {
@@ -51,13 +64,18 @@ object ShiftlyNotificationHelper {
             ) == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun launchAppPendingIntent(context: Context): PendingIntent {
+    private fun launchAppPendingIntent(
+        context: Context,
+        targetRoute: String,
+        requestCode: Int
+    ): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_TARGET_ROUTE, targetRoute)
         }
         return PendingIntent.getActivity(
             context,
-            0,
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -72,10 +90,46 @@ object ShiftlyNotificationHelper {
             .setContentTitle(copy.title)
             .setContentText(copy.message)
             .setAutoCancel(true)
-            .setContentIntent(launchAppPendingIntent(context))
+            .setContentIntent(launchAppPendingIntent(context, "duties", NOTIFICATION_ID_SHIFT))
             .build()
         return try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_SHIFT, notification)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    fun showBillDueAlert(context: Context, title: String, message: String): Boolean {
+        if (!canPostNotifications(context)) return false
+        ensureChannels(context)
+        val notification = NotificationCompat.Builder(context, CHANNEL_DUE_ALERTS)
+            .setSmallIcon(R.drawable.ic_stat_shiftly)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setAutoCancel(true)
+            .setContentIntent(launchAppPendingIntent(context, "recurring_bills", NOTIFICATION_ID_BILL_DUE))
+            .build()
+        return try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_BILL_DUE, notification)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    fun showLoanDueAlert(context: Context, title: String, message: String): Boolean {
+        if (!canPostNotifications(context)) return false
+        ensureChannels(context)
+        val notification = NotificationCompat.Builder(context, CHANNEL_DUE_ALERTS)
+            .setSmallIcon(R.drawable.ic_stat_shiftly)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setAutoCancel(true)
+            .setContentIntent(launchAppPendingIntent(context, "active_loans", NOTIFICATION_ID_LOAN_DUE))
+            .build()
+        return try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_LOAN_DUE, notification)
             true
         } catch (_: SecurityException) {
             false

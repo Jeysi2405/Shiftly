@@ -67,7 +67,8 @@ object WageCalculator {
         startMillis: Long,
         endMillis: Long,
         hourlyRate: Double,
-        dayTypeStr: String
+        dayTypeStr: String,
+        breakMinutes: Int = 0
     ): WageDetails {
         val type = try {
             DayType.valueOf(dayTypeStr)
@@ -84,12 +85,11 @@ object WageCalculator {
         }
 
         val overtimeMultiplier = regularMultiplier * (1.0 + otPremiumFactor)
-        val totalMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(0L)
+        val rawTotalMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(0L)
+        val effectiveBreakMinutes = breakMinutes.coerceAtLeast(0).toLong().coerceAtMost(rawTotalMinutes)
+        val paidTotalMinutes = (rawTotalMinutes - effectiveBreakMinutes).coerceAtLeast(0L)
 
-        var regularMins = 0L
-        var nightDiffMins = 0L
-        var overtimeMins = 0L
-
+        var rawNightDiffMins = 0L
         val safeRate = if (hourlyRate.isFinite() && hourlyRate > 0.0) hourlyRate else 0.0
         val baseHourlyRate = safeRate * regularMultiplier
         val zoneId = ZoneId.systemDefault()
@@ -97,29 +97,28 @@ object WageCalculator {
         var currentMillis = startMillis
         var minutesProcessed = 0L
 
-        while (minutesProcessed < totalMinutes) {
+        while (minutesProcessed < rawTotalMinutes) {
             val zonedDateTime = Instant.ofEpochMilli(currentMillis).atZone(zoneId)
             val hour = zonedDateTime.hour
 
             // Night Shift Differential window: 10:00 PM (22) until 6:00 AM (6)
-            val isNightShift = hour >= FIXED_NIGHT_DIFF_START_HOUR || hour < FIXED_NIGHT_DIFF_END_HOUR
-            val isOvertime = minutesProcessed >= 480L // Beyond 8 hours (480 mins)
-
-            if (isOvertime) {
-                overtimeMins++
-            }
-            if (isNightShift) {
-                nightDiffMins++
-            }
-            if (!isOvertime && !isNightShift) {
-                regularMins++
+            if (hour >= FIXED_NIGHT_DIFF_START_HOUR || hour < FIXED_NIGHT_DIFF_END_HOUR) {
+                rawNightDiffMins++
             }
 
             currentMillis += 60_000L
             minutesProcessed++
         }
 
-        val totalHours = totalMinutes / 60.0
+        // Deduct unpaid meal break from non-NSD daytime hours first, then NSD if shift is mostly night.
+        val rawDayMins = (rawTotalMinutes - rawNightDiffMins).coerceAtLeast(0L)
+        val breakFromDay = effectiveBreakMinutes.coerceAtMost(rawDayMins)
+        val breakFromNight = (effectiveBreakMinutes - breakFromDay).coerceAtLeast(0L)
+        val nightDiffMins = (rawNightDiffMins - breakFromNight).coerceAtLeast(0L)
+        val overtimeMins = (paidTotalMinutes - 480L).coerceAtLeast(0L)
+        val regularMins = (paidTotalMinutes - overtimeMins - nightDiffMins).coerceAtLeast(0L)
+
+        val totalHours = paidTotalMinutes / 60.0
         val nightDiffHours = nightDiffMins / 60.0
         val overtimeHours = overtimeMins / 60.0
 
@@ -133,12 +132,25 @@ object WageCalculator {
             regularMinutes = regularMins,
             nightDiffMinutes = nightDiffMins,
             overtimeMinutes = overtimeMins,
-            regularBaseMinutes = totalMinutes,
+            regularBaseMinutes = paidTotalMinutes,
             regularPay = regularPay,
             nightDiffPay = nightDiffPay,
             overtimePay = overtimePay,
             effectiveRegularHourlyRate = baseHourlyRate,
             effectiveOvertimeHourlyRate = safeRate * overtimeMultiplier
         )
+    }
+
+    /**
+     * Philippine Labor Code 13th month basic pay for a single shift:
+     * base hourly rate times paid regular hours (capped at 8h, excluding OT, NSD, and holiday premiums).
+     */
+    fun computeBasicPayForShift(
+        durationMinutes: Int,
+        lockedHourlyRate: Double
+    ): Double {
+        val safeRate = if (lockedHourlyRate.isFinite() && lockedHourlyRate > 0.0) lockedHourlyRate else 0.0
+        val regularMins = durationMinutes.coerceIn(0, 480)
+        return (regularMins / 60.0) * safeRate
     }
 }

@@ -20,7 +20,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WalletTransferEntity::class,
         BankCardEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 abstract class ShiftlyDatabase : RoomDatabase() {
@@ -306,6 +306,43 @@ abstract class ShiftlyDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS shifts_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        dateEpochDay INTEGER NOT NULL,
+                        timeInMillis INTEGER NOT NULL,
+                        timeOutMillis INTEGER NOT NULL,
+                        durationMinutes INTEGER NOT NULL,
+                        lockedHourlyRate REAL NOT NULL,
+                        totalEarned REAL NOT NULL,
+                        overtimeNote TEXT NOT NULL,
+                        dayType TEXT NOT NULL,
+                        workdayCost REAL NOT NULL DEFAULT 0.0,
+                        breakMinutes INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO shifts_new (
+                        id, dateEpochDay, timeInMillis, timeOutMillis, durationMinutes,
+                        lockedHourlyRate, totalEarned, overtimeNote, dayType, workdayCost, breakMinutes
+                    )
+                    SELECT
+                        id, dateEpochDay, timeInMillis, timeOutMillis, durationMinutes,
+                        lockedHourlyRate, totalEarned, overtimeNote, dayType, workdayCost, 0
+                    FROM shifts
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE shifts")
+                db.execSQL("ALTER TABLE shifts_new RENAME TO shifts")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_shifts_dateEpochDay ON shifts(dateEpochDay)")
+            }
+        }
+
         fun getInstance(context: Context): ShiftlyDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -327,7 +364,8 @@ abstract class ShiftlyDatabase : RoomDatabase() {
                         MIGRATION_11_12,
                         MIGRATION_12_13,
                         MIGRATION_13_14,
-                        MIGRATION_14_15
+                        MIGRATION_14_15,
+                        MIGRATION_15_16
                     )
                     .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
                     .build()

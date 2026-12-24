@@ -156,9 +156,12 @@ import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.screens.BankCardStyleSpec
+import com.example.shiftly.ui.screens.CardVaultPinSheet
 import com.example.shiftly.ui.screens.FirstLaunchFlowScreen
 import com.example.shiftly.ui.screens.HomeActiveLoanItem
 import com.example.shiftly.ui.screens.HomeScreen
+import com.example.shiftly.ui.screens.canUseBiometrics
+import com.example.shiftly.ui.screens.launchBiometricPrompt
 import com.example.shiftly.ui.screens.activity.RecentActivityScreen
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.SmokedSheetTopShape
@@ -238,63 +241,106 @@ private enum class QuickActionTab(
 }
 
 @Composable
-fun MainAppScreen() {
+fun MainAppScreen(
+    pendingDeepLinkRoute: String? = null,
+    onConsumeDeepLinkRoute: () -> Unit = {}
+) {
     val context = LocalContext.current
     val repository = remember { ShiftlyRepository.getInstance(context) }
     val hasCompletedOnboarding by repository.hasCompletedOnboarding
         .collectAsStateWithLifecycle(initialValue = null)
     val themeMode by repository.themeMode
         .collectAsStateWithLifecycle(initialValue = AppThemeMode.DARK)
+    val settingsSnapshot by repository.settingsSnapshot
+        .collectAsStateWithLifecycle(initialValue = null)
+    val hasAppPin by repository.hasCardVaultPin
+        .collectAsStateWithLifecycle(initialValue = false)
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
     var pendingSpotlightTutorial by rememberSaveable { mutableStateOf(false) }
+    var isAppUnlocked by rememberSaveable { mutableStateOf(false) }
+
+    val appLockEnabled = settingsSnapshot?.appLockEnabled == true
+
+    LaunchedEffect(appLockEnabled, hasAppPin) {
+        if (!appLockEnabled) {
+            isAppUnlocked = true
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, appLockEnabled) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && appLockEnabled) {
+                isAppUnlocked = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     ShiftlyTheme(themeMode = themeMode) {
         val colors = ShiftlyColors.current
-        when (hasCompletedOnboarding) {
-            null -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(colors.background)
-                )
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (hasCompletedOnboarding) {
+                null -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.background)
+                    )
+                }
+
+                false -> {
+                    FirstLaunchFlowScreen(
+                        onPersistSetup = { setup ->
+                            scope.launch {
+                                repository.updateDefaultHourlyRate(setup.hourlyRate)
+                                val existingPresets = repository.settingsSnapshot.first().shiftTimePresets
+                                val presetExists = existingPresets.any {
+                                    it.startHour24 == setup.scheduledTimePreset.startHour24 &&
+                                        it.startMinute == setup.scheduledTimePreset.startMinute &&
+                                        it.endHour24 == setup.scheduledTimePreset.endHour24 &&
+                                        it.endMinute == setup.scheduledTimePreset.endMinute
+                                }
+                                if (!presetExists) {
+                                    repository.updateShiftTimePresets(existingPresets + setup.scheduledTimePreset)
+                                }
+                                setup.activeLoans.forEach { loan ->
+                                    repository.addOrUpdateInstallmentLoan(loan)
+                                }
+                                repository.updateNotificationsEnabled(setup.notificationsEnabled)
+                            }
+                        },
+                        onFlowCompleted = {
+                            pendingSpotlightTutorial = true
+                            scope.launch {
+                                repository.setOnboardingCompleted(completed = true)
+                            }
+                        }
+                    )
+                }
+
+                true -> {
+                    MainDashboardShell(
+                        repository = repository,
+                        showSpotlightTutorial = pendingSpotlightTutorial,
+                        onSpotlightTutorialFinished = {
+                            pendingSpotlightTutorial = false
+                        },
+                        pendingDeepLinkRoute = pendingDeepLinkRoute,
+                        onConsumeDeepLinkRoute = onConsumeDeepLinkRoute
+                    )
+                }
             }
 
-            false -> {
-                FirstLaunchFlowScreen(
-                    onPersistSetup = { setup ->
+            if (hasCompletedOnboarding == true && appLockEnabled && !isAppUnlocked) {
+                AppLockOverlay(
+                    hasPin = hasAppPin,
+                    onUnlocked = { isAppUnlocked = true },
+                    onVerifyPin = { pin, onResult ->
                         scope.launch {
-                            repository.updateDefaultHourlyRate(setup.hourlyRate)
-                            val existingPresets = repository.settingsSnapshot.first().shiftTimePresets
-                            val presetExists = existingPresets.any {
-                                it.startHour24 == setup.scheduledTimePreset.startHour24 &&
-                                    it.startMinute == setup.scheduledTimePreset.startMinute &&
-                                    it.endHour24 == setup.scheduledTimePreset.endHour24 &&
-                                    it.endMinute == setup.scheduledTimePreset.endMinute
-                            }
-                            if (!presetExists) {
-                                repository.updateShiftTimePresets(existingPresets + setup.scheduledTimePreset)
-                            }
-                            setup.activeLoans.forEach { loan ->
-                                repository.addOrUpdateInstallmentLoan(loan)
-                            }
-                            repository.updateNotificationsEnabled(setup.notificationsEnabled)
+                            onResult(repository.verifyCardVaultPin(pin))
                         }
-                    },
-                    onFlowCompleted = {
-                        pendingSpotlightTutorial = true
-                        scope.launch {
-                            repository.setOnboardingCompleted(completed = true)
-                        }
-                    }
-                )
-            }
-
-            true -> {
-                MainDashboardShell(
-                    repository = repository,
-                    showSpotlightTutorial = pendingSpotlightTutorial,
-                    onSpotlightTutorialFinished = {
-                        pendingSpotlightTutorial = false
                     }
                 )
             }
@@ -303,10 +349,148 @@ fun MainAppScreen() {
 }
 
 @Composable
+private fun AppLockOverlay(
+    hasPin: Boolean,
+    onUnlocked: () -> Unit,
+    onVerifyPin: (String, (Boolean) -> Unit) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val context = LocalContext.current
+    val haptics = rememberShiftlyHaptics()
+    val biometricsAvailable = remember(context) { canUseBiometrics(context) }
+    var showPinSheet by remember { mutableStateOf(false) }
+
+    val triggerBiometric: () -> Unit = {
+        launchBiometricPrompt(
+            context = context,
+            title = "Unlock Shifty",
+            subtitle = "Verify to access your finances",
+            onSuccess = onUnlocked,
+            onFallbackPin = {
+                if (hasPin) showPinSheet = true
+            }
+        )
+    }
+
+    LaunchedEffect(biometricsAvailable, hasPin) {
+        when {
+            biometricsAvailable -> triggerBiometric()
+            hasPin -> showPinSheet = true
+            else -> onUnlocked()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {}
+            )
+            .padding(horizontal = 32.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.widthIn(max = 320.dp)
+        ) {
+            Icon(
+                imageVector = PhosphorIcons.Lock,
+                contentDescription = null,
+                tint = colors.azureAccent,
+                modifier = Modifier.size(32.dp)
+            )
+            Text(
+                text = "Shifty is locked",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                ),
+                color = colors.textPrimary
+            )
+            Text(
+                text = "Verify your identity to continue.",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontSize = 13.sp
+                ),
+                color = colors.textMuted,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            if (biometricsAvailable) {
+                ShiftlyBlueSaveButton(
+                    text = "Unlock with biometrics",
+                    onClick = {
+                        haptics.lightTick()
+                        triggerBiometric()
+                    }
+                )
+            }
+            if (hasPin) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(ShiftlyShapes.Button)
+                        .background(colors.card, ShiftlyShapes.Button)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Button, ShiftlyOutlineVariant.INPUT)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            haptics.lightTick()
+                            showPinSheet = true
+                        }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Enter PIN",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        ),
+                        color = colors.textPrimary
+                    )
+                }
+            }
+        }
+    }
+
+    if (showPinSheet) {
+        CardVaultPinSheet(
+            hasExistingPin = true,
+            onDismiss = { showPinSheet = false },
+            onCreatePin = {},
+            onVerifyPin = { entered, onResult ->
+                onVerifyPin(entered) { ok ->
+                    if (ok) {
+                        showPinSheet = false
+                        onUnlocked()
+                    }
+                    onResult(ok)
+                }
+            },
+            onUseBiometrics = if (biometricsAvailable) {
+                {
+                    showPinSheet = false
+                    triggerBiometric()
+                }
+            } else null
+        )
+    }
+}
+
+@Composable
 private fun MainDashboardShell(
     repository: ShiftlyRepository,
     showSpotlightTutorial: Boolean = false,
-    onSpotlightTutorialFinished: () -> Unit = {}
+    onSpotlightTutorialFinished: () -> Unit = {},
+    pendingDeepLinkRoute: String? = null,
+    onConsumeDeepLinkRoute: () -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
     val context = LocalContext.current
@@ -344,6 +528,26 @@ private fun MainDashboardShell(
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             ShiftlyDailyWorker.scheduleDailyMaintenance(context)
+        }
+    }
+
+    LaunchedEffect(pendingDeepLinkRoute) {
+        val target = pendingDeepLinkRoute?.trim().orEmpty()
+        if (target.isNotEmpty()) {
+            val allowed = setOf(
+                Screen.Duties.route,
+                Screen.RecurringBills.route,
+                Screen.ActiveLoans.route,
+                Screen.Expense.route,
+                Screen.SplitBill.route,
+                Screen.Wallets.route
+            )
+            if (target in allowed) {
+                navController.navigate(target) {
+                    launchSingleTop = true
+                }
+            }
+            onConsumeDeepLinkRoute()
         }
     }
 
@@ -661,6 +865,11 @@ private fun MainDashboardShell(
                             DutiesScreen(
                                 repository = repository,
                                 onBack = onPopBack,
+                                onOpenWallets = {
+                                    navController.navigate(Screen.Wallets.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onShowMessage = showMessage
                             )
                         }
@@ -1130,7 +1339,7 @@ private fun UnifiedQuickActionBottomSheet(
                                     hourlyRate = dutiesState.defaultHourlyRate,
                                     currencySymbol = dutiesState.currencySymbol,
                                     savedPresets = dutiesState.shiftTimePresets,
-                                    blockedEpochDays = dutiesState.loggedEpochDays,
+                                    defaultBreakMinutes = dutiesState.defaultBreakMinutes,
                                     onChildPickerVisibleChange = { hasChildPickerOpen = it },
                                     onSavePreset = { startH, startM, endH, endM ->
                                         dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM)
@@ -1140,7 +1349,7 @@ private fun UnifiedQuickActionBottomSheet(
                                         dutiesViewModel.deleteShiftTimePreset(presetId)
                                         onShowMessage("Scheduled time deleted")
                                     },
-                                    onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType, workdayCost ->
+                                    onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType, workdayCost, breakMins ->
                                         dutiesViewModel.logManualShift(
                                             date = date,
                                             startHour = startHour,
@@ -1150,6 +1359,7 @@ private fun UnifiedQuickActionBottomSheet(
                                             overtimeNote = note,
                                             dayType = dayType,
                                             workdayCost = workdayCost,
+                                            breakMinutes = breakMins,
                                             onResult = { saved ->
                                                 if (saved) {
                                                     onDismiss()
@@ -2071,6 +2281,7 @@ internal fun QuickLogShiftBottomSheet(
     hourlyRate: Double,
     currencySymbol: String,
     savedPresets: List<ShiftTimePreset>,
+    defaultBreakMinutes: Int = 0,
     blockedEpochDays: Set<Long> = emptySet(),
     onSwitchToEdit: ((LocalDate) -> Unit)? = null,
     onSavePreset: (startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _ -> },
@@ -2084,7 +2295,8 @@ internal fun QuickLogShiftBottomSheet(
         endMinute: Int,
         note: String,
         dayType: DayType,
-        workdayCost: Double
+        workdayCost: Double,
+        breakMinutes: Int
     ) -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -2128,6 +2340,7 @@ internal fun QuickLogShiftBottomSheet(
             hourlyRate = hourlyRate,
             currencySymbol = currencySymbol,
             savedPresets = savedPresets,
+            defaultBreakMinutes = defaultBreakMinutes,
             blockedEpochDays = blockedEpochDays,
             onSwitchToEdit = onSwitchToEdit,
             onChildPickerVisibleChange = { hasChildPickerOpen = it },
@@ -2145,6 +2358,7 @@ internal fun QuickShiftFormContent(
     hourlyRate: Double,
     currencySymbol: String,
     savedPresets: List<ShiftTimePreset>,
+    defaultBreakMinutes: Int = 0,
     blockedEpochDays: Set<Long> = emptySet(),
     onSwitchToEdit: ((LocalDate) -> Unit)? = null,
     onChildPickerVisibleChange: (Boolean) -> Unit = {},
@@ -2158,7 +2372,8 @@ internal fun QuickShiftFormContent(
         endMinute: Int,
         note: String,
         dayType: DayType,
-        workdayCost: Double
+        workdayCost: Double,
+        breakMinutes: Int
     ) -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -2180,6 +2395,7 @@ internal fun QuickShiftFormContent(
     var endHour by remember { mutableIntStateOf(initialPreset?.endHour24 ?: 17) }
     var endMinute by remember { mutableIntStateOf(initialPreset?.endMinute ?: 0) }
     var selectedDayType by remember { mutableStateOf(DayType.ORDINARY) }
+    var breakMinutes by remember(defaultBreakMinutes) { mutableIntStateOf(defaultBreakMinutes.coerceIn(0, 180)) }
     var shiftNote by remember { mutableStateOf("") }
     var workdayCostText by remember { mutableStateOf("") }
     var hasChosenTime by remember { mutableStateOf(initialPreset != null) }
@@ -2230,6 +2446,7 @@ internal fun QuickShiftFormContent(
         endMinute,
         hourlyRate,
         selectedDayType,
+        breakMinutes,
         zone
     ) {
         val startDateTime = selectedDate.atTime(LocalTime.of(startHour, startMinute))
@@ -2239,14 +2456,14 @@ internal fun QuickShiftFormContent(
         }
         val startMillis = startDateTime.atZone(zone).toInstant().toEpochMilli()
         val endMillis = endDateTime.atZone(zone).toInstant().toEpochMilli()
-        val totalMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(0L)
         val wageDetails = WageCalculator.calculateTotalEarned(
             startMillis = startMillis,
             endMillis = endMillis,
             hourlyRate = hourlyRate,
-            dayTypeStr = selectedDayType.name
+            dayTypeStr = selectedDayType.name,
+            breakMinutes = breakMinutes
         )
-        totalMinutes to wageDetails
+        wageDetails.regularBaseMinutes to wageDetails
     }
 
     val isDateAlreadyLogged = remember(selectedDate, blockedEpochDays) {
@@ -2383,6 +2600,36 @@ internal fun QuickShiftFormContent(
             }
         }
 
+        // 1-tap Unpaid meal break selector
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Meal break (unpaid)",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(0 to "None", 30 to "30m", 45 to "45m", 60 to "60m").forEach { (mins, label) ->
+                    QuickAddSelectChip(
+                        label = label,
+                        selected = breakMinutes == mins,
+                        onClick = { breakMinutes = mins },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
         if (isDateAlreadyLogged) {
             Row(
                 modifier = Modifier
@@ -2458,6 +2705,7 @@ internal fun QuickShiftFormContent(
                         )
                         val meta = buildList {
                             add(selectedDayType.shortLabel)
+                            if (breakMinutes > 0) add("${breakMinutes}m break")
                             if (computedShiftPreview.second.nightDiffPay > 0.004) add("Night diff")
                             if (computedShiftPreview.second.overtimePay > 0.004) add("OT")
                         }.joinToString(" · ")
@@ -2565,7 +2813,8 @@ internal fun QuickShiftFormContent(
                         endMinute,
                         shiftNote.trim(),
                         selectedDayType,
-                        (workdayCostText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                        (workdayCostText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                        breakMinutes
                     )
                 }
             }

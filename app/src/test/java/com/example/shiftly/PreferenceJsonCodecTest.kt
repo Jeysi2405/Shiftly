@@ -103,12 +103,22 @@ class PreferenceJsonCodecTest {
               {
                 "id": "n_retired",
                 "eventKey": "k1",
-                "type": "BILL_DUE",
-                "title": "Retired Bill",
+                "type": "LEGACY_UNKNOWN_ALERT",
+                "title": "Retired Alert",
                 "message": "Old type",
                 "timestampMillis": 1700000000000,
                 "isRead": false,
                 "hasShownToast": true
+              },
+              {
+                "id": "n_bill",
+                "eventKey": "k_bill",
+                "type": "BILL_DUE",
+                "title": "Bill due",
+                "message": "Internet due tomorrow",
+                "timestampMillis": 1700000002000,
+                "isRead": false,
+                "hasShownToast": false
               },
               {
                 "id": "n_valid",
@@ -129,9 +139,10 @@ class PreferenceJsonCodecTest {
         """.trimIndent()
 
         val decoded = PreferenceJsonCodec.decodeInAppNotifications(raw)
-        assertEquals(1, decoded.size)
-        assertEquals(InAppNotificationType.SHIFT_REMINDER, decoded[0].type)
-        assertEquals("Shift Reminder", decoded[0].title)
+        assertEquals(2, decoded.size)
+        assertEquals(InAppNotificationType.BILL_DUE, decoded[0].type)
+        assertEquals(InAppNotificationType.SHIFT_REMINDER, decoded[1].type)
+        assertEquals("Shift Reminder", decoded[1].title)
     }
 
     @Test

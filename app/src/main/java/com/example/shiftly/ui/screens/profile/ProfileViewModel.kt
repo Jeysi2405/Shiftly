@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.AppUpdateManager
+import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.utils.ReleaseLogEntry
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -17,8 +18,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,21 +64,39 @@ sealed interface ViewLogState {
 data class ProfileUiState(
     val notificationsEnabled: Boolean = true,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
-    val lastBackupMillis: Long = 0L
+    val lastBackupMillis: Long = 0L,
+    val currencySymbol: String = "₱",
+    val defaultHourlyRate: Double = 0.0,
+    val cutoffSchedule: CutoffSchedule = CutoffSchedule.SEMI_MONTHLY_1_15,
+    val defaultBreakMinutes: Int = 0,
+    val shiftReminderHour: Int = 12,
+    val appLockEnabled: Boolean = false,
+    val hasAppPin: Boolean = false
 )
 
 class ProfileViewModel(
     private val repository: ShiftlyRepository
 ) : ViewModel() {
 
-    val uiState: StateFlow<ProfileUiState> = repository.settingsSnapshot
-        .map { settings ->
-            ProfileUiState(
-                notificationsEnabled = settings.notificationsEnabled,
-                themeMode = settings.themeMode,
-                lastBackupMillis = settings.lastBackupMillis
-            )
-        }
+    val uiState: StateFlow<ProfileUiState> = combine(
+        repository.settingsSnapshot,
+        repository.currencySymbol,
+        repository.defaultHourlyRate,
+        repository.hasCardVaultPin
+    ) { settings, currency, hourlyRate, hasPin ->
+        ProfileUiState(
+            notificationsEnabled = settings.notificationsEnabled,
+            themeMode = settings.themeMode,
+            lastBackupMillis = settings.lastBackupMillis,
+            currencySymbol = currency,
+            defaultHourlyRate = hourlyRate,
+            cutoffSchedule = settings.cutoffSchedule,
+            defaultBreakMinutes = settings.defaultBreakMinutes,
+            shiftReminderHour = settings.shiftReminderHour,
+            appLockEnabled = settings.appLockEnabled,
+            hasAppPin = hasPin
+        )
+    }
         .flowOn(Dispatchers.IO)
         .stateIn(
             scope = viewModelScope,
@@ -88,6 +107,57 @@ class ProfileViewModel(
     fun setThemeMode(mode: AppThemeMode) {
         viewModelScope.launch {
             repository.updateThemeMode(mode)
+        }
+    }
+
+    fun setCurrencySymbol(symbol: String) {
+        viewModelScope.launch {
+            repository.updateCurrencySymbol(symbol)
+        }
+    }
+
+    fun setDefaultHourlyRate(rate: Double) {
+        viewModelScope.launch {
+            if (rate.isFinite() && rate > 0.0) {
+                repository.updateDefaultHourlyRate(rate)
+            }
+        }
+    }
+
+    fun setCutoffSchedule(schedule: CutoffSchedule) {
+        viewModelScope.launch {
+            repository.updateCutoffSchedule(schedule)
+        }
+    }
+
+    fun setDefaultBreakMinutes(minutes: Int) {
+        viewModelScope.launch {
+            repository.updateDefaultBreakMinutes(minutes)
+        }
+    }
+
+    fun setShiftReminderHour(hour24: Int) {
+        viewModelScope.launch {
+            repository.updateShiftReminderHour(hour24)
+        }
+    }
+
+    fun setAppLockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.updateAppLockEnabled(enabled)
+        }
+    }
+
+    fun saveAppPin(pin: String, onSaved: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.setCardVaultPin(pin)
+            onSaved()
+        }
+    }
+
+    fun verifyAppPin(pin: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            onResult(repository.verifyCardVaultPin(pin))
         }
     }
 

@@ -202,13 +202,13 @@ fun RecentActivityScreen(
             initialNote = targetShift.overtimeNote,
             initialDayType = initialDayType,
             initialWorkdayCost = targetShift.workdayCost,
+            initialBreakMinutes = targetShift.breakMinutes,
             isEditing = true,
             showPresets = false,
-            blockedEpochDays = state.loggedEpochDays - targetShift.dateEpochDay,
             onSavePreset = { _, _, _, _ -> },
             onDeletePreset = {},
             onDismiss = { editingShift = null },
-            onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost ->
+            onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost, breakMins ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.editShift(
                     shift = targetShift,
@@ -220,12 +220,11 @@ fun RecentActivityScreen(
                     dayType = dayType,
                     overtimeNote = note,
                     workdayCost = workdayCost,
+                    breakMinutes = breakMins,
                     onResult = { updated ->
                         if (updated) {
                             editingShift = null
                             onShowMessage("Shift updated")
-                        } else {
-                            onShowMessage("A shift is already logged for that date")
                         }
                     }
                 )
@@ -990,6 +989,9 @@ private fun RecentActivityDetailBottomSheet(
                 is RecentActivityItem.Shift -> {
                     add("Time" to item.timeRange)
                     add("Duration" to item.durationLabel)
+                    if (item.entity.breakMinutes > 0) {
+                        add("Meal break" to "${item.entity.breakMinutes}m unpaid")
+                    }
                     add("Day type" to item.dayTypeLabel)
                     add(
                         "Hourly rate" to if (balancesHidden) {

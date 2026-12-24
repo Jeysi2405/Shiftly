@@ -9,9 +9,11 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.shiftly.utils.CutoffSchedule
 import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
@@ -30,7 +32,9 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
 
 enum class InAppNotificationType {
     SHIFT_REMINDER,
-    SPLIT_BILL
+    SPLIT_BILL,
+    BILL_DUE,
+    LOAN_DUE
 }
 
 @Immutable
@@ -143,7 +147,12 @@ data class ShiftlySettingsSnapshot(
     val notificationsEnabled: Boolean = true,
     val shiftTimePresets: List<ShiftTimePreset> = DEFAULT_SHIFT_TIME_PRESETS,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
-    val lastBackupMillis: Long = 0L
+    val lastBackupMillis: Long = 0L,
+    val cutoffSchedule: CutoffSchedule = CutoffSchedule.SEMI_MONTHLY_1_15,
+    val defaultBreakMinutes: Int = 0,
+    val shiftReminderHour: Int = 12,
+    val thirteenthMonthBasicPayOnly: Boolean = true,
+    val appLockEnabled: Boolean = false
 ) {
     companion object {
         val DEFAULT_SHIFT_TIME_PRESETS: List<ShiftTimePreset> = emptyList()
@@ -440,6 +449,12 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_CARD_LOCK_PIN_HASH = stringPreferencesKey("card_lock_pin_hash")
         private val KEY_CARD_LOCK_PIN_SALT = stringPreferencesKey("card_lock_pin_salt")
         private val KEY_LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
+        private val KEY_CUTOFF_SCHEDULE = stringPreferencesKey("cutoff_schedule")
+        private val KEY_DEFAULT_BREAK_MINUTES = intPreferencesKey("default_break_minutes")
+        private val KEY_SHIFT_REMINDER_HOUR = intPreferencesKey("shift_reminder_hour")
+        private val KEY_THIRTEENTH_BASIC_ONLY = booleanPreferencesKey("thirteenth_month_basic_only")
+        private val KEY_APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
+        private val KEY_LAST_DUE_ALERT_DAY = longPreferencesKey("last_due_alert_notified_day")
     }
 
     private val safeData: Flow<Preferences> = context.dataStore.data.catch { exception ->
@@ -533,7 +548,12 @@ class UserPreferencesManager(private val context: Context) {
             notificationsEnabled = prefs[KEY_NOTIFICATIONS_ENABLED] ?: true,
             shiftTimePresets = PreferenceJsonCodec.decodeShiftTimePresets(prefs[KEY_SHIFT_TIME_PRESETS]),
             themeMode = AppThemeMode.fromStored(prefs[KEY_THEME_MODE]),
-            lastBackupMillis = prefs[KEY_LAST_BACKUP_MILLIS] ?: 0L
+            lastBackupMillis = prefs[KEY_LAST_BACKUP_MILLIS] ?: 0L,
+            cutoffSchedule = CutoffSchedule.fromStored(prefs[KEY_CUTOFF_SCHEDULE]),
+            defaultBreakMinutes = (prefs[KEY_DEFAULT_BREAK_MINUTES] ?: 0).coerceIn(0, 180),
+            shiftReminderHour = (prefs[KEY_SHIFT_REMINDER_HOUR] ?: 12).coerceIn(6, 22),
+            thirteenthMonthBasicPayOnly = prefs[KEY_THIRTEENTH_BASIC_ONLY] ?: true,
+            appLockEnabled = prefs[KEY_APP_LOCK_ENABLED] ?: false
         )
     }.distinctUntilChanged()
 
@@ -664,6 +684,55 @@ class UserPreferencesManager(private val context: Context) {
         }
     }
 
+    suspend fun getLastDueAlertDay(): Long {
+        val prefs = safeData.first()
+        return prefs[KEY_LAST_DUE_ALERT_DAY] ?: 0L
+    }
+
+    suspend fun markDueAlertNotified(epochDay: Long) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_LAST_DUE_ALERT_DAY] = epochDay
+        }
+    }
+
+    suspend fun setCurrencySymbol(symbol: String) {
+        val clean = symbol.trim()
+        if (clean.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            prefs[KEY_CURRENCY_SYMBOL] = clean
+        }
+    }
+
+    suspend fun setCutoffSchedule(schedule: CutoffSchedule) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_CUTOFF_SCHEDULE] = schedule.key
+        }
+    }
+
+    suspend fun setDefaultBreakMinutes(minutes: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_DEFAULT_BREAK_MINUTES] = minutes.coerceIn(0, 180)
+        }
+    }
+
+    suspend fun setShiftReminderHour(hour24: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_SHIFT_REMINDER_HOUR] = hour24.coerceIn(6, 22)
+        }
+    }
+
+    suspend fun setThirteenthMonthBasicPayOnly(basicOnly: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_THIRTEENTH_BASIC_ONLY] = basicOnly
+        }
+    }
+
+    suspend fun setAppLockEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_APP_LOCK_ENABLED] = enabled
+        }
+    }
+
     suspend fun setDefaultHourlyRate(rate: Double) {
         if (!rate.isFinite()) return
         context.dataStore.edit { prefs ->
@@ -744,6 +813,10 @@ class UserPreferencesManager(private val context: Context) {
                 prefs[KEY_NOTIFICATIONS_ENABLED] = settings.notificationsEnabled
                 prefs[KEY_SHIFT_TIME_PRESETS] = PreferenceJsonCodec.encodeShiftTimePresets(settings.shiftTimePresets)
                 prefs[KEY_THEME_MODE] = settings.themeMode.name
+                prefs[KEY_CUTOFF_SCHEDULE] = settings.cutoffSchedule.key
+                prefs[KEY_DEFAULT_BREAK_MINUTES] = settings.defaultBreakMinutes.coerceIn(0, 180)
+                prefs[KEY_SHIFT_REMINDER_HOUR] = settings.shiftReminderHour.coerceIn(6, 22)
+                prefs[KEY_THIRTEENTH_BASIC_ONLY] = settings.thirteenthMonthBasicPayOnly
             }
             if (iouEntries != null) {
                 prefs[KEY_IOU_ENTRIES] = PreferenceJsonCodec.encodeIouEntries(iouEntries)

@@ -63,13 +63,17 @@ import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
+import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
 import com.example.shiftly.ui.navigation.QuickLogShiftBottomSheet
 import com.example.shiftly.ui.navigation.Screen
+import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
+import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.WalletBalanceCalculator
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -83,18 +87,21 @@ import com.example.shiftly.ui.theme.GoogleSansFontFamily
 fun DutiesScreen(
     repository: ShiftlyRepository,
     onBack: () -> Unit = {},
+    onOpenWallets: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val viewModel: DutiesViewModel = viewModel(factory = DutiesViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val walletOptions = rememberQuickAddWalletOptions(repository)
     val haptics = LocalHapticFeedback.current
     val locale = LocalConfiguration.current.locales[0]
 
     var showLogShiftSheet by remember { mutableStateOf(false) }
     var showEditHourlyRateSheet by remember { mutableStateOf(false) }
-    var previewingShift by remember { mutableStateOf<ShiftEntity?>(null) }
+    var previewingDateEpochDay by remember { mutableStateOf<Long?>(null) }
     var editingShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var pendingDeleteShift by remember { mutableStateOf<ShiftEntity?>(null) }
+    var pendingDeposit by remember { mutableStateOf<Pair<Double, String>?>(null) }
 
     DutiesScreenContent(
         state = state,
@@ -105,13 +112,16 @@ fun DutiesScreen(
         },
         onEditHourlyRate = { showEditHourlyRateSheet = true },
         onToggleNetDeductions = viewModel::toggleShowNetAfterDeductions,
+        onDepositCutoff = { amount, label ->
+            pendingDeposit = amount to label
+        },
         onSelectMonth = { viewModel.selectCalendarMonth(it) },
         onSelectYear = { viewModel.selectCalendarYear(it) },
         onSelectMonthYear = { year, month -> viewModel.selectCalendarMonthYear(year, month) },
         onSelectCalendarDate = { clickedDate ->
-            val existingShift = state.shiftsByEpochDay[clickedDate.toEpochDay()]
-            if (existingShift != null) {
-                previewingShift = existingShift
+            val dayShifts = state.shiftsByEpochDay[clickedDate.toEpochDay()].orEmpty()
+            if (dayShifts.isNotEmpty()) {
+                previewingDateEpochDay = clickedDate.toEpochDay()
             } else {
                 viewModel.setDutyDate(clickedDate)
                 showLogShiftSheet = true
@@ -120,6 +130,29 @@ fun DutiesScreen(
         onEditShift = { editingShift = it },
         onDeleteShift = { pendingDeleteShift = it }
     )
+
+    pendingDeposit?.let { (depositAmount, depositLabel) ->
+        val defaultWalletKey = walletOptions.firstOrNull { it.isCard }?.key
+            ?: walletOptions.firstOrNull()?.key
+            ?: WalletBalanceCalculator.DEFAULT_CASH_WALLET_KEY
+        QuickAddWalletPickerSheet(
+            wallets = walletOptions,
+            selectedWalletKey = defaultWalletKey,
+            currencySymbol = state.currencySymbol,
+            enteredAmount = 0.0,
+            title = "Deposit to wallet",
+            onSelect = { chosen ->
+                viewModel.depositPaydayToWallet(chosen.key, depositAmount, depositLabel)
+                pendingDeposit = null
+                onShowMessage("Deposited ${formatHomeCurrency(state.currencySymbol, depositAmount)} to ${chosen.displayName}")
+            },
+            onAddWallet = {
+                pendingDeposit = null
+                onOpenWallets()
+            },
+            onDismiss = { pendingDeposit = null }
+        )
+    }
 
     if (showEditHourlyRateSheet) {
         EditHourlyRateBottomSheet(
@@ -140,13 +173,7 @@ fun DutiesScreen(
             hourlyRate = state.defaultHourlyRate,
             currencySymbol = state.currencySymbol,
             savedPresets = state.shiftTimePresets,
-            blockedEpochDays = state.loggedEpochDays,
-            onSwitchToEdit = { duplicateDate ->
-                state.shiftsByEpochDay[duplicateDate.toEpochDay()]?.let { existing ->
-                    showLogShiftSheet = false
-                    editingShift = existing
-                }
-            },
+            defaultBreakMinutes = state.defaultBreakMinutes,
             onSavePreset = { sH, sM, eH, eM ->
                 viewModel.saveShiftTimePreset(sH, sM, eH, eM)
                 onShowMessage("Scheduled time saved")
@@ -156,7 +183,7 @@ fun DutiesScreen(
                 onShowMessage("Scheduled time deleted")
             },
             onDismiss = { showLogShiftSheet = false },
-            onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost ->
+            onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost, breakMins ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.logManualShift(
                     date = date,
@@ -167,12 +194,11 @@ fun DutiesScreen(
                     overtimeNote = note,
                     dayType = dayType,
                     workdayCost = workdayCost,
+                    breakMinutes = breakMins,
                     onResult = { saved ->
                         if (saved) {
                             showLogShiftSheet = false
                             onShowMessage("Shift logged")
-                        } else {
-                            onShowMessage("A shift is already logged for this date")
                         }
                     }
                 )
@@ -180,20 +206,30 @@ fun DutiesScreen(
         )
     }
 
-    previewingShift?.let { shiftToPreview ->
-        ShiftDayPreviewBottomSheet(
-            shift = shiftToPreview,
-            currencySymbol = state.currencySymbol,
-            onEdit = {
-                previewingShift = null
-                editingShift = shiftToPreview
-            },
-            onDelete = {
-                previewingShift = null
-                pendingDeleteShift = shiftToPreview
-            },
-            onDismiss = { previewingShift = null }
-        )
+    previewingDateEpochDay?.let { epochDay ->
+        val shiftsForDay = state.shiftsByEpochDay[epochDay].orEmpty()
+        if (shiftsForDay.isEmpty()) {
+            previewingDateEpochDay = null
+        } else {
+            ShiftDayPreviewBottomSheet(
+                shifts = shiftsForDay,
+                currencySymbol = state.currencySymbol,
+                onEdit = { target ->
+                    previewingDateEpochDay = null
+                    editingShift = target
+                },
+                onDelete = { target ->
+                    previewingDateEpochDay = null
+                    pendingDeleteShift = target
+                },
+                onAddAnotherShift = {
+                    previewingDateEpochDay = null
+                    viewModel.setDutyDate(LocalDate.ofEpochDay(epochDay))
+                    showLogShiftSheet = true
+                },
+                onDismiss = { previewingDateEpochDay = null }
+            )
+        }
     }
 
     editingShift?.let { targetShift ->
@@ -222,9 +258,9 @@ fun DutiesScreen(
             initialNote = targetShift.overtimeNote,
             initialDayType = initialDayType,
             initialWorkdayCost = targetShift.workdayCost,
+            initialBreakMinutes = targetShift.breakMinutes,
             isEditing = true,
             showPresets = false,
-            blockedEpochDays = state.loggedEpochDays - targetShift.dateEpochDay,
             onSavePreset = { sH, sM, eH, eM ->
                 viewModel.saveShiftTimePreset(sH, sM, eH, eM)
                 onShowMessage("Scheduled time saved")
@@ -234,7 +270,7 @@ fun DutiesScreen(
                 onShowMessage("Scheduled time deleted")
             },
             onDismiss = { editingShift = null },
-            onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost ->
+            onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost, breakMins ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.editShift(
                     shift = targetShift,
@@ -246,12 +282,11 @@ fun DutiesScreen(
                     dayType = dayType,
                     overtimeNote = note,
                     workdayCost = workdayCost,
+                    breakMinutes = breakMins,
                     onResult = { updated ->
                         if (updated) {
                             editingShift = null
                             onShowMessage("Shift updated")
-                        } else {
-                            onShowMessage("A shift is already logged for that date")
                         }
                     }
                 )
@@ -285,6 +320,7 @@ fun DutiesScreenContent(
     onOpenNewShift: () -> Unit = {},
     onEditHourlyRate: () -> Unit = {},
     onToggleNetDeductions: (Boolean) -> Unit = {},
+    onDepositCutoff: ((amount: Double, label: String) -> Unit)? = null,
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
     onSelectMonthYear: ((year: Int, monthValue: Int) -> Unit)? = null,
@@ -360,7 +396,8 @@ fun DutiesScreenContent(
                         displayedMonth = state.displayedMonth,
                         governmentDeductionsTotal = state.governmentDeductionsTotal,
                         showNetAfterDeductions = state.showNetAfterDeductions,
-                        balancesHidden = state.balancesHidden
+                        balancesHidden = state.balancesHidden,
+                        onDepositCutoff = onDepositCutoff
                     )
                 }
             }
@@ -587,7 +624,7 @@ private fun DutiesLogShiftSheetPreview() {
                                 initialStartHour24 = 22,
                                 initialEndHour24 = 8,
                                 onDismiss = {},
-                                onSave = { _, _, _, _, _, _, _, _ -> }
+                                onSave = { _, _, _, _, _, _, _, _, _ -> }
                             )
                         }
                     }
@@ -664,7 +701,7 @@ private fun DutiesHistoryFilledPreview() {
         ),
         secondCutoffIncome = DutiesCutoffIncome(),
         loggedEpochDays = setOf(day1.toEpochDay(), day2.toEpochDay(), day3.toEpochDay()),
-        shiftsByEpochDay = sampleShifts.associateBy { it.dateEpochDay },
+        shiftsByEpochDay = sampleShifts.groupBy { it.dateEpochDay },
         displayedShifts = sampleShifts
     )
 

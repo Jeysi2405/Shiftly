@@ -702,8 +702,17 @@ fun WalletsScreen(
                                             .padding(end = 12.dp),
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
+                                        val isPayrollDeposit = tx.fromWallet.equals(
+                                            ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE,
+                                            ignoreCase = true
+                                        )
+                                        val transferTitle = if (isPayrollDeposit) {
+                                            "Payday → ${WalletBalanceCalculator.displayWalletLabel(tx.toWallet)}"
+                                        } else {
+                                            "${WalletBalanceCalculator.displayWalletLabel(tx.fromWallet)} → ${WalletBalanceCalculator.displayWalletLabel(tx.toWallet)}"
+                                        }
                                         Text(
-                                            text = "${tx.fromWallet} → ${tx.toWallet}",
+                                            text = transferTitle,
                                             style = MaterialTheme.typography.titleSmall.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
@@ -724,18 +733,22 @@ fun WalletsScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
+                                    val isPayroll = tx.fromWallet.equals(
+                                        ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE,
+                                        ignoreCase = true
+                                    )
                                     Text(
                                         text = if (state.balancesHidden) {
                                             maskedText
                                         } else {
-                                            formatHomeCurrency(cleanSymbol, tx.amount)
+                                            formatHomeCurrency(cleanSymbol, tx.amount, showPlus = isPayroll)
                                         },
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp
                                         ).tabular(),
-                                        color = colors.textPrimary
+                                        color = if (isPayroll) colors.mintTextOnSurface else colors.textPrimary
                                     )
                                 }
 

@@ -301,7 +301,8 @@ class HomeViewModel(
         val splitSummary = SplitBillMath.summarizeFriendsOwed(splitBills)
         val cutoffSummary = CutoffCalculator.summarizeCutoffShifts(
             shifts = shifts,
-            referenceDate = today
+            referenceDate = today,
+            schedule = settings.cutoffSchedule
         )
 
         val formatters = formattersFor(Locale.getDefault())

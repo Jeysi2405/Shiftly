@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,14 +64,19 @@ import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
+import com.example.shiftly.ui.screens.CardVaultPinSheet
+import com.example.shiftly.ui.screens.canUseBiometrics
+import com.example.shiftly.ui.screens.launchBiometricPrompt
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.AppUpdateManager
+import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -86,7 +92,67 @@ private enum class ActiveSettingsSheet {
     LEGAL_TERMS,
     LEGAL_PRIVACY,
     LEGAL_DISCLAIMER,
-    VIEW_LOG
+    VIEW_LOG,
+    CURRENCY,
+    HOURLY_RATE,
+    CUTOFF_SCHEDULE,
+    DEFAULT_BREAK,
+    SHIFT_REMINDER_TIME
+}
+
+private enum class SettingsPinFlow {
+    ENABLE_APP_LOCK,
+    VERIFY_BEFORE_CHANGE,
+    CREATE_NEW_PIN
+}
+
+private val CURRENCY_OPTIONS = listOf(
+    SettingsPickerOption("₱", "₱ · Philippine Peso", "PHP"),
+    SettingsPickerOption("$", "$ · US Dollar", "USD"),
+    SettingsPickerOption("€", "€ · Euro", "EUR"),
+    SettingsPickerOption("£", "£ · British Pound", "GBP"),
+    SettingsPickerOption("¥", "¥ · Japanese Yen", "JPY"),
+    SettingsPickerOption("S$", "S$ · Singapore Dollar", "SGD"),
+    SettingsPickerOption("A$", "A$ · Australian Dollar", "AUD"),
+    SettingsPickerOption("₩", "₩ · South Korean Won", "KRW")
+)
+
+private val DEFAULT_BREAK_OPTIONS = listOf(
+    SettingsPickerOption(0, "None", "No automatic meal break deduction"),
+    SettingsPickerOption(30, "30 min unpaid", "Deduct 30 minutes per shift"),
+    SettingsPickerOption(45, "45 min unpaid", "Deduct 45 minutes per shift"),
+    SettingsPickerOption(60, "60 min unpaid", "Deduct 1 hour per shift")
+)
+
+private val REMINDER_HOUR_OPTIONS = listOf(
+    SettingsPickerOption(8, "8:00 AM"),
+    SettingsPickerOption(10, "10:00 AM"),
+    SettingsPickerOption(12, "12:00 PM"),
+    SettingsPickerOption(14, "2:00 PM"),
+    SettingsPickerOption(17, "5:00 PM"),
+    SettingsPickerOption(19, "7:00 PM"),
+    SettingsPickerOption(20, "8:00 PM"),
+    SettingsPickerOption(21, "9:00 PM")
+)
+
+private fun formatReminderHour(hour24: Int): String {
+    val normalized = hour24.coerceIn(0, 23)
+    val amPm = if (normalized >= 12) "PM" else "AM"
+    val h12 = when {
+        normalized == 0 -> 12
+        normalized > 12 -> normalized - 12
+        else -> normalized
+    }
+    return "$h12:00 $amPm"
+}
+
+private fun formatBreakOption(minutes: Int): String = when {
+    minutes <= 0 -> "None"
+    else -> "$minutes min unpaid"
+}
+
+private fun formatCurrencyOption(symbol: String): String {
+    return CURRENCY_OPTIONS.firstOrNull { it.value == symbol }?.title ?: symbol
 }
 
 @Composable
@@ -109,6 +175,7 @@ fun ProfileScreen(
     var lastAutoShownUpdateVersion by remember { mutableStateOf<String?>(null) }
     var showCsvExportPicker by remember { mutableStateOf(false) }
     var showRestoreConfirmSheet by remember { mutableStateOf(false) }
+    var activePinFlow by remember { mutableStateOf<SettingsPinFlow?>(null) }
     var pendingNotificationAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     LaunchedEffect(installedVersion) {
@@ -298,8 +365,71 @@ fun ProfileScreen(
         },
         onExportBackup = triggerBackupShare,
         onExportCsv = { showCsvExportPicker = true },
-        onRestoreBackup = { showRestoreConfirmSheet = true }
+        onRestoreBackup = { showRestoreConfirmSheet = true },
+        onToggleAppLock = { enabled ->
+            if (enabled) {
+                if (state.hasAppPin) {
+                    viewModel.setAppLockEnabled(true)
+                    onShowMessage("App lock turned on")
+                } else {
+                    activePinFlow = SettingsPinFlow.ENABLE_APP_LOCK
+                }
+            } else {
+                viewModel.setAppLockEnabled(false)
+                onShowMessage("App lock turned off")
+            }
+        },
+        onChangePin = {
+            activePinFlow = if (state.hasAppPin) {
+                SettingsPinFlow.VERIFY_BEFORE_CHANGE
+            } else {
+                SettingsPinFlow.CREATE_NEW_PIN
+            }
+        }
     )
+
+    activePinFlow?.let { flow ->
+        val biometricsAvailable = remember(context) { canUseBiometrics(context) }
+        val isVerifyStep = flow == SettingsPinFlow.VERIFY_BEFORE_CHANGE
+        key(flow) {
+            CardVaultPinSheet(
+                hasExistingPin = isVerifyStep,
+                onDismiss = { activePinFlow = null },
+                onCreatePin = { newPin ->
+                    viewModel.saveAppPin(newPin) {
+                        if (flow == SettingsPinFlow.ENABLE_APP_LOCK) {
+                            viewModel.setAppLockEnabled(true)
+                            onShowMessage("PIN saved and app lock turned on")
+                        } else {
+                            onShowMessage("PIN updated")
+                        }
+                        activePinFlow = null
+                    }
+                },
+                onVerifyPin = { enteredPin, onResult ->
+                    viewModel.verifyAppPin(enteredPin) { ok ->
+                        onResult(ok)
+                        if (ok) {
+                            activePinFlow = SettingsPinFlow.CREATE_NEW_PIN
+                        }
+                    }
+                },
+                onUseBiometrics = if (isVerifyStep && biometricsAvailable) {
+                    {
+                        launchBiometricPrompt(
+                            context = context,
+                            title = "Verify identity",
+                            subtitle = "Confirm to change your PIN",
+                            onSuccess = { activePinFlow = SettingsPinFlow.CREATE_NEW_PIN },
+                            onFallbackPin = {}
+                        )
+                    }
+                } else {
+                    null
+                }
+            )
+        }
+    }
 
     if (showRestoreConfirmSheet) {
         RestoreBackupConfirmSheet(
@@ -390,6 +520,76 @@ fun ProfileScreen(
             )
         }
 
+        ActiveSettingsSheet.CURRENCY -> {
+            SettingsOptionPickerSheet(
+                title = "Currency",
+                options = CURRENCY_OPTIONS,
+                selectedValue = state.currencySymbol,
+                onSelect = { symbol ->
+                    viewModel.setCurrencySymbol(symbol)
+                    onShowMessage("Currency updated to $symbol")
+                },
+                onDismiss = { activeSheet = null }
+            )
+        }
+
+        ActiveSettingsSheet.HOURLY_RATE -> {
+            SettingsHourlyRateSheet(
+                currentRate = state.defaultHourlyRate,
+                currencySymbol = state.currencySymbol,
+                onSave = { rate ->
+                    viewModel.setDefaultHourlyRate(rate)
+                    onShowMessage("Hourly rate updated")
+                },
+                onDismiss = { activeSheet = null }
+            )
+        }
+
+        ActiveSettingsSheet.CUTOFF_SCHEDULE -> {
+            SettingsOptionPickerSheet(
+                title = "Cutoff schedule",
+                options = CutoffSchedule.entries.map { schedule ->
+                    SettingsPickerOption(
+                        value = schedule,
+                        title = schedule.label,
+                        subtitle = schedule.subtitle
+                    )
+                },
+                selectedValue = state.cutoffSchedule,
+                onSelect = { schedule ->
+                    viewModel.setCutoffSchedule(schedule)
+                    onShowMessage("Cutoff schedule set to ${schedule.label}")
+                },
+                onDismiss = { activeSheet = null }
+            )
+        }
+
+        ActiveSettingsSheet.DEFAULT_BREAK -> {
+            SettingsOptionPickerSheet(
+                title = "Default meal break",
+                options = DEFAULT_BREAK_OPTIONS,
+                selectedValue = state.defaultBreakMinutes,
+                onSelect = { minutes ->
+                    viewModel.setDefaultBreakMinutes(minutes)
+                    onShowMessage("Default meal break updated")
+                },
+                onDismiss = { activeSheet = null }
+            )
+        }
+
+        ActiveSettingsSheet.SHIFT_REMINDER_TIME -> {
+            SettingsOptionPickerSheet(
+                title = "Shift reminder time",
+                options = REMINDER_HOUR_OPTIONS,
+                selectedValue = state.shiftReminderHour,
+                onSelect = { hour24 ->
+                    viewModel.setShiftReminderHour(hour24)
+                    onShowMessage("Shift reminder set to ${formatReminderHour(hour24)}")
+                },
+                onDismiss = { activeSheet = null }
+            )
+        }
+
         null -> Unit
     }
 }
@@ -411,6 +611,8 @@ private fun SettingsScreenContent(
     onExportBackup: () -> Unit = {},
     onExportCsv: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
+    onToggleAppLock: (Boolean) -> Unit = {},
+    onChangePin: () -> Unit = {},
     listState: LazyListState = rememberLazyListState()
 ) {
     val colors = ShiftlyColors.current
@@ -482,7 +684,7 @@ private fun SettingsScreenContent(
                     ),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Grouped Preferences (Appearance + Notifications) with outside label
+                    // Grouped Preferences (Appearance + Notifications + Currency) with outside label
                     item(key = "settings_preferences_group", contentType = "grouped_rows") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
@@ -510,6 +712,103 @@ private fun SettingsScreenContent(
                                     onCheckedChange = onToggleAllNotifications,
                                     onRowClick = { onToggleAllNotifications(!state.notificationsEnabled) }
                                 )
+                                if (state.notificationsEnabled) {
+                                    SettingsGroupDivider()
+                                    ProfilePitchBlackRow(
+                                        icon = PhosphorIcons.AccessTime,
+                                        title = "Shift reminder time",
+                                        subtitle = formatReminderHour(state.shiftReminderHour),
+                                        onClick = { onOpenSheet(ActiveSettingsSheet.SHIFT_REMINDER_TIME) }
+                                    )
+                                }
+                                SettingsGroupDivider()
+                                ProfilePitchBlackRow(
+                                    icon = PhosphorIcons.AccountBalanceWallet,
+                                    title = "Currency",
+                                    subtitle = formatCurrencyOption(state.currencySymbol),
+                                    onClick = { onOpenSheet(ActiveSettingsSheet.CURRENCY) }
+                                )
+                            }
+                        }
+                    }
+
+                    // Work & pay settings
+                    item(key = "settings_work_pay_group", contentType = "grouped_rows") {
+                        val hourlyRateSubtitle = if (state.defaultHourlyRate > 0.0) {
+                            String.format(locale, "%s%,.2f / hr", state.currencySymbol, state.defaultHourlyRate)
+                        } else {
+                            "Not set"
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Work & pay",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary,
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .semantics { heading() }
+                            )
+                            SettingsOutlinedGroupBox {
+                                ProfilePitchBlackRow(
+                                    icon = PhosphorIcons.Payments,
+                                    title = "Hourly rate",
+                                    subtitle = hourlyRateSubtitle,
+                                    onClick = { onOpenSheet(ActiveSettingsSheet.HOURLY_RATE) }
+                                )
+                                SettingsGroupDivider()
+                                ProfilePitchBlackRow(
+                                    icon = PhosphorIcons.CalendarMonth,
+                                    title = "Cutoff schedule",
+                                    subtitle = state.cutoffSchedule.label,
+                                    onClick = { onOpenSheet(ActiveSettingsSheet.CUTOFF_SCHEDULE) }
+                                )
+                                SettingsGroupDivider()
+                                ProfilePitchBlackRow(
+                                    icon = PhosphorIcons.Restaurant,
+                                    title = "Default meal break",
+                                    subtitle = formatBreakOption(state.defaultBreakMinutes),
+                                    onClick = { onOpenSheet(ActiveSettingsSheet.DEFAULT_BREAK) }
+                                )
+                            }
+                        }
+                    }
+
+                    // Security settings (App Lock + Change PIN)
+                    item(key = "settings_security_group", contentType = "grouped_rows") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Security",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary,
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .semantics { heading() }
+                            )
+                            SettingsOutlinedGroupBox {
+                                ProfilePitchBlackSwitchRow(
+                                    icon = PhosphorIcons.Fingerprint,
+                                    title = "App lock",
+                                    checked = state.appLockEnabled,
+                                    onCheckedChange = onToggleAppLock,
+                                    onRowClick = { onToggleAppLock(!state.appLockEnabled) }
+                                )
+                                if (state.hasAppPin) {
+                                    SettingsGroupDivider()
+                                    ProfilePitchBlackRow(
+                                        icon = PhosphorIcons.Edit,
+                                        title = "Change PIN",
+                                        subtitle = "Shared by app lock and card vault",
+                                        onClick = onChangePin
+                                    )
+                                }
                             }
                         }
                     }

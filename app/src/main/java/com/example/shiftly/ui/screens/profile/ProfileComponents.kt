@@ -1943,3 +1943,203 @@ fun RestoreBackupConfirmSheet(
         onConfirm = onConfirm
     )
 }
+
+data class SettingsPickerOption<T>(
+    val value: T,
+    val title: String,
+    val subtitle: String? = null
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> SettingsOptionPickerSheet(
+    title: String,
+    options: List<SettingsPickerOption<T>>,
+    selectedValue: T,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+
+    com.example.shiftly.ui.components.ShiftlyModalBottomSheet(onDismiss = onDismiss) {
+        com.example.shiftly.ui.components.ShiftlySheetHeader(
+            title = title,
+            trailingContent = {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Close",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        )
+
+        Surface(
+            shape = ShiftlyShapes.Card,
+            color = colors.inputSurface,
+            shadowElevation = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ShiftlyShapes.Card)
+                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(6.dp)
+            ) {
+                options.forEach { option ->
+                    val isSelected = option.value == selectedValue
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
+                            .clip(ShiftlyShapes.Control)
+                            .background(
+                                color = if (isSelected) colors.azurePrimary else Color.Transparent,
+                                shape = ShiftlyShapes.Control
+                            )
+                            .shiftlyPressClickable(role = Role.RadioButton) {
+                                haptics.lightTick()
+                                onSelect(option.value)
+                                onDismiss()
+                            }
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .semantics(mergeDescendants = true) {
+                                selected = isSelected
+                            },
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = option.title,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 15.sp
+                                ).tabular(),
+                                color = if (isSelected) colors.onAccent else colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (!option.subtitle.isNullOrBlank()) {
+                                Text(
+                                    text = option.subtitle,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Normal,
+                                        fontSize = 12.sp
+                                    ).tabular(),
+                                    color = if (isSelected) colors.onAccent.copy(alpha = 0.85f) else colors.textMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        if (isSelected) {
+                            Icon(
+                                imageVector = PhosphorIcons.Check,
+                                contentDescription = "Selected",
+                                tint = colors.onAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsHourlyRateSheet(
+    currentRate: Double,
+    currencySymbol: String,
+    onSave: (Double) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    var rateText by remember(currentRate) {
+        mutableStateOf(
+            if (currentRate > 0.0) {
+                com.example.shiftly.utils.ShiftlyFormatters.formatEditableDecimal(currentRate)
+            } else {
+                ""
+            }
+        )
+    }
+    val parsedRate = rateText.replace(",", "").trim().toDoubleOrNull()
+    val canSave = parsedRate != null && parsedRate.isFinite() && parsedRate > 0.0
+
+    com.example.shiftly.ui.components.ShiftlyModalBottomSheet(onDismiss = onDismiss) {
+        com.example.shiftly.ui.components.ShiftlySheetHeader(
+            title = "Default hourly rate",
+            trailingContent = {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Close",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        )
+
+        com.example.shiftly.ui.components.ShiftlyFormTextField(
+            value = rateText,
+            onValueChange = { raw ->
+                val cleaned = raw.filter { it.isDigit() || it == '.' }
+                if (cleaned.count { it == '.' } <= 1) {
+                    rateText = cleaned
+                }
+            },
+            label = "Hourly rate",
+            placeholder = "e.g. 96.38",
+            leadingPrefix = currencySymbol,
+            keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+            isTabular = true
+        )
+
+        Text(
+            text = "Applied to new shifts. Existing logged shifts keep their saved rate.",
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontSize = 12.sp
+            ),
+            color = colors.textMuted
+        )
+
+        ShiftlyBlueSaveButton(
+            text = "Save rate",
+            enabled = canSave,
+            onClick = {
+                val value = parsedRate ?: return@ShiftlyBlueSaveButton
+                haptics.lightTick()
+                onSave(value)
+                onDismiss()
+            }
+        )
+    }
+}

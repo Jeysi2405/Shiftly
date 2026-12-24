@@ -16,6 +16,7 @@ import com.example.shiftly.data.local.WalletEntity
 import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.local.normalizedOrNull
 import com.example.shiftly.data.local.toInstallmentLoanEntity
+import com.example.shiftly.utils.CutoffSchedule
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
@@ -130,6 +131,10 @@ object BackupCodec {
                         put("notificationsEnabled", s.notificationsEnabled)
                         put("shiftTimePresets", JSONArray(PreferenceJsonCodec.encodeShiftTimePresets(s.shiftTimePresets)))
                         put("themeMode", s.themeMode.name)
+                        put("cutoffSchedule", s.cutoffSchedule.key)
+                        put("defaultBreakMinutes", s.defaultBreakMinutes.coerceIn(0, 180))
+                        put("shiftReminderHour", s.shiftReminderHour.coerceIn(6, 22))
+                        put("thirteenthMonthBasicPayOnly", s.thirteenthMonthBasicPayOnly)
                     }
                 )
             }
@@ -210,6 +215,7 @@ object BackupCodec {
                                 put("overtimeNote", s.overtimeNote)
                                 put("dayType", s.dayType)
                                 put("workdayCost", s.workdayCost)
+                                put("breakMinutes", s.breakMinutes.coerceIn(0, 360))
                             }
                         )
                     }
@@ -408,7 +414,11 @@ object BackupCodec {
                 shiftTimePresets = PreferenceJsonCodec.decodeShiftTimePresets(
                     s.optJSONArray("shiftTimePresets")?.toString()
                 ),
-                themeMode = AppThemeMode.fromStored(s.optString("themeMode", AppThemeMode.DARK.name))
+                themeMode = AppThemeMode.fromStored(s.optString("themeMode", AppThemeMode.DARK.name)),
+                cutoffSchedule = CutoffSchedule.fromStored(s.optString("cutoffSchedule", CutoffSchedule.SEMI_MONTHLY_1_15.key)),
+                defaultBreakMinutes = s.optInt("defaultBreakMinutes", 0).coerceIn(0, 180),
+                shiftReminderHour = s.optInt("shiftReminderHour", 12).coerceIn(6, 22),
+                thirteenthMonthBasicPayOnly = s.optBoolean("thirteenthMonthBasicPayOnly", true)
             )
         }
 
@@ -514,7 +524,8 @@ object BackupCodec {
                         overtimeNote = obj.optString("overtimeNote", ""),
                         dayType = obj.optString("dayType", "ORDINARY"),
                         workdayCost = obj.optDouble("workdayCost", 0.0)
-                            .takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                            .takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                        breakMinutes = obj.optInt("breakMinutes", 0).coerceIn(0, 360)
                     )
                 )
             }
@@ -869,6 +880,9 @@ object BackupCodec {
         }
         return out.toByteArray()
     }
+
+    fun shiftSignature(s: ShiftEntity): String =
+        "${s.dateEpochDay}|${s.timeInMillis}|${s.timeOutMillis}"
 
     fun expenseSignature(e: ExpenseEntity): String =
         "${e.dateEpochDay}|${e.title.trim().lowercase()}|${(e.amount * 100.0).roundToLong()}|${e.category.trim().lowercase()}"

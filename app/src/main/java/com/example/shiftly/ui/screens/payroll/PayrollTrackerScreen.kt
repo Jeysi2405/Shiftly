@@ -64,6 +64,7 @@ import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
+import com.example.shiftly.utils.WageCalculator
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -108,6 +109,7 @@ data class PayrollTrackerUiState(
     val ytdBasicPay: Double = 0.0,
     val accruedThirteenthMonth: Double = 0.0,
     val projectedYearEndPayout: Double = 0.0,
+    val useBasicPayOnly: Boolean = true,
     val monthlyBreakdown: List<MonthlyThirteenthItem> = emptyList(),
     val deductions: GovernmentDeductionsConfig = GovernmentDeductionsConfig()
 )
@@ -122,18 +124,27 @@ class PayrollTrackerViewModel(
         repository.currencySymbol,
         repository.allShifts,
         repository.governmentDeductions,
+        repository.settingsSnapshot,
         selectedYearFlow
-    ) { currency, shifts, deductions, year ->
+    ) { currency, shifts, deductions, settings, year ->
         val locale = Locale.getDefault()
+        val basicOnly = settings.thirteenthMonthBasicPayOnly
         val yearShifts = shifts.filter { LocalDate.ofEpochDay(it.dateEpochDay).year == year }
-        val ytdBasic = yearShifts.sumOf { it.totalEarned.coerceAtLeast(0.0) }
+        fun shiftPayContribution(shift: com.example.shiftly.data.local.ShiftEntity): Double =
+            if (basicOnly) {
+                WageCalculator.computeBasicPayForShift(shift.durationMinutes, shift.lockedHourlyRate)
+            } else {
+                shift.totalEarned.coerceAtLeast(0.0)
+            }
+
+        val ytdBasic = yearShifts.sumOf(::shiftPayContribution)
         val accrued = ytdBasic / 12.0
 
         val monthlyTotals = DoubleArray(13)
         yearShifts.forEach { shift ->
             val m = LocalDate.ofEpochDay(shift.dateEpochDay).monthValue
             if (m in 1..12) {
-                monthlyTotals[m] += shift.totalEarned.coerceAtLeast(0.0)
+                monthlyTotals[m] += shiftPayContribution(shift)
             }
         }
         val activeMonths = (1..12).count { monthlyTotals[it] > 0.0 }
@@ -163,6 +174,7 @@ class PayrollTrackerViewModel(
             ytdBasicPay = ytdBasic,
             accruedThirteenthMonth = accrued,
             projectedYearEndPayout = projected,
+            useBasicPayOnly = basicOnly,
             monthlyBreakdown = breakdown,
             deductions = deductions
         )
@@ -176,6 +188,12 @@ class PayrollTrackerViewModel(
 
     fun selectYear(year: Int) {
         selectedYearFlow.value = year
+    }
+
+    fun setUseBasicPayOnly(basicOnly: Boolean) {
+        viewModelScope.launch {
+            repository.updateThirteenthMonthBasicPayOnly(basicOnly)
+        }
     }
 
     fun saveDeductions(config: GovernmentDeductionsConfig) {
@@ -295,18 +313,24 @@ fun PayrollTrackerScreen(
                 // Hero summary card with label outside top-left
                 item(key = "thirteenth_summary") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "Accrued 13th month · ${state.selectedYear}",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ).tabular(),
-                            color = colors.textSecondary,
+                        Row(
                             modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .semantics { heading() }
-                        )
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Accrued 13th month · ${state.selectedYear}",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ).tabular(),
+                                color = colors.textSecondary,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                        }
 
                         Column(
                             modifier = Modifier
@@ -315,33 +339,83 @@ fun PayrollTrackerScreen(
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            val heroStyle = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 32.sp,
-                                lineHeight = 38.sp
-                            ).tabular()
-                            if (balancesHidden) {
-                                Text(
-                                    text = PAYROLL_MASKED_AMOUNT,
-                                    style = heroStyle,
-                                    color = colors.textPrimary
-                                )
-                            } else {
-                                Text(
-                                    text = buildHeroCurrencyAnnotatedString(
-                                        formattedAmount = formatHomeCurrency(
-                                            state.currencySymbol,
-                                            state.accruedThirteenthMonth
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val heroStyle = MaterialTheme.typography.displayMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 32.sp,
+                                    lineHeight = 38.sp
+                                ).tabular()
+                                if (balancesHidden) {
+                                    Text(
+                                        text = PAYROLL_MASKED_AMOUNT,
+                                        style = heroStyle,
+                                        color = colors.textPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                } else {
+                                    Text(
+                                        text = buildHeroCurrencyAnnotatedString(
+                                            formattedAmount = formatHomeCurrency(
+                                                state.currencySymbol,
+                                                state.accruedThirteenthMonth
+                                            ),
+                                            style = heroStyle,
+                                            decimalColor = colors.textMuted
                                         ),
                                         style = heroStyle,
-                                        decimalColor = colors.textMuted
-                                    ),
-                                    style = heroStyle,
-                                    color = if (state.accruedThirteenthMonth > 0.004) colors.mintInk else colors.textPrimary,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
+                                        color = if (state.accruedThirteenthMonth > 0.004) colors.mintInk else colors.textPrimary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 10.dp)
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(colors.inputSurface, CircleShape)
+                                        .padding(3.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    listOf(true to "Basic", false to "Total").forEach { (isBasic, label) ->
+                                        val selected = state.useBasicPayOnly == isBasic
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (selected) colors.azurePrimary else Color.Transparent,
+                                                    CircleShape
+                                                )
+                                                .shiftlyPressClickable(role = Role.RadioButton) {
+                                                    if (!selected) {
+                                                        haptics.lightTick()
+                                                        viewModel.setUseBasicPayOnly(isBasic)
+                                                    }
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                    fontSize = 12.sp
+                                                ),
+                                                color = if (selected) colors.onAccent else colors.textSecondary,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
                             }
 
                             Box(
@@ -357,7 +431,7 @@ fun PayrollTrackerScreen(
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "YTD shift pay",
+                                        text = if (state.useBasicPayOnly) "YTD basic pay" else "YTD total pay",
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontSize = 12.sp
@@ -606,7 +680,7 @@ fun PayrollTrackerScreen(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = "Basic pay ${formatPayrollAmount(state.currencySymbol, item.basicPay, balancesHidden)}",
+                                                text = "${if (state.useBasicPayOnly) "Basic" else "Total"} pay ${formatPayrollAmount(state.currencySymbol, item.basicPay, balancesHidden)}",
                                                 style = MaterialTheme.typography.bodySmall.copy(
                                                     fontFamily = GoogleSansFontFamily,
                                                     fontSize = 12.sp

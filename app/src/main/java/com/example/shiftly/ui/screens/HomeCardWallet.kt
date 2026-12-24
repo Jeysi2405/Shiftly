@@ -147,13 +147,13 @@ private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (
     else -> null
 }
 
-private fun canUseBiometrics(context: Context): Boolean {
+internal fun canUseBiometrics(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
     val manager = context.getSystemService(BiometricManager::class.java) ?: return false
     return manager.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS
 }
 
-private fun launchBiometricPrompt(
+internal fun launchBiometricPrompt(
     context: Context,
     title: String,
     subtitle: String,
@@ -1723,7 +1723,7 @@ private fun FlatCardBalanceRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CardVaultPinSheet(
+internal fun CardVaultPinSheet(
     hasExistingPin: Boolean,
     onDismiss: () -> Unit,
     onCreatePin: (String) -> Unit,
@@ -1742,9 +1742,9 @@ private fun CardVaultPinSheet(
     var errorText by remember { mutableStateOf<String?>(null) }
 
     val title = when {
-        !hasExistingPin && firstSetupPin == null -> "Create 4-digit card PIN"
-        !hasExistingPin -> "Confirm card PIN"
-        else -> "Enter card PIN"
+        !hasExistingPin && firstSetupPin == null -> "Create 4-digit PIN"
+        !hasExistingPin -> "Confirm PIN"
+        else -> "Enter PIN"
     }
 
     val handleDigit: (String) -> Unit = { digit ->

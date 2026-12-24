@@ -11,7 +11,7 @@ import androidx.room.Relation
 @Immutable
 @Entity(
     tableName = "shifts",
-    indices = [Index(value = ["dateEpochDay"], unique = true)]
+    indices = [Index(value = ["dateEpochDay"])]
 )
 data class ShiftEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -23,7 +23,8 @@ data class ShiftEntity(
     val totalEarned: Double,
     val overtimeNote: String = "",
     val dayType: String = "ORDINARY",
-    val workdayCost: Double = 0.0
+    val workdayCost: Double = 0.0,
+    val breakMinutes: Int = 0
 )
 
 @Immutable

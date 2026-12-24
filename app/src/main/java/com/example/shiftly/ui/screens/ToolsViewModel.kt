@@ -20,6 +20,7 @@ import com.example.shiftly.data.local.dueStatus
 import com.example.shiftly.data.local.nextDueDate
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.SplitBillMath
+import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.utils.WalletBalanceCalculator
 import java.time.LocalDate
 import java.time.YearMonth
@@ -68,17 +69,25 @@ class ToolsViewModel(
         val wallets: List<WalletEntity>,
         val transfers: List<WalletTransferEntity>,
         val bankCards: List<BankCardEntity>,
-        val balancesHidden: Boolean
+        val balancesHidden: Boolean,
+        val thirteenthMonthBasicPayOnly: Boolean
     )
+
+    private val flagsFlow = combine(
+        repository.balancesHidden,
+        repository.settingsSnapshot
+    ) { hidden, settings ->
+        hidden to settings.thirteenthMonthBasicPayOnly
+    }
 
     private val walletsAndShiftsFlow = combine(
         repository.allShifts,
         repository.allWallets,
         repository.allWalletTransfers,
         repository.allBankCards,
-        repository.balancesHidden
-    ) { shifts, wallets, transfers, cards, hidden ->
-        WalletsShiftsCards(shifts, wallets, transfers, cards, hidden)
+        flagsFlow
+    ) { shifts, wallets, transfers, cards, (hidden, basicOnly) ->
+        WalletsShiftsCards(shifts, wallets, transfers, cards, hidden, basicOnly)
     }
 
     val uiState: StateFlow<ToolsUiState> = combine(
@@ -165,7 +174,13 @@ class ToolsViewModel(
         }
 
         val ytdShifts = shifts.filter { LocalDate.ofEpochDay(it.dateEpochDay).year == today.year }
-        val ytdThirteenth = ytdShifts.sumOf { it.totalEarned.coerceAtLeast(0.0) } / 12.0
+        val ytdThirteenth = ytdShifts.sumOf { shift ->
+            if (extra.thirteenthMonthBasicPayOnly) {
+                WageCalculator.computeBasicPayForShift(shift.durationMinutes, shift.lockedHourlyRate)
+            } else {
+                shift.totalEarned.coerceAtLeast(0.0)
+            }
+        } / 12.0
 
         val allLoanPayments = loans.flatMap { it.payments }
         val walletSummary = WalletBalanceCalculator.compute(

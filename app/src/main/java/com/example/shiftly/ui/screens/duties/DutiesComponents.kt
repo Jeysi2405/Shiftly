@@ -419,15 +419,22 @@ fun CutoffSalaryIncomeCard(
     displayedMonth: YearMonth = YearMonth.now(),
     governmentDeductionsTotal: Double = 0.0,
     showNetAfterDeductions: Boolean = false,
-    balancesHidden: Boolean = false
+    balancesHidden: Boolean = false,
+    onDepositCutoff: ((amount: Double, label: String) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
     val monthShort = remember(displayedMonth, locale) {
         displayedMonth.month.getDisplayName(TextStyle.SHORT, locale)
     }
     val endDay = displayedMonth.lengthOfMonth()
     val halfGovDeductions = governmentDeductionsTotal / 2.0
+
+    val firstTitle = firstCutoff.title.ifBlank { "1st cutoff" }
+    val secondTitle = secondCutoff.title.ifBlank { "2nd cutoff" }
+    val firstRange = firstCutoff.dateRange.ifBlank { "$monthShort 1–15" }
+    val secondRange = secondCutoff.dateRange.ifBlank { "$monthShort 16–$endDay" }
 
     val firstAmount = if (showNetAfterDeductions) {
         val govShare = if (firstCutoff.earnings > 0.004) halfGovDeductions else 0.0
@@ -470,47 +477,126 @@ fun CutoffSalaryIncomeCard(
             )
         }
 
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .shiftlyCard(ShiftlyShapes.Card)
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
         ) {
-            CutoffIncomeColumn(
-                title = "1st cutoff",
-                dateRange = "$monthShort 1–15",
-                amount = firstAmount,
-                shiftDaysCount = firstCutoff.shiftDaysCount,
-                totalHours = firstCutoff.totalHours,
-                currencySymbol = currencySymbol,
-                accentColor = colors.azureAccent,
-                balancesHidden = balancesHidden,
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 12.dp)
-            )
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CutoffIncomeColumn(
+                    title = firstTitle,
+                    dateRange = firstRange,
+                    amount = firstAmount,
+                    shiftDaysCount = firstCutoff.shiftDaysCount,
+                    totalHours = firstCutoff.totalHours,
+                    currencySymbol = currencySymbol,
+                    accentColor = colors.azureAccent,
+                    balancesHidden = balancesHidden,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp)
+                )
 
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(48.dp)
-                    .background(dividerColor)
-            )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(48.dp)
+                        .background(dividerColor)
+                )
 
-            CutoffIncomeColumn(
-                title = "2nd cutoff",
-                dateRange = "$monthShort 16–$endDay",
-                amount = secondAmount,
-                shiftDaysCount = secondCutoff.shiftDaysCount,
-                totalHours = secondCutoff.totalHours,
-                currencySymbol = currencySymbol,
-                accentColor = colors.mintTextOnSurface,
-                balancesHidden = balancesHidden,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp)
-            )
+                CutoffIncomeColumn(
+                    title = secondTitle,
+                    dateRange = secondRange,
+                    amount = secondAmount,
+                    shiftDaysCount = secondCutoff.shiftDaysCount,
+                    totalHours = secondCutoff.totalHours,
+                    currencySymbol = currencySymbol,
+                    accentColor = colors.mintTextOnSurface,
+                    balancesHidden = balancesHidden,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp)
+                )
+            }
+
+            if (onDepositCutoff != null && (firstAmount > 0.004 || secondAmount > 0.004)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(dividerColor)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (firstAmount > 0.004) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 44.dp)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onDepositCutoff(firstAmount, "$firstTitle · $firstRange")
+                                }
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (secondAmount > 0.004) "Deposit $firstTitle" else "Deposit to wallet",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.azureAccent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    if (firstAmount > 0.004 && secondAmount > 0.004) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(20.dp)
+                                .background(dividerColor)
+                        )
+                    }
+
+                    if (secondAmount > 0.004) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 44.dp)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onDepositCutoff(secondAmount, "$secondTitle · $secondRange")
+                                }
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (firstAmount > 0.004) "Deposit $secondTitle" else "Deposit to wallet",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.mintTextOnSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
