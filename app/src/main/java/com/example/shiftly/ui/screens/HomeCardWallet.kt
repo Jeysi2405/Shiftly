@@ -27,9 +27,12 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -46,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -67,12 +71,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -83,13 +89,20 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.zIndex
+import androidx.core.view.WindowCompat
 import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.data.local.CardCrypto
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -1031,12 +1044,8 @@ internal fun AddEditBankCardSheet(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scrollState = rememberScrollState()
     val showTopFade by remember { derivedStateOf { scrollState.value > 4 } }
-
-    val sheetBackground = colors.sheetSurface
-    val flatInputFill = colors.inputSurface
 
     var bankName by remember(existingCard) { mutableStateOf(existingCard?.bankName.orEmpty()) }
     var balanceText by remember(existingCard) {
@@ -1054,10 +1063,20 @@ internal fun AddEditBankCardSheet(
     var cardStyle by remember(existingCard) {
         mutableStateOf(
             existingCard?.let { BankCardStyleSpec.fromCard(it) }
-                ?: BankCardStyleSpec.fromPreset(BankCardTheme.NAVY)
+                ?: run {
+                    val defaultHex = STANDARD_CARD_COLORS.first().toHexString()
+                    BankCardStyleSpec(
+                        themeKey = BankCardTheme.NAVY.key,
+                        styleMode = CardStyleMode.SOLID,
+                        primaryColorHex = defaultHex,
+                        secondaryColorHex = defaultHex,
+                        gradientDirection = CardGradientDirection.DIAGONAL,
+                        cardFinish = CardFinish.MINIMAL,
+                        textColorMode = CardTextColorMode.AUTO
+                    )
+                }
         )
     }
-    var showColorPicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
@@ -1076,373 +1095,418 @@ internal fun AddEditBankCardSheet(
             else -> ""
         }
     }
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
 
-    ShiftlyModalBottomSheet(
-        onDismiss = onDismiss,
-        sheetState = sheetState,
-        scrollable = false,
-        horizontalPadding = 0.dp,
-        topPadding = 12.dp,
-        bottomPadding = 0.dp,
-        verticalSpacing = 0.dp
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
+        val view = LocalView.current
+        val isDark = colors.isDark
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window
+            if (window != null) {
+                window.setDimAmount(0f)
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !isDark
+                controller.isAppearanceLightNavigationBars = !isDark
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .shiftlyScreenEntrance()
         ) {
-            // Sticky Header
-            Row(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
             ) {
-                Text(
-                    text = if (existingCard == null) "Add card" else "Edit card",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() }
+                ShiftlySubScreenTopBar(
+                    title = if (existingCard == null) "Add card" else "Edit card",
+                    onBack = {
+                        haptics.lightTick()
+                        onDismiss()
+                    },
+                    trailing = if (onConfirmDelete != null) {
+                        {
+                            IconButton(
+                                onClick = {
+                                    haptics.lightTick()
+                                    showDeleteConfirm = true
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.DeleteOutline,
+                                    contentDescription = "Delete card",
+                                    tint = colors.iconNeutral,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    }
                 )
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (onConfirmDelete != null) {
-                        IconButton(
-                            onClick = {
-                                haptics.lightTick()
-                                showDeleteConfirm = true
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.DeleteOutline,
-                                contentDescription = "Delete card",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(21.dp)
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onDismiss()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = colors.iconNeutral
-                        )
-                    }
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-            ) {
-                Column(
+                Box(
                     modifier = Modifier
+                        .weight(1f)
                         .fillMaxWidth()
-                        .verticalScroll(scrollState)
-                        .padding(horizontal = 20.dp)
-                        .padding(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Live preview
-                    BankCardPreviewFace(
-                        bankName = bankName,
-                        balanceDisplay = previewBalanceDisplay,
-                        cardholderName = cardholder,
-                        last4 = previewLast4,
-                        style = cardStyle
-                    )
-
-                    // Bank or wallet name
-                    FlatLabeledField(
-                        label = "Bank or wallet name",
-                        value = bankName,
-                        onValueChange = { bankName = it },
-                        placeholder = "e.g. GCash, BDO, Maya",
-                        fillColor = flatInputFill,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-                    )
-
-                    // Balance
-                    FlatLabeledField(
-                        label = "Balance",
-                        value = balanceText,
-                        onValueChange = {
-                            balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
-                        },
-                        placeholder = "0",
-                        prefix = cleanSymbol,
-                        fillColor = flatInputFill,
-                        tabularNumbers = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                    )
-
-                    // Cardholder name
-                    FlatLabeledField(
-                        label = "Cardholder name (optional)",
-                        value = cardholder,
-                        onValueChange = { cardholder = it },
-                        placeholder = "Full name",
-                        fillColor = flatInputFill,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-                    )
-
-                    // Card number
-                    FlatLabeledField(
-                        label = "Card number",
-                        value = cardNumberDigits,
-                        onValueChange = { cardNumberDigits = CardCrypto.digitsOnly(it).take(19) },
-                        placeholder = if (existingCard != null && existingCard.last4.isNotBlank()) {
-                            "Keep •••• ${existingCard.last4}"
-                        } else {
-                            "0000 0000 0000 0000"
-                        },
-                        fillColor = flatInputFill,
-                        tabularNumbers = true,
-                        visualTransformation = CardNumberVisualTransformation,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    )
-
-                    // Valid thru & CVV row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 6.dp, bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        FlatLabeledField(
-                            label = "Valid thru",
-                            value = validThruDigits,
-                            onValueChange = { raw ->
-                                val d = CardCrypto.digitsOnly(raw).take(4)
-                                validThruDigits = d
-                                expiryError = if (d.length >= 2) {
-                                    val mm = d.take(2).toIntOrNull() ?: 0
-                                    if (mm !in 1..12) "Use month 01 to 12" else null
-                                } else {
-                                    null
-                                }
-                            },
-                            placeholder = "MM/YY",
-                            errorText = expiryError,
-                            fillColor = flatInputFill,
-                            tabularNumbers = true,
-                            visualTransformation = ExpiryVisualTransformation,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f)
-                        )
+                        // Live preview + direct 1-tap color strip
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            BankCardPreviewFace(
+                                bankName = bankName,
+                                balanceDisplay = previewBalanceDisplay,
+                                cardholderName = cardholder,
+                                last4 = previewLast4,
+                                style = cardStyle
+                            )
 
-                        FlatLabeledField(
-                            label = "CVV",
-                            value = cvv,
-                            onValueChange = { cvv = CardCrypto.digitsOnly(it).take(4) },
-                            placeholder = if (existingCard != null && existingCard.encryptedCvv.isNotBlank()) {
-                                "Keep •••"
-                            } else {
-                                "•••"
-                            },
-                            fillColor = flatInputFill,
-                            tabularNumbers = true,
-                            visualTransformation = if (cvvVisible) {
-                                VisualTransformation.None
-                            } else {
-                                PasswordVisualTransformation()
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = {
-                                        haptics.lightTick()
-                                        cvvVisible = !cvvVisible
-                                    },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (cvvVisible) {
-                                            PhosphorIcons.EyeOff
-                                        } else {
-                                            PhosphorIcons.Eye
-                                        },
-                                        contentDescription = if (cvvVisible) "Hide CVV" else "Show CVV",
-                                        tint = colors.iconNeutral,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    // Simple solid color swatches
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "Color",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary
-                        )
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            STANDARD_CARD_COLORS.forEach { swatch ->
-                                val hex = swatch.toHexString()
-                                val isSelected = cardStyle.styleMode == CardStyleMode.SOLID &&
-                                    cardStyle.startColor.toHexString().equals(hex, ignoreCase = true)
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .clickable(role = Role.RadioButton) {
-                                            haptics.lightTick()
-                                            cardStyle = cardStyle.copy(
-                                                styleMode = CardStyleMode.SOLID,
-                                                primaryColorHex = hex,
-                                                secondaryColorHex = hex,
-                                                cardFinish = CardFinish.MINIMAL,
-                                                textColorMode = CardTextColorMode.AUTO
-                                            )
-                                        }
-                                        .semantics {
-                                            selected = isSelected
-                                            contentDescription = hex
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                STANDARD_CARD_COLORS.forEach { swatch ->
+                                    val hex = swatch.toHexString()
+                                    val isSelected = cardStyle.styleMode == CardStyleMode.SOLID &&
+                                        cardStyle.startColor.toHexString().equals(hex, ignoreCase = true)
                                     Box(
                                         modifier = Modifier
-                                            .size(if (isSelected) 36.dp else 32.dp)
+                                            .size(42.dp)
                                             .clip(CircleShape)
-                                            .background(swatch),
+                                            .clickable(role = Role.RadioButton) {
+                                                haptics.lightTick()
+                                                cardStyle = cardStyle.copy(
+                                                    styleMode = CardStyleMode.SOLID,
+                                                    primaryColorHex = hex,
+                                                    secondaryColorHex = hex,
+                                                    cardFinish = CardFinish.MINIMAL,
+                                                    textColorMode = CardTextColorMode.AUTO
+                                                )
+                                            }
+                                            .semantics {
+                                                selected = isSelected
+                                                contentDescription = hex
+                                            },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        if (isSelected) {
-                                            Icon(
-                                                imageVector = PhosphorIcons.Check,
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(16.dp)
-                                            )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(if (isSelected) 32.dp else 28.dp)
+                                                .clip(CircleShape)
+                                                .background(swatch)
+                                                .border(
+                                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                                    color = if (isSelected) {
+                                                        colors.textPrimary.copy(alpha = 0.72f)
+                                                    } else if (colors.isDark) {
+                                                        Color.White.copy(alpha = 0.16f)
+                                                    } else {
+                                                        Color(0xFF1A2233).copy(alpha = 0.14f)
+                                                    },
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (isSelected) {
+                                                Icon(
+                                                    imageVector = PhosphorIcons.Check,
+                                                    contentDescription = null,
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
+
+                        // Group 1: Essentials (Bank or wallet + Balance)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(ShiftlyShapes.Card)
+                                .background(colors.card, ShiftlyShapes.Card)
+                                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+                        ) {
+                            FlatCardFieldRow(
+                                label = "Bank or wallet",
+                                value = bankName,
+                                onValueChange = { bankName = it },
+                                placeholder = "e.g. GCash, BDO, Maya",
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                                trailingIcon = if (bankName.isNotEmpty()) {
+                                    {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .clickable(role = Role.Button) { bankName = "" },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = PhosphorIcons.Close,
+                                                contentDescription = "Clear bank name",
+                                                tint = colors.textMuted,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    null
+                                }
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(dividerColor)
+                            )
+
+                            FlatCardBalanceRow(
+                                label = "Balance",
+                                currencySymbol = cleanSymbol,
+                                value = balanceText,
+                                onValueChange = {
+                                    balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
+                                }
+                            )
+                        }
+
+                        // Group 2: Optional Card Details
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Card details · optional",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(ShiftlyShapes.Card)
+                                    .background(colors.card, ShiftlyShapes.Card)
+                                    .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+                            ) {
+                                FlatCardFieldRow(
+                                    label = "Card number",
+                                    value = cardNumberDigits,
+                                    onValueChange = { cardNumberDigits = CardCrypto.digitsOnly(it).take(19) },
+                                    placeholder = if (existingCard != null && existingCard.last4.isNotBlank()) {
+                                        "Keep •••• ${existingCard.last4}"
+                                    } else {
+                                        "0000 0000 0000 0000"
+                                    },
+                                    tabularNumbers = true,
+                                    visualTransformation = CardNumberVisualTransformation,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(dividerColor)
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    FlatCardFieldRow(
+                                        label = "Valid thru",
+                                        value = validThruDigits,
+                                        onValueChange = { raw ->
+                                            val d = CardCrypto.digitsOnly(raw).take(4)
+                                            validThruDigits = d
+                                            expiryError = if (d.length >= 2) {
+                                                val mm = d.take(2).toIntOrNull() ?: 0
+                                                if (mm !in 1..12) "Use month 01 to 12" else null
+                                            } else {
+                                                null
+                                            }
+                                        },
+                                        placeholder = "MM/YY",
+                                        errorText = expiryError,
+                                        tabularNumbers = true,
+                                        visualTransformation = ExpiryVisualTransformation,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    Box(
+                                        modifier = Modifier
+                                            .width(1.dp)
+                                            .height(44.dp)
+                                            .background(dividerColor)
+                                    )
+
+                                    FlatCardFieldRow(
+                                        label = "CVV",
+                                        value = cvv,
+                                        onValueChange = { cvv = CardCrypto.digitsOnly(it).take(4) },
+                                        placeholder = if (existingCard != null && existingCard.encryptedCvv.isNotBlank()) {
+                                            "Keep •••"
+                                        } else {
+                                            "•••"
+                                        },
+                                        tabularNumbers = true,
+                                        visualTransformation = if (cvvVisible) {
+                                            VisualTransformation.None
+                                        } else {
+                                            PasswordVisualTransformation()
+                                        },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        trailingIcon = {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(36.dp)
+                                                    .clip(CircleShape)
+                                                    .clickable(role = Role.Button) {
+                                                        haptics.lightTick()
+                                                        cvvVisible = !cvvVisible
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (cvvVisible) {
+                                                        PhosphorIcons.EyeOff
+                                                    } else {
+                                                        PhosphorIcons.Eye
+                                                    },
+                                                    contentDescription = if (cvvVisible) "Hide CVV" else "Show CVV",
+                                                    tint = colors.iconNeutral,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(dividerColor)
+                                )
+
+                                FlatCardFieldRow(
+                                    label = "Cardholder",
+                                    value = cardholder,
+                                    onValueChange = { cardholder = it },
+                                    placeholder = "Full name",
+                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+                                )
+                            }
+                        }
+                    }
+
+                    if (showTopFade) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(20.dp)
+                                .align(Alignment.TopCenter)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(colors.background, Color.Transparent)
+                                    )
+                                )
+                        )
                     }
                 }
 
-                // Sticky top fade when scrolling
-                if (showTopFade) {
+                // Pinned bottom save button
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.background)
+                ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(22.dp)
-                            .align(Alignment.TopCenter)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(sheetBackground, Color.Transparent)
+                            .height(1.dp)
+                            .background(dividerColor)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        ShiftlyBlueSaveButton(
+                            text = if (existingCard == null) "Save card" else "Save changes",
+                            onClick = {
+                                if (validThruDigits.isNotEmpty()) {
+                                    if (validThruDigits.length < 4) {
+                                        expiryError = "Enter MM/YY"
+                                        onShowMessage("Enter a valid expiry date (MM/YY)")
+                                        return@ShiftlyBlueSaveButton
+                                    }
+                                    val mm = validThruDigits.take(2).toIntOrNull() ?: 0
+                                    if (mm !in 1..12) {
+                                        expiryError = "Use month 01 to 12"
+                                        onShowMessage("Use month 01 to 12")
+                                        return@ShiftlyBlueSaveButton
+                                    }
+                                }
+                                haptics.confirm()
+                                val formattedExpiry = if (validThruDigits.length == 4) {
+                                    "${validThruDigits.take(2)}/${validThruDigits.drop(2)}"
+                                } else {
+                                    ""
+                                }
+                                val parsedBalance = balanceText.toDoubleOrNull()?.let {
+                                    BigDecimal.valueOf(it).setScale(2, RoundingMode.DOWN).toDouble()
+                                } ?: 0.0
+
+                                onSave(
+                                    bankName.trim().ifBlank { "Bank Card" },
+                                    parsedBalance,
+                                    cardholder.trim(),
+                                    cardNumberDigits,
+                                    cvv,
+                                    formattedExpiry,
+                                    cardStyle
                                 )
-                            )
-                    )
-                }
-            }
-
-            // Pinned Save button
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(sheetBackground)
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 8.dp, bottom = 24.dp)
-            ) {
-                Button(
-                    onClick = {
-                        if (validThruDigits.isNotEmpty()) {
-                            if (validThruDigits.length < 4) {
-                                expiryError = "Enter MM/YY"
-                                return@Button
                             }
-                            val mm = validThruDigits.take(2).toIntOrNull() ?: 0
-                            if (mm !in 1..12) {
-                                expiryError = "Use month 01 to 12"
-                                return@Button
-                            }
-                        }
-                        haptics.confirm()
-                        val formattedExpiry = if (validThruDigits.length == 4) {
-                            "${validThruDigits.take(2)}/${validThruDigits.drop(2)}"
-                        } else {
-                            ""
-                        }
-                        val parsedBalance = balanceText.toDoubleOrNull()?.let {
-                            BigDecimal.valueOf(it).setScale(2, RoundingMode.DOWN).toDouble()
-                        } ?: 0.0
-
-                        onSave(
-                            bankName.trim().ifBlank { "Bank Card" },
-                            parsedBalance,
-                            cardholder.trim(),
-                            cardNumberDigits,
-                            cvv,
-                            formattedExpiry,
-                            cardStyle
                         )
-                    },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.azurePrimary,
-                        contentColor = colors.onAccent
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    Text(
-                        text = "Save card",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
-                    )
+                    }
                 }
             }
         }
-    }
-
-    if (showColorPicker) {
-        CardColorPickerSheet(
-            initialStyle = cardStyle,
-            previewBankName = bankName,
-            previewBalanceDisplay = previewBalanceDisplay,
-            previewCardholderName = cardholder,
-            previewLast4 = previewLast4,
-            onDismiss = { showColorPicker = false },
-            onApply = { updated ->
-                cardStyle = updated
-                showColorPicker = false
-            },
-            onShowMessage = onShowMessage
-        )
     }
 
     if (showDeleteConfirm && existingCard != null && onConfirmDelete != null) {
@@ -1460,14 +1524,12 @@ internal fun AddEditBankCardSheet(
 }
 
 @Composable
-private fun FlatLabeledField(
+private fun FlatCardFieldRow(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    fillColor: Color,
     modifier: Modifier = Modifier,
-    prefix: String? = null,
     errorText: String? = null,
     tabularNumbers: Boolean = false,
     visualTransformation: VisualTransformation = VisualTransformation.None,
@@ -1475,63 +1537,52 @@ private fun FlatLabeledField(
     trailingIcon: (@Composable () -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
+    val inputStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontFamily = GoogleSansFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        fontFeatureSettings = if (tabularNumbers) "tnum" else null,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        color = colors.textPrimary
+    )
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = 16.dp,
+                end = if (trailingIcon != null) 8.dp else 16.dp,
+                top = 12.dp,
+                bottom = 12.dp
             ),
-            color = if (errorText != null) colors.coralBright else colors.textSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 52.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(fillColor)
-                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
-                .padding(start = 14.dp, end = if (trailingIcon != null) 2.dp else 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            if (!prefix.isNullOrEmpty()) {
-                Text(
-                    text = prefix.trim(),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        fontFeatureSettings = if (tabularNumbers) "tnum" else null
-                    ),
-                    color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
-                )
-                if (prefix.trim().length > 1) {
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ),
+                color = if (errorText != null) colors.coralTextOnSurface else colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
 
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
+            Box(contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 15.sp,
-                            fontFeatureSettings = if (tabularNumbers) "tnum" else null
+                        style = inputStyle.copy(
+                            fontWeight = FontWeight.Normal,
+                            color = colors.textMuted
                         ),
-                        color = colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1540,13 +1591,7 @@ private fun FlatLabeledField(
                     value = value,
                     onValueChange = onValueChange,
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp,
-                        fontFeatureSettings = if (tabularNumbers) "tnum" else null,
-                        color = colors.textPrimary
-                    ),
+                    textStyle = inputStyle,
                     cursorBrush = SolidColor(colors.azureAccent),
                     visualTransformation = visualTransformation,
                     keyboardOptions = keyboardOptions,
@@ -1554,20 +1599,107 @@ private fun FlatLabeledField(
                 )
             }
 
-            if (trailingIcon != null) {
-                trailingIcon()
+            if (errorText != null) {
+                Text(
+                    text = errorText,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 11.sp
+                    ),
+                    color = colors.coralTextOnSurface
+                )
             }
         }
 
-        if (errorText != null) {
+        if (trailingIcon != null) {
+            trailingIcon()
+        }
+    }
+}
+
+@Composable
+private fun FlatCardBalanceRow(
+    label: String,
+    currencySymbol: String,
+    value: String,
+    onValueChange: (String) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val balanceStyle = MaterialTheme.typography.headlineSmall.copy(
+        fontFamily = GoogleSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.4).sp,
+        fontFeatureSettings = "tnum",
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        color = colors.textPrimary
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp
+            ),
+            color = colors.textSecondary
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = errorText,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontSize = 12.sp
-                ),
-                color = colors.coralBright
+                text = currencySymbol,
+                style = balanceStyle.copy(
+                    color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
+                )
             )
+            Spacer(modifier = Modifier.width(3.dp))
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = balanceStyle,
+                cursorBrush = SolidColor(colors.azureAccent),
+                visualTransformation = ShiftlyThousandsVisualTransformation,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = "0",
+                                style = balanceStyle.copy(color = colors.textMuted),
+                                maxLines = 1
+                            )
+                        }
+                        inner()
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            )
+            if (value.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { onValueChange("") },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Clear balance",
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+            }
         }
     }
 }

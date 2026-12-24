@@ -105,8 +105,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.8",
+            versionName = "4.7.9",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned Add Card as a cleaner, simpler full-screen page with a live card preview, direct color swatches, and grouped fields",
+                "Updated Log Shift in Work Shift to use the faster Quick Add shift form with 1-tap schedules, quick dates, and a live pay summary",
+                "Simplified the Work Shift screen with flat thin-outlined cards, a cleaner monthly pay and cutoff split, and an easier-to-read calendar and shift history"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.8",
+            publishedDate = "",
             changes = listOf(
                 "Redesigned Quick Add for Expenses, Shifts, and Loans so logging takes fewer taps and feels faster",
                 "Made Expense amount entry bigger and clearer with 1-tap category chips, optional notes, and compact wallet, date, time, and receipt controls",

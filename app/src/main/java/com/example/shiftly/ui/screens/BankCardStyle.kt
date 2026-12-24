@@ -54,8 +54,10 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import java.util.Locale
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
+import com.example.shiftly.ui.theme.ShiftlyShapes
 
 enum class CardStyleMode(val key: String, val label: String) {
     SOLID("SOLID", "Solid"),
@@ -272,16 +274,17 @@ internal fun BankCardPreviewFace(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(172.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .height(152.dp)
+            .clip(ShiftlyShapes.Card)
             .background(style.resolvedBrush())
+            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
     ) {
         CardFinishOverlay(finish = style.cardFinish, useDarkText = style.useDarkText())
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(18.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(

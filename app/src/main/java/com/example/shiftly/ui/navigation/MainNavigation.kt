@@ -145,7 +145,9 @@ import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyIosIconTile
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
@@ -2063,12 +2065,87 @@ private fun QuickExpenseFormContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuickShiftFormContent(
+internal fun QuickLogShiftBottomSheet(
     defaultDate: LocalDate,
     hourlyRate: Double,
     currencySymbol: String,
     savedPresets: List<ShiftTimePreset>,
     blockedEpochDays: Set<Long> = emptySet(),
+    onSwitchToEdit: ((LocalDate) -> Unit)? = null,
+    onSavePreset: (startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _ -> },
+    onDeletePreset: (String) -> Unit = {},
+    onDismiss: () -> Unit,
+    onSave: (
+        date: LocalDate,
+        startHour: Int,
+        startMinute: Int,
+        endHour: Int,
+        endMinute: Int,
+        note: String,
+        dayType: DayType,
+        workdayCost: Double
+    ) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var hasChildPickerOpen by remember { mutableStateOf(false) }
+    val dragHandleAlpha by animateFloatAsState(
+        targetValue = if (hasChildPickerOpen) 0f else 1f,
+        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
+        label = "quickLogShiftDragHandleAlpha"
+    )
+
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
+        sheetState = sheetState,
+        dragHandleAlpha = dragHandleAlpha,
+        verticalSpacing = 12.dp
+    ) {
+        ShiftlySheetHeader(
+            title = "Log shift",
+            trailingContent = {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Close",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        )
+
+        QuickShiftFormContent(
+            defaultDate = defaultDate,
+            hourlyRate = hourlyRate,
+            currencySymbol = currencySymbol,
+            savedPresets = savedPresets,
+            blockedEpochDays = blockedEpochDays,
+            onSwitchToEdit = onSwitchToEdit,
+            onChildPickerVisibleChange = { hasChildPickerOpen = it },
+            onSavePreset = onSavePreset,
+            onDeletePreset = onDeletePreset,
+            onSave = onSave
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun QuickShiftFormContent(
+    defaultDate: LocalDate,
+    hourlyRate: Double,
+    currencySymbol: String,
+    savedPresets: List<ShiftTimePreset>,
+    blockedEpochDays: Set<Long> = emptySet(),
+    onSwitchToEdit: ((LocalDate) -> Unit)? = null,
     onChildPickerVisibleChange: (Boolean) -> Unit = {},
     onSavePreset: (startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _ -> },
     onDeletePreset: (String) -> Unit = {},
@@ -2096,7 +2173,7 @@ private fun QuickShiftFormContent(
     }
     val initialPreset = remember(availablePresets) { availablePresets.firstOrNull() }
 
-    var selectedDate by remember { mutableStateOf(defaultDate) }
+    var selectedDate by remember(defaultDate) { mutableStateOf(defaultDate) }
     var startHour by remember { mutableIntStateOf(initialPreset?.startHour24 ?: 9) }
     var startMinute by remember { mutableIntStateOf(initialPreset?.startMinute ?: 0) }
     var endHour by remember { mutableIntStateOf(initialPreset?.endHour24 ?: 17) }
@@ -2314,7 +2391,7 @@ private fun QuickShiftFormContent(
                     .shiftlyCardDepthOutline(QuickAddChipShape, ShiftlyOutlineVariant.INPUT)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     text = "Shift already logged for ${formatQuickDateLabel(selectedDate, shortDateFormatter)}",
@@ -2326,6 +2403,24 @@ private fun QuickShiftFormContent(
                     color = colors.coralInk,
                     modifier = Modifier.weight(1f)
                 )
+                if (onSwitchToEdit != null) {
+                    Text(
+                        text = "Edit",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.coralInk,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) {
+                                haptics.lightTick()
+                                onSwitchToEdit(selectedDate)
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
             }
         }
 
@@ -2654,11 +2749,9 @@ private fun QuickLoanFormContent(
         }
         val isOverRemaining = selectedLoan != null && parsedAmount != null && parsedAmount > selectedLoan.remainingBalance + 0.009
         val canPay = selectedLoan != null && parsedAmount != null && parsedAmount > 0.0 && !isOverRemaining
-        val payLabel = if (canPay && parsedAmount != null) {
-            "Pay ${formatHomeCurrency(currencySymbol, parsedAmount)}"
-        } else {
-            "Log payment"
-        }
+        val payLabel = parsedAmount?.takeIf { canPay }?.let {
+            "Pay ${formatHomeCurrency(currencySymbol, it)}"
+        } ?: "Log payment"
 
         Column(
             modifier = Modifier.fillMaxWidth(),

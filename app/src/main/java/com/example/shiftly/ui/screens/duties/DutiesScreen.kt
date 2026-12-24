@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.local.ShiftEntity
@@ -61,6 +62,7 @@ import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
+import com.example.shiftly.ui.navigation.QuickLogShiftBottomSheet
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
@@ -132,13 +134,11 @@ fun DutiesScreen(
     }
 
     if (showLogShiftSheet) {
-        ManualShiftBottomSheet(
-            selectedDate = state.selectedDutyDate,
+        QuickLogShiftBottomSheet(
+            defaultDate = state.selectedDutyDate,
             hourlyRate = state.defaultHourlyRate,
             currencySymbol = state.currencySymbol,
-            presets = state.shiftTimePresets,
-            title = "Log shift",
-            confirmButtonText = "Save shift",
+            savedPresets = state.shiftTimePresets,
             blockedEpochDays = state.loggedEpochDays,
             onSwitchToEdit = { duplicateDate ->
                 state.shiftsByEpochDay[duplicateDate.toEpochDay()]?.let { existing ->
@@ -310,7 +310,7 @@ fun DutiesScreenContent(
             onBack = onBack,
             trailing = {
                 ShiftlyTopBarActionPill(
-                    label = "New",
+                    label = "Log",
                     leadingIcon = PhosphorIcons.Add,
                     onClick = onOpenNewShift
                 )
@@ -327,12 +327,12 @@ fun DutiesScreenContent(
             modifier = Modifier
                 .fillMaxSize()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 104.dp),
             verticalArrangement = Arrangement.Top
         ) {
-            // 1. Monthly Earnings & Time Breakdown Card
+            // 1. Monthly Pay & Hours Summary Card
             item(key = "time_breakdown", contentType = "summary") {
-                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                     TimeBreakdownCard(
                         monthlyTotalEarnings = state.monthlyTotalEarnings,
                         timeBreakdown = state.monthlyTimeBreakdown,
@@ -349,9 +349,9 @@ fun DutiesScreenContent(
                 }
             }
 
-            // 2. 1st & 2nd Cutoff Salary Income Card
+            // 2. 1st & 2nd Cutoff Pay Card
             item(key = "cutoff_summary", contentType = "cutoff_summary") {
-                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                     CutoffSalaryIncomeCard(
                         firstCutoff = state.firstCutoffIncome,
                         secondCutoff = state.secondCutoffIncome,
@@ -366,7 +366,7 @@ fun DutiesScreenContent(
 
             // 3. Monthly Shift Calendar
             item(key = "shift_calendar", contentType = "calendar") {
-                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                     ShiftCalendarCard(
                         displayedMonth = state.displayedMonth,
                         loggedEpochDays = state.loggedEpochDays,
@@ -385,10 +385,10 @@ fun DutiesScreenContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, bottom = if (isHistoryExpanded) 10.dp else 0.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .padding(start = 16.dp, end = 16.dp, bottom = if (isHistoryExpanded) 10.dp else 0.dp)
+                        .clip(ShiftlyShapes.Control)
                         .clickable(role = Role.Button) { isHistoryExpanded = !isHistoryExpanded }
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .padding(horizontal = 4.dp, vertical = 8.dp)
                         .semantics {
                             contentDescription = if (isHistoryExpanded) {
                                 "Collapse shift history, ${state.displayedShifts.size} shifts"
@@ -405,15 +405,20 @@ fun DutiesScreenContent(
                     ) {
                         Text(
                             text = "Shift history",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.iconNeutral,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp
+                            ),
+                            color = colors.textPrimary,
                             modifier = Modifier.semantics { heading() }
                         )
                         Text(
                             text = state.displayedShifts.size.toString(),
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp
                             ).tabular(),
                             color = colors.textSecondary
                         )
@@ -424,7 +429,7 @@ fun DutiesScreenContent(
                         contentDescription = null,
                         tint = colors.iconNeutral,
                         modifier = Modifier
-                            .size(20.dp)
+                            .size(18.dp)
                             .rotate(historyChevronRotation)
                     )
                 }
