@@ -60,6 +60,7 @@ import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
+import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.QuickLogShiftBottomSheet
@@ -380,15 +381,15 @@ fun DutiesScreenContent(
                 }
             }
 
-            // 4. Collapsible Monthly Shift History Header
+            // 4. Collapsible Monthly Shift History Card
             item(key = "sheet_header", contentType = "sheet_header") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 16.dp, bottom = if (isHistoryExpanded) 10.dp else 0.dp)
-                        .clip(ShiftlyShapes.Control)
+                        .shiftlyCard(ShiftlyShapes.Card)
                         .clickable(role = Role.Button) { isHistoryExpanded = !isHistoryExpanded }
-                        .padding(horizontal = 4.dp, vertical = 8.dp)
+                        .padding(horizontal = 16.dp, vertical = 14.dp)
                         .semantics {
                             contentDescription = if (isHistoryExpanded) {
                                 "Collapse shift history, ${state.displayedShifts.size} shifts"
@@ -405,22 +406,26 @@ fun DutiesScreenContent(
                     ) {
                         Text(
                             text = "Shift history",
-                            style = MaterialTheme.typography.titleMedium.copy(
+                            style = MaterialTheme.typography.labelLarge.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
+                                fontSize = 13.sp
                             ),
-                            color = colors.textPrimary,
+                            color = colors.textSecondary,
                             modifier = Modifier.semantics { heading() }
                         )
                         Text(
-                            text = state.displayedShifts.size.toString(),
-                            style = MaterialTheme.typography.labelMedium.copy(
+                            text = when (state.displayedShifts.size) {
+                                0 -> "No shifts"
+                                1 -> "1 shift"
+                                else -> "${state.displayedShifts.size} shifts"
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 13.sp
+                                fontSize = 12.sp
                             ).tabular(),
-                            color = colors.textSecondary
+                            color = colors.textMuted
                         )
                     }
 

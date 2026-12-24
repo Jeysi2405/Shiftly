@@ -165,10 +165,10 @@ fun TimeBreakdownCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "$monthLabel pay",
+                    text = "$monthLabel summary",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     ),
                     color = colors.textSecondary,
@@ -444,16 +444,31 @@ fun CutoffSalaryIncomeCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = if (showNetAfterDeductions) "Cutoff net pay" else "Cutoff pay",
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
-            ),
-            color = colors.textSecondary,
-            modifier = Modifier.semantics { heading() }
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (showNetAfterDeductions) "Cutoff net pay" else "Cutoff pay",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.semantics { heading() }
+            )
+            Text(
+                text = "$monthShort 1–$endDay",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ).tabular(),
+                color = colors.textMuted
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -797,7 +812,7 @@ fun ShiftCalendarCard(
         modifier = Modifier
             .fillMaxWidth()
             .shiftlyCard(ShiftlyShapes.Card)
-            .padding(14.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
@@ -805,6 +820,32 @@ fun ShiftCalendarCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Shift calendar",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ),
+                    color = colors.textSecondary,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Text(
+                    text = when (monthLoggedCount) {
+                        0 -> "Tap a day to log"
+                        1 -> "1 shift logged"
+                        else -> "$monthLoggedCount shifts logged"
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = colors.textMuted
+                )
+            }
+
             Row(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 36.dp)
@@ -823,7 +864,7 @@ fun ShiftCalendarCard(
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
+                        fontSize = 13.sp
                     ).tabular(),
                     color = colors.textPrimary
                 )
@@ -834,20 +875,6 @@ fun ShiftCalendarCard(
                     modifier = Modifier.size(14.dp)
                 )
             }
-
-            Text(
-                text = when (monthLoggedCount) {
-                    0 -> "Tap a day to log"
-                    1 -> "1 shift"
-                    else -> "$monthLoggedCount shifts"
-                },
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ).tabular(),
-                color = colors.textSecondary
-            )
         }
 
         Row(

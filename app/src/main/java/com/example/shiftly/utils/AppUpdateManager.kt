@@ -105,8 +105,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.9",
+            versionName = "4.7.10",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added clear labels to every card on the Work Shift screen so each section is easy to spot",
+                "Redesigned Active Loans with a cleaner summary card, simpler loan cards, and separate Active and Completed sections",
+                "Redesigned Add Loan as a full-screen page with grouped fields, 1-tap term buttons, and a quick 0% monthly payment fill",
+                "Redesigned Wallets with a cleaner balance card, compact Transfer and Add actions, and neatly divided accounts and transfers",
+                "Simplified Add to Wallets, Add Wallet, and Cash on Hand with direct choices, a single Add/Set balance toggle, and 1-tap quick-add amounts"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.9",
+            publishedDate = "",
             changes = listOf(
                 "Redesigned Add Card as a cleaner, simpler full-screen page with a live card preview, direct color swatches, and grouped fields",
                 "Updated Log Shift in Work Shift to use the faster Quick Add shift form with 1-tap schedules, quick dates, and a live pay summary",

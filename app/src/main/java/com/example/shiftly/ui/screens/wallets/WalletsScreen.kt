@@ -1,11 +1,17 @@
 package com.example.shiftly.ui.screens.wallets
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,23 +19,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,9 +59,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -73,18 +84,21 @@ import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
+import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.AddEditBankCardSheet
 import com.example.shiftly.ui.screens.BankCardStyleSpec
 import com.example.shiftly.ui.screens.CardFinishOverlay
+import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
-import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -194,7 +208,7 @@ class WalletsViewModel(
                 .sumOf { it.amount.coerceAtLeast(0.0) }
             return WalletBalanceItem(
                 key = key,
-                displayName = if (isCashInHand) "Cash in hand" else key,
+                displayName = if (isCashInHand) "Cash on hand" else key,
                 currentBalance = startingBalance + txIn - expOut - loanOut - txOut,
                 expensesTotal = expOut,
                 loanPaymentsTotal = loanOut,
@@ -378,6 +392,14 @@ fun WalletsScreen(
 
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
     val maskedText = "$cleanSymbol ••••"
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
+    val cashInHandAccount = remember(state.accounts) {
+        state.accounts.firstOrNull { it.isCashInHand && it.wallet != null }
+    }
 
     var showNewChoiceSheet by remember { mutableStateOf(false) }
     var showAddWalletSheet by remember { mutableStateOf(false) }
@@ -404,217 +426,152 @@ fun WalletsScreen(
                 .statusBarsPadding(),
             contentPadding = PaddingValues(
                 start = 16.dp,
-                top = 74.dp,
+                top = 68.dp,
                 end = 16.dp,
                 bottom = navBarBottomPadding + 96.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Flat hero card (no border, no divider)
+            // Total balance hero card with compact action bar
             item(key = "total_balance_card") {
+                val heroStyle = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 34.sp,
+                    letterSpacing = (-0.6).sp
+                ).tabular()
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shiftlyLightCardElevation(shape = ShiftlyShapes.Card, elevation = 4.dp)
-                        .clip(ShiftlyShapes.Card)
-                        .background(colors.card)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Card)
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .shiftlyCard(ShiftlyShapes.Card)
                 ) {
-                    Text(
-                        text = "Total wallet balance",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textMuted
-                    )
-
-                    Text(
-                        text = if (state.balancesHidden) {
-                            maskedText
-                        } else {
-                            formatHomeCurrency(cleanSymbol, state.totalBalance)
-                        },
-                        style = MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 32.sp,
-                            lineHeight = 38.sp
-                        ).tabular(),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    if (state.accounts.size >= 2) {
-                        Button(
-                            onClick = {
-                                haptics.lightTick()
-                                showTransferSheet = true
-                            },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.navActivePillFill,
-                                contentColor = colors.azureAccent
-                            ),
-                            elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = PhosphorIcons.SwapHoriz,
-                                contentDescription = null,
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Transfer between wallets",
+                                text = "Total balance",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                )
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary
+                            )
+                            Text(
+                                text = "${state.accounts.size} ${if (state.accounts.size == 1) "account" else "accounts"}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = colors.textMuted
                             )
                         }
+
+                        Text(
+                            text = if (state.balancesHidden) {
+                                AnnotatedString(maskedText)
+                            } else {
+                                buildHeroCurrencyAnnotatedString(
+                                    formattedAmount = formatHomeCurrency(cleanSymbol, state.totalBalance),
+                                    style = heroStyle,
+                                    decimalColor = colors.textMuted
+                                )
+                            },
+                            style = heroStyle,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                }
-            }
 
-            // Unboxed accounts and wallets list directly on pure black
-            item(key = "accounts_header") {
-                Text(
-                    text = "Accounts and wallets",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.iconNeutral,
-                    modifier = Modifier
-                        .padding(horizontal = 2.dp)
-                        .semantics { heading() }
-                )
-            }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(dividerColor)
+                    )
 
-            item(key = "accounts_list") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shiftlyCard(shape = ShiftlyShapes.Card)
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    state.accounts.forEach { item ->
-                        val card = item.bankCard
-                        val wallet = item.wallet
-                        val balColor = when {
-                            item.currentBalance > 0.004 -> colors.mintTextOnSurface
-                            item.currentBalance < -0.004 -> colors.coralTextOnSurface
-                            else -> colors.textMuted
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (state.accounts.size >= 2) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        showTransferSheet = true
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.SwapHoriz,
+                                    contentDescription = null,
+                                    tint = colors.azureAccent,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Transfer",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = colors.azureAccent,
+                                    maxLines = 1
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(22.dp)
+                                    .background(dividerColor)
+                            )
                         }
 
                         Row(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 58.dp)
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
-                                    if (card != null) {
-                                        editingCard = card
-                                        showCardSheet = true
-                                    } else if (wallet != null) {
-                                        editingWallet = wallet
-                                    }
+                                    showNewChoiceSheet = true
                                 }
-                                .padding(vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 12.dp)
-                            ) {
-                                if (card != null) {
-                                    val style = remember(card) { BankCardStyleSpec.fromCard(card) }
-                                    Box(
-                                        modifier = Modifier
-                                            .size(width = 38.dp, height = 26.dp)
-                                            .clip(RoundedCornerShape(7.dp))
-                                            .background(style.resolvedBrush())
-                                    ) {
-                                        CardFinishOverlay(
-                                            finish = style.cardFinish,
-                                            useDarkText = style.useDarkText()
-                                        )
-                                    }
-                                } else {
-                                    val n = item.displayName.lowercase(Locale.ROOT)
-                                    val icon = when {
-                                        item.isCashInHand || "cash" in n -> PhosphorIcons.Payments
-                                        "gcash" in n || "maya" in n || "pay" in n -> PhosphorIcons.Smartphone
-                                        "bank" in n || "bdo" in n || "bpi" in n -> PhosphorIcons.AccountBalance
-                                        else -> PhosphorIcons.AccountBalanceWallet
-                                    }
-                                    Box(
-                                        modifier = Modifier.size(width = 38.dp, height = 26.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = icon,
-                                            contentDescription = null,
-                                            tint = colors.iconNeutral,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-                                }
-
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = item.displayName,
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 15.sp
-                                        ),
-                                        color = colors.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    val subtitle = when {
-                                        card != null && card.last4.isNotBlank() -> "•••• ${card.last4}"
-                                        card != null -> "Bank card"
-                                        item.isCashInHand -> "Tap to update cash"
-                                        else -> "Wallet"
-                                    }
-                                    Text(
-                                        text = subtitle,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontSize = 12.sp
-                                        ).tabular(),
-                                        color = colors.textMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-
+                            Icon(
+                                imageVector = PhosphorIcons.Add,
+                                contentDescription = null,
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (state.balancesHidden) {
-                                    maskedText
-                                } else {
-                                    formatHomeCurrency(cleanSymbol, item.currentBalance)
-                                },
-                                style = MaterialTheme.typography.titleSmall.copy(
+                                text = "Add to wallets",
+                                style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                ).tabular(),
-                                color = balColor,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textPrimary,
                                 maxLines = 1
                             )
                         }
@@ -622,79 +579,262 @@ fun WalletsScreen(
                 }
             }
 
-            // Recent transfers (unboxed, zero dividers)
-            if (state.transfers.isNotEmpty()) {
-                item(key = "transfers_header") {
+            // Accounts & wallets grouped card
+            item(key = "accounts_section") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Recent transfers",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.iconNeutral,
+                        text = "Accounts",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        ),
+                        color = colors.textSecondary,
                         modifier = Modifier
-                            .padding(horizontal = 2.dp)
+                            .padding(horizontal = 4.dp)
                             .semantics { heading() }
                     )
-                }
 
-                item(key = "transfers_list") {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .shiftlyCard(shape = ShiftlyShapes.Card)
                     ) {
-                        state.transfers.forEach { tx ->
-                            val dateStr = LocalDate.ofEpochDay(tx.dateEpochDay).format(dateFormatter)
+                        state.accounts.forEachIndexed { idx, item ->
+                            val card = item.bankCard
+                            val wallet = item.wallet
+                            val balColor = when {
+                                item.currentBalance > 0.004 -> colors.mintTextOnSurface
+                                item.currentBalance < -0.004 -> colors.coralTextOnSurface
+                                else -> colors.textMuted
+                            }
+
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 56.dp)
+                                    .defaultMinSize(minHeight = 64.dp)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
-                                        pendingDeleteTransfer = tx
+                                        if (card != null) {
+                                            editingCard = card
+                                            showCardSheet = true
+                                        } else if (wallet != null) {
+                                            editingWallet = wallet
+                                        }
                                     }
-                                    .padding(horizontal = 2.dp, vertical = 10.dp),
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .padding(end = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        .padding(end = 10.dp)
+                                ) {
+                                    if (card != null) {
+                                        val style = remember(card) { BankCardStyleSpec.fromCard(card) }
+                                        Box(
+                                            modifier = Modifier
+                                                .size(width = 38.dp, height = 26.dp)
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(style.resolvedBrush())
+                                                .shiftlyCardDepthOutline(
+                                                    RoundedCornerShape(6.dp),
+                                                    ShiftlyOutlineVariant.INPUT
+                                                )
+                                        ) {
+                                            CardFinishOverlay(
+                                                finish = style.cardFinish,
+                                                useDarkText = style.useDarkText()
+                                            )
+                                        }
+                                    } else {
+                                        val n = item.displayName.lowercase(Locale.ROOT)
+                                        val icon = when {
+                                            item.isCashInHand || "cash" in n -> PhosphorIcons.Payments
+                                            "gcash" in n || "maya" in n || "pay" in n -> PhosphorIcons.Smartphone
+                                            "bank" in n || "bdo" in n || "bpi" in n -> PhosphorIcons.AccountBalance
+                                            else -> PhosphorIcons.AccountBalanceWallet
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .clip(ShiftlyShapes.Chip)
+                                                .background(colors.inputSurface, ShiftlyShapes.Chip)
+                                                .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = icon,
+                                                contentDescription = null,
+                                                tint = colors.iconNeutral,
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = item.displayName,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 15.sp
+                                            ),
+                                            color = colors.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        val subtitle = when {
+                                            card != null && card.last4.isNotBlank() -> "•••• ${card.last4}"
+                                            card != null -> "Bank card"
+                                            item.isCashInHand -> "Add or update cash"
+                                            else -> "Wallet"
+                                        }
+                                        Text(
+                                            text = subtitle,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontSize = 12.sp
+                                            ).tabular(),
+                                            color = colors.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Text(
-                                        text = "${tx.fromWallet} to ${tx.toWallet}",
+                                        text = if (state.balancesHidden) {
+                                            maskedText
+                                        } else {
+                                            formatHomeCurrency(cleanSymbol, item.currentBalance)
+                                        },
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 14.sp
-                                        ),
-                                        color = colors.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp
+                                        ).tabular(),
+                                        color = balColor,
+                                        maxLines = 1
                                     )
-                                    Text(
-                                        text = if (tx.note.isNotBlank()) "$dateStr · ${tx.note}" else dateStr,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontSize = 12.sp
-                                        ),
-                                        color = colors.textMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                    Icon(
+                                        imageVector = PhosphorIcons.ChevronRight,
+                                        contentDescription = null,
+                                        tint = colors.textMuted,
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
-                                Text(
-                                    text = if (state.balancesHidden) {
-                                        maskedText
-                                    } else {
-                                        formatHomeCurrency(cleanSymbol, tx.amount)
-                                    },
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
-                                    ).tabular(),
-                                    color = colors.textPrimary
+                            }
+
+                            if (idx < state.accounts.lastIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .height(1.dp)
+                                        .background(dividerColor)
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Recent transfers inside clean flat card
+            if (state.transfers.isNotEmpty()) {
+                item(key = "transfers_section") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Recent transfers",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary,
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .semantics { heading() }
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shiftlyCard(ShiftlyShapes.Card)
+                        ) {
+                            state.transfers.forEachIndexed { idx, tx ->
+                                val dateStr = LocalDate.ofEpochDay(tx.dateEpochDay).format(dateFormatter)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 58.dp)
+                                        .shiftlyPressClickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            pendingDeleteTransfer = tx
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = "${tx.fromWallet} → ${tx.toWallet}",
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 14.sp
+                                            ),
+                                            color = colors.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = if (tx.note.isNotBlank()) "$dateStr · ${tx.note}" else dateStr,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontSize = 12.sp
+                                            ),
+                                            color = colors.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Text(
+                                        text = if (state.balancesHidden) {
+                                            maskedText
+                                        } else {
+                                            formatHomeCurrency(cleanSymbol, tx.amount)
+                                        },
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp
+                                        ).tabular(),
+                                        color = colors.textPrimary
+                                    )
+                                }
+
+                                if (idx < state.transfers.lastIndex) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp)
+                                            .height(1.dp)
+                                            .background(dividerColor)
+                                    )
+                                }
                             }
                         }
                     }
@@ -702,7 +842,7 @@ fun WalletsScreen(
             }
         }
 
-        // Sticky header with black scroll fade
+        // Sticky header with smooth scroll fade
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -714,7 +854,7 @@ fun WalletsScreen(
                 modifier = Modifier.statusBarsPadding(),
                 trailing = {
                     ShiftlyTopBarActionPill(
-                        label = "New",
+                        label = "Add",
                         leadingIcon = PhosphorIcons.Add,
                         onClick = { showNewChoiceSheet = true }
                     )
@@ -732,7 +872,7 @@ fun WalletsScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(22.dp)
+                    .height(20.dp)
                     .graphicsLayer { alpha = topFadeAlpha }
                     .background(
                         Brush.verticalGradient(
@@ -743,9 +883,12 @@ fun WalletsScreen(
         }
     }
 
-    // "+ New" choice sheet: Bank card vs Cash / wallet
+    // "+ Add" choice sheet: Bank card, New wallet, or Cash on hand
     if (showNewChoiceSheet) {
         NewAccountChoiceSheet(
+            cashInHandBalanceLabel = cashInHandAccount?.let { cashItem ->
+                if (state.balancesHidden) maskedText else formatHomeCurrency(cleanSymbol, cashItem.currentBalance)
+            },
             onDismiss = { showNewChoiceSheet = false },
             onAddCard = {
                 showNewChoiceSheet = false
@@ -756,6 +899,12 @@ fun WalletsScreen(
                 showNewChoiceSheet = false
                 editingWallet = null
                 showAddWalletSheet = true
+            },
+            onOpenCashInHand = cashInHandAccount?.wallet?.let { cashWallet ->
+                {
+                    showNewChoiceSheet = false
+                    editingWallet = cashWallet
+                }
             }
         )
     }
@@ -822,13 +971,13 @@ fun WalletsScreen(
                     haptics.lightTick()
                     viewModel.addCashInHand(target, amountToAdd)
                     editingWallet = null
-                    onShowMessage("Added ${formatHomeCurrency(cleanSymbol, amountToAdd)} to cash in hand")
+                    onShowMessage("Added ${formatHomeCurrency(cleanSymbol, amountToAdd)} to cash on hand")
                 },
                 onSaveBalance = { newInitialBalance ->
                     haptics.lightTick()
                     viewModel.saveWallet(target, "Cash In Hand", newInitialBalance)
                     editingWallet = null
-                    onShowMessage("Cash in hand updated")
+                    onShowMessage("Cash on hand updated")
                 }
             )
         } else {
@@ -907,18 +1056,26 @@ fun WalletsScreen(
     }
 }
 
+private val WALLET_NAME_SUGGESTIONS = listOf("Savings", "GCash", "Maya", "Emergency", "Allowance")
+private val CASH_QUICK_ADD_AMOUNTS = listOf(100, 500, 1000, 2000)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NewAccountChoiceSheet(
+    cashInHandBalanceLabel: String? = null,
     onDismiss: () -> Unit,
     onAddCard: () -> Unit,
-    onAddWallet: () -> Unit
+    onAddWallet: () -> Unit,
+    onOpenCashInHand: (() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetBg = colors.sheetSurface
-    val flatFill = colors.inputSurface
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
 
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
@@ -941,7 +1098,8 @@ private fun NewAccountChoiceSheet(
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
-                    color = colors.textPrimary
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() }
                 )
                 IconButton(
                     onClick = {
@@ -953,93 +1111,139 @@ private fun NewAccountChoiceSheet(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.iconNeutral
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(flatFill)
-                    .shiftlyCardDepthOutline(RoundedCornerShape(16.dp), ShiftlyOutlineVariant.INPUT)
-                    .clickable(role = Role.Button) {
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
+            ) {
+                AddWalletChoiceRow(
+                    icon = PhosphorIcons.CreditCard,
+                    title = "Bank card",
+                    subtitle = "Card preview, color & secure details",
+                    onClick = {
                         haptics.lightTick()
                         onAddCard()
                     }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    imageVector = PhosphorIcons.CreditCard,
-                    contentDescription = null,
-                    tint = colors.iconNeutral,
-                    modifier = Modifier.size(22.dp)
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Bank card",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    Text(
-                        text = "Custom color, balance, encrypted details",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textMuted
-                    )
-                }
-            }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(flatFill)
-                    .shiftlyCardDepthOutline(RoundedCornerShape(16.dp), ShiftlyOutlineVariant.INPUT)
-                    .clickable(role = Role.Button) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .height(1.dp)
+                        .background(dividerColor)
+                )
+
+                AddWalletChoiceRow(
+                    icon = PhosphorIcons.AccountBalanceWallet,
+                    title = "New wallet",
+                    subtitle = "Track e-wallets, savings, or cash",
+                    onClick = {
                         haptics.lightTick()
                         onAddWallet()
                     }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    imageVector = PhosphorIcons.AccountBalanceWallet,
-                    contentDescription = null,
-                    tint = colors.iconNeutral,
-                    modifier = Modifier.size(22.dp)
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Cash or wallet",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = colors.textPrimary
+
+                if (onOpenCashInHand != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(1.dp)
+                            .background(dividerColor)
                     )
-                    Text(
-                        text = "Track savings, e-wallets, or cash",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textMuted
+
+                    AddWalletChoiceRow(
+                        icon = PhosphorIcons.Payments,
+                        title = "Cash on hand",
+                        subtitle = if (cashInHandBalanceLabel != null) {
+                            "Current balance · $cashInHandBalanceLabel"
+                        } else {
+                            "Add cash or update balance"
+                        },
+                        onClick = {
+                            haptics.lightTick()
+                            onOpenCashInHand()
+                        }
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AddWalletChoiceRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 66.dp)
+            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(ShiftlyShapes.Chip)
+                .background(colors.card, ShiftlyShapes.Chip)
+                .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.iconNeutral,
+                modifier = Modifier.size(19.dp)
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontSize = 12.sp
+                ).tabular(),
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Icon(
+            imageVector = PhosphorIcons.ChevronRight,
+            contentDescription = null,
+            tint = colors.textMuted,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
@@ -1056,16 +1260,18 @@ private fun CashInHandSheet(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetBg = colors.sheetSurface
-    val flatFill = colors.inputSurface
 
+    var isSetMode by remember(wallet.id) { mutableStateOf(false) }
     var addAmountText by remember(wallet.id) { mutableStateOf("") }
     var balanceText by remember(wallet.id, wallet.initialBalance) {
         mutableStateOf(formatWalletEditableAmount(wallet.initialBalance))
     }
+
     val parsedAddAmount = addAmountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let(::truncate2) ?: 0.0
     val parsedBalance = balanceText.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(::truncate2) ?: 0.0
+    val projectedBalance = currentBalance + parsedAddAmount
 
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
@@ -1075,19 +1281,21 @@ private fun CashInHandSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Cash in hand",
+                    text = "Cash on hand",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
-                    color = colors.textPrimary
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() }
                 )
                 IconButton(
                     onClick = {
@@ -1099,109 +1307,190 @@ private fun CashInHandSheet(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.iconNeutral
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // Compact current balance strip
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = "Current balance",
-                    style = MaterialTheme.typography.labelSmall.copy(
+                    style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp
                     ),
-                    color = colors.textMuted
+                    color = colors.textSecondary
                 )
                 Text(
                     text = if (balancesHidden) "$currencySymbol ••••" else formatHomeCurrency(currencySymbol, currentBalance),
-                    style = MaterialTheme.typography.headlineSmall.copy(
+                    style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp
+                        fontSize = 17.sp
                     ).tabular(),
                     color = if (currentBalance > 0.004) colors.mintTextOnSurface else colors.textPrimary
                 )
             }
 
-            WalletFlatField(
-                label = "Add cash",
-                value = addAmountText,
-                onValueChange = { addAmountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                placeholder = "0",
-                prefix = currencySymbol,
-                fillColor = flatFill,
-                tabular = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            // Clean 2-mode segmented toggle (Add cash | Set balance)
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(42.dp)
+                    .clip(ShiftlyShapes.Control)
+                    .background(colors.inputSurface, ShiftlyShapes.Control)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
+                    .padding(3.dp)
+                    .selectableGroup()
+            ) {
+                val segmentWidth = maxWidth / 2
+                val thumbOffsetX by animateDpAsState(
+                    targetValue = if (isSetMode) segmentWidth else 0.dp,
+                    animationSpec = if (reduceMotion) {
+                        tween(0)
+                    } else {
+                        spring(dampingRatio = 0.80f, stiffness = 540f)
+                    },
+                    label = "cashModeThumb"
+                )
+                Box(
+                    modifier = Modifier
+                        .offset(x = thumbOffsetX)
+                        .width(segmentWidth)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(colors.azurePrimary, RoundedCornerShape(9.dp))
+                )
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf(false to "Add cash", true to "Set balance").forEach { (setMode, label) ->
+                        val selected = isSetMode == setMode
+                        val labelColor by animateColorAsState(
+                            targetValue = if (selected) colors.onAccent else colors.textSecondary,
+                            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 150),
+                            label = "cashModeLabelColor"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(9.dp))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Tab
+                                ) {
+                                    if (!selected) {
+                                        haptics.lightTick()
+                                        isSetMode = setMode
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = labelColor,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Unified Hero Amount Card
+            val activeValue = if (isSetMode) balanceText else addAmountText
+            WalletHeroAmountCard(
+                label = if (isSetMode) "New balance" else "Amount to add",
+                trailingHint = if (!isSetMode && parsedAddAmount > 0.0 && !balancesHidden) {
+                    "New total · ${formatHomeCurrency(currencySymbol, projectedBalance)}"
+                } else {
+                    null
+                },
+                currencySymbol = currencySymbol,
+                value = activeValue,
+                onValueChange = { raw ->
+                    val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 2)
+                    if (isSetMode) balanceText = filtered else addAmountText = filtered
+                }
             )
 
-            Button(
+            // 1-tap quick-add chips in Add cash mode
+            if (!isSetMode) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CASH_QUICK_ADD_AMOUNTS.forEach { delta ->
+                        val chipLabel = if (delta >= 1000) "+${delta / 1000},000" else "+$delta"
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 40.dp)
+                                .clip(ShiftlyShapes.Chip)
+                                .background(colors.inputSurface, ShiftlyShapes.Chip)
+                                .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    addAmountText = formatWalletEditableAmount(parsedAddAmount + delta)
+                                }
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = chipLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = colors.azureAccent,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            val canSubmit = if (isSetMode) true else parsedAddAmount > 0.0
+            val buttonLabel = if (isSetMode) {
+                "Update balance"
+            } else if (parsedAddAmount > 0.0) {
+                "Add ${formatHomeCurrency(currencySymbol, parsedAddAmount)}"
+            } else {
+                "Add cash"
+            }
+
+            ShiftlyBlueSaveButton(
+                text = buttonLabel,
+                enabled = canSubmit,
                 onClick = {
-                    if (parsedAddAmount > 0.0) {
+                    if (isSetMode) {
+                        haptics.confirm()
+                        onSaveBalance(parsedBalance)
+                    } else if (parsedAddAmount > 0.0) {
                         haptics.confirm()
                         onAddCash(parsedAddAmount)
                     }
-                },
-                enabled = parsedAddAmount > 0.0,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.azurePrimary,
-                    contentColor = colors.onAccent,
-                    disabledContainerColor = colors.inputSurface,
-                    disabledContentColor = colors.disabledContent
-                ),
-                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Text(
-                    text = "Add cash",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            WalletFlatField(
-                label = "Set balance directly",
-                value = balanceText,
-                onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                placeholder = "0",
-                prefix = currencySymbol,
-                fillColor = flatFill,
-                tabular = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                }
             )
-
-            Button(
-                onClick = {
-                    haptics.confirm()
-                    onSaveBalance(parsedBalance)
-                },
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.azurePrimary,
-                    contentColor = colors.onAccent
-                ),
-                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Text(
-                    text = "Update balance",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                )
-            }
         }
     }
 }
@@ -1218,8 +1507,11 @@ private fun AddEditWalletSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetBg = colors.sheetSurface
-    val flatFill = colors.inputSurface
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
 
     var nameText by remember(editingWallet) { mutableStateOf(editingWallet?.name.orEmpty()) }
     var balanceText by remember(editingWallet) {
@@ -1249,7 +1541,9 @@ private fun AddEditWalletSheet(
                         fontSize = 20.sp
                     ),
                     color = colors.textPrimary,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() }
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (onDelete != null) {
@@ -1278,72 +1572,103 @@ private fun AddEditWalletSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.iconNeutral
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
             }
 
-            WalletFlatField(
-                label = "Wallet name",
-                value = nameText,
-                onValueChange = { nameText = it },
-                placeholder = "e.g. Savings, BPI, ShopeePay",
-                fillColor = flatFill,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-            )
+            // 1-tap quick wallet name presets when adding a new wallet
+            if (editingWallet == null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    WALLET_NAME_SUGGESTIONS.forEach { preset ->
+                        val isSelected = nameText.trim().equals(preset, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 36.dp)
+                                .clip(ShiftlyShapes.Chip)
+                                .background(
+                                    if (isSelected) colors.azurePrimary else colors.inputSurface,
+                                    ShiftlyShapes.Chip
+                                )
+                                .then(
+                                    if (!isSelected) {
+                                        Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    nameText = preset
+                                }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = preset,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    fontSize = 13.sp
+                                ),
+                                color = if (isSelected) colors.onAccent else colors.textPrimary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
 
-            WalletFlatField(
-                label = "Starting balance",
-                value = balanceText,
-                onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                placeholder = "0",
-                prefix = currencySymbol,
-                fillColor = flatFill,
-                tabular = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-            )
+            // Clean grouped wallet name + starting balance card
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
+            ) {
+                WalletGroupedTextRow(
+                    label = "Wallet name",
+                    value = nameText,
+                    onValueChange = { nameText = it },
+                    placeholder = "e.g. Savings, BPI, ShopeePay",
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+                )
 
-            if (!isValid) {
-                Text(
-                    text = "Enter a wallet name to save.",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textMuted
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(dividerColor)
+                )
+
+                WalletGroupedAmountRow(
+                    label = "Starting balance",
+                    currencySymbol = currencySymbol,
+                    value = balanceText,
+                    onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) }
                 )
             }
 
-            Button(
+            Spacer(modifier = Modifier.height(2.dp))
+
+            ShiftlyBlueSaveButton(
+                text = if (editingWallet == null) "Save wallet" else "Save changes",
+                enabled = isValid,
                 onClick = {
                     if (isValid) {
                         haptics.confirm()
                         onSave(nameText.trim(), parsedBalance)
                     }
-                },
-                enabled = isValid,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.azurePrimary,
-                    contentColor = colors.onAccent,
-                    disabledContainerColor = colors.inputSurface,
-                    disabledContentColor = colors.disabledContent
-                ),
-                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Text(
-                    text = if (editingWallet == null) "Save wallet" else "Save changes",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                )
-            }
+                }
+            )
         }
     }
 }
@@ -1359,8 +1684,11 @@ private fun WalletTransferSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetBg = colors.sheetSurface
-    val flatFill = colors.inputSurface
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
 
     var fromWallet by remember { mutableStateOf(walletNames.first()) }
     var toWallet by remember { mutableStateOf(walletNames.getOrElse(1) { walletNames.first() }) }
@@ -1386,13 +1714,14 @@ private fun WalletTransferSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Transfer between wallets",
+                    text = "Transfer",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
-                    color = colors.textPrimary
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() }
                 )
                 IconButton(
                     onClick = {
@@ -1404,29 +1733,56 @@ private fun WalletTransferSheet(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = colors.iconNeutral
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
+            // Compact From <-> To bar with 1-tap swap
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                WalletSelectorChip(
+                WalletTransferEndpointCell(
                     label = "From",
                     value = fromWallet,
-                    fillColor = flatFill,
                     onClick = {
                         haptics.lightTick()
                         pickingFrom = true
                     },
                     modifier = Modifier.weight(1f)
                 )
-                WalletSelectorChip(
+
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(colors.card, CircleShape)
+                        .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            haptics.lightTick()
+                            val prev = fromWallet
+                            fromWallet = toWallet
+                            toWallet = prev
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.SwapHoriz,
+                        contentDescription = "Swap wallets",
+                        tint = colors.azureAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+
+                WalletTransferEndpointCell(
                     label = "To",
                     value = toWallet,
-                    fillColor = flatFill,
                     onClick = {
                         haptics.lightTick()
                         pickingTo = true
@@ -1435,65 +1791,61 @@ private fun WalletTransferSheet(
                 )
             }
 
-            WalletFlatField(
-                label = "Amount",
-                value = amountText,
-                onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                placeholder = "0",
-                prefix = currencySymbol,
-                fillColor = flatFill,
-                tabular = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-            )
+            // Grouped Amount + Note card
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
+            ) {
+                WalletGroupedAmountRow(
+                    label = "Amount",
+                    currencySymbol = currencySymbol,
+                    value = amountText,
+                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) }
+                )
 
-            WalletFlatField(
-                label = "Note (optional)",
-                value = noteText,
-                onValueChange = { noteText = it },
-                placeholder = "e.g. Cash-in, ATM withdrawal",
-                fillColor = flatFill
-            )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(dividerColor)
+                )
 
-            if (!isValid) {
+                WalletGroupedTextRow(
+                    label = "Note (optional)",
+                    value = noteText,
+                    onValueChange = { noteText = it },
+                    placeholder = "e.g. Cash-in, ATM withdrawal",
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                )
+            }
+
+            if (fromWallet == toWallet) {
                 Text(
-                    text = if (fromWallet == toWallet) "Choose two different wallets." else "Enter an amount greater than 0.",
+                    text = "Choose two different wallets.",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontSize = 12.sp
                     ),
-                    color = colors.textMuted
+                    color = colors.coralTextOnSurface,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
 
-            Button(
+            Spacer(modifier = Modifier.height(2.dp))
+
+            ShiftlyBlueSaveButton(
+                text = if (isValid) "Transfer ${formatHomeCurrency(currencySymbol, parsedAmount)}" else "Transfer",
+                enabled = isValid,
                 onClick = {
                     if (isValid) {
                         haptics.confirm()
                         onTransfer(fromWallet, toWallet, parsedAmount, noteText.trim())
                     }
-                },
-                enabled = isValid,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.azurePrimary,
-                    contentColor = colors.onAccent,
-                    disabledContainerColor = colors.inputSurface,
-                    disabledContentColor = colors.disabledContent
-                ),
-                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Text(
-                    text = "Transfer",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                )
-            }
+                }
+            )
         }
     }
 
@@ -1527,133 +1879,314 @@ private fun WalletTransferSheet(
 }
 
 @Composable
-private fun WalletSelectorChip(
+private fun WalletTransferEndpointCell(
     label: String,
     value: String,
-    fillColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
     Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        modifier = modifier
+            .defaultMinSize(minHeight = 62.dp)
+            .shiftlyPressClickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
+            style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
+                fontSize = 12.sp
             ),
             color = colors.textSecondary
         )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 52.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(fillColor)
-                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            contentAlignment = Alignment.CenterStart
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
+            ),
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun WalletHeroAmountCard(
+    label: String,
+    currencySymbol: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    trailingHint: String? = null
+) {
+    val colors = ShiftlyColors.current
+    val heroStyle = MaterialTheme.typography.displaySmall.copy(
+        fontFamily = GoogleSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 32.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-0.5).sp,
+        fontFeatureSettings = "tnum",
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        color = colors.textPrimary
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ShiftlyShapes.Card)
+            .background(colors.inputSurface, ShiftlyShapes.Card)
+            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = value,
-                style = MaterialTheme.typography.bodyLarge.copy(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 15.sp
+                    fontSize = 12.sp
                 ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = colors.textSecondary
             )
+            if (!trailingHint.isNullOrBlank()) {
+                Text(
+                    text = trailingHint,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = colors.mintTextOnSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = currencySymbol.trim(),
+                style = heroStyle.copy(
+                    color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
+                )
+            )
+            Spacer(modifier = Modifier.width(3.dp))
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = heroStyle,
+                cursorBrush = SolidColor(colors.azureAccent),
+                visualTransformation = ShiftlyThousandsVisualTransformation,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = "0",
+                                style = heroStyle.copy(color = colors.textMuted),
+                                maxLines = 1
+                            )
+                        }
+                        inner()
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            )
+            if (value.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { onValueChange("") },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Clear amount",
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun WalletFlatField(
+private fun WalletGroupedTextRow(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    fillColor: Color,
-    prefix: String? = null,
-    tabular: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default
 ) {
     val colors = ShiftlyColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
-            ),
-            color = colors.textSecondary
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 52.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(fillColor)
-                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+    val inputStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontFamily = GoogleSansFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        color = colors.textPrimary
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            if (!prefix.isNullOrEmpty()) {
-                Text(
-                    text = prefix.trim(),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        fontFeatureSettings = if (tabular) "tnum" else null
-                    ),
-                    color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
-                )
-                if (prefix.trim().length > 1) {
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ),
+                color = colors.textSecondary
+            )
+            Box(contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 15.sp,
-                            fontFeatureSettings = if (tabular) "tnum" else null
+                        style = inputStyle.copy(
+                            fontWeight = FontWeight.Normal,
+                            color = colors.textMuted
                         ),
-                        color = colors.textMuted,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp,
-                        fontFeatureSettings = if (tabular) "tnum" else null,
-                        color = colors.textPrimary
-                    ),
+                    textStyle = inputStyle,
                     cursorBrush = SolidColor(colors.azureAccent),
                     keyboardOptions = keyboardOptions,
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+        }
+        if (value.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { onValueChange("") },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = PhosphorIcons.Close,
+                    contentDescription = "Clear",
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WalletGroupedAmountRow(
+    label: String,
+    currencySymbol: String,
+    value: String,
+    onValueChange: (String) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val amountStyle = MaterialTheme.typography.headlineSmall.copy(
+        fontFamily = GoogleSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.4).sp,
+        fontFeatureSettings = "tnum",
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        color = colors.textPrimary
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp
+            ),
+            color = colors.textSecondary
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = currencySymbol.trim(),
+                style = amountStyle.copy(
+                    color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
+                )
+            )
+            Spacer(modifier = Modifier.width(3.dp))
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = amountStyle,
+                cursorBrush = SolidColor(colors.azureAccent),
+                visualTransformation = ShiftlyThousandsVisualTransformation,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = "0",
+                                style = amountStyle.copy(color = colors.textMuted),
+                                maxLines = 1
+                            )
+                        }
+                        inner()
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            )
+            if (value.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { onValueChange("") },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Clear",
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
             }
         }
     }
