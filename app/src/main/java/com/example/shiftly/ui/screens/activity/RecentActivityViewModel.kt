@@ -8,10 +8,15 @@ import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.InstallmentLoanEntity
 import com.example.shiftly.data.local.LoanPaymentEntity
 import com.example.shiftly.data.local.ShiftEntity
+import com.example.shiftly.data.local.ShiftTimePreset
+import com.example.shiftly.data.local.actualRemainingBalance
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.ui.screens.expense.ExpenseViewModel
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.WageCalculator
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -89,6 +94,7 @@ sealed class RecentActivityItem {
     data class LoanPayment(
         val loan: InstallmentLoanEntity,
         val payment: LoanPaymentEntity,
+        val loanRemainingBalance: Double = 0.0,
         override val title: String,
         val timeLabel: String,
         override val amount: Double,
@@ -120,6 +126,9 @@ data class RecentActivityUiState(
     val selectedFilter: ActivityFilterType = ActivityFilterType.ALL,
     val selectedMonth: YearMonth? = null,
     val availableYears: List<Int> = emptyList(),
+    val shiftTimePresets: List<ShiftTimePreset> = emptyList(),
+    val loggedEpochDays: Set<Long> = emptySet(),
+    val availableExpenseCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
     val totalCount: Int = 0,
     val groups: List<RecentActivityGroup> = emptyList()
 )
@@ -220,6 +229,7 @@ class RecentActivityViewModel(
                 RecentActivityItem.LoanPayment(
                     loan = entry.loan,
                     payment = payment,
+                    loanRemainingBalance = entry.actualRemainingBalance,
                     title = entry.loan.gadgetName,
                     timeLabel = timeLabel,
                     amount = payment.amountPaid,
@@ -242,12 +252,16 @@ class RecentActivityViewModel(
     }
 
     val uiState: StateFlow<RecentActivityUiState> = combine(
-        combine(repository.currencySymbol, repository.balancesHidden) { c, h -> c to h },
+        combine(
+            repository.currencySymbol,
+            repository.balancesHidden,
+            repository.settingsSnapshot
+        ) { c, h, settings -> Triple(c, h, settings.shiftTimePresets) },
         allItemsFlow,
         searchQueryFlow,
         selectedFilterFlow,
         selectedMonthFlow
-    ) { (currency, balancesHidden), items, query, filter, selectedMonth ->
+    ) { (currency, balancesHidden, shiftPresets), items, query, filter, selectedMonth ->
         val filteredByMonth = if (selectedMonth == null) {
             items
         } else {
@@ -285,6 +299,12 @@ class RecentActivityViewModel(
                 )
             }
 
+        val loggedDays = items
+            .asSequence()
+            .filterIsInstance<RecentActivityItem.Shift>()
+            .map { it.entity.dateEpochDay }
+            .toSet()
+
         RecentActivityUiState(
             currencySymbol = currency,
             balancesHidden = balancesHidden,
@@ -292,6 +312,8 @@ class RecentActivityViewModel(
             selectedFilter = filter,
             selectedMonth = selectedMonth,
             availableYears = availableYears,
+            shiftTimePresets = shiftPresets,
+            loggedEpochDays = loggedDays,
             totalCount = items.size,
             groups = groups
         )
@@ -319,6 +341,64 @@ class RecentActivityViewModel(
         searchQueryFlow.value = ""
         selectedFilterFlow.value = ActivityFilterType.ALL
         selectedMonthFlow.value = null
+    }
+
+    fun editShift(
+        shift: ShiftEntity,
+        date: LocalDate,
+        startHour: Int,
+        startMinute: Int,
+        endHour: Int,
+        endMinute: Int,
+        dayType: DayType,
+        overtimeNote: String,
+        workdayCost: Double,
+        onResult: (Boolean) -> Unit = {}
+    ) {
+        val epochDay = date.toEpochDay()
+        val zone = ZoneId.systemDefault()
+        val startDateTime = date.atTime(LocalTime.of(startHour, startMinute))
+        var endDateTime = date.atTime(LocalTime.of(endHour, endMinute))
+        if (!endDateTime.isAfter(startDateTime)) {
+            endDateTime = endDateTime.plusDays(1)
+        }
+        val startMillis = startDateTime.atZone(zone).toInstant().toEpochMilli()
+        val endMillis = endDateTime.atZone(zone).toInstant().toEpochMilli()
+        val durationMinutes = ((endMillis - startMillis) / 60_000L).toInt().coerceAtLeast(1)
+        val totalEarned = WageCalculator.calculateTotalEarned(
+            startMillis = startMillis,
+            endMillis = endMillis,
+            hourlyRate = shift.lockedHourlyRate,
+            dayTypeStr = dayType.name
+        ).totalEarned
+
+        viewModelScope.launch {
+            val updated = repository.updateShift(
+                shift.copy(
+                    dateEpochDay = epochDay,
+                    timeInMillis = startMillis,
+                    timeOutMillis = endMillis,
+                    durationMinutes = durationMinutes,
+                    totalEarned = totalEarned,
+                    overtimeNote = overtimeNote.trim(),
+                    dayType = dayType.name,
+                    workdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                )
+            )
+            onResult(updated)
+        }
+    }
+
+    fun updateExpense(expense: ExpenseEntity) {
+        viewModelScope.launch {
+            repository.updateExpense(expense)
+        }
+    }
+
+    fun updateLoanPayment(payment: LoanPaymentEntity) {
+        viewModelScope.launch {
+            repository.updateLoanPayment(payment)
+        }
     }
 
     fun deleteActivity(item: RecentActivityItem) {

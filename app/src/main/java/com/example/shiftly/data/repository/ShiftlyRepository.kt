@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
+import com.example.shiftly.data.backup.BackupBankCardRecord
 import com.example.shiftly.data.backup.BackupBankCardStyle
 import com.example.shiftly.data.backup.BackupCodec
 import com.example.shiftly.data.backup.BackupExpenseRecord
@@ -234,7 +235,7 @@ class ShiftlyRepository(context: Context) {
         loanId: Long,
         amountPaid: Double,
         datePaidMillis: Long = System.currentTimeMillis(),
-        walletName: String = "Cash"
+        walletName: String = "Cash In Hand"
     ): Boolean = withContext(Dispatchers.IO) {
         if (!amountPaid.isFinite() || amountPaid <= 0.0) return@withContext false
         installmentLoanMutex.withLock {
@@ -275,7 +276,7 @@ class ShiftlyRepository(context: Context) {
                         monthNumber = nextMonthNumber,
                         amountPaid = safeAmount,
                         datePaidMillis = datePaidMillis,
-                        walletName = walletName.trim().ifBlank { "Cash" }
+                        walletName = walletName.trim().ifBlank { "Cash In Hand" }
                     )
                 )
 
@@ -413,11 +414,13 @@ class ShiftlyRepository(context: Context) {
 
     suspend fun markRecurringBillPaid(
         bill: RecurringBillEntity,
+        walletName: String = "Cash In Hand",
         today: LocalDate = LocalDate.now()
     ) = withContext(Dispatchers.IO) {
         val currentMonth = YearMonth.from(today)
         val clampedDay = bill.dueDayOfMonth.coerceIn(1, currentMonth.lengthOfMonth())
         val dueDate = currentMonth.atDay(clampedDay)
+        val cleanWallet = walletName.trim().ifBlank { "Cash In Hand" }
         db.withTransaction {
             expenseDao.insertExpense(
                 ExpenseEntity(
@@ -427,7 +430,8 @@ class ShiftlyRepository(context: Context) {
                     dateEpochDay = today.toEpochDay(),
                     createdAtMillis = System.currentTimeMillis(),
                     linkedRecurringBillId = bill.id,
-                    recurringOccurrenceEpochDay = dueDate.toEpochDay()
+                    recurringOccurrenceEpochDay = dueDate.toEpochDay(),
+                    walletName = cleanWallet
                 )
             )
             recurringBillDao.updateRecurringBill(
@@ -578,7 +582,7 @@ class ShiftlyRepository(context: Context) {
             linkedReceiptPaths.forEach { ReceiptStorageHelper.deleteReceiptFile(it) }
         }
 
-    private suspend fun buildCurrentBackupPayload(): BackupPayload = withContext(Dispatchers.IO) {
+    private suspend fun buildCurrentBackupPayload(includeReceipts: Boolean = false): BackupPayload = withContext(Dispatchers.IO) {
         // Make sure any loans still living in the legacy DataStore are part of the export.
         migrateLegacyInstallmentLoans()
 
@@ -591,17 +595,30 @@ class ShiftlyRepository(context: Context) {
         val walletTransfers = walletDao.getAllTransfersOnce()
         val bankCards = bankCardDao.getAllBankCardsOnce()
         val settings = settingsSnapshot.first()
+        val govDeductions = governmentDeductions.first()
         val ious = iouEntries.first()
         val currency = currencySymbol.first()
         val rate = defaultHourlyRate.first()
         val minWage = minimumWagePerDay.first()
 
+        val receiptFiles = LinkedHashMap<String, ByteArray>()
         val backupExpenses = expenses.map { e ->
             val path = e.receiptImagePath
             val file = if (!path.isNullOrBlank()) File(path) else null
+            val safeName = BackupCodec.sanitizeReceiptFileName(file?.name)
+            if (includeReceipts && safeName != null && file != null && file.exists() && file.isFile) {
+                val length = file.length()
+                if (length in 1L..(15L * 1024L * 1024L)) {
+                    runCatching { file.readBytes() }.getOrNull()?.let { bytes ->
+                        if (bytes.isNotEmpty()) {
+                            receiptFiles[safeName] = bytes
+                        }
+                    }
+                }
+            }
             BackupExpenseRecord(
                 expense = e,
-                receiptFileName = BackupCodec.sanitizeReceiptFileName(file?.name)
+                receiptFileName = safeName
             )
         }
 
@@ -618,6 +635,23 @@ class ShiftlyRepository(context: Context) {
                 originalId = entry.loan.id,
                 loan = entry.loan,
                 payments = entry.payments.sortedBy { it.monthNumber }
+            )
+        }
+
+        val backupBankCards = bankCards.map { card ->
+            BackupBankCardRecord(
+                bankName = card.bankName,
+                balance = card.balance,
+                cardholderName = card.cardholderName,
+                last4 = card.last4.takeLast(4),
+                colorTheme = card.colorTheme,
+                styleMode = card.styleMode,
+                primaryColorHex = card.primaryColorHex,
+                secondaryColorHex = card.secondaryColorHex,
+                gradientDirection = card.gradientDirection,
+                cardFinish = card.cardFinish,
+                textColorMode = card.textColorMode,
+                createdAtMillis = card.createdAtMillis
             )
         }
 
@@ -640,6 +674,7 @@ class ShiftlyRepository(context: Context) {
             defaultHourlyRate = rate,
             minimumWagePerDay = minWage,
             settings = settings,
+            governmentDeductions = govDeductions,
             iouEntries = ious,
             installmentLoans = backupLoans,
             shifts = shifts,
@@ -648,15 +683,29 @@ class ShiftlyRepository(context: Context) {
             recurringBills = recurringBills,
             wallets = wallets,
             walletTransfers = walletTransfers,
-            cardStyles = backupCardStyles
+            bankCards = backupBankCards,
+            cardStyles = backupCardStyles,
+            receiptFiles = receiptFiles
         )
     }
 
     // Complete Offline JSON Snapshot Export
     suspend fun generateOfflineBackupSummary(): String = withContext(Dispatchers.IO) {
-        val json = BackupCodec.encodeJson(buildCurrentBackupPayload())
+        val json = BackupCodec.encodeJson(buildCurrentBackupPayload(includeReceipts = false))
         prefs.setLastBackupMillis(System.currentTimeMillis())
         json
+    }
+
+    // Complete Offline ZIP Backup (JSON snapshot + receipt photos)
+    suspend fun generateOfflineBackupZipFile(): File = withContext(Dispatchers.IO) {
+        val payload = buildCurrentBackupPayload(includeReceipts = true)
+        val zipBytes = BackupCodec.encodeZipBytes(payload)
+        val exportDir = prepareExportsDir()
+        val stamp = LocalDate.now().toString().replace("-", "")
+        val zipFile = File(exportDir, "shifty_backup_$stamp.zip")
+        zipFile.writeBytes(zipBytes)
+        prefs.setLastBackupMillis(System.currentTimeMillis())
+        zipFile
     }
 
     suspend fun restoreFromBackupBytes(rawBytes: ByteArray): Result<String> = withContext(Dispatchers.IO) {
@@ -673,6 +722,7 @@ class ShiftlyRepository(context: Context) {
         var restoredExpensesCount = 0
         var restoredBillsCount = 0
         var restoredLoansCount = 0
+        var restoredCardsCount = 0
 
         val receiptsToWrite = mutableListOf<Pair<File, ByteArray>>()
         val restoredReceiptPaths = mutableMapOf<String, String>()
@@ -805,7 +855,52 @@ class ShiftlyRepository(context: Context) {
                 }
             }
 
-            if (payload.cardStyles.isNotEmpty()) {
+            if (payload.bankCards.isNotEmpty()) {
+                val existingCards = bankCardDao.getAllBankCardsOnce().toMutableList()
+                payload.bankCards.forEach { cardRecord ->
+                    val targetName = cardRecord.bankName.trim().lowercase()
+                    val match = existingCards.firstOrNull { card ->
+                        card.bankName.trim().lowercase() == targetName &&
+                            (cardRecord.last4.isBlank() || card.last4.takeLast(4) == cardRecord.last4.takeLast(4))
+                    }
+                    if (match != null) {
+                        bankCardDao.updateBankCard(
+                            match.copy(
+                                cardholderName = cardRecord.cardholderName.ifBlank { match.cardholderName },
+                                colorTheme = cardRecord.colorTheme.trim().ifBlank { "NAVY" },
+                                styleMode = cardRecord.styleMode,
+                                primaryColorHex = cardRecord.primaryColorHex,
+                                secondaryColorHex = cardRecord.secondaryColorHex,
+                                gradientDirection = cardRecord.gradientDirection,
+                                cardFinish = cardRecord.cardFinish,
+                                textColorMode = cardRecord.textColorMode
+                            )
+                        )
+                    } else {
+                        val inserted = BankCardEntity(
+                            bankName = cardRecord.bankName.trim(),
+                            balance = if (cardRecord.balance.isFinite()) cardRecord.balance else 0.0,
+                            cardholderName = cardRecord.cardholderName.trim(),
+                            last4 = cardRecord.last4.takeLast(4),
+                            colorTheme = cardRecord.colorTheme.trim().ifBlank { "NAVY" },
+                            encryptedCardNumber = "",
+                            encryptedCvv = "",
+                            encryptedValidThru = "",
+                            createdAtMillis = cardRecord.createdAtMillis.takeIf { it > 0L }
+                                ?: System.currentTimeMillis(),
+                            styleMode = cardRecord.styleMode,
+                            primaryColorHex = cardRecord.primaryColorHex,
+                            secondaryColorHex = cardRecord.secondaryColorHex,
+                            gradientDirection = cardRecord.gradientDirection,
+                            cardFinish = cardRecord.cardFinish,
+                            textColorMode = cardRecord.textColorMode
+                        )
+                        val newId = bankCardDao.insertBankCard(inserted)
+                        existingCards.add(inserted.copy(id = newId))
+                        restoredCardsCount++
+                    }
+                }
+            } else if (payload.cardStyles.isNotEmpty()) {
                 val existingCards = bankCardDao.getAllBankCardsOnce()
                 payload.cardStyles.forEach { cs ->
                     val targetName = cs.bankName.trim().lowercase()
@@ -848,12 +943,14 @@ class ShiftlyRepository(context: Context) {
             defaultHourlyRate = payload.defaultHourlyRate,
             minimumWagePerDay = payload.minimumWagePerDay,
             settings = payload.settings,
-            iouEntries = resolvedIous
+            iouEntries = resolvedIous,
+            governmentDeductions = payload.governmentDeductions
         )
 
-        return "Merged $restoredShiftsCount shift(s), $restoredExpensesCount expense(s), " +
+        return "Restored $restoredShiftsCount shift(s), $restoredExpensesCount expense(s), " +
             "$restoredBillsCount split bill(s)" +
-            (if (restoredLoansCount > 0) ", $restoredLoansCount installment loan(s)" else "") +
+            (if (restoredLoansCount > 0) ", $restoredLoansCount loan(s)" else "") +
+            (if (restoredCardsCount > 0) ", $restoredCardsCount card(s)" else "") +
             if (restoredReceiptsCount > 0) ", $restoredReceiptsCount receipt(s)" else ""
     }
 

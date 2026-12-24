@@ -107,6 +107,7 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.utils.ShiftlyFormatters
+import com.example.shiftly.utils.WalletBalanceCalculator
 import java.math.BigDecimal
 import java.math.RoundingMode
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
@@ -254,6 +255,7 @@ private fun formatEditableBalance2(value: Double): String {
 @Composable
 fun HomeStackedCardWallet(
     cards: List<BankCardEntity>,
+    cardLiveBalances: Map<Long, Double> = emptyMap(),
     currencySymbol: String,
     balancesHidden: Boolean,
     hasCardVaultPin: Boolean,
@@ -592,6 +594,7 @@ fun HomeStackedCardWallet(
                         ) {
                             FlippableBankCard(
                                 card = card,
+                                displayBalance = cardLiveBalances[card.id] ?: card.balance,
                                 currencySymbol = currencySymbol,
                                 balancesHidden = balancesHidden,
                                 isFlipped = isFlipped,
@@ -638,15 +641,26 @@ fun HomeStackedCardWallet(
     }
 
     if (showAddEditSheet) {
+        val editingLiveBalance = editingCard?.let { cardLiveBalances[it.id] ?: it.balance }
         AddEditBankCardSheet(
             currencySymbol = currencySymbol,
             existingCard = editingCard,
+            currentBalanceOverride = editingLiveBalance,
             onDismiss = { showAddEditSheet = false },
             onSave = { bank, balance, holder, number, cvv, validThru, style ->
+                val adjustedBalance = if (editingCard != null && editingLiveBalance != null) {
+                    val netDelta = editingLiveBalance - editingCard!!.balance
+                    WalletBalanceCalculator.startingBalanceForTargetCurrent(
+                        targetCurrentBalance = balance,
+                        netActivityDelta = netDelta
+                    )
+                } else {
+                    balance
+                }
                 onSaveCard(
                     editingCard?.id ?: 0L,
                     bank,
-                    balance,
+                    adjustedBalance,
                     holder,
                     number,
                     cvv,
@@ -723,6 +737,7 @@ fun HomeStackedCardWallet(
 @Composable
 private fun FlippableBankCard(
     card: BankCardEntity,
+    displayBalance: Double = card.balance,
     currencySymbol: String,
     balancesHidden: Boolean,
     isFlipped: Boolean,
@@ -827,7 +842,7 @@ private fun FlippableBankCard(
                         text = if (balancesHidden) {
                             "$currencySymbol $MASKED_BALANCE"
                         } else {
-                            formatHomeCurrency(currencySymbol, card.balance)
+                            formatHomeCurrency(currencySymbol, displayBalance)
                         },
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontFamily = GoogleSansFontFamily,
@@ -1029,6 +1044,7 @@ private fun CardSecretRow(
 internal fun AddEditBankCardSheet(
     currencySymbol: String,
     existingCard: BankCardEntity?,
+    currentBalanceOverride: Double? = null,
     onDismiss: () -> Unit,
     onSave: (
         bank: String,
@@ -1048,9 +1064,10 @@ internal fun AddEditBankCardSheet(
     val showTopFade by remember { derivedStateOf { scrollState.value > 4 } }
 
     var bankName by remember(existingCard) { mutableStateOf(existingCard?.bankName.orEmpty()) }
-    var balanceText by remember(existingCard) {
+    var balanceText by remember(existingCard, currentBalanceOverride) {
+        val seedBalance = currentBalanceOverride ?: existingCard?.balance
         mutableStateOf(
-            existingCard?.balance?.let { formatEditableBalance2(it) }.orEmpty()
+            seedBalance?.let { formatEditableBalance2(it) }.orEmpty()
         )
     }
     var cardholder by remember(existingCard) { mutableStateOf(existingCard?.cardholderName.orEmpty()) }

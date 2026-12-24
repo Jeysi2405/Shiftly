@@ -105,8 +105,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.12",
+            versionName = "4.7.13",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Unified wallet and bank card balances so Home, Tools, Wallets, and wallet pickers always show the exact same live balance",
+                "Upgraded Export Backup to a complete ZIP file that includes receipt photos, government deductions, and bank cards with balances across devices",
+                "Added an Edit button inside Activity details so you can edit shifts, expenses, and loan payments directly",
+                "Added a wallet picker when marking a recurring bill paid so the payment deducts from the right account"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.12",
+            publishedDate = "",
             changes = listOf(
                 "Removed boxed icon frames across Tools, Settings, Activity, Wallets, and notifications for a lighter, cleaner look",
                 "Replaced filler hints and duplicate buttons across Home, Work Shift, Active Loans, Wallets, and Quick Add with shorter, clearer labels",

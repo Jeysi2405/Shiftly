@@ -46,7 +46,10 @@ import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.shiftlyCard
+import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
+import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.formatHomeCurrency
+import com.example.shiftly.utils.WalletBalanceCalculator
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -57,17 +60,20 @@ import com.example.shiftly.ui.theme.GoogleSansFontFamily
 fun RecurringBillsScreen(
     repository: ShiftlyRepository,
     onBack: () -> Unit = {},
+    onOpenWallets: () -> Unit = {},
     onShowMessage: (String) -> Unit = {},
     onShowUndoMessage: (String, () -> Unit, () -> Unit) -> Unit = { msg, _, _ -> onShowMessage(msg) }
 ) {
     val viewModel: RecurringBillsViewModel = viewModel(factory = RecurringBillsViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val walletOptions = rememberQuickAddWalletOptions(repository)
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
 
     var showAddSheet by remember { mutableStateOf(false) }
     var editingBill by remember { mutableStateOf<RecurringBillEntity?>(null) }
     var pendingDeleteBill by remember { mutableStateOf<RecurringBillEntity?>(null) }
+    var payingBillItem by remember { mutableStateOf<RecurringBillUiItem?>(null) }
 
     RecurringBillsScreenContent(
         state = state,
@@ -76,12 +82,32 @@ fun RecurringBillsScreen(
         onEditBillClick = { editingBill = it },
         onMarkPaidClick = { item ->
             haptics.lightTick()
-            viewModel.markBillPaid(item.entity)
-            onShowMessage(
-                "Logged ${formatHomeCurrency(state.currencySymbol, item.entity.amount)} for ${item.entity.title}"
-            )
+            payingBillItem = item
         }
     )
+
+    payingBillItem?.let { item ->
+        val defaultWalletKey = walletOptions.firstOrNull()?.key ?: WalletBalanceCalculator.DEFAULT_CASH_WALLET_KEY
+        QuickAddWalletPickerSheet(
+            wallets = walletOptions,
+            selectedWalletKey = defaultWalletKey,
+            currencySymbol = state.currencySymbol,
+            enteredAmount = item.entity.amount,
+            title = "Pay ${item.entity.title} with",
+            onSelect = { chosenWallet ->
+                viewModel.markBillPaid(item.entity, chosenWallet.key)
+                payingBillItem = null
+                onShowMessage(
+                    "Paid ${formatHomeCurrency(state.currencySymbol, item.entity.amount)} from ${chosenWallet.displayName}"
+                )
+            },
+            onAddWallet = {
+                payingBillItem = null
+                onOpenWallets()
+            },
+            onDismiss = { payingBillItem = null }
+        )
+    }
 
     if (showAddSheet) {
         AddEditRecurringBillSheet(

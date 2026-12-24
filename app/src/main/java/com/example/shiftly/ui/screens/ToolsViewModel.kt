@@ -20,6 +20,7 @@ import com.example.shiftly.data.local.dueStatus
 import com.example.shiftly.data.local.nextDueDate
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.SplitBillMath
+import com.example.shiftly.utils.WalletBalanceCalculator
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -167,17 +168,15 @@ class ToolsViewModel(
         val ytdThirteenth = ytdShifts.sumOf { it.totalEarned.coerceAtLeast(0.0) } / 12.0
 
         val allLoanPayments = loans.flatMap { it.payments }
-        val roomWalletBalance = wallets.sumOf { w ->
-            val key = w.name.trim()
-            val expOut = expenses.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
-            val loanOut = allLoanPayments.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amountPaid.coerceAtLeast(0.0) }
-            val txIn = transfers.filter { it.toWallet.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
-            val txOut = transfers.filter { it.fromWallet.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
-            w.initialBalance + txIn - expOut - loanOut - txOut
-        }
-        val cardBalanceTotal = bankCards.sumOf { it.balance }
-        val totalWalletBalance = cardBalanceTotal + roomWalletBalance
-        val walletsCount = if (bankCards.isNotEmpty()) bankCards.size else wallets.size
+        val walletSummary = WalletBalanceCalculator.compute(
+            wallets = wallets,
+            bankCards = bankCards,
+            expenses = expenses,
+            loanPayments = allLoanPayments,
+            transfers = transfers
+        )
+        val totalWalletBalance = walletSummary.totalBalance
+        val walletsCount = walletSummary.accounts.size
 
         ToolsUiState(
             currencySymbol = currency,

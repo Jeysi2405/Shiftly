@@ -214,7 +214,7 @@ fun ToolsScreenContent(
             isActive = hasWallets,
             priority = 38,
             primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.totalWalletBalance),
-            secondaryText = "${state.walletsCount} ${if (state.walletsCount == 1) "wallet" else "wallets"}",
+            secondaryText = "${state.walletsCount} ${if (state.walletsCount == 1) "account" else "accounts"}",
             primaryColor = if (state.totalWalletBalance > 0.004) colors.textPrimary else colors.textMuted,
             secondaryColor = colors.textSecondaryStrong,
             emptyHint = "Add wallet",

@@ -604,7 +604,7 @@ private fun LoanBreakdownCell(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LoanPaymentEditorBottomSheet(
+internal fun LoanPaymentEditorBottomSheet(
     title: String,
     actionLabel: String = "Log payment",
     currencySymbol: String,

@@ -177,9 +177,9 @@ class RecurringBillsViewModel(
         }
     }
 
-    fun markBillPaid(bill: RecurringBillEntity) {
+    fun markBillPaid(bill: RecurringBillEntity, walletName: String = "Cash In Hand") {
         viewModelScope.launch {
-            repository.markRecurringBillPaid(bill)
+            repository.markRecurringBillPaid(bill, walletName = walletName)
         }
     }
 

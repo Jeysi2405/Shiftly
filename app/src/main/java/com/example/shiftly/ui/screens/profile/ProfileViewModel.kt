@@ -100,9 +100,9 @@ class ProfileViewModel(
         }
     }
 
-    fun exportBackup(onResult: (Result<String>) -> Unit) {
+    fun exportBackup(onResult: (Result<File>) -> Unit) {
         viewModelScope.launch {
-            onResult(runCatching { repository.generateOfflineBackupSummary() })
+            onResult(runCatching { repository.generateOfflineBackupZipFile() })
         }
     }
 

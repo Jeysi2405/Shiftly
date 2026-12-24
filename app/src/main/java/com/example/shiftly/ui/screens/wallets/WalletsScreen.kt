@@ -102,6 +102,7 @@ import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
+import com.example.shiftly.utils.WalletBalanceCalculator
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -131,10 +132,11 @@ data class WalletBalanceItem(
     val bankCard: BankCardEntity? = null
 ) {
     val isCard: Boolean get() = bankCard != null
+    val netActivityDelta: Double get() = transfersIn - expensesTotal - loanPaymentsTotal - transfersOut
 }
 
 internal fun WalletEntity.isCashInHandWallet(): Boolean =
-    isDefault || name.equals("Cash In Hand", ignoreCase = true) || name.equals("Cash", ignoreCase = true)
+    WalletBalanceCalculator.isCashInHandWallet(this)
 
 @Immutable
 data class WalletsUiState(
@@ -178,80 +180,32 @@ class WalletsViewModel(
     ) { meta, wallets, bankCards, expenses, loans ->
         val allPayments = loans.flatMap { it.payments }
         val transfers = meta.transfers
-
-        fun netFor(key: String, startingBalance: Double, isCashInHand: Boolean): WalletBalanceItem {
-            val expOut = if (isCashInHand) {
-                0.0
-            } else {
-                expenses
-                    .filter { it.walletName.equals(key, ignoreCase = true) }
-                    .sumOf { it.amount.coerceAtLeast(0.0) }
-            }
-            val loanOut = if (isCashInHand) {
-                0.0
-            } else {
-                allPayments
-                    .filter { it.walletName.equals(key, ignoreCase = true) }
-                    .sumOf { it.amountPaid.coerceAtLeast(0.0) }
-            }
-            val txIn = transfers
-                .filter {
-                    it.toWallet.equals(key, ignoreCase = true) ||
-                        (isCashInHand && it.toWallet.equals("Cash", ignoreCase = true))
-                }
-                .sumOf { it.amount.coerceAtLeast(0.0) }
-            val txOut = transfers
-                .filter {
-                    it.fromWallet.equals(key, ignoreCase = true) ||
-                        (isCashInHand && it.fromWallet.equals("Cash", ignoreCase = true))
-                }
-                .sumOf { it.amount.coerceAtLeast(0.0) }
-            return WalletBalanceItem(
-                key = key,
-                displayName = if (isCashInHand) "Cash on hand" else key,
-                currentBalance = startingBalance + txIn - expOut - loanOut - txOut,
-                expensesTotal = expOut,
-                loanPaymentsTotal = loanOut,
-                transfersIn = txIn,
-                transfersOut = txOut,
-                isCashInHand = isCashInHand
+        val summary = WalletBalanceCalculator.compute(
+            wallets = wallets,
+            bankCards = bankCards,
+            expenses = expenses,
+            loanPayments = allPayments,
+            transfers = transfers
+        )
+        val combined = summary.accounts.map { acc ->
+            WalletBalanceItem(
+                key = acc.key,
+                displayName = acc.displayName,
+                currentBalance = acc.currentBalance,
+                expensesTotal = acc.expensesTotal,
+                loanPaymentsTotal = acc.loanPaymentsTotal,
+                transfersIn = acc.transfersIn,
+                transfersOut = acc.transfersOut,
+                isCashInHand = acc.isCashInHand,
+                wallet = acc.wallet,
+                bankCard = acc.bankCard
             )
-        }
-
-        val combined = mutableListOf<WalletBalanceItem>()
-        val usedKeys = mutableSetOf<String>()
-
-        wallets.forEach { wallet ->
-            val key = wallet.name.trim().ifBlank { "Cash In Hand" }
-            val isCash = wallet.isCashInHandWallet()
-            val calc = netFor(key, wallet.initialBalance, isCash)
-            combined.add(calc.copy(wallet = wallet))
-            usedKeys.add(key.lowercase(Locale.ROOT))
-        }
-
-        // Exact same bank card source & key deduplication as Home card stack, Tools tile, and Select wallet sheet
-        bankCards.forEach { card ->
-            val baseName = card.bankName.trim().ifBlank { "Bank Card" }
-            val last4 = card.last4.trim().takeLast(4)
-            val candidateKey = if (usedKeys.contains(baseName.lowercase(Locale.ROOT)) && last4.isNotEmpty()) {
-                "$baseName ••$last4"
-            } else {
-                baseName
-            }
-            val finalKey = if (usedKeys.contains(candidateKey.lowercase(Locale.ROOT))) {
-                "$candidateKey #${card.id}"
-            } else {
-                candidateKey
-            }
-            usedKeys.add(finalKey.lowercase(Locale.ROOT))
-            val calc = netFor(finalKey, card.balance, isCashInHand = false)
-            combined.add(calc.copy(displayName = baseName, bankCard = card))
         }
 
         WalletsUiState(
             currencySymbol = meta.currency,
             balancesHidden = meta.balancesHidden,
-            totalBalance = combined.sumOf { it.currentBalance },
+            totalBalance = summary.totalBalance,
             accounts = combined,
             transfers = transfers
         )
@@ -871,18 +825,30 @@ fun WalletsScreen(
     // Shared Add / Edit Bank Card sheet (with live preview & custom color picker)
     if (showCardSheet) {
         val targetCard = editingCard
+        val targetCardAccount = targetCard?.let { c ->
+            state.accounts.firstOrNull { it.bankCard?.id == c.id }
+        }
         AddEditBankCardSheet(
             currencySymbol = cleanSymbol,
             existingCard = targetCard,
+            currentBalanceOverride = targetCardAccount?.currentBalance,
             onDismiss = {
                 showCardSheet = false
                 editingCard = null
             },
             onSave = { bank, balance, holder, number, cvv, validThru, style ->
+                val adjustedBalance = if (targetCard != null && targetCardAccount != null) {
+                    WalletBalanceCalculator.startingBalanceForTargetCurrent(
+                        targetCurrentBalance = balance,
+                        netActivityDelta = targetCardAccount.netActivityDelta
+                    )
+                } else {
+                    balance
+                }
                 viewModel.saveBankCard(
                     id = targetCard?.id ?: 0L,
                     bankName = bank,
-                    balance = balance,
+                    balance = adjustedBalance,
                     cardholderName = holder,
                     plainCardNumber = number,
                     plainCvv = cvv,
@@ -932,9 +898,13 @@ fun WalletsScreen(
                     editingWallet = null
                     onShowMessage("Added ${formatHomeCurrency(cleanSymbol, amountToAdd)} to cash on hand")
                 },
-                onSaveBalance = { newInitialBalance ->
+                onSaveBalance = { newTargetBalance ->
                     haptics.lightTick()
-                    viewModel.saveWallet(target, "Cash In Hand", newInitialBalance)
+                    val adjustedInitial = WalletBalanceCalculator.startingBalanceForTargetCurrent(
+                        targetCurrentBalance = newTargetBalance,
+                        netActivityDelta = targetBalanceItem?.netActivityDelta ?: 0.0
+                    )
+                    viewModel.saveWallet(target, "Cash In Hand", adjustedInitial)
                     editingWallet = null
                     onShowMessage("Cash on hand updated")
                 }
@@ -943,13 +913,22 @@ fun WalletsScreen(
             AddEditWalletSheet(
                 currencySymbol = cleanSymbol,
                 editingWallet = target,
+                currentBalanceOverride = targetBalanceItem?.currentBalance,
                 onDismiss = {
                     showAddWalletSheet = false
                     editingWallet = null
                 },
-                onSave = { name, initialBalance ->
+                onSave = { name, enteredBalance ->
                     haptics.lightTick()
-                    viewModel.saveWallet(target, name, initialBalance)
+                    val adjustedInitial = if (target != null && targetBalanceItem != null) {
+                        WalletBalanceCalculator.startingBalanceForTargetCurrent(
+                            targetCurrentBalance = enteredBalance,
+                            netActivityDelta = targetBalanceItem.netActivityDelta
+                        )
+                    } else {
+                        enteredBalance
+                    }
+                    viewModel.saveWallet(target, name, adjustedInitial)
                     showAddWalletSheet = false
                     editingWallet = null
                     onShowMessage(if (target == null) "Wallet added" else "Wallet updated")
@@ -1446,6 +1425,7 @@ private fun CashInHandSheet(
 private fun AddEditWalletSheet(
     currencySymbol: String,
     editingWallet: WalletEntity?,
+    currentBalanceOverride: Double? = null,
     onDismiss: () -> Unit,
     onSave: (name: String, initialBalance: Double) -> Unit,
     onDelete: (() -> Unit)?
@@ -1460,8 +1440,9 @@ private fun AddEditWalletSheet(
     }
 
     var nameText by remember(editingWallet) { mutableStateOf(editingWallet?.name.orEmpty()) }
-    var balanceText by remember(editingWallet) {
-        mutableStateOf(editingWallet?.let { formatWalletEditableAmount(it.initialBalance) }.orEmpty())
+    var balanceText by remember(editingWallet, currentBalanceOverride) {
+        val seedBalance = currentBalanceOverride ?: editingWallet?.initialBalance
+        mutableStateOf(seedBalance?.let { formatWalletEditableAmount(it) }.orEmpty())
     }
     val parsedBalance = balanceText.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(::truncate2) ?: 0.0
     val isValid = nameText.trim().isNotEmpty()

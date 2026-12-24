@@ -182,20 +182,18 @@ fun ProfileScreen(
         }
     }
 
-    val triggerJsonShare: () -> Unit = {
+    val triggerBackupShare: () -> Unit = {
         viewModel.exportBackup { result ->
             result.fold(
-                onSuccess = { backupJson ->
-                    val launched = runCatching {
-                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "Shifty Backup JSON")
-                            putExtra(Intent.EXTRA_TEXT, backupJson)
-                        }
-                        context.startActivity(Intent.createChooser(sendIntent, "Export Shifty Backup JSON"))
-                    }.isSuccess
+                onSuccess = { zipFile ->
+                    val launched = shareExportFile(
+                        context = context,
+                        file = zipFile,
+                        mimeType = "application/zip",
+                        chooserTitle = "Export Shifty Backup"
+                    )
                     if (launched) {
-                        onShowMessage("Backup exported")
+                        onShowMessage("Backup ZIP ready to share")
                     } else {
                         onShowMessage("No app available to share this backup")
                     }
@@ -298,7 +296,7 @@ fun ProfileScreen(
                 onShowMessage("Allow Shifty to install apps, then tap Install again")
             }
         },
-        onExportBackup = triggerJsonShare,
+        onExportBackup = triggerBackupShare,
         onExportCsv = { showCsvExportPicker = true },
         onRestoreBackup = { showRestoreConfirmSheet = true }
     )

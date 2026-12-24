@@ -267,6 +267,7 @@ fun HomeScreenContent(
             item(key = "stacked_card_wallet", contentType = "stacked_card_wallet") {
                 HomeStackedCardWallet(
                     cards = state.bankCards,
+                    cardLiveBalances = state.bankCardLiveBalances,
                     currencySymbol = currency,
                     balancesHidden = state.balancesHidden,
                     hasCardVaultPin = state.hasCardVaultPin,

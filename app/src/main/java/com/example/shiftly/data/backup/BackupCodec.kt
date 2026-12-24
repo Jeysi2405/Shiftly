@@ -2,6 +2,7 @@ package com.example.shiftly.data.backup
 
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.local.ExpenseEntity
+import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.local.InstallmentLoanEntity
 import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.local.LoanPaymentEntity
@@ -19,7 +20,9 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 import java.util.Locale
+import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import kotlin.math.roundToLong
 import org.json.JSONArray
 import org.json.JSONObject
@@ -53,6 +56,21 @@ data class BackupBankCardStyle(
     val textColorMode: String = "AUTO"
 )
 
+data class BackupBankCardRecord(
+    val bankName: String,
+    val balance: Double = 0.0,
+    val cardholderName: String = "",
+    val last4: String = "",
+    val colorTheme: String = "NAVY",
+    val styleMode: String = "GRADIENT",
+    val primaryColorHex: String = "",
+    val secondaryColorHex: String = "",
+    val gradientDirection: String = "DIAGONAL",
+    val cardFinish: String = "MATTE",
+    val textColorMode: String = "AUTO",
+    val createdAtMillis: Long = 0L
+)
+
 data class BackupPayload(
     val version: Int = CURRENT_VERSION,
     val exportedAtMillis: Long = System.currentTimeMillis(),
@@ -60,6 +78,7 @@ data class BackupPayload(
     val defaultHourlyRate: Double? = null,
     val minimumWagePerDay: Double? = null,
     val settings: ShiftlySettingsSnapshot? = null,
+    val governmentDeductions: GovernmentDeductionsConfig? = null,
     val iouEntries: List<IouEntrySetting> = emptyList(),
     val installmentLoans: List<BackupInstallmentLoan> = emptyList(),
     val shifts: List<ShiftEntity> = emptyList(),
@@ -68,11 +87,12 @@ data class BackupPayload(
     val recurringBills: List<RecurringBillEntity> = emptyList(),
     val wallets: List<WalletEntity> = emptyList(),
     val walletTransfers: List<WalletTransferEntity> = emptyList(),
+    val bankCards: List<BackupBankCardRecord> = emptyList(),
     val cardStyles: List<BackupBankCardStyle> = emptyList(),
     val receiptFiles: Map<String, ByteArray> = emptyMap()
 ) {
     companion object {
-        const val CURRENT_VERSION = 9
+        const val CURRENT_VERSION = 10
     }
 }
 
@@ -110,6 +130,20 @@ object BackupCodec {
                         put("notificationsEnabled", s.notificationsEnabled)
                         put("shiftTimePresets", JSONArray(PreferenceJsonCodec.encodeShiftTimePresets(s.shiftTimePresets)))
                         put("themeMode", s.themeMode.name)
+                    }
+                )
+            }
+
+            payload.governmentDeductions?.let { g ->
+                put(
+                    "governmentDeductions",
+                    JSONObject().apply {
+                        put("sss", g.sss.coerceAtLeast(0.0))
+                        put("philHealth", g.philHealth.coerceAtLeast(0.0))
+                        put("pagIbig", g.pagIbig.coerceAtLeast(0.0))
+                        put("withholdingTax", g.withholdingTax.coerceAtLeast(0.0))
+                        put("customLabel", g.customLabel.trim().ifBlank { "Custom" })
+                        put("customAmount", g.customAmount.coerceAtLeast(0.0))
                     }
                 )
             }
@@ -296,6 +330,32 @@ object BackupCodec {
                 }
             )
 
+            if (payload.bankCards.isNotEmpty()) {
+                put(
+                    "bankCards",
+                    JSONArray().apply {
+                        payload.bankCards.forEach { card ->
+                            put(
+                                JSONObject().apply {
+                                    put("bankName", card.bankName)
+                                    put("balance", if (card.balance.isFinite()) card.balance else 0.0)
+                                    put("cardholderName", card.cardholderName)
+                                    put("last4", card.last4.takeLast(4))
+                                    put("colorTheme", card.colorTheme)
+                                    put("styleMode", card.styleMode)
+                                    put("primaryColorHex", card.primaryColorHex)
+                                    put("secondaryColorHex", card.secondaryColorHex)
+                                    put("gradientDirection", card.gradientDirection)
+                                    put("cardFinish", card.cardFinish)
+                                    put("textColorMode", card.textColorMode)
+                                    put("createdAtMillis", card.createdAtMillis)
+                                }
+                            )
+                        }
+                    }
+                )
+            }
+
             if (payload.cardStyles.isNotEmpty()) {
                 put(
                     "bankCardStyles",
@@ -349,6 +409,18 @@ object BackupCodec {
                     s.optJSONArray("shiftTimePresets")?.toString()
                 ),
                 themeMode = AppThemeMode.fromStored(s.optString("themeMode", AppThemeMode.DARK.name))
+            )
+        }
+
+        val govObj = root.optJSONObject("governmentDeductions")
+        val governmentDeductions = govObj?.let { g ->
+            GovernmentDeductionsConfig(
+                sss = g.optDouble("sss", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                philHealth = g.optDouble("philHealth", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                pagIbig = g.optDouble("pagIbig", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                withholdingTax = g.optDouble("withholdingTax", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                customLabel = g.optString("customLabel", "Custom").trim().ifBlank { "Custom" },
+                customAmount = g.optDouble("customAmount", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
             )
         }
 
@@ -614,6 +686,36 @@ object BackupCodec {
             }
         }
 
+        val bankCardsArray = root.optJSONArray("bankCards") ?: JSONArray()
+        val bankCards = buildList {
+            for (i in 0 until bankCardsArray.length()) {
+                val obj = bankCardsArray.optJSONObject(i) ?: continue
+                val bankName = obj.optString("bankName", "").trim()
+                if (bankName.isEmpty()) continue
+                val balance = obj.optDouble("balance", 0.0).takeIf { it.isFinite() } ?: 0.0
+                add(
+                    BackupBankCardRecord(
+                        bankName = bankName,
+                        balance = balance,
+                        cardholderName = obj.optString("cardholderName", "").trim(),
+                        last4 = obj.optString("last4", "").filter { it.isDigit() }.takeLast(4),
+                        colorTheme = obj.optString("colorTheme", "NAVY").trim().ifBlank { "NAVY" },
+                        styleMode = obj.optString("styleMode", "GRADIENT").trim().uppercase(Locale.US)
+                            .takeIf { it == "SOLID" || it == "GRADIENT" } ?: "GRADIENT",
+                        primaryColorHex = sanitizeHexColor(obj.optString("primaryColorHex", "")),
+                        secondaryColorHex = sanitizeHexColor(obj.optString("secondaryColorHex", "")),
+                        gradientDirection = obj.optString("gradientDirection", "DIAGONAL").trim().uppercase(Locale.US)
+                            .takeIf { it == "DIAGONAL" || it == "HORIZONTAL" || it == "VERTICAL" } ?: "DIAGONAL",
+                        cardFinish = obj.optString("cardFinish", "MATTE").trim().uppercase(Locale.US)
+                            .takeIf { it == "MATTE" || it == "GLASS" || it == "MINIMAL" } ?: "MATTE",
+                        textColorMode = obj.optString("textColorMode", "AUTO").trim().uppercase(Locale.US)
+                            .takeIf { it == "AUTO" || it == "LIGHT" || it == "DARK" } ?: "AUTO",
+                        createdAtMillis = obj.optLong("createdAtMillis", 0L).coerceAtLeast(0L)
+                    )
+                )
+            }
+        }
+
         return BackupPayload(
             version = version,
             exportedAtMillis = exportedAt,
@@ -621,6 +723,7 @@ object BackupCodec {
             defaultHourlyRate = rate,
             minimumWagePerDay = minWage,
             settings = settings,
+            governmentDeductions = governmentDeductions,
             iouEntries = iouEntries,
             installmentLoans = installmentLoans,
             shifts = shifts,
@@ -629,8 +732,34 @@ object BackupCodec {
             recurringBills = recurringBills,
             wallets = wallets,
             walletTransfers = walletTransfers,
+            bankCards = bankCards,
             cardStyles = cardStyles
         )
+    }
+
+    fun encodeZipBytes(payload: BackupPayload): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zos ->
+            val jsonBytes = encodeJson(payload).toByteArray(Charsets.UTF_8)
+            zos.putNextEntry(ZipEntry(BACKUP_JSON_ENTRY))
+            zos.write(jsonBytes)
+            zos.closeEntry()
+
+            val writtenNames = mutableSetOf<String>()
+            payload.receiptFiles.forEach { (rawName, bytes) ->
+                val safeName = sanitizeReceiptFileName(rawName)
+                if (safeName != null &&
+                    bytes.isNotEmpty() &&
+                    bytes.size <= MAX_ZIP_ENTRY_BYTES &&
+                    writtenNames.add(safeName)
+                ) {
+                    zos.putNextEntry(ZipEntry("$RECEIPTS_DIR_PREFIX$safeName"))
+                    zos.write(bytes)
+                    zos.closeEntry()
+                }
+            }
+        }
+        return out.toByteArray()
     }
 
     fun decodeZipOrJsonBytes(rawBytes: ByteArray): BackupPayload {

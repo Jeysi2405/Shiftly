@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.shiftly.data.local.BankCardEntity
+import com.example.shiftly.data.local.WalletEntity
+import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
@@ -26,6 +28,7 @@ import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.CutoffWindow
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.SplitBillMath
+import com.example.shiftly.utils.WalletBalanceCalculator
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -166,6 +169,7 @@ data class HomeUiState(
     val defaultHourlyRate: Double = 0.0,
     val dueSoonBill: HomeUpcomingBillItem? = null,
     val bankCards: List<BankCardEntity> = emptyList(),
+    val bankCardLiveBalances: Map<Long, Double> = emptyMap(),
     val hasCardVaultPin: Boolean = false,
     val pendingSplitsOwed: Double = 0.0,
     val pendingSplitBillCount: Int = 0,
@@ -219,16 +223,26 @@ class HomeViewModel(
         val defaultHourlyRate: Double,
         val recurringBills: List<RecurringBillEntity>,
         val bankCards: List<BankCardEntity>,
-        val hasCardVaultPin: Boolean
+        val hasCardVaultPin: Boolean,
+        val wallets: List<WalletEntity>,
+        val walletTransfers: List<WalletTransferEntity>
     )
+
+    private val walletLedgerFlow = combine(
+        repository.allWallets,
+        repository.allWalletTransfers
+    ) { wallets, transfers ->
+        wallets to transfers
+    }
 
     private val cardAndPrivacyFlow = combine(
         repository.balancesHidden,
         repository.defaultHourlyRate,
         repository.allBankCards,
-        repository.hasCardVaultPin
-    ) { hidden, rate, cards, hasPin ->
-        arrayOf(hidden, rate, cards, hasPin)
+        repository.hasCardVaultPin,
+        walletLedgerFlow
+    ) { hidden, rate, cards, hasPin, ledger ->
+        arrayOf(hidden, rate, cards, hasPin, ledger.first, ledger.second)
     }
 
     private val settingsAndInboxFlow = combine(
@@ -245,7 +259,9 @@ class HomeViewModel(
             defaultHourlyRate = extra[1] as Double,
             recurringBills = bills,
             bankCards = extra[2] as List<BankCardEntity>,
-            hasCardVaultPin = extra[3] as Boolean
+            hasCardVaultPin = extra[3] as Boolean,
+            wallets = extra[4] as List<WalletEntity>,
+            walletTransfers = extra[5] as List<WalletTransferEntity>
         )
     }
 
@@ -383,6 +399,15 @@ class HomeViewModel(
         val combinedTimeline = (shiftItems + expenseItems + loanPaymentItems)
             .sortedWith(compareByDescending<TimelineActivityItem> { it.sortEpochDay }.thenByDescending { it.sortTimestamp })
 
+        val allLoanPayments = installmentLoans.flatMap { it.payments }
+        val walletSummary = WalletBalanceCalculator.compute(
+            wallets = extra.wallets,
+            bankCards = extra.bankCards,
+            expenses = expenses,
+            loanPayments = allLoanPayments,
+            transfers = extra.walletTransfers
+        )
+
         val unreadCount = inboxItems.count { !it.isRead }
         val pendingToast = if (settings.notificationsEnabled) {
             inboxItems.firstOrNull { !it.isRead && !it.hasShownToast }
@@ -400,6 +425,7 @@ class HomeViewModel(
             defaultHourlyRate = extra.defaultHourlyRate,
             dueSoonBill = dueSoonBill,
             bankCards = extra.bankCards,
+            bankCardLiveBalances = walletSummary.cardBalancesById,
             hasCardVaultPin = extra.hasCardVaultPin,
             pendingSplitsOwed = splitSummary.pendingFriendsAmount,
             pendingSplitBillCount = splitSummary.pendingBillCount,

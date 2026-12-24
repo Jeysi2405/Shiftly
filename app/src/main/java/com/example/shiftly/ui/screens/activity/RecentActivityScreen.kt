@@ -63,8 +63,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.shiftly.data.local.ExpenseEntity
+import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
-import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyMonthPickerSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
@@ -77,15 +78,23 @@ import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
+import com.example.shiftly.ui.screens.duties.ManualShiftBottomSheet
+import com.example.shiftly.ui.screens.expense.AddExpenseBottomSheet
 import com.example.shiftly.ui.screens.formatHomeCurrency
+import com.example.shiftly.ui.screens.loans.LoanPaymentEditorBottomSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
+import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.WalletBalanceCalculator
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.example.shiftly.ui.components.icons.PhosphorIcons
@@ -98,14 +107,19 @@ fun RecentActivityScreen(
     onOpenQuickAdd: () -> Unit = {},
     onLogShiftClick: () -> Unit = onOpenQuickAdd,
     onAddExpenseClick: () -> Unit = onOpenQuickAdd,
+    onOpenWallets: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val viewModel: RecentActivityViewModel = viewModel(factory = RecentActivityViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val walletOptions = rememberQuickAddWalletOptions(repository)
     val haptics = LocalHapticFeedback.current
 
     var selectedItem by remember { mutableStateOf<RecentActivityItem?>(null) }
     var pendingDeleteItem by remember { mutableStateOf<RecentActivityItem?>(null) }
+    var editingShift by remember { mutableStateOf<ShiftEntity?>(null) }
+    var editingExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
+    var editingLoanPayment by remember { mutableStateOf<RecentActivityItem.LoanPayment?>(null) }
     var showMonthPicker by remember { mutableStateOf(false) }
 
     RecentActivityScreenContent(
@@ -147,9 +161,153 @@ fun RecentActivityScreen(
             currencySymbol = state.currencySymbol,
             balancesHidden = state.balancesHidden,
             onDismiss = { selectedItem = null },
+            onRequestEdit = {
+                selectedItem = null
+                when (item) {
+                    is RecentActivityItem.Shift -> editingShift = item.entity
+                    is RecentActivityItem.Expense -> editingExpense = item.entity
+                    is RecentActivityItem.LoanPayment -> editingLoanPayment = item
+                }
+            },
             onRequestDelete = {
                 selectedItem = null
                 pendingDeleteItem = item
+            }
+        )
+    }
+
+    editingShift?.let { targetShift ->
+        val zone = remember { ZoneId.systemDefault() }
+        val startLocalTime = remember(targetShift.id, targetShift.timeInMillis) {
+            Instant.ofEpochMilli(targetShift.timeInMillis).atZone(zone).toLocalTime()
+        }
+        val endLocalTime = remember(targetShift.id, targetShift.timeOutMillis) {
+            Instant.ofEpochMilli(targetShift.timeOutMillis).atZone(zone).toLocalTime()
+        }
+        val initialDayType = remember(targetShift.id, targetShift.dayType) {
+            runCatching { DayType.valueOf(targetShift.dayType) }.getOrNull() ?: DayType.ORDINARY
+        }
+
+        ManualShiftBottomSheet(
+            selectedDate = LocalDate.ofEpochDay(targetShift.dateEpochDay),
+            hourlyRate = targetShift.lockedHourlyRate,
+            currencySymbol = state.currencySymbol,
+            presets = state.shiftTimePresets,
+            title = "Edit shift",
+            confirmButtonText = "Save changes",
+            initialStartHour24 = startLocalTime.hour,
+            initialStartMinute = startLocalTime.minute,
+            initialEndHour24 = endLocalTime.hour,
+            initialEndMinute = endLocalTime.minute,
+            initialNote = targetShift.overtimeNote,
+            initialDayType = initialDayType,
+            initialWorkdayCost = targetShift.workdayCost,
+            isEditing = true,
+            showPresets = false,
+            blockedEpochDays = state.loggedEpochDays - targetShift.dateEpochDay,
+            onSavePreset = { _, _, _, _ -> },
+            onDeletePreset = {},
+            onDismiss = { editingShift = null },
+            onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                viewModel.editShift(
+                    shift = targetShift,
+                    date = date,
+                    startHour = sH,
+                    startMinute = sM,
+                    endHour = eH,
+                    endMinute = eM,
+                    dayType = dayType,
+                    overtimeNote = note,
+                    workdayCost = workdayCost,
+                    onResult = { updated ->
+                        if (updated) {
+                            editingShift = null
+                            onShowMessage("Shift updated")
+                        } else {
+                            onShowMessage("A shift is already logged for that date")
+                        }
+                    }
+                )
+            }
+        )
+    }
+
+    editingExpense?.let { existing ->
+        AddExpenseBottomSheet(
+            currencySymbol = state.currencySymbol,
+            availableCategories = state.availableExpenseCategories,
+            walletOptions = walletOptions,
+            onAddWallet = {
+                editingExpense = null
+                onOpenWallets()
+            },
+            editingExpense = existing,
+            onDelete = {
+                val target = state.groups
+                    .asSequence()
+                    .flatMap { it.items.asSequence() }
+                    .filterIsInstance<RecentActivityItem.Expense>()
+                    .firstOrNull { it.entity.id == existing.id }
+                editingExpense = null
+                if (target != null) {
+                    pendingDeleteItem = target
+                }
+            },
+            onDismiss = { editingExpense = null },
+            onSaveExpense = { title, amount, category, date, time, receiptPath, walletName ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                val updatedMillis = date.atTime(time)
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli()
+                viewModel.updateExpense(
+                    existing.copy(
+                        title = title,
+                        amount = amount,
+                        category = category,
+                        dateEpochDay = date.toEpochDay(),
+                        receiptImagePath = receiptPath,
+                        createdAtMillis = updatedMillis,
+                        walletName = walletName
+                    )
+                )
+                editingExpense = null
+                onShowMessage("Expense updated")
+            }
+        )
+    }
+
+    editingLoanPayment?.let { paymentItem ->
+        LoanPaymentEditorBottomSheet(
+            title = "Edit payment",
+            actionLabel = "Save changes",
+            currencySymbol = state.currencySymbol,
+            initialAmount = paymentItem.payment.amountPaid,
+            initialDateTimeMillis = paymentItem.payment.datePaidMillis,
+            walletOptions = walletOptions,
+            initialWalletName = paymentItem.payment.walletName.ifBlank {
+                WalletBalanceCalculator.DEFAULT_CASH_WALLET_KEY
+            },
+            loanName = paymentItem.loan.gadgetName,
+            monthlyAmount = paymentItem.loan.installmentPerMonth,
+            remainingBalance = paymentItem.loanRemainingBalance,
+            onAddWallet = {
+                editingLoanPayment = null
+                onOpenWallets()
+            },
+            onDismiss = { editingLoanPayment = null },
+            onSave = { amountPaid, datePaidMillis, walletName ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                viewModel.updateLoanPayment(
+                    paymentItem.payment.copy(
+                        amountPaid = amountPaid,
+                        datePaidMillis = datePaidMillis,
+                        walletName = walletName
+                    )
+                )
+                editingLoanPayment = null
+                onShowMessage("Payment updated")
             }
         )
     }
@@ -747,6 +905,7 @@ private fun RecentActivityDetailBottomSheet(
     currencySymbol: String,
     balancesHidden: Boolean = false,
     onDismiss: () -> Unit,
+    onRequestEdit: () -> Unit,
     onRequestDelete: () -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -843,10 +1002,12 @@ private fun RecentActivityDetailBottomSheet(
                 is RecentActivityItem.Expense -> {
                     add("Time" to item.timeLabel)
                     add("Category" to item.category)
+                    add("Wallet" to WalletBalanceCalculator.displayWalletLabel(item.entity.walletName))
                 }
                 is RecentActivityItem.LoanPayment -> {
                     add("Time" to item.timeLabel)
                     add("Loan" to item.loan.gadgetName)
+                    add("Wallet" to WalletBalanceCalculator.displayWalletLabel(item.payment.walletName))
                 }
             }
         }
@@ -874,35 +1035,77 @@ private fun RecentActivityDetailBottomSheet(
 
         Spacer(modifier = Modifier.height(2.dp))
 
-        Button(
-            onClick = onRequestDelete,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.coralBright,
-                contentColor = colors.onAccent
-            ),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 0.dp,
-                pressedElevation = 0.dp
-            ),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = PhosphorIcons.DeleteOutline,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Delete ${typeLabel.lowercase()}",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 50.dp)
+                    .clip(ShiftlyShapes.Button)
+                    .background(colors.inputSurface, ShiftlyShapes.Button)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Button, ShiftlyOutlineVariant.INPUT)
+                    .shiftlyPressClickable(role = Role.Button, onClick = onRequestDelete)
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.DeleteOutline,
+                        contentDescription = null,
+                        tint = colors.coralTextOnSurface,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Text(
+                        text = "Delete",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        ),
+                        color = colors.coralTextOnSurface,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Button(
+                onClick = onRequestEdit,
+                shape = ShiftlyShapes.Button,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.azurePrimary,
+                    contentColor = colors.onAccent
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp
+                ),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 50.dp)
+            ) {
+                Icon(
+                    imageVector = PhosphorIcons.Edit,
+                    contentDescription = null,
+                    modifier = Modifier.size(17.dp)
                 )
-            )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Edit",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ),
+                    maxLines = 1
+                )
+            }
         }
     }
 }

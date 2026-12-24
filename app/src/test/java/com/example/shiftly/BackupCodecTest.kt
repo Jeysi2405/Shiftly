@@ -1,5 +1,6 @@
 package com.example.shiftly
 
+import com.example.shiftly.data.backup.BackupBankCardRecord
 import com.example.shiftly.data.backup.BackupCodec
 import com.example.shiftly.data.backup.BackupExpenseRecord
 import com.example.shiftly.data.backup.BackupInstallmentLoan
@@ -7,6 +8,7 @@ import com.example.shiftly.data.backup.BackupPayload
 import com.example.shiftly.data.backup.BackupSplitBill
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.local.ExpenseEntity
+import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.local.InstallmentLoanEntity
 import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.local.LoanPaymentEntity
@@ -347,5 +349,61 @@ class BackupCodecTest {
         val decoded = BackupCodec.decodeZipOrJsonBytes(zipBytes)
         assertEquals(setOf("traversal.jpg"), decoded.receiptFiles.keys)
         assertArrayEquals(imageBytes, decoded.receiptFiles["traversal.jpg"])
+    }
+
+    @Test
+    fun zipRoundTrip_preservesGovernmentDeductionsBankCardsAndReceipts() {
+        val receiptBytes = byteArrayOf(1, 2, 3, 4, 5)
+        val payload = BackupPayload(
+            currencySymbol = "₱",
+            defaultHourlyRate = 125.0,
+            governmentDeductions = GovernmentDeductionsConfig(
+                sss = 675.0,
+                philHealth = 500.0,
+                pagIbig = 200.0,
+                withholdingTax = 1_200.0,
+                customLabel = "HMO",
+                customAmount = 350.0
+            ),
+            bankCards = listOf(
+                BackupBankCardRecord(
+                    bankName = "BPI",
+                    balance = 14_500.75,
+                    cardholderName = "Alex Cruz",
+                    last4 = "9876",
+                    colorTheme = "EMERALD",
+                    styleMode = "SOLID",
+                    primaryColorHex = "#102A24",
+                    secondaryColorHex = "#102A24",
+                    gradientDirection = "DIAGONAL",
+                    cardFinish = "MINIMAL",
+                    textColorMode = "LIGHT",
+                    createdAtMillis = 1_765_000_000_000L
+                )
+            ),
+            receiptFiles = mapOf("receipt_01.jpg" to receiptBytes)
+        )
+
+        val zipBytes = BackupCodec.encodeZipBytes(payload)
+        val decoded = BackupCodec.decodeZipOrJsonBytes(zipBytes)
+
+        assertNotNull(decoded.governmentDeductions)
+        assertEquals(675.0, decoded.governmentDeductions!!.sss, 0.001)
+        assertEquals(500.0, decoded.governmentDeductions!!.philHealth, 0.001)
+        assertEquals(200.0, decoded.governmentDeductions!!.pagIbig, 0.001)
+        assertEquals(1_200.0, decoded.governmentDeductions!!.withholdingTax, 0.001)
+        assertEquals("HMO", decoded.governmentDeductions!!.customLabel)
+        assertEquals(350.0, decoded.governmentDeductions!!.customAmount, 0.001)
+
+        assertEquals(1, decoded.bankCards.size)
+        val card = decoded.bankCards.first()
+        assertEquals("BPI", card.bankName)
+        assertEquals(14_500.75, card.balance, 0.001)
+        assertEquals("Alex Cruz", card.cardholderName)
+        assertEquals("9876", card.last4)
+        assertEquals("SOLID", card.styleMode)
+        assertEquals("#102A24", card.primaryColorHex)
+
+        assertArrayEquals(receiptBytes, decoded.receiptFiles["receipt_01.jpg"])
     }
 }

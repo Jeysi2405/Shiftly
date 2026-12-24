@@ -198,6 +198,7 @@ import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
+import com.example.shiftly.utils.WalletBalanceCalculator
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
 import java.time.LocalDate
@@ -696,6 +697,11 @@ private fun MainDashboardShell(
                                     selectedQuickTab = QuickActionTab.EXPENSE
                                     isQuickActionSheetOpen = true
                                 },
+                                onOpenWallets = {
+                                    navController.navigate(Screen.Wallets.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onShowMessage = showMessage
                             )
                         }
@@ -778,6 +784,11 @@ private fun MainDashboardShell(
                             RecurringBillsScreen(
                                 repository = repository,
                                 onBack = onPopBack,
+                                onOpenWallets = {
+                                    navController.navigate(Screen.Wallets.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onShowMessage = showMessage,
                                 onShowUndoMessage = showUndoMessage
                             )
@@ -2906,72 +2917,35 @@ internal fun rememberQuickAddWalletOptions(repository: ShiftlyRepository): List<
 
     return remember(allWallets, allBankCards, allExpenses, allLoans, allTransfers) {
         val allPayments = allLoans.flatMap { it.payments }
-        fun netBalanceFor(key: String, startingBalance: Double): Double {
-            val expOut = allExpenses.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
-            val loanOut = allPayments.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amountPaid.coerceAtLeast(0.0) }
-            val txIn = allTransfers.filter { it.toWallet.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
-            val txOut = allTransfers.filter { it.fromWallet.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
-            return startingBalance + txIn - expOut - loanOut - txOut
-        }
-
-        val list = mutableListOf<QuickAddWalletOption>()
-        val usedKeys = mutableSetOf<String>()
-
-        if (allWallets.isEmpty()) {
-            val fallbackName = "Cash In Hand"
-            list.add(
+        val summary = WalletBalanceCalculator.compute(
+            wallets = allWallets,
+            bankCards = allBankCards,
+            expenses = allExpenses,
+            loanPayments = allPayments,
+            transfers = allTransfers
+        )
+        summary.accounts.map { acc ->
+            val card = acc.bankCard
+            if (card != null) {
+                val style = BankCardStyleSpec.fromCard(card)
                 QuickAddWalletOption(
-                    key = fallbackName,
-                    displayName = fallbackName,
-                    balance = netBalanceFor(fallbackName, 0.0),
-                    isCard = false
-                )
-            )
-            usedKeys.add(fallbackName.lowercase(Locale.ROOT))
-        } else {
-            allWallets.forEach { w ->
-                val cleanName = w.name.trim().ifBlank { "Cash In Hand" }
-                list.add(
-                    QuickAddWalletOption(
-                        key = cleanName,
-                        displayName = cleanName,
-                        balance = netBalanceFor(cleanName, w.initialBalance),
-                        isCard = false
-                    )
-                )
-                usedKeys.add(cleanName.lowercase(Locale.ROOT))
-            }
-        }
-
-        allBankCards.forEach { card ->
-            val baseName = card.bankName.trim().ifBlank { "Bank Card" }
-            val last4 = card.last4.trim().takeLast(4)
-            val candidateKey = if (usedKeys.contains(baseName.lowercase(Locale.ROOT)) && last4.isNotEmpty()) {
-                "$baseName ••$last4"
-            } else {
-                baseName
-            }
-            val finalKey = if (usedKeys.contains(candidateKey.lowercase(Locale.ROOT))) {
-                "$candidateKey #${card.id}"
-            } else {
-                candidateKey
-            }
-            usedKeys.add(finalKey.lowercase(Locale.ROOT))
-            val style = BankCardStyleSpec.fromCard(card)
-            list.add(
-                QuickAddWalletOption(
-                    key = finalKey,
-                    displayName = baseName,
-                    balance = netBalanceFor(finalKey, card.balance),
+                    key = acc.key,
+                    displayName = acc.displayName,
+                    balance = acc.currentBalance,
                     isCard = true,
-                    last4 = last4,
+                    last4 = card.last4.trim().takeLast(4),
                     cardAccentColor = style.accentColor(),
                     cardStyle = style
                 )
-            )
+            } else {
+                QuickAddWalletOption(
+                    key = acc.key,
+                    displayName = acc.displayName,
+                    balance = acc.currentBalance,
+                    isCard = false
+                )
+            }
         }
-
-        list
     }
 }
 
@@ -2982,6 +2956,7 @@ internal fun QuickAddWalletPickerSheet(
     selectedWalletKey: String,
     currencySymbol: String,
     enteredAmount: Double,
+    title: String = "Select wallet",
     onSelect: (QuickAddWalletOption) -> Unit,
     onAddWallet: () -> Unit,
     onDismiss: () -> Unit
@@ -3033,7 +3008,7 @@ internal fun QuickAddWalletPickerSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Select wallet",
+                        text = title,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
@@ -3041,6 +3016,8 @@ internal fun QuickAddWalletPickerSheet(
                             lineHeight = 26.sp
                         ),
                         color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
                             .semantics { heading() }

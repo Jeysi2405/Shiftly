@@ -729,7 +729,8 @@ class UserPreferencesManager(private val context: Context) {
         defaultHourlyRate: Double?,
         minimumWagePerDay: Double? = null,
         settings: ShiftlySettingsSnapshot?,
-        iouEntries: List<IouEntrySetting>? = null
+        iouEntries: List<IouEntrySetting>? = null,
+        governmentDeductions: GovernmentDeductionsConfig? = null
     ) {
         context.dataStore.edit { prefs ->
             if (!currencySymbol.isNullOrBlank()) prefs[KEY_CURRENCY_SYMBOL] = currencySymbol.trim()
@@ -746,6 +747,16 @@ class UserPreferencesManager(private val context: Context) {
             }
             if (iouEntries != null) {
                 prefs[KEY_IOU_ENTRIES] = PreferenceJsonCodec.encodeIouEntries(iouEntries)
+            }
+            if (governmentDeductions != null) {
+                prefs[KEY_GOV_DEDUCTIONS] = JSONObject().apply {
+                    put("sss", governmentDeductions.sss.coerceAtLeast(0.0))
+                    put("philHealth", governmentDeductions.philHealth.coerceAtLeast(0.0))
+                    put("pagIbig", governmentDeductions.pagIbig.coerceAtLeast(0.0))
+                    put("withholdingTax", governmentDeductions.withholdingTax.coerceAtLeast(0.0))
+                    put("customLabel", governmentDeductions.customLabel.trim().ifBlank { "Custom" })
+                    put("customAmount", governmentDeductions.customAmount.coerceAtLeast(0.0))
+                }.toString()
             }
         }
     }
