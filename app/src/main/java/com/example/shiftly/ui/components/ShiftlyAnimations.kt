@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -70,6 +71,7 @@ fun <T> ShiftlySlidingSegmentedControl(
     modifier: Modifier = Modifier,
     iconProvider: ((T, Boolean) -> ImageVector?)? = null,
     height: Dp = 44.dp,
+    containerColor: Color = ShiftlyColors.current.inputSurface,
     containerShape: Shape = ShiftlyShapes.Control,
     thumbShape: Shape = RoundedCornerShape(9.dp),
     withOutline: Boolean = true,
@@ -85,7 +87,7 @@ fun <T> ShiftlySlidingSegmentedControl(
         modifier = modifier
             .height(height)
             .clip(containerShape)
-            .background(colors.inputSurface, containerShape)
+            .background(containerColor, containerShape)
             .then(
                 if (withOutline) {
                     Modifier.shiftlyCardDepthOutline(containerShape, ShiftlyOutlineVariant.INPUT)

@@ -111,8 +111,15 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.20",
+            versionName = "4.7.21",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Highlighted the Appearance theme toggle background in dark mode so Dark, Light, and Auto options stand out clearly against the Settings card"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.20",
+            publishedDate = "",
             changes = listOf(
                 "Added smooth sliding pill indicators across IOU, Split Bill, 13th Month, and Settings theme switches",
                 "Added smooth list item animations when adding, deleting, or filtering across Activity, Expenses, Recurring Bills, Split Bill, Work Shift, and Notifications",

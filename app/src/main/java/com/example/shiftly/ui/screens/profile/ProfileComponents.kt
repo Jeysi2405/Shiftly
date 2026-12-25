@@ -175,6 +175,7 @@ fun SettingsAppearanceCard(
             },
             onSelect = onSelectMode,
             height = 42.dp,
+            containerColor = if (colors.isDark) colors.navBarActivePill else colors.inputSurface,
             withOutline = false,
             fontSize = 12.sp,
             modifier = Modifier.fillMaxWidth()
