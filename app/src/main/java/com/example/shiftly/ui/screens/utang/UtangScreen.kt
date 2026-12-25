@@ -1,9 +1,15 @@
 package com.example.shiftly.ui.screens.utang
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +63,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -81,6 +88,7 @@ import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
+import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyCard
@@ -453,6 +461,11 @@ fun UtangScreen(
                             ),
                             color = colors.textPrimary,
                             textAlign = TextAlign.Center
+                        )
+                        ShiftlyTopBarActionPill(
+                            label = "Add IOU",
+                            leadingIcon = PhosphorIcons.Add,
+                            onClick = { showAddSheet = true }
                         )
                     }
                 }
@@ -990,7 +1003,8 @@ private fun RecordIouPaymentSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(flatFill)
+                .background(flatFill, RoundedCornerShape(14.dp))
+                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
                 .clickable(role = Role.Switch) {
                     haptics.lightTick()
                     syncWallet = !syncWallet
@@ -1089,6 +1103,14 @@ private fun RecordIouPaymentSheet(
     }
 }
 
+private fun nextOccurrenceOfDayOfMonth(today: LocalDate, targetDay: Int): LocalDate {
+    val thisMonthDay = targetDay.coerceAtMost(today.lengthOfMonth())
+    val candidate = today.withDayOfMonth(thisMonthDay)
+    if (candidate.isAfter(today)) return candidate
+    val nextMonth = today.plusMonths(1)
+    return nextMonth.withDayOfMonth(targetDay.coerceAtMost(nextMonth.lengthOfMonth()))
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddEditIouSheet(
@@ -1114,7 +1136,17 @@ private fun AddEditIouSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetBg = colors.sheetSurface
     val flatFill = colors.inputSurface
-    val dueDateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()) }
+    val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
+    val today = remember { LocalDate.now() }
+    val in7DaysEpoch = remember(today) { today.plusDays(7).toEpochDay() }
+    val next15thEpoch = remember(today) { nextOccurrenceOfDayOfMonth(today, 15).toEpochDay() }
+    val next30thEpoch = remember(today) { nextOccurrenceOfDayOfMonth(today, 30).toEpochDay() }
+    val shortDateFormatter = remember { DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()) }
 
     var selectedTab by remember(existingEntry) {
         mutableStateOf(
@@ -1130,6 +1162,7 @@ private fun AddEditIouSheet(
     }
     var personName by remember(existingEntry) { mutableStateOf(existingEntry?.personName.orEmpty()) }
     var noteText by remember(existingEntry) { mutableStateOf(existingEntry?.note.orEmpty()) }
+    var showNoteField by remember(existingEntry) { mutableStateOf(!existingEntry?.note.isNullOrBlank()) }
     var dueDateEpochDay by remember(existingEntry) { mutableStateOf(existingEntry?.dueDateEpochDay) }
     var isSettled by remember(existingEntry) { mutableStateOf(existingEntry?.isEffectivelySettled ?: false) }
     var syncWalletOnCreate by remember(existingEntry) { mutableStateOf(false) }
@@ -1149,12 +1182,20 @@ private fun AddEditIouSheet(
         } ?: 0.0
     }
     val isValid = parsedAmount > 0.0 && personName.trim().isNotEmpty()
-    val clueText = when {
-        parsedAmount <= 0.0 && personName.trim().isEmpty() -> "Enter an amount and person name to save."
-        parsedAmount <= 0.0 -> "Enter an amount greater than 0."
-        personName.trim().isEmpty() -> "Enter a person name."
-        else -> null
-    }
+    val heroAmountStyle = MaterialTheme.typography.displaySmall.copy(
+        fontFamily = GoogleSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 32.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-0.5).sp,
+        fontFeatureSettings = "tnum",
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        color = colors.textPrimary
+    )
+    val isCustomDueDate = dueDateEpochDay != null &&
+        dueDateEpochDay != in7DaysEpoch &&
+        dueDateEpochDay != next15thEpoch &&
+        dueDateEpochDay != next30thEpoch
 
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
@@ -1166,6 +1207,7 @@ private fun AddEditIouSheet(
         verticalSpacing = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1210,7 +1252,8 @@ private fun AddEditIouSheet(
                         Icon(
                             imageVector = PhosphorIcons.Close,
                             contentDescription = "Close",
-                            tint = colors.iconNeutral
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -1222,18 +1265,19 @@ private fun AddEditIouSheet(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Segmented toggle: Owed to me | I owe
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(flatFill)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        .height(46.dp)
+                        .clip(ShiftlyShapes.Control)
+                        .background(flatFill, ShiftlyShapes.Control)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     IouTab.entries.forEach { tab ->
                         val isSelected = tab == selectedTab
@@ -1241,9 +1285,12 @@ private fun AddEditIouSheet(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) colors.azurePrimary else Color.Transparent)
-                                .clickable(role = Role.RadioButton) {
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(
+                                    if (isSelected) colors.azurePrimary else Color.Transparent,
+                                    RoundedCornerShape(9.dp)
+                                )
+                                .shiftlyPressClickable(role = Role.RadioButton) {
                                     if (!isSelected) {
                                         haptics.lightTick()
                                         selectedTab = tab
@@ -1257,7 +1304,7 @@ private fun AddEditIouSheet(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    fontSize = 14.sp
+                                    fontSize = 13.sp
                                 ),
                                 color = if (isSelected) colors.onAccent else colors.textSecondary
                             )
@@ -1265,107 +1312,254 @@ private fun AddEditIouSheet(
                     }
                 }
 
-                IouFlatInput(
-                    label = "Amount",
-                    value = amountText,
-                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                    placeholder = "0",
-                    prefix = currencySymbol,
-                    fillColor = flatFill,
-                    tabular = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                )
+                // Unified Hero Amount + Person Name card
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(flatFill, RoundedCornerShape(16.dp))
+                        .shiftlyCardDepthOutline(RoundedCornerShape(16.dp), ShiftlyOutlineVariant.INPUT)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Amount",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.textSecondary
+                            )
+                            Text(
+                                text = if (selectedTab.isLent) "Owed to you" else "You owe",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = when {
+                                    parsedAmount <= 0.0 -> colors.textMuted
+                                    selectedTab.isLent -> colors.mintTextOnSurface
+                                    else -> colors.coralTextOnSurface
+                                }
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = cleanSymbol,
+                                style = heroAmountStyle,
+                                color = if (amountText.isEmpty()) colors.textMuted else colors.textPrimary,
+                                maxLines = 1
+                            )
+                            if (cleanSymbol.length > 1) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
+                            Box(
+                                modifier = Modifier.weight(1f),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                if (amountText.isEmpty()) {
+                                    Text(
+                                        text = "0",
+                                        style = heroAmountStyle,
+                                        color = colors.textMuted,
+                                        maxLines = 1
+                                    )
+                                }
+                                BasicTextField(
+                                    value = amountText,
+                                    onValueChange = {
+                                        amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
+                                    },
+                                    singleLine = true,
+                                    textStyle = heroAmountStyle,
+                                    cursorBrush = SolidColor(colors.azureAccent),
+                                    visualTransformation = ShiftlyThousandsVisualTransformation,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            if (amountText.isNotEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .clickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            amountText = ""
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Close,
+                                        contentDescription = "Clear amount",
+                                        tint = colors.textMuted,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
 
-                IouFlatInput(
-                    label = "Person name",
-                    value = personName,
-                    onValueChange = { personName = it },
-                    placeholder = "e.g. Alex",
-                    fillColor = flatFill,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-                )
-
-                // Optional Due date picker row
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Due date (optional)",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textSecondary
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(1.dp)
+                            .background(dividerColor)
                     )
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 52.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(flatFill)
-                            .shiftlyPressClickable(role = Role.Button) {
-                                haptics.lightTick()
-                                showDueDatePicker = true
-                            }
-                            .padding(horizontal = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.CenterStart
                         ) {
-                            Icon(
-                                imageVector = PhosphorIcons.CalendarToday,
-                                contentDescription = null,
-                                tint = if (dueDateEpochDay != null) colors.azureAccent else colors.textMuted,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = dueDateEpochDay?.let {
-                                    runCatching { LocalDate.ofEpochDay(it).format(dueDateFormatter) }.getOrNull()
-                                } ?: "No due date",
-                                style = MaterialTheme.typography.bodyLarge.copy(
+                            if (personName.isEmpty()) {
+                                Text(
+                                    text = "Person name (e.g. Alex)",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 15.sp
+                                    ),
+                                    color = colors.textMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = personName,
+                                onValueChange = { personName = it },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 15.sp
-                                ).tabular(),
-                                color = if (dueDateEpochDay != null) colors.textPrimary else colors.textMuted
+                                    fontSize = 15.sp,
+                                    color = colors.textPrimary
+                                ),
+                                cursorBrush = SolidColor(colors.azureAccent),
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
-                        if (dueDateEpochDay != null) {
-                            IconButton(
-                                onClick = {
-                                    haptics.lightTick()
-                                    dueDateEpochDay = null
-                                },
-                                modifier = Modifier.size(36.dp)
+                        if (personName.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        personName = ""
+                                    },
+                                contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = PhosphorIcons.Close,
-                                    contentDescription = "Clear due date",
+                                    contentDescription = "Clear person name",
                                     tint = colors.textMuted,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                             }
                         }
                     }
                 }
 
-                IouFlatInput(
-                    label = "Note (optional)",
-                    value = noteText,
-                    onValueChange = { noteText = it },
-                    placeholder = "What is this for?",
-                    fillColor = flatFill,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-                )
+                // 1-tap Due date quick chips
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Due date",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IouQuickChip(
+                            label = "None",
+                            selected = dueDateEpochDay == null,
+                            onClick = {
+                                haptics.lightTick()
+                                dueDateEpochDay = null
+                            }
+                        )
+                        IouQuickChip(
+                            label = "In 7 days",
+                            selected = dueDateEpochDay == in7DaysEpoch,
+                            onClick = {
+                                haptics.lightTick()
+                                dueDateEpochDay = in7DaysEpoch
+                            }
+                        )
+                        IouQuickChip(
+                            label = "15th",
+                            selected = dueDateEpochDay == next15thEpoch,
+                            onClick = {
+                                haptics.lightTick()
+                                dueDateEpochDay = next15thEpoch
+                            }
+                        )
+                        IouQuickChip(
+                            label = "30th",
+                            selected = dueDateEpochDay == next30thEpoch,
+                            onClick = {
+                                haptics.lightTick()
+                                dueDateEpochDay = next30thEpoch
+                            }
+                        )
+                        val customLabel = if (isCustomDueDate) {
+                            dueDateEpochDay?.let {
+                                runCatching { LocalDate.ofEpochDay(it).format(shortDateFormatter) }.getOrNull()
+                            } ?: "Pick date"
+                        } else {
+                            "Pick date"
+                        }
+                        IouQuickChip(
+                            label = customLabel,
+                            leadingIcon = PhosphorIcons.CalendarToday,
+                            selected = isCustomDueDate,
+                            onClick = {
+                                haptics.lightTick()
+                                showDueDatePicker = true
+                            }
+                        )
+                    }
+                }
 
+                // Wallet sync (new) or Mark settled (edit)
                 if (existingEntry == null) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(flatFill)
+                            .background(flatFill, RoundedCornerShape(14.dp))
+                            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
                             .clickable(role = Role.Switch) {
                                 haptics.lightTick()
                                 syncWalletOnCreate = !syncWalletOnCreate
@@ -1374,7 +1568,11 @@ private fun AddEditIouSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp)
+                        ) {
                             Text(
                                 text = if (selectedTab.isLent) "Deduct from wallet" else "Add to wallet",
                                 style = MaterialTheme.typography.bodyMedium.copy(
@@ -1415,7 +1613,8 @@ private fun AddEditIouSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(flatFill)
+                            .background(flatFill, RoundedCornerShape(14.dp))
+                            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
                             .clickable(role = Role.Switch) {
                                 haptics.lightTick()
                                 isSettled = !isSettled
@@ -1443,15 +1642,56 @@ private fun AddEditIouSheet(
                     }
                 }
 
-                if (clueText != null) {
-                    Text(
-                        text = clueText,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textMuted
-                    )
+                // Collapsible optional note
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .clip(ShiftlyShapes.Chip)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                showNoteField = !showNoteField
+                            }
+                            .padding(horizontal = 2.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (showNoteField) PhosphorIcons.Remove else PhosphorIcons.Add,
+                            contentDescription = null,
+                            tint = colors.azureAccent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = if (showNoteField) {
+                                "Hide note"
+                            } else if (noteText.isNotBlank()) {
+                                "Edit note"
+                            } else {
+                                "Add note"
+                            },
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.azureAccent
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = showNoteField,
+                        enter = fadeIn(tween(150)) + expandVertically(tween(180)),
+                        exit = fadeOut(tween(120)) + shrinkVertically(tween(150))
+                    ) {
+                        IouFlatInput(
+                            label = "Note",
+                            value = noteText,
+                            onValueChange = { noteText = it },
+                            placeholder = "What is this for?",
+                            fillColor = flatFill,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                        )
+                    }
                 }
             }
 
@@ -1462,6 +1702,11 @@ private fun AddEditIouSheet(
                     .padding(horizontal = 20.dp)
                     .padding(top = 8.dp, bottom = 24.dp)
             ) {
+                val saveLabel = when {
+                    existingEntry != null -> "Save changes"
+                    isValid -> "Save IOU · ${formatHomeCurrency(cleanSymbol, parsedAmount)}"
+                    else -> "Save IOU"
+                }
                 Button(
                     onClick = {
                         if (isValid) {
@@ -1495,12 +1740,12 @@ private fun AddEditIouSheet(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = if (existingEntry == null) "Save IOU" else "Save changes",
+                        text = saveLabel,
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
-                        )
+                        ).tabular()
                     )
                 }
             }
@@ -1510,7 +1755,7 @@ private fun AddEditIouSheet(
     if (showDueDatePicker) {
         ShiftlyDatePickerDialog(
             initialDate = dueDateEpochDay?.let { runCatching { LocalDate.ofEpochDay(it) }.getOrNull() }
-                ?: LocalDate.now().plusDays(7),
+                ?: today.plusDays(7),
             onDismiss = { showDueDatePicker = false },
             onConfirm = { picked ->
                 dueDateEpochDay = picked.toEpochDay()
@@ -1535,6 +1780,49 @@ private fun AddEditIouSheet(
                 onOpenWallets()
             },
             onDismiss = { showWalletPicker = false }
+        )
+    }
+}
+
+@Composable
+private fun IouQuickChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
+) {
+    val colors = ShiftlyColors.current
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        modifier = Modifier
+            .heightIn(min = 38.dp)
+            .clip(shape)
+            .background(if (selected) colors.azurePrimary else colors.inputSurface, shape)
+            .then(
+                if (selected) Modifier else Modifier.shiftlyCardDepthOutline(shape, ShiftlyOutlineVariant.INPUT)
+            )
+            .shiftlyPressClickable(role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = if (selected) colors.onAccent else colors.iconNeutral,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 13.sp
+            ).tabular(),
+            color = if (selected) colors.onAccent else colors.textPrimary,
+            maxLines = 1
         )
     }
 }
@@ -1566,7 +1854,8 @@ private fun IouFlatInput(
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(fillColor)
+                .background(fillColor, RoundedCornerShape(14.dp))
+                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

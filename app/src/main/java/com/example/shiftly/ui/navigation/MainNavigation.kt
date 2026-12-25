@@ -272,6 +272,7 @@ fun MainAppScreen(
                     FirstLaunchFlowScreen(
                         onPersistSetup = { setup ->
                             scope.launch {
+                                repository.updateCurrencySymbol(setup.currencySymbol)
                                 repository.updateDefaultHourlyRate(setup.hourlyRate)
                                 val existingPresets = repository.settingsSnapshot.first().shiftTimePresets
                                 val presetExists = existingPresets.any {
@@ -930,7 +931,8 @@ private fun MainDashboardShell(
                                         launchSingleTop = true
                                     }
                                 },
-                                onShowMessage = showMessage
+                                onShowMessage = showMessage,
+                                onShowUndoMessage = showUndoMessage
                             )
                         }
                     }

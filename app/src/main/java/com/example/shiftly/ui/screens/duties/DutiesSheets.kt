@@ -79,6 +79,7 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.navigation.QuickShiftFormContent
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldSelectorField
 import com.example.shiftly.ui.screens.ShiftlyBoldTextField
@@ -865,47 +866,59 @@ fun ManualShiftBottomSheet(
         breakMinutes: Int
     ) -> Unit
 ) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    var hasChildPickerOpen by remember { mutableStateOf(false) }
+
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
+        dragHandleAlpha = if (hasChildPickerOpen) 0f else 1f,
+        verticalSpacing = 12.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-            ManualShiftSheetContent(
-                selectedDate = selectedDate,
-                hourlyRate = hourlyRate,
-                currencySymbol = currencySymbol,
-                presets = presets,
-                title = title,
-                confirmButtonText = confirmButtonText,
-                initialStartHour24 = initialStartHour24,
-                initialStartMinute = initialStartMinute,
-                initialEndHour24 = initialEndHour24,
-                initialEndMinute = initialEndMinute,
-                initialNote = initialNote,
-                initialDayType = initialDayType,
-                initialWorkdayCost = initialWorkdayCost,
-                initialBreakMinutes = initialBreakMinutes,
-                isEditing = isEditing,
-                showPresets = showPresets,
-                blockedEpochDays = blockedEpochDays,
-                onSwitchToEdit = onSwitchToEdit,
-                onSavePreset = onSavePreset,
-                onDeletePreset = onDeletePreset,
-                onDismiss = onDismiss,
-                onSave = onSave
-            )
-        }
+        ShiftlySheetHeader(
+            title = title,
+            trailingContent = {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Close",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        )
+
+        QuickShiftFormContent(
+            defaultDate = selectedDate,
+            hourlyRate = hourlyRate,
+            currencySymbol = currencySymbol,
+            savedPresets = if (showPresets || presets.isNotEmpty()) presets else emptyList(),
+            defaultBreakMinutes = initialBreakMinutes,
+            initialStartHour24 = initialStartHour24,
+            initialStartMinute = initialStartMinute,
+            initialEndHour24 = initialEndHour24,
+            initialEndMinute = initialEndMinute,
+            initialNote = initialNote,
+            initialDayType = initialDayType,
+            initialWorkdayCost = initialWorkdayCost,
+            isEditing = isEditing,
+            confirmButtonText = confirmButtonText,
+            blockedEpochDays = blockedEpochDays,
+            onSwitchToEdit = onSwitchToEdit,
+            onChildPickerVisibleChange = { hasChildPickerOpen = it },
+            onSavePreset = onSavePreset,
+            onDeletePreset = onDeletePreset,
+            onSave = onSave
+        )
     }
 }
 
@@ -946,99 +959,6 @@ fun ManualShiftSheetContent(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    var pickedDate by remember(selectedDate) { mutableStateOf(selectedDate) }
-    var startHour24 by remember(initialStartHour24) { mutableIntStateOf(initialStartHour24.coerceIn(0, 23)) }
-    var startMin by remember(initialStartMinute) { mutableIntStateOf(initialStartMinute.coerceIn(0, 59)) }
-    var endHour24 by remember(initialEndHour24) { mutableIntStateOf(initialEndHour24.coerceIn(0, 23)) }
-    var endMin by remember(initialEndMinute) { mutableIntStateOf(initialEndMinute.coerceIn(0, 59)) }
-    var manualNote by remember(initialNote) { mutableStateOf(initialNote) }
-    var workdayCostText by remember(initialWorkdayCost) {
-        mutableStateOf(ShiftlyFormatters.formatEditableDecimal(initialWorkdayCost))
-    }
-    var breakMinutes by remember(initialBreakMinutes) { mutableIntStateOf(initialBreakMinutes.coerceIn(0, 180)) }
-    val detectedHoliday = remember(pickedDate) { PhilippineHolidayCalendar.findHoliday(pickedDate) }
-    var selectedDayType by remember(initialDayType, isEditing, selectedDate) {
-        mutableStateOf(
-            if (isEditing) {
-                initialDayType
-            } else {
-                PhilippineHolidayCalendar.findHoliday(selectedDate)?.dayType ?: initialDayType
-            }
-        )
-    }
-    var userOverrodeDayType by remember(isEditing, selectedDate) { mutableStateOf(isEditing) }
-    LaunchedEffect(pickedDate, isEditing) {
-        if (!isEditing && !userOverrodeDayType) {
-            selectedDayType = detectedHoliday?.dayType ?: DayType.ORDINARY
-        }
-    }
-    var hasChosenTime by remember(isEditing) { mutableStateOf(isEditing) }
-    var showDayTypeSheet by remember { mutableStateOf(false) }
-    var showPresetTimeSheet by remember { mutableStateOf(false) }
-
-    val availablePresets = remember(presets) {
-        presets.map { it.copy(label = ShiftlyFormatters.sanitizePresetLabel(it.label)) }
-    }
-    val matchedPreset = remember(availablePresets, startHour24, startMin, endHour24, endMin) {
-        availablePresets.firstOrNull {
-            it.startHour24 == startHour24 &&
-                it.startMinute == startMin &&
-                it.endHour24 == endHour24 &&
-                it.endMinute == endMin
-        }
-    }
-    val displayedMatchedPreset = if (hasChosenTime) matchedPreset else null
-
-    val zone = remember { ZoneId.systemDefault() }
-    val computedShiftPreview = remember(
-        pickedDate,
-        startHour24,
-        startMin,
-        endHour24,
-        endMin,
-        hourlyRate,
-        selectedDayType,
-        breakMinutes,
-        zone
-    ) {
-        val startDateTime = pickedDate.atTime(LocalTime.of(startHour24, startMin))
-        var endDateTime = pickedDate.atTime(LocalTime.of(endHour24, endMin))
-        if (!endDateTime.isAfter(startDateTime)) {
-            endDateTime = endDateTime.plusDays(1)
-        }
-        val startMillis = startDateTime.atZone(zone).toInstant().toEpochMilli()
-        val endMillis = endDateTime.atZone(zone).toInstant().toEpochMilli()
-        val wageDetails = WageCalculator.calculateTotalEarned(
-            startMillis = startMillis,
-            endMillis = endMillis,
-            hourlyRate = hourlyRate,
-            dayTypeStr = selectedDayType.name,
-            breakMinutes = breakMinutes
-        )
-        wageDetails.regularBaseMinutes to wageDetails
-    }
-    val totalMinutes = computedShiftPreview.first
-    val wageDetails = computedShiftPreview.second
-    val isDateAlreadyLogged = remember(pickedDate, blockedEpochDays) {
-        pickedDate.toEpochDay() in blockedEpochDays
-    }
-    val canSave = hasChosenTime && !isDateAlreadyLogged
-
-    val saveAction: () -> Unit = {
-        if (canSave) {
-            onSave(
-                pickedDate,
-                startHour24,
-                startMin,
-                endHour24,
-                endMin,
-                manualNote.trim(),
-                selectedDayType,
-                (workdayCostText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
-                breakMinutes
-            )
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -1050,18 +970,6 @@ fun ManualShiftSheetContent(
             .padding(top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle)
-            )
-        }
-
         ShiftlySheetHeader(
             title = title,
             trailingContent = {
@@ -1075,217 +983,33 @@ fun ManualShiftSheetContent(
                     Icon(
                         imageVector = PhosphorIcons.Close,
                         contentDescription = "Close",
-                        tint = if (colors.isDark) PureWhite else colors.textPrimary,
+                        tint = colors.iconNeutral,
                         modifier = Modifier.size(20.dp)
                     )
                 }
             }
         )
 
-        CompactShiftScheduleGrid(
-            date = pickedDate,
-            startHour24 = startHour24,
-            startMinute = startMin,
-            endHour24 = endHour24,
-            endMinute = endMin,
-            hasChosenTime = hasChosenTime,
-            selectedDayType = selectedDayType,
-            isEditing = isEditing,
-            showPresets = showPresets,
-            matchedPresetLabel = displayedMatchedPreset?.label,
-            hasPresets = availablePresets.isNotEmpty(),
-            shiftNote = manualNote,
-            workdayCostText = workdayCostText,
+        QuickShiftFormContent(
+            defaultDate = selectedDate,
+            hourlyRate = hourlyRate,
             currencySymbol = currencySymbol,
-            onDateChanged = {
-                if (!isEditing) userOverrodeDayType = false
-                pickedDate = it
-            },
-            onManualTimeConfirmed = { sH, sM, eH, eM ->
-                startHour24 = sH
-                startMin = sM
-                endHour24 = eH
-                endMin = eM
-                hasChosenTime = true
-            },
-            onDayTypeClick = { showDayTypeSheet = true },
-            onPresetTimeClick = { showPresetTimeSheet = true },
-            onShiftNoteChange = { manualNote = it },
-            onWorkdayCostChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) }
-        )
-
-        if (detectedHoliday != null) {
-            val rateLabel = if (detectedHoliday.dayType == DayType.REGULAR_HOLIDAY) "200%" else "130%"
-            Text(
-                text = "PH Holiday · ${detectedHoliday.name} ($rateLabel)",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
-                color = colors.azureAccent,
-                modifier = Modifier.padding(horizontal = 2.dp)
-            )
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = "Unpaid meal break",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 2.dp)
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(0 to "None", 30 to "30m", 45 to "45m", 60 to "60m").forEach { (mins, label) ->
-                    val selected = breakMinutes == mins
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 38.dp)
-                            .clip(ShiftlyShapes.Chip)
-                            .background(
-                                if (selected) colors.azurePrimary else colors.inputSurface,
-                                ShiftlyShapes.Chip
-                            )
-                            .shiftlyPressClickable(role = Role.RadioButton) {
-                                haptics.lightTick()
-                                breakMinutes = mins
-                            }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                fontSize = 12.sp
-                            ),
-                            color = if (selected) colors.onAccent else colors.textSecondary,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-
-        if (isDateAlreadyLogged) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = colors.coralContainer,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "A shift is already logged for this date.",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = colors.coralInk,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (onSwitchToEdit != null) {
-                        Box(
-                            modifier = Modifier
-                                .padding(start = 8.dp)
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .shiftlyPressClickable { onSwitchToEdit(pickedDate) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = colors.surface,
-                                shadowElevation = 0.dp
-                            ) {
-                                Text(
-                                    text = "Edit existing",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = colors.coralInk,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = hasChosenTime,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
-        ) {
-            EstimatedPayBreakdownCard(
-                totalMinutes = totalMinutes,
-                currencySymbol = currencySymbol,
-                wageDetails = wageDetails
-            )
-        }
-
-        Spacer(modifier = Modifier.size(2.dp))
-
-        ShiftlyBlueSaveButton(
-            text = confirmButtonText,
-            enabled = canSave,
-            onClick = saveAction
-        )
-    }
-
-    if (showDayTypeSheet) {
-        DayTypePickerBottomSheet(
-            selectedDayType = selectedDayType,
-            onSelect = {
-                userOverrodeDayType = true
-                selectedDayType = it
-            },
-            onDismiss = { showDayTypeSheet = false }
-        )
-    }
-
-    if (showPresets && showPresetTimeSheet) {
-        ScheduledTimePickerBottomSheet(
-            presets = availablePresets,
-            selectedPreset = displayedMatchedPreset,
-            initialStartHour = startHour24,
-            initialStartMinute = startMin,
-            initialEndHour = endHour24,
-            initialEndMinute = endMin,
-            onSelect = { preset ->
-                startHour24 = preset.startHour24
-                startMin = preset.startMinute
-                endHour24 = preset.endHour24
-                endMin = preset.endMinute
-                hasChosenTime = true
-            },
-            onAddPreset = { sH, sM, eH, eM ->
-                onSavePreset(sH, sM, eH, eM)
-                startHour24 = sH
-                startMin = sM
-                endHour24 = eH
-                endMin = eM
-                hasChosenTime = true
-            },
+            savedPresets = if (showPresets || presets.isNotEmpty()) presets else emptyList(),
+            defaultBreakMinutes = initialBreakMinutes,
+            initialStartHour24 = initialStartHour24,
+            initialStartMinute = initialStartMinute,
+            initialEndHour24 = initialEndHour24,
+            initialEndMinute = initialEndMinute,
+            initialNote = initialNote,
+            initialDayType = initialDayType,
+            initialWorkdayCost = initialWorkdayCost,
+            isEditing = isEditing,
+            confirmButtonText = confirmButtonText,
+            blockedEpochDays = blockedEpochDays,
+            onSwitchToEdit = onSwitchToEdit,
+            onSavePreset = onSavePreset,
             onDeletePreset = onDeletePreset,
-            onDismiss = { showPresetTimeSheet = false }
+            onSave = onSave
         )
     }
 }

@@ -304,6 +304,15 @@ internal fun QuickShiftFormContent(
     currencySymbol: String,
     savedPresets: List<ShiftTimePreset>,
     defaultBreakMinutes: Int = 0,
+    initialStartHour24: Int? = null,
+    initialStartMinute: Int? = null,
+    initialEndHour24: Int? = null,
+    initialEndMinute: Int? = null,
+    initialNote: String = "",
+    initialDayType: DayType = DayType.ORDINARY,
+    initialWorkdayCost: Double = 0.0,
+    isEditing: Boolean = false,
+    confirmButtonText: String = "Save shift",
     blockedEpochDays: Set<Long> = emptySet(),
     onSwitchToEdit: ((LocalDate) -> Unit)? = null,
     onChildPickerVisibleChange: (Boolean) -> Unit = {},
@@ -333,17 +342,32 @@ internal fun QuickShiftFormContent(
         savedPresets.map { it.copy(label = ShiftlyFormatters.sanitizePresetLabel(it.label)) }
     }
     val initialPreset = remember(availablePresets) { availablePresets.firstOrNull() }
+    val hasExplicitInitialTime = isEditing || (initialStartHour24 != null && initialEndHour24 != null)
 
     var selectedDate by remember(defaultDate) { mutableStateOf(defaultDate) }
-    var startHour by remember { mutableIntStateOf(initialPreset?.startHour24 ?: 9) }
-    var startMinute by remember { mutableIntStateOf(initialPreset?.startMinute ?: 0) }
-    var endHour by remember { mutableIntStateOf(initialPreset?.endHour24 ?: 17) }
-    var endMinute by remember { mutableIntStateOf(initialPreset?.endMinute ?: 0) }
-    val detectedHoliday = remember(selectedDate) { PhilippineHolidayCalendar.findHoliday(selectedDate) }
-    var selectedDayType by remember(defaultDate) {
-        mutableStateOf(PhilippineHolidayCalendar.findHoliday(defaultDate)?.dayType ?: DayType.ORDINARY)
+    var startHour by remember(initialStartHour24, isEditing) {
+        mutableIntStateOf((initialStartHour24 ?: initialPreset?.startHour24 ?: 9).coerceIn(0, 23))
     }
-    var userOverrodeDayType by remember(defaultDate) { mutableStateOf(false) }
+    var startMinute by remember(initialStartMinute, isEditing) {
+        mutableIntStateOf((initialStartMinute ?: initialPreset?.startMinute ?: 0).coerceIn(0, 59))
+    }
+    var endHour by remember(initialEndHour24, isEditing) {
+        mutableIntStateOf((initialEndHour24 ?: initialPreset?.endHour24 ?: 17).coerceIn(0, 23))
+    }
+    var endMinute by remember(initialEndMinute, isEditing) {
+        mutableIntStateOf((initialEndMinute ?: initialPreset?.endMinute ?: 0).coerceIn(0, 59))
+    }
+    val detectedHoliday = remember(selectedDate) { PhilippineHolidayCalendar.findHoliday(selectedDate) }
+    var selectedDayType by remember(defaultDate, initialDayType, isEditing) {
+        mutableStateOf(
+            if (isEditing) {
+                initialDayType
+            } else {
+                PhilippineHolidayCalendar.findHoliday(defaultDate)?.dayType ?: initialDayType
+            }
+        )
+    }
+    var userOverrodeDayType by remember(defaultDate, isEditing) { mutableStateOf(isEditing) }
 
     LaunchedEffect(selectedDate) {
         if (!userOverrodeDayType) {
@@ -351,11 +375,17 @@ internal fun QuickShiftFormContent(
         }
     }
     var breakMinutes by remember(defaultBreakMinutes) { mutableIntStateOf(defaultBreakMinutes.coerceIn(0, 180)) }
-    var shiftNote by remember { mutableStateOf("") }
-    var workdayCostText by remember { mutableStateOf("") }
-    var hasChosenTime by remember { mutableStateOf(initialPreset != null) }
+    var shiftNote by remember(initialNote) { mutableStateOf(initialNote) }
+    var workdayCostText by remember(initialWorkdayCost) {
+        mutableStateOf(ShiftlyFormatters.formatEditableDecimal(initialWorkdayCost))
+    }
+    var hasChosenTime by remember(hasExplicitInitialTime) {
+        mutableStateOf(hasExplicitInitialTime || initialPreset != null)
+    }
     var showPayDetails by remember { mutableStateOf(false) }
-    var showExtraFields by remember { mutableStateOf(false) }
+    var showExtraFields by remember(initialNote, initialWorkdayCost) {
+        mutableStateOf(initialNote.isNotBlank() || initialWorkdayCost > 0.004)
+    }
 
     var showDatePicker by remember { mutableStateOf(false) }
     var showManualTimeSheet by remember { mutableStateOf(false) }
@@ -427,9 +457,9 @@ internal fun QuickShiftFormContent(
     val canSaveShift = hasChosenTime && !isDateAlreadyLogged
     val estTotalPay = computedShiftPreview.second.totalEarned
     val saveLabel = if (canSaveShift && estTotalPay > 0.004) {
-        "Save shift · ${formatHomeCurrency(currencySymbol, estTotalPay)}"
+        "$confirmButtonText · ${formatHomeCurrency(currencySymbol, estTotalPay)}"
     } else {
-        "Save shift"
+        confirmButtonText
     }
 
     Column(

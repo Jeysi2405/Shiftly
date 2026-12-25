@@ -111,8 +111,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.18",
+            versionName = "4.7.19",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Upgraded Add & Edit IOU with a unified amount and person card, 1-tap due-date shortcuts, and a collapsible note",
+                "Streamlined Split Bill creation with quick presets, a unified amount and label card, and instant 1-tap paid toggles with Undo",
+                "Simplified 13th Month deductions into a clean summary card with a dedicated Edit Deductions sheet",
+                "Unified Edit Shift with the faster Quick Add Shift chip sheet",
+                "Shortened first-time setup to 2 quick steps and added direct Add buttons inside empty states"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.18",
+            publishedDate = "",
             changes = listOf(
                 "Fixed in-app update checks on slower or mobile connections with longer timeouts, automatic web fallbacks when GitHub limits API requests, and clearer error messages",
                 "Fixed the fallback APK download link so updates always point to the current Shifty release file"

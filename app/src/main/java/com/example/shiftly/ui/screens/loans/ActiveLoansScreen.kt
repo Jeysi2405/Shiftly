@@ -892,13 +892,10 @@ fun ActiveLoansScreen(
                             color = colors.textSecondary,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        ShiftlyBlueSaveButton(
-                            text = "Add loan",
-                            onClick = {
-                                haptics.lightTick()
-                                showAddLoanSheet = true
-                            }
+                        ShiftlyTopBarActionPill(
+                            label = "Add loan",
+                            leadingIcon = PhosphorIcons.Add,
+                            onClick = { showAddLoanSheet = true }
                         )
                     }
                 } else {

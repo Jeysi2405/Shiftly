@@ -86,6 +86,7 @@ fun SplitBillScreen(
     onBack: () -> Unit = {},
     onOpenWallets: () -> Unit = {},
     onShowMessage: (String) -> Unit = {},
+    onShowUndoMessage: (String, () -> Unit, () -> Unit) -> Unit = { msg, _, _ -> onShowMessage(msg) }
 ) {
     val colors = ShiftlyColors.current
     val context = LocalContext.current
@@ -112,6 +113,17 @@ fun SplitBillScreen(
                 pendingMySharePay = bill to participant
             } else {
                 viewModel.toggleParticipantPaid(bill, participant)
+                val personName = if (participant.isCurrentUser && participant.personLabel.equals("You", ignoreCase = true)) {
+                    "Your share"
+                } else {
+                    participant.personLabel
+                }
+                val statusMsg = if (willBePaid) "$personName marked paid" else "$personName marked unpaid"
+                onShowUndoMessage(
+                    statusMsg,
+                    { viewModel.toggleParticipantPaid(bill, participant.copy(hasPaid = willBePaid)) },
+                    {}
+                )
             }
         },
         onRenameParticipant = { participant, newName ->
@@ -409,7 +421,7 @@ fun SplitBillScreenContent(
 
             if (groupedByDay.isEmpty()) {
                 item(key = "sheet_empty", contentType = "sheet_empty") {
-                    SplitBillEmptyCard()
+                    SplitBillEmptyCard(onAddSplit = onOpenNewSplit)
                 }
             } else {
                 items(
