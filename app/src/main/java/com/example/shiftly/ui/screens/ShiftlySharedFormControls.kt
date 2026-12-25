@@ -665,10 +665,10 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                                 if (showSubtitleAsPill && !subtitle.isNullOrBlank()) {
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(RoundedCornerShape(14.dp))
                                             .background(
                                                 color = if (isSelected) colors.onAccent.copy(alpha = 0.18f) else colors.sheetSurface,
-                                                shape = RoundedCornerShape(10.dp)
+                                                shape = RoundedCornerShape(14.dp)
                                             )
                                             .padding(horizontal = 8.dp, vertical = 3.dp),
                                         contentAlignment = Alignment.Center

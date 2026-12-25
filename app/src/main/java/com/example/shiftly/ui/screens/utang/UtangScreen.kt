@@ -1005,9 +1005,9 @@ private fun RecordIouPaymentSheet(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(flatFill, RoundedCornerShape(14.dp))
-                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+                .clip(RoundedCornerShape(18.dp))
+                .background(flatFill, RoundedCornerShape(18.dp))
+                .shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
                 .clickable(role = Role.Switch) {
                     haptics.lightTick()
                     syncWallet = !syncWallet
@@ -1522,9 +1522,9 @@ private fun AddEditIouSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(flatFill, RoundedCornerShape(14.dp))
-                            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(flatFill, RoundedCornerShape(18.dp))
+                            .shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
                             .clickable(role = Role.Switch) {
                                 haptics.lightTick()
                                 syncWalletOnCreate = !syncWalletOnCreate
@@ -1577,9 +1577,9 @@ private fun AddEditIouSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(flatFill, RoundedCornerShape(14.dp))
-                            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(flatFill, RoundedCornerShape(18.dp))
+                            .shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
                             .clickable(role = Role.Switch) {
                                 haptics.lightTick()
                                 isSettled = !isSettled
@@ -1758,7 +1758,7 @@ private fun IouQuickChip(
 ) {
     val colors = ShiftlyColors.current
     val reduceMotion = rememberReduceMotionEnabled()
-    val shape = RoundedCornerShape(10.dp)
+    val shape = CircleShape
     val bgColor by animateColorAsState(
         targetValue = if (selected) colors.azurePrimary else colors.inputSurface,
         animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
@@ -1834,9 +1834,9 @@ private fun IouFlatInput(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 52.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(fillColor, RoundedCornerShape(14.dp))
-                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+                .clip(RoundedCornerShape(18.dp))
+                .background(fillColor, RoundedCornerShape(18.dp))
+                .shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

@@ -129,7 +129,7 @@ import kotlinx.coroutines.withContext
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
-private val ExpensePillShape = RoundedCornerShape(14.dp)
+private val ExpensePillShape = CircleShape
 private val ExpenseItemShape = ShiftlyShapes.Card
 
 fun categoryMaterialIcon(category: String): ImageVector {
@@ -1154,7 +1154,7 @@ fun AddExpenseSheetContent(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(12.dp))
                     )
                     Text(
                         text = "Attached",
@@ -1480,14 +1480,14 @@ fun CategoryPromptSheet(
                                     modifier = Modifier
                                         .weight(1f)
                                         .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .clip(RoundedCornerShape(18.dp))
                                         .background(
                                             color = if (isSelected) colors.azurePrimary else colors.inputSurface,
-                                            shape = RoundedCornerShape(14.dp)
+                                            shape = RoundedCornerShape(18.dp)
                                         )
                                         .then(
                                             if (!isSelected) {
-                                                Modifier.shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+                                                Modifier.shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
                                             } else {
                                                 Modifier
                                             }

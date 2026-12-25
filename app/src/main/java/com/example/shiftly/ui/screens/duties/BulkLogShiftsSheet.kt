@@ -305,9 +305,9 @@ fun BulkLogShiftsBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 6.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.inputSurface, RoundedCornerShape(12.dp))
-                        .shiftlyCardDepthOutline(RoundedCornerShape(12.dp), ShiftlyOutlineVariant.INPUT)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.inputSurface, RoundedCornerShape(16.dp))
+                        .shiftlyCardDepthOutline(RoundedCornerShape(16.dp), ShiftlyOutlineVariant.INPUT)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -327,8 +327,8 @@ fun BulkLogShiftsBottomSheet(
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.cardElevated, RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.cardElevated, RoundedCornerShape(12.dp))
                                 .shiftlyPressClickable(enabled = breakMinutes > 0, role = Role.Button) {
                                     breakMinutes = (breakMinutes - 5).coerceAtLeast(0)
                                 },
@@ -353,8 +353,8 @@ fun BulkLogShiftsBottomSheet(
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.cardElevated, RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.cardElevated, RoundedCornerShape(12.dp))
                                 .shiftlyPressClickable(enabled = breakMinutes < 180, role = Role.Button) {
                                     breakMinutes = (breakMinutes + 5).coerceAtMost(180)
                                 },
@@ -398,7 +398,7 @@ fun BulkLogShiftsBottomSheet(
                         ),
                         color = colors.azureAccent,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .clickable(role = Role.Button) {
                                 haptics.lightTick()
                                 selectedDates = emptySet()
@@ -484,7 +484,7 @@ fun BulkLogShiftsBottomSheet(
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 50.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(14.dp))
                                     .background(
                                         when {
                                             isSelected -> colors.azurePrimary

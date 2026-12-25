@@ -414,8 +414,8 @@ internal fun CashInHandSheet(
                         .graphicsLayer { translationX = thumbOffsetPxState.value }
                         .width(segmentWidth)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(colors.azurePrimary, RoundedCornerShape(9.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(brush = colors.accentBrush(), shape = RoundedCornerShape(14.dp))
                 )
                 Row(
                     modifier = Modifier.fillMaxSize(),
@@ -432,7 +432,7 @@ internal fun CashInHandSheet(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clip(RoundedCornerShape(9.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,

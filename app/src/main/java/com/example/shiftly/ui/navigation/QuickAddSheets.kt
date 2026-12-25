@@ -625,8 +625,8 @@ private fun QuickActionSegmentedSwitcher(
                 .graphicsLayer { translationX = thumbOffsetPxState.value }
                 .width(slotWidth)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(9.dp))
-                .background(brush = colors.accentBrush(), shape = RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(14.dp))
+                .background(brush = colors.accentBrush(), shape = RoundedCornerShape(14.dp))
         )
 
         Row(
@@ -646,7 +646,7 @@ private fun QuickActionSegmentedSwitcher(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(9.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .shiftlyPressEffect(interactionSource)
                         .clickable(
                             interactionSource = interactionSource,
@@ -1351,7 +1351,7 @@ private fun QuickExpenseFormContent(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .clip(RoundedCornerShape(10.dp))
                             )
                             Text(
                                 text = "Receipt attached",

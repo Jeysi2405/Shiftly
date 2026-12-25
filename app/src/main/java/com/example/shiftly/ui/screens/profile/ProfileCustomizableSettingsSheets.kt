@@ -1486,7 +1486,7 @@ fun SettingsCustomCategoriesSheet(
                                     ),
                                     color = colors.azureAccent,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(12.dp))
                                         .shiftlyPressClickable(role = Role.Button) {
                                             haptics.lightTick()
                                             onResetDefaultCategories()

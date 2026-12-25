@@ -496,7 +496,7 @@ internal fun QuickShiftFormContent(
                     ),
                     color = colors.azureAccent,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .clickable(role = Role.Button) {
                             haptics.lightTick()
                             showPresetTimePicker = true
@@ -682,8 +682,8 @@ internal fun QuickShiftFormContent(
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.cardElevated, RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.cardElevated, RoundedCornerShape(12.dp))
                                 .shiftlyPressClickable(enabled = breakMinutes > 0, role = Role.Button) {
                                     breakMinutes = (breakMinutes - 5).coerceAtLeast(0)
                                 },
@@ -708,8 +708,8 @@ internal fun QuickShiftFormContent(
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.cardElevated, RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.cardElevated, RoundedCornerShape(12.dp))
                                 .shiftlyPressClickable(enabled = breakMinutes < 180, role = Role.Button) {
                                     breakMinutes = (breakMinutes + 5).coerceAtMost(180)
                                 },
@@ -758,7 +758,7 @@ internal fun QuickShiftFormContent(
                         ),
                         color = colors.coralInk,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onSwitchToEdit(selectedDate)

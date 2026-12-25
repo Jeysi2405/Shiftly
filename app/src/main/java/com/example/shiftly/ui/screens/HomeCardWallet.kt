@@ -920,7 +920,7 @@ private fun FlippableBankCard(
                     Row(
                         modifier = Modifier
                             .defaultMinSize(minHeight = 26.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(pillFill)
                             .clickable(role = Role.Button, onClick = onRevealToggle)
                             .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -1007,7 +1007,7 @@ private fun CardSecretRow(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(containerColor)
             .clickable(role = Role.Button, onClick = onCopy)
             .padding(horizontal = 9.dp, vertical = 4.dp),

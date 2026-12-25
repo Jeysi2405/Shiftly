@@ -457,13 +457,13 @@ fun EstimatedPayBreakdownCard(
 ) {
     val colors = ShiftlyColors.current
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = colors.inputSurface,
         shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+            .clip(RoundedCornerShape(18.dp))
+            .shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
     ) {
         Column(
             modifier = Modifier
@@ -725,7 +725,7 @@ fun ScheduledTimePickerBottomSheet(
                                         selectedPreset.startMinute == preset.startMinute &&
                                         selectedPreset.endHour24 == preset.endHour24 &&
                                         selectedPreset.endMinute == preset.endMinute
-                                    val tileShape = RoundedCornerShape(14.dp)
+                                    val tileShape = RoundedCornerShape(18.dp)
 
                                     Box(
                                         modifier = Modifier
@@ -1198,13 +1198,13 @@ fun ShiftDayPreviewBottomSheet(
 
                     if (shift.overtimeNote.isNotBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(18.dp),
                             color = colors.inputSurface,
                             shadowElevation = 0.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+                                .clip(RoundedCornerShape(18.dp))
+                                .shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
                         ) {
                             Column(
                                 modifier = Modifier

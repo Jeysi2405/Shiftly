@@ -105,7 +105,7 @@ import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private val WEEK_HEADERS = listOf("M", "T", "W", "T", "F", "S", "S")
-private val CalendarCellShape = RoundedCornerShape(14.dp)
+private val CalendarCellShape = RoundedCornerShape(16.dp)
 
 private data class CalendarMonthLayout(
     val startOffset: Int,

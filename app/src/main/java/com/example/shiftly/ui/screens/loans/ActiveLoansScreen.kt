@@ -1090,7 +1090,7 @@ internal fun LoanPaymentRowItem(
     val walletLabel = payment.walletName.trim().ifBlank { "Cash In Hand" }
 
     ShiftlySwipeActionRow(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         startToEndAction = ShiftlySwipeAction(
             imageVector = PhosphorIcons.Edit,
             label = "Edit",
@@ -1108,9 +1108,9 @@ internal fun LoanPaymentRowItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(colors.card, RoundedCornerShape(14.dp))
-                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(18.dp))
+                .background(colors.card, RoundedCornerShape(18.dp))
+                .shiftlyCardDepthOutline(RoundedCornerShape(18.dp))
                 .shiftlyPressClickable(role = Role.Button) {
                     haptics.lightTick()
                     onEdit()

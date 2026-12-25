@@ -249,7 +249,7 @@ fun NotificationInboxBottomSheet(
                         Box(
                             modifier = Modifier
                                 .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     onClearAll()

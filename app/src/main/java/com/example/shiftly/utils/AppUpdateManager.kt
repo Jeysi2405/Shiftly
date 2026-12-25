@@ -111,8 +111,16 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.27",
+            versionName = "4.7.28",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Replaced the Home top bar mark with the exact Shifty app logo",
+                "Made corners softly rounded across the entire app — cards, inputs, chips, switches, dialogs, bottom sheets, calendar cells, and home widget"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.27",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Matched the app's accent colors and style directly to the Shifty logo with its azure-to-cobalt gradient and frosted blue active pills",
                 "Added the Shifty logo mark to the Home header and updated primary buttons, quick-add button, bottom bar active tabs, segmented switches, progress bars, and widget accent"
@@ -120,7 +128,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.7.26",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Increased soft shadow depth on all cards in light theme while keeping the thin card outline clearly visible",
                 "Made all cards more rounded (22dp corners) across the app"

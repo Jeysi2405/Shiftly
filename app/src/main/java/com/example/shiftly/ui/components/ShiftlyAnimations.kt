@@ -74,7 +74,7 @@ fun <T> ShiftlySlidingSegmentedControl(
     height: Dp = 44.dp,
     containerColor: Color = ShiftlyColors.current.controlTrack,
     containerShape: Shape = ShiftlyShapes.Control,
-    thumbShape: Shape = RoundedCornerShape(9.dp),
+    thumbShape: Shape = RoundedCornerShape(14.dp),
     withOutline: Boolean = true,
     fontSize: TextUnit = 13.sp
 ) {

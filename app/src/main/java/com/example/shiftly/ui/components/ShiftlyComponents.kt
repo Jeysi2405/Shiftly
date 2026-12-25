@@ -1008,7 +1008,7 @@ fun ShiftlyIosSwitch(
 @Composable
 fun ShiftlyGlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 22.dp,
+    cornerRadius: Dp = 24.dp,
     contentPadding: PaddingValues = PaddingValues(14.dp),
     showBorder: Boolean = false,
     containerColor: Color = ShiftlyColors.current.card,
@@ -1342,7 +1342,7 @@ fun ShiftlySectionHeader(
                 Box(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .shiftlyPressClickable(onClick = onTrailingClick)
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center

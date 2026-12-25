@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -75,6 +76,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -281,7 +283,7 @@ fun formatHomeCurrency(
 
 @Composable
 fun ShiftlyBrandMark(
-    size: Dp = 28.dp,
+    size: Dp = 30.dp,
     modifier: Modifier = Modifier
 ) {
     val colors = ShiftlyColors.current
@@ -296,27 +298,26 @@ fun ShiftlyBrandMark(
                         elevation = 4.dp,
                         shape = tileShape,
                         clip = false,
-                        ambientColor = colors.accentGradientEnd.copy(alpha = 0.30f),
-                        spotColor = colors.accentGradientStart.copy(alpha = 0.45f)
+                        ambientColor = colors.accentGradientEnd.copy(alpha = 0.28f),
+                        spotColor = colors.accentGradientStart.copy(alpha = 0.42f)
                     )
                 } else {
                     Modifier
                 }
             )
             .clip(tileShape)
-            .background(brush = colors.accentBrush(), shape = tileShape)
             .border(
                 width = 1.dp,
-                color = Color.White.copy(alpha = 0.22f),
+                color = if (colors.isDark) Color.White.copy(alpha = 0.20f) else Color(0xFF1A2233).copy(alpha = 0.10f),
                 shape = tileShape
             ),
         contentAlignment = Alignment.Center
     ) {
-        androidx.compose.material3.Icon(
-            painter = painterResource(id = R.drawable.ic_launcher_monochrome),
-            contentDescription = null,
-            tint = Color.Unspecified,
-            modifier = Modifier.requiredSize(size * 1.60f)
+        Image(
+            painter = painterResource(id = R.drawable.shifty_app_logo),
+            contentDescription = "Shifty",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(size)
         )
     }
 }
@@ -352,7 +353,7 @@ fun HomeAppBarHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            ShiftlyBrandMark(size = 28.dp)
+            ShiftlyBrandMark(size = 30.dp)
             Text(
                 text = "Shifty",
                 style = MaterialTheme.typography.headlineMedium,

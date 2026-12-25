@@ -314,7 +314,7 @@ fun ShiftlyDatePickerDialog(
             Row(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         pickerMode = when (pickerMode) {
@@ -796,10 +796,10 @@ fun ShiftlyTimePickerDialog(
                     Box(
                         modifier = Modifier
                             .defaultMinSize(minWidth = 52.dp, minHeight = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .background(
                                 color = if (selectedPeriod) colors.azurePrimary else Color.Transparent,
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(14.dp)
                             )
                             .shiftlyPressClickable(role = Role.RadioButton) {
                                 setPeriod(targetPm)
@@ -1140,10 +1140,10 @@ fun ShiftlyManualTimeRangeDialog(
                             Box(
                                 modifier = Modifier
                                     .defaultMinSize(minWidth = 52.dp, minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(14.dp))
                                     .background(
                                         color = if (selectedPeriod) colors.azurePrimary else Color.Transparent,
-                                        shape = RoundedCornerShape(10.dp)
+                                        shape = RoundedCornerShape(14.dp)
                                     )
                                     .shiftlyPressClickable(role = Role.RadioButton) {
                                         if (targetPm != stepPm) {

@@ -358,10 +358,10 @@ fun WalletsScreen(
                                         Box(
                                             modifier = Modifier
                                                 .size(width = 38.dp, height = 26.dp)
-                                                .clip(RoundedCornerShape(6.dp))
+                                                .clip(RoundedCornerShape(10.dp))
                                                 .background(style.resolvedBrush())
                                                 .shiftlyCardDepthOutline(
-                                                    RoundedCornerShape(6.dp),
+                                                    RoundedCornerShape(10.dp),
                                                     ShiftlyOutlineVariant.INPUT
                                                 )
                                         ) {

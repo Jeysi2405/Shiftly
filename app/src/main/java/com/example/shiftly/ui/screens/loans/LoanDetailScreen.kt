@@ -739,7 +739,7 @@ internal fun LoanMultilineNoteField(
     placeholder: String
 ) {
     val colors = ShiftlyColors.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(18.dp)
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -827,7 +827,7 @@ private fun LoanDetailNoteSection(note: String) {
             Row(
                 modifier = Modifier
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         clipboardManager.setText(AnnotatedString(note))

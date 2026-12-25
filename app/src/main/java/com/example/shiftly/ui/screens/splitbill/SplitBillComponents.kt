@@ -392,7 +392,7 @@ fun NewSplitBillSheetContent(
             ) {
                 QUICK_SPLIT_LABELS.forEach { preset ->
                     val isMatched = titleInput.trim().equals(preset, ignoreCase = true)
-                    val chipShape = RoundedCornerShape(10.dp)
+                    val chipShape = CircleShape
                     val chipBg by animateColorAsState(
                         targetValue = if (isMatched) colors.azurePrimary else flatFill,
                         animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),

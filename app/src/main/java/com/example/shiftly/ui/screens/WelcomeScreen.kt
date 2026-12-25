@@ -334,7 +334,7 @@ fun FirstLaunchFlowScreen(
                                 ) {
                                     ONBOARDING_CURRENCIES.forEach { option ->
                                         val selected = option.symbol == currencySymbol
-                                        val chipShape = RoundedCornerShape(10.dp)
+                                        val chipShape = CircleShape
                                         Box(
                                             modifier = Modifier
                                                 .heightIn(min = 40.dp)
@@ -513,7 +513,7 @@ fun FirstLaunchFlowScreen(
                                         startMinute == preset.startMin &&
                                         endHour == preset.endHour &&
                                         endMinute == preset.endMin
-                                    val chipShape = RoundedCornerShape(10.dp)
+                                    val chipShape = CircleShape
                                     Box(
                                         modifier = Modifier
                                             .heightIn(min = 40.dp)

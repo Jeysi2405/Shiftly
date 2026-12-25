@@ -474,8 +474,8 @@ fun FeedbackBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 56.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.inputSurface, RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(colors.inputSurface, RoundedCornerShape(18.dp))
                         .shiftlyPressClickable(role = Role.Switch) {
                             haptics.lightTick()
                             includeDeviceInfo = !includeDeviceInfo
@@ -578,9 +578,9 @@ private fun FeedbackInsetTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
-                .clip(RoundedCornerShape(14.dp))
-                .background(colors.inputSurface, RoundedCornerShape(14.dp))
-                .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+                .clip(RoundedCornerShape(18.dp))
+                .background(colors.inputSurface, RoundedCornerShape(18.dp))
+                .shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             if (value.isEmpty()) {

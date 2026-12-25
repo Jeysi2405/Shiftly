@@ -1372,7 +1372,7 @@ internal fun LoanDueDayPickerDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 48.dp)
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .clip(RoundedCornerShape(18.dp))
                                         .background(
                                             if (isSelected) colors.azurePrimary else colors.inputSurface
                                         )

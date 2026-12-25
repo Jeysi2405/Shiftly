@@ -219,7 +219,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
                 modifier = Modifier
                     .offset { IntOffset(animLeft.roundToInt(), animTop.roundToInt()) }
                     .size(width = targetWidthDp, height = targetHeightDp)
-                    .clip(if (currentStep.isCircle) CircleShape else RoundedCornerShape(16.dp))
+                    .clip(if (currentStep.isCircle) CircleShape else RoundedCornerShape(22.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null

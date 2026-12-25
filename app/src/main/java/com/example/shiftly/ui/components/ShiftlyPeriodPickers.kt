@@ -287,7 +287,7 @@ fun ShiftlyMonthYearPickerSheet(
                     .then(
                         if (step == MonthYearStep.MONTH) {
                             Modifier
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     step = MonthYearStep.YEAR
@@ -596,10 +596,10 @@ fun ShiftlyMonthPickerSheet(
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 48.dp)
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .clip(RoundedCornerShape(18.dp))
                                         .background(
                                             color = if (isSelected) colors.azurePrimary else colors.inputSurface,
-                                            shape = RoundedCornerShape(14.dp)
+                                            shape = RoundedCornerShape(18.dp)
                                         )
                                         .shiftlyPressClickable(role = Role.RadioButton) {
                                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)

@@ -322,7 +322,7 @@ fun AppUpdateBottomSheet(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = colors.inputSurface,
                         shadowElevation = 0.dp,
                         tonalElevation = 0.dp,
@@ -408,14 +408,14 @@ fun AppUpdateBottomSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(RoundedCornerShape(50))
                                 .background(colors.cardElevated)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(fraction = fraction)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(4.dp))
+                                    .clip(RoundedCornerShape(50))
                                     .background(colors.azurePrimary)
                             )
                         }
@@ -526,7 +526,7 @@ fun AppUpdateBottomSheet(
 
                 is UpdateState.Error -> {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = colors.inputSurface,
                         shadowElevation = 0.dp,
                         tonalElevation = 0.dp,
@@ -912,9 +912,9 @@ private fun ExportCsvActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 64.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.inputSurface, RoundedCornerShape(14.dp))
-            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.inputSurface, RoundedCornerShape(18.dp))
+            .shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
