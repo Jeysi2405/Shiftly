@@ -357,7 +357,7 @@ fun SettingsInlineUpdateSection(
         is UpdateState.Available -> "v${state.latestVersion} available"
         is UpdateState.Downloading -> "Downloading ${state.percent}%"
         is UpdateState.ReadyToInstall -> "Ready to install"
-        is UpdateState.Error -> "Could not check"
+        is UpdateState.Error -> state.message.ifBlank { "Could not check" }
         UpdateState.Idle -> "v$installedVersion"
     }
 

@@ -11,7 +11,10 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -60,6 +63,8 @@ object AppUpdateManager {
     private const val GITHUB_WEB_BASE = "https://github.com/$REPO_PATH"
     private const val GITHUB_WEB_LATEST_URL = "$GITHUB_WEB_BASE/releases/latest"
     private const val GITHUB_WEB_RELEASES_URL = "$GITHUB_WEB_BASE/releases"
+    private const val GITHUB_WEB_EXPANDED_ASSETS_BASE_URL =
+        "$GITHUB_WEB_BASE/releases/expanded_assets"
     private const val GITHUB_API_LATEST_RELEASE_URL =
         "https://api.github.com/repos/$REPO_PATH/releases/latest"
     private const val GITHUB_API_TAG_RELEASE_BASE_URL =
@@ -67,16 +72,16 @@ object AppUpdateManager {
     private const val GITHUB_API_RELEASES_LIST_URL =
         "https://api.github.com/repos/$REPO_PATH/releases?per_page=10"
 
-    private const val USER_AGENT = "ShiftPay-Android/${BuildConfig.VERSION_NAME}"
+    private const val USER_AGENT = "Shifty-Android/${BuildConfig.VERSION_NAME}"
     private const val ACCEPT_HTML =
         "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
     private const val ACCEPT_GITHUB_API = "application/vnd.github+json"
     private const val ACCEPT_BINARY = "*/*"
 
-    private const val HEAD_CONNECT_TIMEOUT_MS = 3_000
-    private const val HEAD_READ_TIMEOUT_MS = 3_000
-    private const val METADATA_CONNECT_TIMEOUT_MS = 3_500
-    private const val METADATA_READ_TIMEOUT_MS = 3_500
+    private const val HEAD_CONNECT_TIMEOUT_MS = 6_000
+    private const val HEAD_READ_TIMEOUT_MS = 6_000
+    private const val METADATA_CONNECT_TIMEOUT_MS = 7_000
+    private const val METADATA_READ_TIMEOUT_MS = 8_000
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 10_000
     private const val BUFFER_SIZE = 64 * 1024
@@ -87,6 +92,7 @@ object AppUpdateManager {
         DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)
 
     private val TAG_FROM_URL_REGEX = Regex("/releases/tag/([^\"'/?#\\s]+)")
+    private val APK_HREF_REGEX = Regex("href=\"([^\"]*\\.apk)\"", RegexOption.IGNORE_CASE)
     private val DATETIME_ATTR_REGEX = Regex("datetime=\"([^\"]+)\"")
 
     private val IGNORED_SECTION_HEADERS = setOf(
@@ -105,8 +111,16 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.17",
+            versionName = "4.7.18",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Fixed in-app update checks on slower or mobile connections with longer timeouts, automatic web fallbacks when GitHub limits API requests, and clearer error messages",
+                "Fixed the fallback APK download link so updates always point to the current Shifty release file"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.17",
+            publishedDate = "",
             changes = listOf(
                 "Redesigned Add & Edit Recurring Bill with quick bill presets, a unified amount and name card, one-tap due-day and category chips, and a collapsible note",
                 "Redesigned the Notifications bottom sheet with a clean grouped list, unboxed icons, subtle unread count, and a lighter empty state"
@@ -838,22 +852,65 @@ object AppUpdateManager {
         return File(updatesDir, UPDATE_APK_FILE_NAME)
     }
 
+    private class HttpStatusException(val code: Int) : IOException("HTTP $code")
+
+    internal fun defaultApkDownloadUrl(tagName: String): String {
+        val cleanVersion = cleanVersionTag(tagName)
+        return "$GITHUB_WEB_BASE/releases/download/$tagName/Shifty.$cleanVersion-release.apk"
+    }
+
+    internal fun formatUpdateErrorMessage(error: Throwable?): String {
+        return when (error) {
+            is UnknownHostException -> "No internet connection"
+            is SocketTimeoutException -> "Connection timed out"
+            is SSLException -> "Secure connection failed"
+            is HttpStatusException -> when (error.code) {
+                403, 429 -> "GitHub limit reached, try again soon"
+                in 500..599 -> "GitHub is temporarily unavailable"
+                else -> "Unable to check for updates (HTTP ${error.code})"
+            }
+            else -> "Unable to check for updates"
+        }
+    }
+
+    internal fun extractApkUrlFromExpandedAssetsHtml(html: String): String? {
+        val href = APK_HREF_REGEX.find(html)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+        if (href.isBlank()) return null
+        return when {
+            href.startsWith("https://", ignoreCase = true) ||
+                href.startsWith("http://", ignoreCase = true) -> href
+            href.startsWith("/") -> "https://github.com$href"
+            else -> "https://github.com/$href"
+        }
+    }
+
     /**
-     * Fast two-step version check:
-     * 1. Lightweight HEAD request to /releases/latest without redirects to read the Location tag.
-     * 2. If up to date, returns immediately without downloading HTML or hitting GitHub API.
-     * 3. Only when a newer version exists, fetches release metadata from the GitHub tags API
-     *    with immediate fallback to the direct APK asset URL.
+     * Multi-layer resilient version check:
+     * 1. Lightweight HEAD (then GET without redirects) to /releases/latest to read the Location tag
+     *    without consuming GitHub API rate limits.
+     * 2. If up to date, returns immediately.
+     * 3. If a newer version exists, fetches release metadata from the GitHub tags API,
+     *    falling back to GitHub's public expanded_assets page and direct APK URL if API is rate-limited.
+     * 4. If redirect probing fails, falls back to the GitHub API and public releases web page.
      */
     suspend fun checkForUpdate(currentVersion: String): Result<AppReleaseInfo?> = withContext(Dispatchers.IO) {
-        val tagResult = runCatching { fetchLatestTagViaHead() }
-        val latestTag = tagResult.getOrNull()
-        if (!latestTag.isNullOrBlank()) {
-            val latestVersion = cleanVersionTag(latestTag)
+        var lastError: Throwable? = null
+
+        val headResult = runCatching { fetchLatestTagViaRedirect(method = "HEAD") }
+        headResult.exceptionOrNull()?.let { lastError = it }
+
+        val redirectTag = headResult.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: runCatching { fetchLatestTagViaRedirect(method = "GET") }
+                .onFailure { lastError = it }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+
+        if (!redirectTag.isNullOrBlank()) {
+            val latestVersion = cleanVersionTag(redirectTag)
             if (!isUpdateAvailable(currentVersion, latestVersion)) {
                 return@withContext Result.success(null)
             }
-            return@withContext Result.success(fetchReleaseMetadataForTag(latestTag))
+            return@withContext Result.success(fetchReleaseMetadataForTag(redirectTag))
         }
 
         val apiResult = runCatching { checkLatestReleaseViaApi() }
@@ -865,10 +922,34 @@ object AppUpdateManager {
                 Result.success(null)
             }
         }
+        apiResult.exceptionOrNull()?.let { lastError = it }
 
-        Result.failure(
-            IOException("Unable to check for updates")
-        )
+        val webHistoryResult = runCatching { fetchReleaseHistoryViaWeb() }
+        val newestWebEntry = webHistoryResult.getOrNull()?.firstOrNull()
+        if (newestWebEntry != null && newestWebEntry.versionName.isNotBlank()) {
+            if (!isUpdateAvailable(currentVersion, newestWebEntry.versionName)) {
+                return@withContext Result.success(null)
+            }
+            val inferredTag = "v${newestWebEntry.versionName}"
+            val resolvedUrl = runCatching { fetchApkDownloadUrlViaWeb(inferredTag) }.getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: defaultApkDownloadUrl(inferredTag)
+            return@withContext Result.success(
+                AppReleaseInfo(
+                    tagName = inferredTag,
+                    versionName = newestWebEntry.versionName,
+                    releaseNotes = newestWebEntry.changes.joinToString("\n"),
+                    changelogBullets = newestWebEntry.changes.ifEmpty {
+                        listOf("Version ${newestWebEntry.versionName} is available to download.")
+                    },
+                    downloadUrl = resolvedUrl,
+                    sizeBytes = 0L
+                )
+            )
+        }
+        webHistoryResult.exceptionOrNull()?.let { if (lastError == null) lastError = it }
+
+        Result.failure(IOException(formatUpdateErrorMessage(lastError), lastError))
     }
 
     /**
@@ -891,12 +972,12 @@ object AppUpdateManager {
         )
     }
 
-    private fun fetchLatestTagViaHead(): String {
+    private fun fetchLatestTagViaRedirect(method: String): String {
         var connection: HttpURLConnection? = null
         try {
             connection = openShiftlyConnection(
                 urlString = GITHUB_WEB_LATEST_URL,
-                method = "HEAD",
+                method = method,
                 accept = "*/*",
                 followRedirects = false,
                 connectTimeoutMs = HEAD_CONNECT_TIMEOUT_MS,
@@ -910,15 +991,32 @@ object AppUpdateManager {
                     return tag
                 }
             }
-            throw IOException("Unable to check for updates")
+            if (code in 200..299) {
+                val finalUrl = connection.url?.toString().orEmpty()
+                val tag = TAG_FROM_URL_REGEX.find(finalUrl)?.groupValues?.getOrNull(1)?.trim()
+                if (!tag.isNullOrBlank()) {
+                    return tag
+                }
+            }
+            throw HttpStatusException(code)
         } finally {
             connection?.disconnect()
         }
     }
 
+    private fun fetchApkDownloadUrlViaWeb(latestTag: String): String? {
+        val html = fetchTextDirect(
+            urlString = "$GITHUB_WEB_EXPANDED_ASSETS_BASE_URL/$latestTag",
+            accept = ACCEPT_HTML,
+            connectTimeoutMs = METADATA_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = METADATA_READ_TIMEOUT_MS
+        )
+        return extractApkUrlFromExpandedAssetsHtml(html)
+    }
+
     private fun fetchReleaseMetadataForTag(latestTag: String): AppReleaseInfo {
         val cleanVersion = cleanVersionTag(latestTag)
-        val fallbackUrl = "$GITHUB_WEB_BASE/releases/download/$latestTag/ShiftPay-$latestTag.apk"
+        val fallbackUrl = defaultApkDownloadUrl(latestTag)
 
         return runCatching {
             val responseText = fetchTextDirect(
@@ -951,21 +1049,29 @@ object AppUpdateManager {
                 }
             }
 
+            val resolvedUrl = downloadUrl.ifBlank {
+                runCatching { fetchApkDownloadUrlViaWeb(tagName) }.getOrNull().orEmpty()
+                    .ifBlank { defaultApkDownloadUrl(tagName) }
+            }
+
             AppReleaseInfo(
                 tagName = tagName,
                 versionName = versionName,
                 releaseNotes = body,
                 changelogBullets = parseReleaseNotes(body),
-                downloadUrl = downloadUrl.ifBlank { fallbackUrl },
+                downloadUrl = resolvedUrl,
                 sizeBytes = sizeBytes
             )
         }.getOrElse {
+            val webUrl = runCatching { fetchApkDownloadUrlViaWeb(latestTag) }.getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: fallbackUrl
             AppReleaseInfo(
                 tagName = latestTag,
                 versionName = cleanVersion,
                 releaseNotes = "",
                 changelogBullets = listOf("Version $cleanVersion is available to download."),
-                downloadUrl = fallbackUrl,
+                downloadUrl = webUrl,
                 sizeBytes = 0L
             )
         }
@@ -1007,7 +1113,8 @@ object AppUpdateManager {
         }
 
         val resolvedUrl = downloadUrl.ifBlank {
-            "$GITHUB_WEB_BASE/releases/download/$tagName/ShiftPay-$tagName.apk"
+            runCatching { fetchApkDownloadUrlViaWeb(tagName) }.getOrNull().orEmpty()
+                .ifBlank { defaultApkDownloadUrl(tagName) }
         }
 
         return AppReleaseInfo(
@@ -1302,7 +1409,7 @@ object AppUpdateManager {
             )
             val responseCode = connection.responseCode
             if (responseCode !in 200..299) {
-                throw IOException("Unable to check for updates")
+                throw HttpStatusException(responseCode)
             }
             connection.inputStream.bufferedReader().use { it.readText() }
         } finally {

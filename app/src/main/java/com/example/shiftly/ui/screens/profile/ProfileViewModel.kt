@@ -233,12 +233,12 @@ class ProfileViewModel(
         updateCheckJob = viewModelScope.launch {
             _updateState.value = UpdateState.Checking
             val result = withContext(Dispatchers.IO) {
-                withTimeoutOrNull(5_000L) {
+                withTimeoutOrNull(18_000L) {
                     AppUpdateManager.checkForUpdate(currentVersion)
                 }
             }
             if (result == null) {
-                _updateState.value = UpdateState.Error("Unable to check for updates")
+                _updateState.value = UpdateState.Error("Connection timed out")
                 return@launch
             }
             result.fold(
@@ -338,7 +338,7 @@ class ProfileViewModel(
         viewLogJob = viewModelScope.launch {
             _viewLogState.value = ViewLogState.Loading
             val result = withContext(Dispatchers.IO) {
-                withTimeoutOrNull(5_000L) {
+                withTimeoutOrNull(15_000L) {
                     AppUpdateManager.fetchReleaseHistory()
                 }
             }
