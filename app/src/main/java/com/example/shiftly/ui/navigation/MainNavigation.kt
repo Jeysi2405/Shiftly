@@ -767,15 +767,15 @@ private fun MainDashboardShell(
                                     visibilityThreshold = IntOffset(1, 1)
                                 ),
                                 initialOffsetY = { it / 2 }
-                            ) + fadeIn(tween(240, easing = ShiftlyMotion.EmphasizedDecelerate))
+                            ) + fadeIn(tween(150, easing = ShiftlyMotion.FluidEasing))
                         },
                         exit = if (reduceMotionBar) {
                             fadeOut(tween(0))
                         } else {
                             slideOutVertically(
-                                animationSpec = tween(190, easing = ShiftlyMotion.EmphasizedAccelerate),
+                                animationSpec = tween(130, easing = ShiftlyMotion.EmphasizedAccelerate),
                                 targetOffsetY = { it / 2 }
-                            ) + fadeOut(tween(150, easing = ShiftlyMotion.EmphasizedAccelerate))
+                            ) + fadeOut(tween(105, easing = ShiftlyMotion.EmphasizedAccelerate))
                         }
                     ) {
                         FloatingPillBottomBar(
@@ -828,54 +828,54 @@ private fun MainDashboardShell(
                                         fadeIn(
                                             tween(
                                                 ShiftlyMotion.TAB_SWITCH_DURATION_MS,
-                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                                easing = ShiftlyMotion.FluidEasing
                                             )
                                         ) + scaleIn(
-                                            initialScale = 0.988f,
+                                            initialScale = 0.986f,
                                             animationSpec = tween(
                                                 ShiftlyMotion.TAB_SWITCH_DURATION_MS,
-                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                                easing = ShiftlyMotion.FluidEasing
                                             )
                                         )
                                     }
                                     navZoomMode == 1 -> {
                                         // Home card expand-zoom opening from tapped card center
                                         fadeIn(
-                                            tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                            tween(150, easing = ShiftlyMotion.FluidEasing)
                                         ) + scaleIn(
-                                            initialScale = 0.80f,
+                                            initialScale = 0.85f,
                                             transformOrigin = navZoomOrigin,
-                                            animationSpec = tween(330, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                            animationSpec = tween(225, easing = ShiftlyMotion.FluidEasing)
                                         )
                                     }
                                     navZoomMode == 2 -> {
                                         // Tools map/focus zoom diving directly into tapped tool row
                                         fadeIn(
-                                            tween(250, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                            tween(160, easing = ShiftlyMotion.FluidEasing)
                                         ) + scaleIn(
-                                            initialScale = 0.74f,
+                                            initialScale = 0.78f,
                                             transformOrigin = navZoomOrigin,
-                                            animationSpec = tween(350, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                            animationSpec = tween(235, easing = ShiftlyMotion.FluidEasing)
                                         )
                                     }
                                     else -> {
                                         fadeIn(
                                             tween(
                                                 ShiftlyMotion.SCREEN_ENTER_MS,
-                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                                easing = ShiftlyMotion.FluidEasing
                                             )
                                         ) + scaleIn(
                                             initialScale = ShiftlyMotion.SCREEN_ENTER_SCALE,
                                             animationSpec = tween(
                                                 ShiftlyMotion.SCREEN_ENTER_MS,
-                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                                easing = ShiftlyMotion.FluidEasing
                                             )
                                         ) + slideInHorizontally(
                                             animationSpec = tween(
                                                 ShiftlyMotion.SCREEN_ENTER_MS,
-                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                                easing = ShiftlyMotion.FluidEasing
                                             )
-                                        ) { it / 12 }
+                                        ) { it / 14 }
                                     }
                                 }
                             }
@@ -897,21 +897,21 @@ private fun MainDashboardShell(
                                     }
                                     navZoomMode == 1 -> {
                                         fadeOut(
-                                            tween(210, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                            tween(135, easing = ShiftlyMotion.EmphasizedAccelerate)
                                         ) + scaleOut(
-                                            targetScale = 1.06f,
+                                            targetScale = 1.05f,
                                             transformOrigin = navZoomOrigin,
-                                            animationSpec = tween(290, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                            animationSpec = tween(200, easing = ShiftlyMotion.FluidEasing)
                                         )
                                     }
                                     navZoomMode == 2 -> {
                                         // Map camera zooms INTO the tapped tool position
                                         fadeOut(
-                                            tween(220, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                            tween(145, easing = ShiftlyMotion.EmphasizedAccelerate)
                                         ) + scaleOut(
-                                            targetScale = 1.15f,
+                                            targetScale = 1.13f,
                                             transformOrigin = navZoomOrigin,
-                                            animationSpec = tween(310, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                            animationSpec = tween(215, easing = ShiftlyMotion.FluidEasing)
                                         )
                                     }
                                     else -> {
@@ -931,7 +931,7 @@ private fun MainDashboardShell(
                                                 ShiftlyMotion.SCREEN_EXIT_MS,
                                                 easing = ShiftlyMotion.EmphasizedAccelerate
                                             )
-                                        ) { -it / 18 }
+                                        ) { -it / 20 }
                                     }
                                 }
                             }
@@ -943,41 +943,41 @@ private fun MainDashboardShell(
                                 when (navZoomMode) {
                                     1 -> {
                                         fadeIn(
-                                            tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                            tween(155, easing = ShiftlyMotion.FluidEasing)
                                         ) + scaleIn(
-                                            initialScale = 1.06f,
+                                            initialScale = 1.05f,
                                             transformOrigin = navZoomOrigin,
-                                            animationSpec = tween(310, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                            animationSpec = tween(215, easing = ShiftlyMotion.FluidEasing)
                                         )
                                     }
                                     2 -> {
                                         // Zoom back out to the Tools map
                                         fadeIn(
-                                            tween(250, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                            tween(160, easing = ShiftlyMotion.FluidEasing)
                                         ) + scaleIn(
-                                            initialScale = 1.14f,
+                                            initialScale = 1.12f,
                                             transformOrigin = navZoomOrigin,
-                                            animationSpec = tween(330, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                            animationSpec = tween(225, easing = ShiftlyMotion.FluidEasing)
                                         )
                                     }
                                     else -> {
                                         fadeIn(
                                             tween(
                                                 ShiftlyMotion.SCREEN_ENTER_MS,
-                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                                easing = ShiftlyMotion.FluidEasing
                                             )
                                         ) + scaleIn(
                                             initialScale = ShiftlyMotion.SCREEN_ENTER_SCALE,
                                             animationSpec = tween(
                                                 ShiftlyMotion.SCREEN_ENTER_MS,
-                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                                easing = ShiftlyMotion.FluidEasing
                                             )
                                         ) + slideInHorizontally(
                                             animationSpec = tween(
                                                 ShiftlyMotion.SCREEN_ENTER_MS,
-                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                                easing = ShiftlyMotion.FluidEasing
                                             )
-                                        ) { -it / 12 }
+                                        ) { -it / 14 }
                                     }
                                 }
                             }
@@ -989,20 +989,20 @@ private fun MainDashboardShell(
                                 when (navZoomMode) {
                                     1 -> {
                                         fadeOut(
-                                            tween(200, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                            tween(125, easing = ShiftlyMotion.EmphasizedAccelerate)
                                         ) + scaleOut(
-                                            targetScale = 0.80f,
+                                            targetScale = 0.85f,
                                             transformOrigin = navZoomOrigin,
-                                            animationSpec = tween(260, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                            animationSpec = tween(185, easing = ShiftlyMotion.EmphasizedAccelerate)
                                         )
                                     }
                                     2 -> {
                                         fadeOut(
-                                            tween(210, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                            tween(130, easing = ShiftlyMotion.EmphasizedAccelerate)
                                         ) + scaleOut(
-                                            targetScale = 0.76f,
+                                            targetScale = 0.78f,
                                             transformOrigin = navZoomOrigin,
-                                            animationSpec = tween(270, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                            animationSpec = tween(195, easing = ShiftlyMotion.EmphasizedAccelerate)
                                         )
                                     }
                                     else -> {
@@ -1022,7 +1022,7 @@ private fun MainDashboardShell(
                                                 ShiftlyMotion.SCREEN_EXIT_MS,
                                                 easing = ShiftlyMotion.EmphasizedAccelerate
                                             )
-                                        ) { it / 18 }
+                                        ) { it / 20 }
                                     }
                                 }
                             }

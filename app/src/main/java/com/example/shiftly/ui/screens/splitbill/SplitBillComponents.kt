@@ -1262,14 +1262,14 @@ private fun SplitParticipantRow(
                 burstProgress.snapTo(0f)
                 burstProgress.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 380, easing = com.example.shiftly.ui.theme.ShiftlyMotion.FluidEasing)
                 )
             }
             launch {
-                checkScale.snapTo(0.75f)
+                checkScale.snapTo(0.76f)
                 checkScale.animateTo(
                     targetValue = 1f,
-                    animationSpec = spring(dampingRatio = 0.45f, stiffness = 520f)
+                    animationSpec = spring(dampingRatio = 0.54f, stiffness = 680f)
                 )
             }
         }

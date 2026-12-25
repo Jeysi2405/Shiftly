@@ -92,9 +92,9 @@ fun ShiftlyAnimatedIcon(
                     )
                 }
                 val rotJob = launch {
-                    rotation.animateTo(11f, tween(85, easing = ShiftlyMotion.FluidEasing))
-                    rotation.animateTo(-8f, tween(90, easing = ShiftlyMotion.FluidEasing))
-                    rotation.animateTo(4f, tween(75, easing = ShiftlyMotion.FluidEasing))
+                    rotation.animateTo(11f, tween(60, easing = ShiftlyMotion.FluidEasing))
+                    rotation.animateTo(-8f, tween(65, easing = ShiftlyMotion.FluidEasing))
+                    rotation.animateTo(4f, tween(50, easing = ShiftlyMotion.FluidEasing))
                     rotation.animateTo(
                         targetValue = 0f,
                         animationSpec = ShiftlyMotion.fluidSpring()
@@ -116,7 +116,7 @@ fun ShiftlyAnimatedIcon(
                     rotation.snapTo(-36f)
                     rotation.animateTo(
                         targetValue = 0f,
-                        animationSpec = ShiftlyMotion.silkySpatialSpring()
+                        animationSpec = ShiftlyMotion.snappyControlSpring()
                     )
                 }
                 scaleJob.join()

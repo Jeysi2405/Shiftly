@@ -111,8 +111,16 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.30",
+            versionName = "4.7.31",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Moved the Home top bar update badge beside the eye icon and set it to show \"New Update\" only when a new app update is available",
+                "Tuned all animations across the app to feel faster, snappier, and more polished"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.30",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed drop shadows and depth effects from all cards across the app in both light and dark themes",
                 "Restored a clean, flat card look with crisp thin outlines"
@@ -120,7 +128,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.7.29",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Added live app version and update status pill on the Home top bar",
                 "Moved Pay and Loans card labels outside above their cards and made the Home wallet card taller",

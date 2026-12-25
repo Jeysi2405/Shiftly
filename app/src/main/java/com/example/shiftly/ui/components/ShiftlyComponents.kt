@@ -448,7 +448,7 @@ fun Modifier.shiftlyPressEffect(
     val alphaState = animateFloatAsState(
         targetValue = if (enabled && isPressed) 0.91f else 1f,
         animationSpec = tween(
-            durationMillis = if (reduceMotion) 0 else 130,
+            durationMillis = if (reduceMotion) 0 else 85,
             easing = ShiftlyMotion.FluidEasing
         ),
         label = "shiftlyPressAlpha"
@@ -468,7 +468,7 @@ fun Modifier.shiftlyPressEffect(
 fun Modifier.shiftlySheetEntrance(): Modifier {
     val reduceMotion = rememberReduceMotionEnabled()
     val density = LocalDensity.current
-    val initialOffsetPx = remember(density) { with(density) { 14.dp.toPx() } }
+    val initialOffsetPx = remember(density) { with(density) { 10.dp.toPx() } }
     val offsetY = remember { Animatable(if (reduceMotion) 0f else initialOffsetPx) }
     val scale = remember { Animatable(if (reduceMotion) 1f else ShiftlyMotion.SHEET_ENTER_SCALE) }
     val alpha = remember { Animatable(if (reduceMotion) 1f else 0.90f) }
@@ -518,7 +518,7 @@ fun Modifier.shiftlySheetEntrance(): Modifier {
 fun Modifier.shiftlyDialogEntrance(): Modifier {
     val reduceMotion = rememberReduceMotionEnabled()
     val density = LocalDensity.current
-    val initialOffsetPx = remember(density) { with(density) { 10.dp.toPx() } }
+    val initialOffsetPx = remember(density) { with(density) { 8.dp.toPx() } }
     val offsetY = remember { Animatable(if (reduceMotion) 0f else initialOffsetPx) }
     val scale = remember { Animatable(if (reduceMotion) 1f else ShiftlyMotion.DIALOG_ENTER_SCALE) }
     val alpha = remember { Animatable(if (reduceMotion) 1f else 0f) }
@@ -568,7 +568,7 @@ fun Modifier.shiftlyDialogEntrance(): Modifier {
 fun Modifier.shiftlyScreenEntrance(): Modifier {
     val reduceMotion = rememberReduceMotionEnabled()
     val density = LocalDensity.current
-    val initialOffsetPx = remember(density) { with(density) { 14.dp.toPx() } }
+    val initialOffsetPx = remember(density) { with(density) { 10.dp.toPx() } }
     val offsetY = remember { Animatable(if (reduceMotion) 0f else initialOffsetPx) }
     val scale = remember { Animatable(if (reduceMotion) 1f else ShiftlyMotion.SCREEN_ENTER_SCALE) }
     val alpha = remember { Animatable(if (reduceMotion) 1f else 0f) }

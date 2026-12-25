@@ -1,13 +1,18 @@
 package com.example.shiftly.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -347,16 +352,44 @@ fun HomeAppBarHeader(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
             )
-            if (onUpdateClick != null) {
-                HomeTopBarUpdatePill(
-                    updateState = updateState,
-                    installedVersion = installedVersion,
-                    onClick = onUpdateClick
-                )
-            }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onUpdateClick != null) {
+                val showUpdateBadge = updateState is UpdateState.Available ||
+                    updateState is UpdateState.Downloading ||
+                    updateState is UpdateState.ReadyToInstall
+                val reduceMotionHeader = rememberReduceMotionEnabled()
+                AnimatedVisibility(
+                    visible = showUpdateBadge,
+                    enter = if (reduceMotionHeader) {
+                        fadeIn(tween(0))
+                    } else {
+                        fadeIn(tween(150, easing = ShiftlyMotion.FluidEasing)) +
+                            scaleIn(
+                                initialScale = 0.90f,
+                                animationSpec = ShiftlyMotion.snappyControlSpring()
+                            ) +
+                            expandHorizontally(animationSpec = ShiftlyMotion.sizeSpring())
+                    },
+                    exit = if (reduceMotionHeader) {
+                        fadeOut(tween(0))
+                    } else {
+                        fadeOut(tween(110, easing = ShiftlyMotion.EmphasizedAccelerate)) +
+                            scaleOut(
+                                targetScale = 0.90f,
+                                animationSpec = tween(110, easing = ShiftlyMotion.EmphasizedAccelerate)
+                            ) +
+                            shrinkHorizontally(animationSpec = ShiftlyMotion.sizeSpring())
+                    }
+                ) {
+                    HomeTopBarUpdatePill(
+                        updateState = updateState,
+                        onClick = onUpdateClick
+                    )
+                }
+            }
+
             if (onToggleBalancesHidden != null) {
                 val eyeInteraction = remember { MutableInteractionSource() }
                 Box(
@@ -419,18 +452,11 @@ fun HomeAppBarHeader(
 @Composable
 private fun HomeTopBarUpdatePill(
     updateState: UpdateState,
-    installedVersion: String,
     onClick: () -> Unit
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    val (label, bgColor, textColor, icon) = when (updateState) {
-        is UpdateState.Available -> QuadUpdateBadge(
-            label = "v${updateState.latestVersion}",
-            bg = colors.navActivePillFill,
-            fg = colors.azureAccent,
-            icon = PhosphorIcons.Download
-        )
+    val badge = when (updateState) {
         is UpdateState.Downloading -> QuadUpdateBadge(
             label = "${updateState.percent}%",
             bg = colors.navActivePillFill,
@@ -443,51 +469,43 @@ private fun HomeTopBarUpdatePill(
             fg = colors.mintTextOnSurface,
             icon = PhosphorIcons.CheckCircle
         )
-        UpdateState.Checking -> QuadUpdateBadge(
-            label = "Checking",
-            bg = colors.inputSurface,
-            fg = colors.textMuted,
-            icon = null
+        else -> QuadUpdateBadge(
+            label = "New Update",
+            bg = colors.navActivePillFill,
+            fg = colors.azureAccent,
+            icon = PhosphorIcons.Download
         )
-        else -> {
-            val ver = installedVersion.ifBlank { return }
-            QuadUpdateBadge(
-                label = "v$ver",
-                bg = colors.inputSurface,
-                fg = colors.textSecondary,
-                icon = null
-            )
-        }
     }
     Row(
         modifier = Modifier
+            .padding(end = 2.dp)
             .clip(CircleShape)
-            .background(bgColor, CircleShape)
-            .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
+            .background(badge.bg, CircleShape)
+            .border(width = 1.dp, color = badge.fg.copy(alpha = 0.25f), shape = CircleShape)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
             }
-            .padding(horizontal = 9.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        if (icon != null) {
+        if (badge.icon != null) {
             Icon(
-                imageVector = icon,
+                imageVector = badge.icon,
                 contentDescription = null,
-                tint = textColor,
+                tint = badge.fg,
                 modifier = Modifier.size(12.dp)
             )
         }
         Text(
-            text = label,
+            text = badge.label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp
+                fontSize = 11.5.sp
             ).tabular(),
-            color = textColor,
+            color = badge.fg,
             maxLines = 1,
             softWrap = false
         )

@@ -766,7 +766,7 @@ private fun FlippableBankCard(
     val density = LocalDensity.current.density
     val rotation by animateFloatAsState(
         targetValue = if (isFlipped) 180f else 0f,
-        animationSpec = spring(dampingRatio = 0.88f, stiffness = 240f),
+        animationSpec = spring(dampingRatio = 0.84f, stiffness = 440f),
         label = "cardFlipRotation"
     )
     val showBack = rotation > 90f

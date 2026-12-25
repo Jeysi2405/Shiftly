@@ -385,7 +385,7 @@ internal fun UnifiedQuickActionBottomSheet(
             }
             val dragHandleAlphaState = animateFloatAsState(
                 targetValue = if (hasChildPickerOpen) 0f else 1f,
-                animationSpec = tween(durationMillis = 200, easing = ShiftlyMotion.FluidEasing),
+                animationSpec = tween(durationMillis = 140, easing = ShiftlyMotion.FluidEasing),
                 label = "quickActionDragHandleAlpha"
             )
             Column(

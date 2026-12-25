@@ -194,8 +194,8 @@ fun rememberAnimatedCurrencyAmount(
     val animated by animateFloatAsState(
         targetValue = safeTarget.toFloat(),
         animationSpec = spring(
-            dampingRatio = 0.96f,
-            stiffness = if (durationMs <= 280) 240f else 190f
+            dampingRatio = 0.90f,
+            stiffness = if (durationMs <= 280) 560f else 460f
         ),
         label = "shiftlyAnimatedAmount"
     )
@@ -223,15 +223,15 @@ fun ShiftlyPrivacyContent(
             if (reduceMotion) {
                 fadeIn(tween(0)) togetherWith fadeOut(tween(0))
             } else {
-                (fadeIn(tween(260, easing = ShiftlyMotion.EmphasizedDecelerate)) +
+                (fadeIn(tween(155, easing = ShiftlyMotion.FluidEasing)) +
                     scaleIn(
                         initialScale = 0.97f,
-                        animationSpec = tween(260, easing = ShiftlyMotion.EmphasizedDecelerate)
+                        animationSpec = tween(155, easing = ShiftlyMotion.FluidEasing)
                     )) togetherWith
-                    (fadeOut(tween(160, easing = ShiftlyMotion.EmphasizedAccelerate)) +
+                    (fadeOut(tween(105, easing = ShiftlyMotion.EmphasizedAccelerate)) +
                         scaleOut(
                             targetScale = 0.97f,
-                            animationSpec = tween(160, easing = ShiftlyMotion.EmphasizedAccelerate)
+                            animationSpec = tween(105, easing = ShiftlyMotion.EmphasizedAccelerate)
                         ))
             }
         },
@@ -262,16 +262,16 @@ fun <T : Comparable<T>> ShiftlyDirectionalSlideContent(
                 val forward = targetState >= initialState
                 val enterOffset: (Int) -> Int = { if (forward) it / 10 else -it / 10 }
                 val exitOffset: (Int) -> Int = { if (forward) -it / 14 else it / 14 }
-                (fadeIn(tween(260, easing = ShiftlyMotion.EmphasizedDecelerate)) +
+                (fadeIn(tween(160, easing = ShiftlyMotion.FluidEasing)) +
                     slideInHorizontally(
-                        animationSpec = ShiftlyMotion.silkySpatialSpring(
+                        animationSpec = ShiftlyMotion.snappyControlSpring(
                             visibilityThreshold = IntOffset(1, 1)
                         ),
                         initialOffsetX = enterOffset
                     )) togetherWith
-                    (fadeOut(tween(170, easing = ShiftlyMotion.EmphasizedAccelerate)) +
+                    (fadeOut(tween(110, easing = ShiftlyMotion.EmphasizedAccelerate)) +
                         slideOutHorizontally(
-                            animationSpec = tween(200, easing = ShiftlyMotion.EmphasizedAccelerate),
+                            animationSpec = tween(130, easing = ShiftlyMotion.EmphasizedAccelerate),
                             targetOffsetX = exitOffset
                         ))
             }
