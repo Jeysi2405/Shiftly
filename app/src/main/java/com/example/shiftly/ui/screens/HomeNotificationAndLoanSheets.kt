@@ -188,11 +188,7 @@ fun NotificationInboxBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = rememberShiftlyHaptics()
     val unreadCount = remember(notifications) { notifications.count { !it.isRead } }
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.08f)
-    }
+    val dividerColor = colors.divider
     val listCardShape = RoundedCornerShape(18.dp)
 
     ShiftlyModalBottomSheet(

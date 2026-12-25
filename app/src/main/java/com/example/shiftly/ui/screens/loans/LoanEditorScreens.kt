@@ -346,11 +346,7 @@ private fun LoanEditorFormContent(
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     val today = remember { LocalDate.now() }
     var gadgetName by remember(editingLoan) { mutableStateOf(editingLoan?.gadgetName.orEmpty()) }

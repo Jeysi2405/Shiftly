@@ -180,21 +180,12 @@ fun Modifier.shiftlyCardDepthOutline(
 ): Modifier {
     if (variant == ShiftlyOutlineVariant.SHEET) return this
     val colors = ShiftlyColors.current
-    val strokeWidth = 1.dp
-    val outlineColor = if (colors.isDark) {
-        when (variant) {
-            ShiftlyOutlineVariant.CARD -> Color.White.copy(alpha = 0.11f)
-            ShiftlyOutlineVariant.INPUT -> Color.White.copy(alpha = 0.09f)
-            ShiftlyOutlineVariant.SHEET -> Color.Transparent
-        }
-    } else {
-        when (variant) {
-            ShiftlyOutlineVariant.CARD -> Color(0xFF1A2233).copy(alpha = 0.11f)
-            ShiftlyOutlineVariant.INPUT -> Color(0xFF1A2233).copy(alpha = 0.09f)
-            ShiftlyOutlineVariant.SHEET -> Color.Transparent
-        }
+    val outlineColor = when (variant) {
+        ShiftlyOutlineVariant.CARD -> colors.cardOutline
+        ShiftlyOutlineVariant.INPUT -> colors.inputOutline
+        ShiftlyOutlineVariant.SHEET -> Color.Transparent
     }
-    return this.border(width = strokeWidth, color = outlineColor, shape = shape)
+    return this.border(width = 1.dp, color = outlineColor, shape = shape)
 }
 
 /**

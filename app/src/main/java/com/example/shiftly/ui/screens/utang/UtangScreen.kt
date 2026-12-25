@@ -259,11 +259,7 @@ fun UtangScreen(
 
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
     val maskedText = "$cleanSymbol ••••"
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     Box(
         modifier = Modifier
@@ -1112,11 +1108,7 @@ private fun AddEditIouSheet(
     val sheetBg = colors.sheetSurface
     val flatFill = colors.inputSurface
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
     val today = remember { LocalDate.now() }
     val in7DaysEpoch = remember(today) { today.plusDays(7).toEpochDay() }
     val next15thEpoch = remember(today) { nextOccurrenceOfDayOfMonth(today, 15).toEpochDay() }

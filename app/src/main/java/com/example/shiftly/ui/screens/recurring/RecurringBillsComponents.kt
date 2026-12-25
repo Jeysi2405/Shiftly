@@ -95,11 +95,7 @@ fun RecurringBillsSummaryCard(
     val colors = ShiftlyColors.current
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
     val maskedText = "$cleanSymbol ••••"
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -396,11 +392,7 @@ fun AddEditRecurringBillSheet(
     val sheetBg = colors.sheetSurface
     val flatFill = colors.inputSurface
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     var titleText by remember(editingBill) { mutableStateOf(editingBill?.title.orEmpty()) }
     var amountText by remember(editingBill) {

@@ -598,7 +598,7 @@ private fun QuickActionSegmentedSwitcher(
             .height(46.dp)
             .oledFlatSurface(
                 shape = ShiftlyShapes.Control,
-                backgroundColor = colors.inputSurface,
+                backgroundColor = colors.controlTrack,
                 borderColor = Color.Transparent
             )
             .padding(3.dp)
@@ -870,11 +870,7 @@ internal fun QuickAddHeroAmountCard(
 ) {
     val colors = ShiftlyColors.current
     val valueColor = if (isError) colors.coralTextOnSurface else colors.textPrimary
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        colors.border.copy(alpha = 0.7f)
-    }
+    val dividerColor = colors.divider
     val heroStyle = MaterialTheme.typography.displayMedium.copy(
         fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Bold,

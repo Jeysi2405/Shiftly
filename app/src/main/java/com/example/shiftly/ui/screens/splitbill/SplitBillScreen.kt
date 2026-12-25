@@ -192,11 +192,7 @@ fun SplitBillScreen(
     pendingDeleteBill?.let { billToDelete ->
         if (billToDelete.isLoggedToExpense) {
             val dismissDialog: () -> Unit = { pendingDeleteBill = null }
-            val dividerColor = if (colors.isDark) {
-                Color.White.copy(alpha = 0.08f)
-            } else {
-                Color(0xFF1A2233).copy(alpha = 0.09f)
-            }
+            val dividerColor = colors.divider
             Dialog(
                 onDismissRequest = dismissDialog,
                 properties = DialogProperties(usePlatformDefaultWidth = false)

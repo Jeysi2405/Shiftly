@@ -150,11 +150,7 @@ fun WalletsScreen(
 
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
     val maskedText = "$cleanSymbol ••••"
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
     val cashInHandAccount = remember(state.accounts) {
         state.accounts.firstOrNull { it.isCashInHand && it.wallet != null }
     }

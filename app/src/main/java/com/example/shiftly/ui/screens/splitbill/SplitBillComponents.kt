@@ -271,11 +271,7 @@ fun NewSplitBillSheetContent(
     val haptics = rememberShiftlyHaptics()
     val flatFill = colors.inputSurface
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     var titleInput by remember { mutableStateOf(initialTitle) }
     var amountInput by remember { mutableStateOf(initialAmount) }

@@ -418,11 +418,7 @@ fun HomeCashFlowHeroCard(
     val hasGain = state.totalGain > 0.004
     val hasLoss = state.totalLoss > 0.004
     val hasAnyMovement = hasGain || hasLoss
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.07f)
-    } else {
-        colors.border.copy(alpha = 0.65f)
-    }
+    val dividerColor = colors.divider
 
     Column(
         modifier = modifier
@@ -857,11 +853,7 @@ fun HomeRemindersCard(
 ) {
     if (dueSoonBill == null && attentionItems.isEmpty()) return
     val colors = ShiftlyColors.current
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.07f)
-    } else {
-        colors.border.copy(alpha = 0.65f)
-    }
+    val dividerColor = colors.divider
 
     Column(
         modifier = modifier

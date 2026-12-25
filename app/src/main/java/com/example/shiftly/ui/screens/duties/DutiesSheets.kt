@@ -1032,11 +1032,7 @@ fun ShiftDayPreviewBottomSheet(
     val zone = remember { ZoneId.systemDefault() }
     val fullDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM d, yyyy", locale) }
     val weekdayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE", locale) }
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     val shiftLocalDate = remember(leadShift.dateEpochDay) {
         LocalDate.ofEpochDay(leadShift.dateEpochDay)

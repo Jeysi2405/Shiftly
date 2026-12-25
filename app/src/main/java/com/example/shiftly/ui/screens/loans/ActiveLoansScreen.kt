@@ -286,11 +286,7 @@ internal fun InstallmentLoanSummaryCard(
         LoanDueStatus.DUE_TODAY, LoanDueStatus.DUE_SOON -> colors.iosOrange
         LoanDueStatus.UPCOMING -> colors.textSecondary
     }
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
     val shortDateFormatter = remember { DateTimeFormatter.ofPattern("MMM d") }
     val statusLabel = when (status) {
         LoanDueStatus.COMPLETED -> "Paid off"
@@ -649,11 +645,7 @@ fun ActiveLoansScreen(
     }
     val nextDueLoan = remember(activeLoans) { activeLoans.firstOrNull() }
     val shortDateFormatter = remember { DateTimeFormatter.ofPattern("MMM d") }
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     Column(
         modifier = Modifier

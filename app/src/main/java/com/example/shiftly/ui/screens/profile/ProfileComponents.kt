@@ -112,17 +112,12 @@ internal fun SettingsIconBadge(
 @Composable
 fun SettingsGroupDivider() {
     val colors = ShiftlyColors.current
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .height(1.dp)
-            .background(dividerColor)
+            .background(colors.divider)
     )
 }
 
@@ -175,7 +170,6 @@ fun SettingsAppearanceCard(
             },
             onSelect = onSelectMode,
             height = 42.dp,
-            containerColor = if (colors.isDark) colors.navBarActivePill else colors.inputSurface,
             withOutline = false,
             fontSize = 12.sp,
             modifier = Modifier.fillMaxWidth()

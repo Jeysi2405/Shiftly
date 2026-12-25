@@ -133,11 +133,7 @@ internal fun NewAccountChoiceSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
@@ -557,11 +553,7 @@ internal fun AddEditWalletSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     var nameText by remember(editingWallet) { mutableStateOf(editingWallet?.name.orEmpty()) }
     var balanceText by remember(editingWallet, currentBalanceOverride) {
@@ -735,11 +727,7 @@ internal fun WalletTransferSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     var fromWallet by remember { mutableStateOf(walletNames.first()) }
     var toWallet by remember { mutableStateOf(walletNames.getOrElse(1) { walletNames.first() }) }

@@ -150,11 +150,7 @@ fun TimeBreakdownCard(
     val hasEarnings = displayedAmount > 0.004
     val earningsColor = if (hasEarnings) colors.mintTextOnSurface else colors.textPrimary
     val decimalColor = if (hasEarnings) colors.mintTextOnSurface.copy(alpha = 0.62f) else colors.textMuted
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -230,7 +226,7 @@ fun TimeBreakdownCard(
                                     .width(108.dp)
                                     .height(34.dp)
                                     .clip(CircleShape)
-                                    .background(colors.inputSurface, CircleShape)
+                                    .background(colors.controlTrack, CircleShape)
                                     .padding(3.dp)
                             ) {
                                 val segmentWidth = maxWidth / 2
@@ -458,11 +454,7 @@ fun CutoffSalaryIncomeCard(
     } else {
         secondCutoff.earnings
     }
-    val dividerColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        Color(0xFF1A2233).copy(alpha = 0.09f)
-    }
+    val dividerColor = colors.divider
 
     Column(
         modifier = Modifier.fillMaxWidth(),

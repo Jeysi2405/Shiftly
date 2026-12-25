@@ -111,8 +111,15 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.21",
+            versionName = "4.7.22",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Cleaned up dark and light color layers so inputs, segmented toggles, cards, outlines, and dividers each have clear contrast and can be customized from one place"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.21",
+            publishedDate = "",
             changes = listOf(
                 "Highlighted the Appearance theme toggle background in dark mode so Dark, Light, and Auto options stand out clearly against the Settings card"
             )

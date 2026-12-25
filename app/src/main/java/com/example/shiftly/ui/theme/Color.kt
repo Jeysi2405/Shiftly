@@ -10,13 +10,18 @@ import androidx.compose.ui.graphics.Color
 val PureWhite = Color(0xFFFFFFFF)
 
 // =============================================================================
-// Dark Mode — Pitch-Black OLED Flat Palette
+// Dark Mode — Pitch-Black OLED Flat Palette (layered surfaces from darkest -> lightest)
+//   background (#000000) < sheet (#0E0E11) < card (#161619) < input (#1C1C21) < controlTrack (#232329)
 // =============================================================================
 internal val DarkBackground = Color(0xFF000000)
-internal val DarkCardSurface = Color(0xFF161619)
-internal val DarkCardElevated = Color(0xFF202024)
 internal val DarkSheetSurface = Color(0xFF0E0E11)
-internal val DarkInputSurface = DarkCardSurface
+internal val DarkCardSurface = Color(0xFF161619)
+internal val DarkInputSurface = Color(0xFF1C1C21)
+internal val DarkCardElevated = Color(0xFF222228)
+internal val DarkControlTrack = Color(0xFF232329)
+internal val DarkDivider = Color.White.copy(alpha = 0.08f)
+internal val DarkCardOutline = Color.White.copy(alpha = 0.11f)
+internal val DarkInputOutline = Color.White.copy(alpha = 0.09f)
 internal val DarkHairlineBorder = Color(0xFF2A2A30)
 internal val DarkInputBorder = Color(0xFF313138)
 internal val DarkGlassHairlineRim = Color(0x1EFFFFFF)
@@ -48,6 +53,10 @@ internal val LightCardSurface = PureWhite
 internal val LightCardElevated = Color(0xFFF6F7F9)
 internal val LightSheetSurface = PureWhite
 internal val LightInputSurface = Color(0xFFF0F2F5)
+internal val LightControlTrack = Color(0xFFEAEDF2)
+internal val LightDivider = Color(0xFF1A2233).copy(alpha = 0.09f)
+internal val LightCardOutline = Color(0xFF1A2233).copy(alpha = 0.11f)
+internal val LightInputOutline = Color(0xFF1A2233).copy(alpha = 0.09f)
 internal val LightHairlineBorder = Color(0xFFDCDFE6)
 internal val LightInputBorder = Color(0xFFD0D4DE)
 internal val LightGlassHairlineRim = Color(0x1C1A2233)
@@ -79,6 +88,10 @@ data class ShiftlyColors(
     val cardElevated: Color,
     val sheetSurface: Color,
     val inputSurface: Color,
+    val controlTrack: Color,
+    val divider: Color,
+    val cardOutline: Color,
+    val inputOutline: Color,
     val border: Color,
     val inputBorder: Color,
     val hairlineRim: Color,
@@ -131,6 +144,10 @@ val DarkShiftlyColors = ShiftlyColors(
     cardElevated = DarkCardElevated,
     sheetSurface = DarkSheetSurface,
     inputSurface = DarkInputSurface,
+    controlTrack = DarkControlTrack,
+    divider = DarkDivider,
+    cardOutline = DarkCardOutline,
+    inputOutline = DarkInputOutline,
     border = DarkHairlineBorder,
     inputBorder = DarkInputBorder,
     hairlineRim = DarkGlassHairlineRim,
@@ -176,6 +193,10 @@ val LightShiftlyColors = ShiftlyColors(
     cardElevated = LightCardElevated,
     sheetSurface = LightSheetSurface,
     inputSurface = LightInputSurface,
+    controlTrack = LightControlTrack,
+    divider = LightDivider,
+    cardOutline = LightCardOutline,
+    inputOutline = LightInputOutline,
     border = LightHairlineBorder,
     inputBorder = LightInputBorder,
     hairlineRim = LightGlassHairlineRim,

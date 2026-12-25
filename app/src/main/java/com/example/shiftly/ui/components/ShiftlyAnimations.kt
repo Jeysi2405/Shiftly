@@ -71,7 +71,7 @@ fun <T> ShiftlySlidingSegmentedControl(
     modifier: Modifier = Modifier,
     iconProvider: ((T, Boolean) -> ImageVector?)? = null,
     height: Dp = 44.dp,
-    containerColor: Color = ShiftlyColors.current.inputSurface,
+    containerColor: Color = ShiftlyColors.current.controlTrack,
     containerShape: Shape = ShiftlyShapes.Control,
     thumbShape: Shape = RoundedCornerShape(9.dp),
     withOutline: Boolean = true,
