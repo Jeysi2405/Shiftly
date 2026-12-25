@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -809,19 +810,37 @@ private fun FlippableBankCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = card.bankName,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp,
-                            lineHeight = 18.sp
-                        ),
-                        color = contentColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    val matchedFrontBrand = remember(card.bankName) { BankBrandCatalog.match(card.bankName) }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.weight(1f)
-                    )
+                    ) {
+                        if (matchedFrontBrand != null) {
+                            BankBrandLogo(
+                                bankName = card.bankName,
+                                size = 26.dp,
+                                cornerRadius = 7.dp,
+                                borderColor = if (style.useDarkText()) {
+                                    Color(0xFF0E1015).copy(alpha = 0.16f)
+                                } else {
+                                    Color.White.copy(alpha = 0.28f)
+                                }
+                            )
+                        }
+                        Text(
+                            text = card.bankName,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp,
+                                lineHeight = 18.sp
+                            ),
+                            color = contentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     IconButton(
                         onClick = onEditClick,
                         modifier = Modifier.size(48.dp)
@@ -886,17 +905,31 @@ private fun FlippableBankCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val matchedBackBrand = remember(card.bankName) { BankBrandCatalog.match(card.bankName) }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Lock,
-                            contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(13.dp)
-                        )
+                        if (matchedBackBrand != null) {
+                            BankBrandLogo(
+                                bankName = card.bankName,
+                                size = 18.dp,
+                                cornerRadius = 5.dp,
+                                borderColor = if (style.useDarkText()) {
+                                    Color(0xFF0E1015).copy(alpha = 0.16f)
+                                } else {
+                                    Color.White.copy(alpha = 0.28f)
+                                }
+                            )
+                        } else {
+                            Icon(
+                                imageVector = PhosphorIcons.Lock,
+                                contentDescription = null,
+                                tint = accentColor,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
                         Text(
                             text = card.bankName,
                             style = MaterialTheme.typography.titleSmall.copy(
@@ -1100,6 +1133,28 @@ internal fun AddEditBankCardSheet(
     }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
+    val matchedBrand = remember(bankName) { BankBrandCatalog.match(bankName) }
+    var lastAppliedBrandId by remember(existingCard) {
+        mutableStateOf(existingCard?.let { BankBrandCatalog.match(it.bankName)?.id })
+    }
+    LaunchedEffect(matchedBrand?.id) {
+        val brand = matchedBrand
+        if (brand != null && brand.id != lastAppliedBrandId) {
+            cardStyle = brand.defaultCardStyle()
+            lastAppliedBrandId = brand.id
+        } else if (brand == null) {
+            lastAppliedBrandId = null
+        }
+    }
+    val effectiveCardStyle = remember(matchedBrand, cardStyle) {
+        if (matchedBrand != null && !matchedBrand.allowsColorCustomization) {
+            matchedBrand.defaultCardStyle()
+        } else {
+            cardStyle
+        }
+    }
+    val canCustomizeColor = matchedBrand == null || matchedBrand.allowsColorCustomization
+
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
     val previewBalanceDisplay = remember(cleanSymbol, balanceText) {
         if (balanceText.isBlank()) {
@@ -1191,75 +1246,207 @@ internal fun AddEditBankCardSheet(
                             .padding(top = 6.dp, bottom = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        // Live preview + direct 1-tap color strip
+                        // Live preview + dedicated or customizable card colors
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             BankCardPreviewFace(
                                 bankName = bankName,
                                 balanceDisplay = previewBalanceDisplay,
                                 cardholderName = cardholder,
                                 last4 = previewLast4,
-                                style = cardStyle
+                                style = effectiveCardStyle
                             )
 
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                STANDARD_CARD_COLORS.forEach { swatch ->
-                                    val hex = swatch.toHexString()
-                                    val isSelected = cardStyle.styleMode == CardStyleMode.SOLID &&
-                                        cardStyle.startColor.toHexString().equals(hex, ignoreCase = true)
-                                    Box(
-                                        modifier = Modifier
-                                            .size(42.dp)
-                                            .clip(CircleShape)
-                                            .clickable(role = Role.RadioButton) {
-                                                haptics.lightTick()
-                                                cardStyle = cardStyle.copy(
-                                                    styleMode = CardStyleMode.SOLID,
-                                                    primaryColorHex = hex,
-                                                    secondaryColorHex = hex,
-                                                    cardFinish = CardFinish.MINIMAL,
-                                                    textColorMode = CardTextColorMode.AUTO
-                                                )
-                                            }
-                                            .semantics {
-                                                selected = isSelected
-                                                contentDescription = hex
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
+                            if (canCustomizeColor) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val brandVariants = matchedBrand?.colorVariants.orEmpty()
+                                    brandVariants.forEach { variant ->
+                                        val startHex = variant.startColor.toHexString()
+                                        val endHex = variant.endColor.toHexString()
+                                        val isSelected = effectiveCardStyle.startColor.toHexString()
+                                            .equals(startHex, ignoreCase = true) &&
+                                            effectiveCardStyle.endColor.toHexString()
+                                                .equals(endHex, ignoreCase = true)
+                                        val checkTint = if (variant.startColor.luminance() > 0.55f) {
+                                            Color(0xFF0E1015)
+                                        } else {
+                                            Color.White
+                                        }
                                         Box(
                                             modifier = Modifier
-                                                .size(if (isSelected) 32.dp else 28.dp)
+                                                .size(42.dp)
                                                 .clip(CircleShape)
-                                                .background(swatch)
-                                                .border(
-                                                    width = if (isSelected) 1.5.dp else 1.dp,
-                                                    color = if (isSelected) {
-                                                        colors.textPrimary.copy(alpha = 0.72f)
-                                                    } else if (colors.isDark) {
-                                                        Color.White.copy(alpha = 0.16f)
-                                                    } else {
-                                                        Color(0xFF1A2233).copy(alpha = 0.14f)
-                                                    },
-                                                    shape = CircleShape
-                                                ),
+                                                .clickable(role = Role.RadioButton) {
+                                                    haptics.lightTick()
+                                                    cardStyle = variant.toCardStyle(
+                                                        themeKey = cardStyle.themeKey,
+                                                        cardFinish = matchedBrand?.cardFinish ?: CardFinish.MATTE
+                                                    )
+                                                }
+                                                .semantics {
+                                                    selected = isSelected
+                                                    contentDescription = variant.label
+                                                },
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            if (isSelected) {
-                                                Icon(
-                                                    imageVector = PhosphorIcons.Check,
-                                                    contentDescription = null,
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(15.dp)
-                                                )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(if (isSelected) 32.dp else 28.dp)
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        brush = Brush.linearGradient(
+                                                            listOf(variant.startColor, variant.endColor)
+                                                        )
+                                                    )
+                                                    .border(
+                                                        width = if (isSelected) 1.5.dp else 1.dp,
+                                                        color = if (isSelected) {
+                                                            colors.textPrimary.copy(alpha = 0.72f)
+                                                        } else if (colors.isDark) {
+                                                            Color.White.copy(alpha = 0.16f)
+                                                        } else {
+                                                            Color(0xFF1A2233).copy(alpha = 0.14f)
+                                                        },
+                                                        shape = CircleShape
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (isSelected) {
+                                                    Icon(
+                                                        imageVector = PhosphorIcons.Check,
+                                                        contentDescription = null,
+                                                        tint = checkTint,
+                                                        modifier = Modifier.size(15.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
+
+                                    if (brandVariants.isNotEmpty()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(horizontal = 4.dp)
+                                                .width(1.dp)
+                                                .height(20.dp)
+                                                .background(dividerColor)
+                                        )
+                                    }
+
+                                    STANDARD_CARD_COLORS.forEach { swatch ->
+                                        val hex = swatch.toHexString()
+                                        val isSelected = effectiveCardStyle.styleMode == CardStyleMode.SOLID &&
+                                            effectiveCardStyle.startColor.toHexString().equals(hex, ignoreCase = true)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(42.dp)
+                                                .clip(CircleShape)
+                                                .clickable(role = Role.RadioButton) {
+                                                    haptics.lightTick()
+                                                    cardStyle = cardStyle.copy(
+                                                        styleMode = CardStyleMode.SOLID,
+                                                        primaryColorHex = hex,
+                                                        secondaryColorHex = hex,
+                                                        cardFinish = CardFinish.MINIMAL,
+                                                        textColorMode = CardTextColorMode.AUTO
+                                                    )
+                                                }
+                                                .semantics {
+                                                    selected = isSelected
+                                                    contentDescription = hex
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(if (isSelected) 32.dp else 28.dp)
+                                                    .clip(CircleShape)
+                                                    .background(swatch)
+                                                    .border(
+                                                        width = if (isSelected) 1.5.dp else 1.dp,
+                                                        color = if (isSelected) {
+                                                            colors.textPrimary.copy(alpha = 0.72f)
+                                                        } else if (colors.isDark) {
+                                                            Color.White.copy(alpha = 0.16f)
+                                                        } else {
+                                                            Color(0xFF1A2233).copy(alpha = 0.14f)
+                                                        },
+                                                        shape = CircleShape
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (isSelected) {
+                                                    Icon(
+                                                        imageVector = PhosphorIcons.Check,
+                                                        contentDescription = null,
+                                                        tint = Color.White,
+                                                        modifier = Modifier.size(15.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Quick-pick popular banks with updated logos
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BankBrandCatalog.popularQuickPicks.forEach { brand ->
+                                val isPicked = matchedBrand?.id == brand.id
+                                Row(
+                                    modifier = Modifier
+                                        .heightIn(min = 38.dp)
+                                        .clip(ShiftlyShapes.Chip)
+                                        .background(
+                                            if (isPicked) colors.navActivePillFill else colors.card,
+                                            ShiftlyShapes.Chip
+                                        )
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (isPicked) {
+                                                colors.azureAccent.copy(alpha = 0.45f)
+                                            } else {
+                                                colors.inputOutline
+                                            },
+                                            shape = ShiftlyShapes.Chip
+                                        )
+                                        .shiftlyPressClickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            bankName = brand.displayName
+                                            cardStyle = brand.defaultCardStyle()
+                                            lastAppliedBrandId = brand.id
+                                        }
+                                        .padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    BankBrandLogo(
+                                        bankName = brand.displayName,
+                                        size = 20.dp,
+                                        cornerRadius = 5.dp
+                                    )
+                                    Text(
+                                        text = brand.displayName,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = if (isPicked) FontWeight.SemiBold else FontWeight.Medium,
+                                            fontSize = 12.5.sp
+                                        ),
+                                        color = if (isPicked) colors.azureAccent else colors.textPrimary,
+                                        maxLines = 1
+                                    )
                                 }
                             }
                         }
@@ -1516,7 +1703,7 @@ internal fun AddEditBankCardSheet(
                                     cardNumberDigits,
                                     cvv,
                                     formattedExpiry,
-                                    cardStyle
+                                    effectiveCardStyle
                                 )
                             }
                         )

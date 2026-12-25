@@ -272,31 +272,12 @@ fun ShiftlyBrandMark(
     size: Dp = 30.dp,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
     val cornerRadius = (size.value * 0.30f).dp
     val tileShape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = modifier
             .size(size)
-            .then(
-                if (!colors.isDark) {
-                    Modifier.shadow(
-                        elevation = 4.dp,
-                        shape = tileShape,
-                        clip = false,
-                        ambientColor = colors.accentGradientEnd.copy(alpha = 0.28f),
-                        spotColor = colors.accentGradientStart.copy(alpha = 0.42f)
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .clip(tileShape)
-            .border(
-                width = 1.dp,
-                color = if (colors.isDark) Color.White.copy(alpha = 0.20f) else Color(0xFF1A2233).copy(alpha = 0.10f),
-                shape = tileShape
-            ),
+            .clip(tileShape),
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -828,32 +809,20 @@ fun HomePayAndLoansRow(
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
+            Text(
+                text = "Pay",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                ),
+                color = colors.textSecondary,
+                maxLines = 1,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Pay",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Icon(
-                    imageVector = PhosphorIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = colors.textMuted,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
+                    .padding(horizontal = 4.dp)
+                    .semantics { heading() }
+            )
 
             Column(
                 modifier = Modifier
@@ -918,32 +887,20 @@ fun HomePayAndLoansRow(
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
+            Text(
+                text = "Loans",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                ),
+                color = colors.textSecondary,
+                maxLines = 1,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Loans",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Icon(
-                    imageVector = PhosphorIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = colors.textMuted,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
+                    .padding(horizontal = 4.dp)
+                    .semantics { heading() }
+            )
 
             Column(
                 modifier = Modifier

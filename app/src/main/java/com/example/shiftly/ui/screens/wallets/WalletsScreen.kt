@@ -93,6 +93,8 @@ import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.AddEditBankCardSheet
+import com.example.shiftly.ui.screens.BankBrandCatalog
+import com.example.shiftly.ui.screens.BankBrandLogo
 import com.example.shiftly.ui.screens.BankCardStyleSpec
 import com.example.shiftly.ui.screens.CardFinishOverlay
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
@@ -353,7 +355,17 @@ fun WalletsScreen(
                                         .weight(1f)
                                         .padding(end = 10.dp)
                                 ) {
-                                    if (card != null) {
+                                    val matchedBrand = remember(item.displayName) {
+                                        BankBrandCatalog.match(item.displayName)
+                                    }
+                                    if (matchedBrand != null) {
+                                        BankBrandLogo(
+                                            bankName = item.displayName,
+                                            size = 36.dp,
+                                            cornerRadius = 10.dp,
+                                            borderColor = colors.inputOutline
+                                        )
+                                    } else if (card != null) {
                                         val style = remember(card) { BankCardStyleSpec.fromCard(card) }
                                         Box(
                                             modifier = Modifier

@@ -111,8 +111,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.33",
+            versionName = "4.8.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed the arrow icons beside Pay and Loans and removed the outline around the app logo on the Home screen",
+                "Added updated bank and e-wallet logos fetched live from the internet across Wallets, bank cards, and wallet pickers",
+                "Applied dedicated official brand colors automatically for every bank card, while keeping color options customizable for banks with multiple card colors"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.33",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Moved shift note and workday cost inside the Details card and unified Estimated pay and its breakdown into a single card",
                 "Simplified meal break to three clear options (None, 30 min, 1 hr)",
@@ -122,7 +131,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.7.32",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Moved the \"Shift already logged\" notice directly onto the bottom action button so it no longer takes extra space on the shift sheet",
                 "Made meal break collapsible in both the Shift and Bulk Log sheets, showing your current break length at a glance"

@@ -91,6 +91,8 @@ import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.AddEditBankCardSheet
+import com.example.shiftly.ui.screens.BankBrandCatalog
+import com.example.shiftly.ui.screens.BankBrandLogo
 import com.example.shiftly.ui.screens.BankCardStyleSpec
 import com.example.shiftly.ui.screens.CardFinishOverlay
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
@@ -118,7 +120,7 @@ import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
-private val WALLET_NAME_SUGGESTIONS = listOf("Savings", "GCash", "Maya", "Emergency", "Allowance")
+private val WALLET_NAME_SUGGESTIONS = listOf("GCash", "Maya", "MariBank", "GoTyme", "ShopeePay", "GrabPay", "Savings", "Emergency")
 private val CASH_QUICK_ADD_AMOUNTS = listOf(100, 500, 1000, 2000)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -634,7 +636,8 @@ internal fun AddEditWalletSheet(
                 ) {
                     WALLET_NAME_SUGGESTIONS.forEach { preset ->
                         val isSelected = nameText.trim().equals(preset, ignoreCase = true)
-                        Box(
+                        val presetBrand = remember(preset) { BankBrandCatalog.match(preset) }
+                        Row(
                             modifier = Modifier
                                 .heightIn(min = 36.dp)
                                 .clip(ShiftlyShapes.Chip)
@@ -653,9 +656,22 @@ internal fun AddEditWalletSheet(
                                     haptics.lightTick()
                                     nameText = preset
                                 }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
+                                .padding(
+                                    start = if (presetBrand != null) 8.dp else 12.dp,
+                                    end = 12.dp,
+                                    top = 7.dp,
+                                    bottom = 7.dp
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            if (presetBrand != null) {
+                                BankBrandLogo(
+                                    bankName = preset,
+                                    size = 18.dp,
+                                    cornerRadius = 5.dp
+                                )
+                            }
                             Text(
                                 text = preset,
                                 style = MaterialTheme.typography.labelMedium.copy(

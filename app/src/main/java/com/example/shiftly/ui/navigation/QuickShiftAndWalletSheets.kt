@@ -1096,52 +1096,68 @@ internal fun QuickAddWalletPickerSheet(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(
+                                Row(
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(end = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Text(
-                                            text = option.displayName,
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                fontSize = 15.sp
-                                            ),
-                                            color = if (isSelected) colors.onAccent else colors.textPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
+                                    val optionBrand = remember(option.displayName) {
+                                        com.example.shiftly.ui.screens.BankBrandCatalog.match(option.displayName)
+                                    }
+                                    if (optionBrand != null) {
+                                        com.example.shiftly.ui.screens.BankBrandLogo(
+                                            bankName = option.displayName,
+                                            size = 28.dp,
+                                            cornerRadius = 7.dp,
+                                            borderColor = if (isSelected) Color.White.copy(alpha = 0.35f) else colors.inputOutline
                                         )
-                                        if (option.isCard && option.last4.isNotEmpty()) {
+                                    }
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
                                             Text(
-                                                text = "×××× ${option.last4}",
+                                                text = option.displayName,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                    fontSize = 15.sp
+                                                ),
+                                                color = if (isSelected) colors.onAccent else colors.textPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            if (option.isCard && option.last4.isNotEmpty()) {
+                                                Text(
+                                                    text = "×××× ${option.last4}",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontFamily = GoogleSansFontFamily,
+                                                        fontWeight = FontWeight.Medium,
+                                                        fontSize = 12.sp
+                                                    ).tabular(),
+                                                    color = if (isSelected) colors.onAccent.copy(alpha = 0.8f) else colors.textMuted,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                        if (lowBalanceNote != null) {
+                                            Text(
+                                                text = lowBalanceNote,
                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                     fontFamily = GoogleSansFontFamily,
                                                     fontWeight = FontWeight.Medium,
                                                     fontSize = 12.sp
-                                                ).tabular(),
-                                                color = if (isSelected) colors.onAccent.copy(alpha = 0.8f) else colors.textMuted,
+                                                ),
+                                                color = if (isSelected) colors.onAccent.copy(alpha = 0.9f) else colors.iosOrange,
                                                 maxLines = 1
                                             )
                                         }
-                                    }
-                                    if (lowBalanceNote != null) {
-                                        Text(
-                                            text = lowBalanceNote,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 12.sp
-                                            ),
-                                            color = if (isSelected) colors.onAccent.copy(alpha = 0.9f) else colors.iosOrange,
-                                            maxLines = 1
-                                        )
                                     }
                                 }
 

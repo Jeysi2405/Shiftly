@@ -167,15 +167,24 @@ data class BankCardStyleSpec(
     }
 
     companion object {
-        fun fromCard(card: BankCardEntity): BankCardStyleSpec = BankCardStyleSpec(
-            themeKey = card.colorTheme,
-            styleMode = CardStyleMode.fromKey(card.styleMode),
-            primaryColorHex = card.primaryColorHex,
-            secondaryColorHex = card.secondaryColorHex,
-            gradientDirection = CardGradientDirection.fromKey(card.gradientDirection),
-            cardFinish = CardFinish.fromKey(card.cardFinish),
-            textColorMode = CardTextColorMode.fromKey(card.textColorMode)
-        )
+        fun fromCard(card: BankCardEntity): BankCardStyleSpec {
+            val matchedBrand = BankBrandCatalog.match(card.bankName)
+            if (matchedBrand != null && !matchedBrand.allowsColorCustomization) {
+                return matchedBrand.defaultCardStyle()
+            }
+            if (matchedBrand != null && card.primaryColorHex.isBlank()) {
+                return matchedBrand.defaultCardStyle()
+            }
+            return BankCardStyleSpec(
+                themeKey = card.colorTheme,
+                styleMode = CardStyleMode.fromKey(card.styleMode),
+                primaryColorHex = card.primaryColorHex,
+                secondaryColorHex = card.secondaryColorHex,
+                gradientDirection = CardGradientDirection.fromKey(card.gradientDirection),
+                cardFinish = CardFinish.fromKey(card.cardFinish),
+                textColorMode = CardTextColorMode.fromKey(card.textColorMode)
+            )
+        }
 
         fun fromPreset(theme: BankCardTheme): BankCardStyleSpec = BankCardStyleSpec(
             themeKey = theme.key,
@@ -292,18 +301,36 @@ internal fun BankCardPreviewFace(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = displayBank,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
-                    ),
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                val matchedBrand = remember(bankName) { BankBrandCatalog.match(bankName) }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
-                )
+                ) {
+                    if (matchedBrand != null) {
+                        BankBrandLogo(
+                            bankName = bankName,
+                            size = 26.dp,
+                            cornerRadius = 7.dp,
+                            borderColor = if (style.useDarkText()) {
+                                Color(0xFF0E1015).copy(alpha = 0.16f)
+                            } else {
+                                Color.White.copy(alpha = 0.28f)
+                            }
+                        )
+                    }
+                    Text(
+                        text = displayBank,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        ),
+                        color = contentColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 if (cardholderName.isNotBlank()) {
                     Text(
                         text = cardholderName.trim(),
