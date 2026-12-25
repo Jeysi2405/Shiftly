@@ -1,6 +1,8 @@
 package com.example.shiftly.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -96,6 +98,8 @@ import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlyPrivacyContent
+import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
@@ -156,7 +160,6 @@ fun Modifier.smokedGlassSheet(
 ): Modifier = this
     .clip(shape)
     .background(ShiftlyColors.current.sheetSurface, shape)
-    .shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.SHEET)
 
 /**
  * Kept as a flat no-op so all cards stay clean, flat, and shadowless in both Light and Dark themes.
@@ -409,6 +412,9 @@ fun HomeCashFlowHeroCard(
     val colors = ShiftlyColors.current
     val currency = state.currencySymbol
     val isHidden = state.balancesHidden
+    val animatedNetCashFlow = rememberAnimatedCurrencyAmount(state.netCashFlow)
+    val animatedGain = rememberAnimatedCurrencyAmount(state.totalGain.coerceAtLeast(0.0))
+    val animatedLoss = rememberAnimatedCurrencyAmount(state.totalLoss.coerceAtLeast(0.0))
     val hasGain = state.totalGain > 0.004
     val hasLoss = state.totalLoss > 0.004
     val hasAnyMovement = hasGain || hasLoss
@@ -459,25 +465,28 @@ fun HomeCashFlowHeroCard(
                     shape = CashFlowHeroShape,
                     backgroundColor = colors.card
                 )
+                .animateContentSize(tween(200, easing = FastOutSlowInEasing))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (!hasAnyMovement) {
-                    Text(
-                        text = if (isHidden) "$currency •••••" else "${currency}0",
-                        style = MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 34.sp,
-                            lineHeight = 40.sp,
-                            letterSpacing = (-0.6).sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
+                        Text(
+                            text = if (hidden) "$currency •••••" else "${currency}0",
+                            style = MaterialTheme.typography.displayMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 34.sp,
+                                lineHeight = 40.sp,
+                                letterSpacing = (-0.6).sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Text(
                         text = "No activity this month",
                         style = MaterialTheme.typography.bodySmall.copy(
@@ -491,21 +500,23 @@ fun HomeCashFlowHeroCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 } else {
-                    Text(
-                        text = if (isHidden) "$currency •••••" else formatHomeCurrency(currency, state.netCashFlow),
-                        style = MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 36.sp,
-                            lineHeight = 42.sp,
-                            letterSpacing = (-0.8).sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
+                        Text(
+                            text = if (hidden) "$currency •••••" else formatHomeCurrency(currency, animatedNetCashFlow),
+                            style = MaterialTheme.typography.displayMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 36.sp,
+                                lineHeight = 42.sp,
+                                letterSpacing = (-0.8).sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 
@@ -537,27 +548,29 @@ fun HomeCashFlowHeroCard(
                             color = colors.textSecondary,
                             maxLines = 1
                         )
-                        Text(
-                            text = when {
-                                !hasGain -> "—"
-                                isHidden -> "$currency ••••"
-                                else -> formatHomeCurrency(
-                                    symbol = currency,
-                                    amount = state.totalGain.coerceAtLeast(0.0),
-                                    showPlus = true
-                                )
-                            },
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp,
-                                lineHeight = 20.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = if (hasGain) colors.mintTextOnSurface else colors.textMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
+                            Text(
+                                text = when {
+                                    !hasGain -> "—"
+                                    hidden -> "$currency ••••"
+                                    else -> formatHomeCurrency(
+                                        symbol = currency,
+                                        amount = animatedGain,
+                                        showPlus = true
+                                    )
+                                },
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp,
+                                    lineHeight = 20.sp,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = if (hasGain) colors.mintTextOnSurface else colors.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
 
                     Column(
@@ -575,27 +588,29 @@ fun HomeCashFlowHeroCard(
                             color = colors.textSecondary,
                             maxLines = 1
                         )
-                        Text(
-                            text = when {
-                                !hasLoss -> "—"
-                                isHidden -> "$currency ••••"
-                                else -> formatHomeCurrency(
-                                    symbol = currency,
-                                    amount = state.totalLoss.coerceAtLeast(0.0),
-                                    showMinus = true
-                                )
-                            },
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp,
-                                lineHeight = 20.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = if (hasLoss) colors.coralTextOnSurface else colors.textMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
+                            Text(
+                                text = when {
+                                    !hasLoss -> "—"
+                                    hidden -> "$currency ••••"
+                                    else -> formatHomeCurrency(
+                                        symbol = currency,
+                                        amount = animatedLoss,
+                                        showMinus = true
+                                    )
+                                },
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp,
+                                    lineHeight = 20.sp,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = if (hasLoss) colors.coralTextOnSurface else colors.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -1101,7 +1116,11 @@ fun HomeAttentionStrip(
                 backgroundColor = colors.card
             )
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .animateContentSize(tween(200, easing = FastOutSlowInEasing))
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

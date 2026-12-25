@@ -1,6 +1,10 @@
 package com.example.shiftly.ui.screens.recurring
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -68,6 +72,7 @@ import com.example.shiftly.ui.screens.loans.formatOrdinalDayOfMonth
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -922,14 +927,27 @@ private fun RecurringSelectChip(
     tabular: Boolean = false
 ) {
     val colors = ShiftlyColors.current
+    val reduceMotion = rememberReduceMotionEnabled()
+    val chipBg by animateColorAsState(
+        targetValue = if (selected) colors.azurePrimary else colors.inputSurface,
+        animationSpec = tween(if (reduceMotion) 0 else 160),
+        label = "recurringChipBg"
+    )
+    val chipText by animateColorAsState(
+        targetValue = if (selected) colors.onAccent else colors.textPrimary,
+        animationSpec = tween(if (reduceMotion) 0 else 160),
+        label = "recurringChipText"
+    )
+    val chipIcon by animateColorAsState(
+        targetValue = if (selected) colors.onAccent else colors.iconNeutral,
+        animationSpec = tween(if (reduceMotion) 0 else 160),
+        label = "recurringChipIcon"
+    )
     Row(
         modifier = Modifier
             .defaultMinSize(minHeight = 38.dp)
             .clip(ShiftlyShapes.Chip)
-            .background(
-                color = if (selected) colors.azurePrimary else colors.inputSurface,
-                shape = ShiftlyShapes.Chip
-            )
+            .background(color = chipBg, shape = ShiftlyShapes.Chip)
             .then(
                 if (!selected) {
                     Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
@@ -946,7 +964,7 @@ private fun RecurringSelectChip(
             Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                tint = if (selected) colors.onAccent else colors.iconNeutral,
+                tint = chipIcon,
                 modifier = Modifier.size(15.dp)
             )
         }
@@ -958,7 +976,7 @@ private fun RecurringSelectChip(
                 fontSize = 13.sp,
                 fontFeatureSettings = if (tabular) "tnum" else null
             ),
-            color = if (selected) colors.onAccent else colors.textPrimary,
+            color = chipText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

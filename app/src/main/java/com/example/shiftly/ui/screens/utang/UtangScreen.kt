@@ -1,6 +1,9 @@
 package com.example.shiftly.ui.screens.utang
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -85,6 +88,7 @@ import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyProgressBar
+import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
@@ -101,6 +105,7 @@ import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -393,53 +398,21 @@ fun UtangScreen(
 
             // Segmented control: Owed to me | I owe
             item(key = "iou_tabs") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(ShiftlyShapes.Control)
-                        .background(colors.card, ShiftlyShapes.Control)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    IouTab.entries.forEach { tab ->
-                        val isSelected = tab == activeTab
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 40.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(
-                                    if (isSelected) colors.azurePrimary else Color.Transparent,
-                                    RoundedCornerShape(9.dp)
-                                )
-                                .shiftlyPressClickable(role = Role.RadioButton) {
-                                    if (!isSelected) {
-                                        haptics.lightTick()
-                                        activeTab = tab
-                                    }
-                                }
-                                .semantics { selected = isSelected },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = tab.label,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    fontSize = 13.sp
-                                ),
-                                color = if (isSelected) colors.onAccent else colors.textSecondary
-                            )
-                        }
-                    }
-                }
+                ShiftlySlidingSegmentedControl(
+                    options = IouTab.entries,
+                    selectedOption = activeTab,
+                    labelProvider = { it.label },
+                    onSelect = { activeTab = it },
+                    height = 46.dp,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             if (filteredEntries.isEmpty()) {
                 item(key = "iou_empty") {
                     Column(
                         modifier = Modifier
+                            .animateItem()
                             .fillMaxWidth()
                             .shiftlyCard(ShiftlyShapes.Card)
                             .padding(vertical = 28.dp, horizontal = 20.dp),
@@ -473,8 +446,10 @@ fun UtangScreen(
                 item(key = "iou_list_group") {
                     Column(
                         modifier = Modifier
+                            .animateItem()
                             .fillMaxWidth()
                             .shiftlyCard(ShiftlyShapes.Card)
+                            .animateContentSize(tween(200, easing = FastOutSlowInEasing))
                     ) {
                         filteredEntries.forEachIndexed { idx, entry ->
                             val isSettled = entry.isEffectivelySettled
@@ -1269,48 +1244,14 @@ private fun AddEditIouSheet(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Segmented toggle: Owed to me | I owe
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(46.dp)
-                        .clip(ShiftlyShapes.Control)
-                        .background(flatFill, ShiftlyShapes.Control)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    IouTab.entries.forEach { tab ->
-                        val isSelected = tab == selectedTab
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(
-                                    if (isSelected) colors.azurePrimary else Color.Transparent,
-                                    RoundedCornerShape(9.dp)
-                                )
-                                .shiftlyPressClickable(role = Role.RadioButton) {
-                                    if (!isSelected) {
-                                        haptics.lightTick()
-                                        selectedTab = tab
-                                    }
-                                }
-                                .semantics { selected = isSelected },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = tab.label,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    fontSize = 13.sp
-                                ),
-                                color = if (isSelected) colors.onAccent else colors.textSecondary
-                            )
-                        }
-                    }
-                }
+                ShiftlySlidingSegmentedControl(
+                    options = IouTab.entries,
+                    selectedOption = selectedTab,
+                    labelProvider = { it.label },
+                    onSelect = { selectedTab = it },
+                    height = 46.dp,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 // Unified Hero Amount + Person Name card
                 Column(
@@ -1792,12 +1733,28 @@ private fun IouQuickChip(
     leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
 ) {
     val colors = ShiftlyColors.current
+    val reduceMotion = rememberReduceMotionEnabled()
     val shape = RoundedCornerShape(10.dp)
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) colors.azurePrimary else colors.inputSurface,
+        animationSpec = tween(if (reduceMotion) 0 else 160),
+        label = "iouChipBg"
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) colors.onAccent else colors.textPrimary,
+        animationSpec = tween(if (reduceMotion) 0 else 160),
+        label = "iouChipText"
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (selected) colors.onAccent else colors.iconNeutral,
+        animationSpec = tween(if (reduceMotion) 0 else 160),
+        label = "iouChipIcon"
+    )
     Row(
         modifier = Modifier
             .heightIn(min = 38.dp)
             .clip(shape)
-            .background(if (selected) colors.azurePrimary else colors.inputSurface, shape)
+            .background(bgColor, shape)
             .then(
                 if (selected) Modifier else Modifier.shiftlyCardDepthOutline(shape, ShiftlyOutlineVariant.INPUT)
             )
@@ -1810,7 +1767,7 @@ private fun IouQuickChip(
             Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                tint = if (selected) colors.onAccent else colors.iconNeutral,
+                tint = iconColor,
                 modifier = Modifier.size(14.dp)
             )
         }
@@ -1821,7 +1778,7 @@ private fun IouQuickChip(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 fontSize = 13.sp
             ).tabular(),
-            color = if (selected) colors.onAccent else colors.textPrimary,
+            color = textColor,
             maxLines = 1
         )
     }

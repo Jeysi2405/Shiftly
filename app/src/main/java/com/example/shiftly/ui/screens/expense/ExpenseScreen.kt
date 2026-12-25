@@ -479,6 +479,7 @@ fun ExpenseScreenContent(
                     item(key = "sheet_empty", contentType = "sheet_empty") {
                         Box(
                             modifier = Modifier
+                                .animateItem()
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
                         ) {
@@ -500,6 +501,7 @@ fun ExpenseScreenContent(
                         }
                         Column(
                             modifier = Modifier
+                                .animateItem()
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)

@@ -178,17 +178,20 @@ fun Modifier.shiftlyCardDepthOutline(
     shape: Shape = ShiftlyShapes.Card,
     variant: ShiftlyOutlineVariant = ShiftlyOutlineVariant.CARD
 ): Modifier {
+    if (variant == ShiftlyOutlineVariant.SHEET) return this
     val colors = ShiftlyColors.current
     val strokeWidth = 1.dp
     val outlineColor = if (colors.isDark) {
         when (variant) {
-            ShiftlyOutlineVariant.CARD, ShiftlyOutlineVariant.SHEET -> Color.White.copy(alpha = 0.11f)
+            ShiftlyOutlineVariant.CARD -> Color.White.copy(alpha = 0.11f)
             ShiftlyOutlineVariant.INPUT -> Color.White.copy(alpha = 0.09f)
+            ShiftlyOutlineVariant.SHEET -> Color.Transparent
         }
     } else {
         when (variant) {
-            ShiftlyOutlineVariant.CARD, ShiftlyOutlineVariant.SHEET -> Color(0xFF1A2233).copy(alpha = 0.11f)
+            ShiftlyOutlineVariant.CARD -> Color(0xFF1A2233).copy(alpha = 0.11f)
             ShiftlyOutlineVariant.INPUT -> Color(0xFF1A2233).copy(alpha = 0.09f)
+            ShiftlyOutlineVariant.SHEET -> Color.Transparent
         }
     }
     return this.border(width = strokeWidth, color = outlineColor, shape = shape)
@@ -1047,12 +1050,17 @@ fun ShiftlyProgressBar(
     height: Dp = 5.dp
 ) {
     val clampedTarget = progress.coerceIn(0f, 1f)
+    val reduceMotion = rememberReduceMotionEnabled()
     val animatedProgress by animateFloatAsState(
         targetValue = clampedTarget,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = if (reduceMotion) {
+            tween(0)
+        } else {
+            spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessLow
+            )
+        },
         label = "shiftlyProgress"
     )
     LinearProgressIndicator(

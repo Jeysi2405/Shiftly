@@ -1,6 +1,8 @@
 package com.example.shiftly.ui.screens.duties
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -65,7 +67,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyDirectionalSlideContent
 import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
+import com.example.shiftly.ui.components.ShiftlyPrivacyContent
+import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlySwipeAction
@@ -188,24 +193,29 @@ fun TimeBreakdownCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = if (balancesHidden) {
-                            AnnotatedString("$currencySymbol •••••")
-                        } else {
-                            buildHeroCurrencyAnnotatedString(
-                                formattedAmount = formatHomeCurrency(currencySymbol, displayedAmount),
-                                style = heroStyle,
-                                decimalColor = decimalColor
-                            )
-                        },
-                        style = heroStyle,
-                        color = earningsColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    val animatedDisplayedAmount = rememberAnimatedCurrencyAmount(displayedAmount)
+                    ShiftlyPrivacyContent(
+                        hidden = balancesHidden,
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = 10.dp)
-                    )
+                    ) { hidden ->
+                        Text(
+                            text = if (hidden) {
+                                AnnotatedString("$currencySymbol •••••")
+                            } else {
+                                buildHeroCurrencyAnnotatedString(
+                                    formattedAmount = formatHomeCurrency(currencySymbol, animatedDisplayedAmount),
+                                    style = heroStyle,
+                                    decimalColor = decimalColor
+                                )
+                            },
+                            style = heroStyle,
+                            color = earningsColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
                     if (onToggleNetDeductions != null) {
                         val haptics = rememberShiftlyHaptics()
@@ -980,82 +990,112 @@ fun ShiftCalendarCard(
                 }
             }
 
-            val daysInMonth = calendarLayout.days.size
-            val startOffset = calendarLayout.startOffset
+            ShiftlyDirectionalSlideContent(
+                targetState = displayedMonth,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(tween(200, easing = FastOutSlowInEasing))
+            ) { month ->
+                val monthLayout = remember(month) {
+                    val firstDayOfMonth = month.atDay(1)
+                    val offset = firstDayOfMonth.dayOfWeek.value - 1
+                    val daysCount = month.lengthOfMonth()
+                    val total = offset + daysCount
+                    val rows = (total + 6) / 7
+                    val dayList = List(daysCount) { idx -> month.atDay(idx + 1) }
+                    val epochs = LongArray(daysCount) { idx -> dayList[idx].toEpochDay() }
+                    CalendarMonthLayout(
+                        startOffset = offset,
+                        rowCount = rows,
+                        days = dayList,
+                        epochDays = epochs
+                    )
+                }
+                val daysInMonth = monthLayout.days.size
+                val startOffset = monthLayout.startOffset
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                for (row in 0 until calendarLayout.rowCount) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        for (col in 0..6) {
-                            val cellIndex = row * 7 + col
-                            val dayIdx = cellIndex - startOffset
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (row in 0 until monthLayout.rowCount) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            for (col in 0..6) {
+                                val cellIndex = row * 7 + col
+                                val dayIdx = cellIndex - startOffset
 
-                            if (dayIdx in 0 until daysInMonth) {
-                                val dayNumber = dayIdx + 1
-                                val cellDate = calendarLayout.days[dayIdx]
-                                val hasLoggedShift = loggedEpochDays.contains(calendarLayout.epochDays[dayIdx])
-                                val isToday = cellDate == today
-                                val cellDescription = cellDescriptions[dayIdx]
+                                if (dayIdx in 0 until daysInMonth) {
+                                    val dayNumber = dayIdx + 1
+                                    val cellDate = monthLayout.days[dayIdx]
+                                    val hasLoggedShift = loggedEpochDays.contains(monthLayout.epochDays[dayIdx])
+                                    val isToday = cellDate == today
+                                    val cellDescription = remember(cellDate, hasLoggedShift, isToday, fullDateFormatter) {
+                                        val base = cellDate.format(fullDateFormatter)
+                                        when {
+                                            isToday && hasLoggedShift -> "$base, today, shift logged"
+                                            isToday -> "$base, today"
+                                            hasLoggedShift -> "$base, shift logged"
+                                            else -> base
+                                        }
+                                    }
 
-                                val loggedFill = if (dayNumber <= 15) {
-                                    colors.azureAccent.copy(alpha = 0.16f)
-                                } else {
-                                    colors.mintBright.copy(alpha = 0.16f)
-                                }
-                                val dayTextColor = when {
-                                    isToday -> colors.onAccent
-                                    hasLoggedShift && dayNumber <= 15 -> colors.azureAccent
-                                    hasLoggedShift -> colors.mintTextOnSurface
-                                    else -> colors.textSecondary
-                                }
-                                val dayCircleBg = when {
-                                    isToday -> colors.azurePrimary
-                                    hasLoggedShift -> loggedFill
-                                    else -> Color.Transparent
-                                }
+                                    val loggedFill = if (dayNumber <= 15) {
+                                        colors.azureAccent.copy(alpha = 0.16f)
+                                    } else {
+                                        colors.mintBright.copy(alpha = 0.16f)
+                                    }
+                                    val dayTextColor = when {
+                                        isToday -> colors.onAccent
+                                        hasLoggedShift && dayNumber <= 15 -> colors.azureAccent
+                                        hasLoggedShift -> colors.mintTextOnSurface
+                                        else -> colors.textSecondary
+                                    }
+                                    val dayCircleBg = when {
+                                        isToday -> colors.azurePrimary
+                                        hasLoggedShift -> loggedFill
+                                        else -> Color.Transparent
+                                    }
 
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 44.dp)
-                                        .clip(CalendarCellShape)
-                                        .clickable { onSelectDate(cellDate) }
-                                        .semantics(mergeDescendants = true) {
-                                            contentDescription = cellDescription
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(CircleShape)
-                                            .background(dayCircleBg, CircleShape),
+                                            .weight(1f)
+                                            .heightIn(min = 44.dp)
+                                            .clip(CalendarCellShape)
+                                            .clickable { onSelectDate(cellDate) }
+                                            .semantics(mergeDescendants = true) {
+                                                contentDescription = cellDescription
+                                            },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(
-                                            text = dayNumber.toString(),
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = if (hasLoggedShift || isToday) {
-                                                    FontWeight.Bold
-                                                } else {
-                                                    FontWeight.Medium
-                                                },
-                                                fontSize = 13.sp
-                                            ).tabular(),
-                                            color = dayTextColor
-                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(dayCircleBg, CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = dayNumber.toString(),
+                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = if (hasLoggedShift || isToday) {
+                                                        FontWeight.Bold
+                                                    } else {
+                                                        FontWeight.Medium
+                                                    },
+                                                    fontSize = 13.sp
+                                                ).tabular(),
+                                                color = dayTextColor
+                                            )
+                                        }
                                     }
+                                } else {
+                                    Spacer(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(44.dp)
+                                    )
                                 }
-                            } else {
-                                Spacer(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(44.dp)
-                                )
                             }
                         }
                     }

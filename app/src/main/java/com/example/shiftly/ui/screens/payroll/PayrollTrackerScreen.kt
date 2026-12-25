@@ -1,5 +1,7 @@
 package com.example.shiftly.ui.screens.payroll
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -57,9 +60,12 @@ import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
+import com.example.shiftly.ui.components.ShiftlyPrivacyContent
+import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
+import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
@@ -348,72 +354,51 @@ fun PayrollTrackerScreen(
                                     fontSize = 32.sp,
                                     lineHeight = 38.sp
                                 ).tabular()
-                                if (balancesHidden) {
-                                    Text(
-                                        text = PAYROLL_MASKED_AMOUNT,
-                                        style = heroStyle,
-                                        color = colors.textPrimary,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                } else {
-                                    Text(
-                                        text = buildHeroCurrencyAnnotatedString(
-                                            formattedAmount = formatHomeCurrency(
-                                                state.currencySymbol,
-                                                state.accruedThirteenthMonth
+                                val animatedAccrued = rememberAnimatedCurrencyAmount(state.accruedThirteenthMonth)
+                                ShiftlyPrivacyContent(
+                                    hidden = balancesHidden,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 10.dp)
+                                ) { hidden ->
+                                    if (hidden) {
+                                        Text(
+                                            text = PAYROLL_MASKED_AMOUNT,
+                                            style = heroStyle,
+                                            color = colors.textPrimary,
+                                            maxLines = 1
+                                        )
+                                    } else {
+                                        Text(
+                                            text = buildHeroCurrencyAnnotatedString(
+                                                formattedAmount = formatHomeCurrency(
+                                                    state.currencySymbol,
+                                                    animatedAccrued
+                                                ),
+                                                style = heroStyle,
+                                                decimalColor = colors.textMuted
                                             ),
                                             style = heroStyle,
-                                            decimalColor = colors.textMuted
-                                        ),
-                                        style = heroStyle,
-                                        color = if (state.accruedThirteenthMonth > 0.004) colors.mintInk else colors.textPrimary,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(end = 10.dp)
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(colors.inputSurface, CircleShape)
-                                        .padding(3.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    listOf(true to "Basic", false to "Total").forEach { (isBasic, label) ->
-                                        val selected = state.useBasicPayOnly == isBasic
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(CircleShape)
-                                                .background(
-                                                    if (selected) colors.azurePrimary else Color.Transparent,
-                                                    CircleShape
-                                                )
-                                                .shiftlyPressClickable(role = Role.RadioButton) {
-                                                    if (!selected) {
-                                                        haptics.lightTick()
-                                                        viewModel.setUseBasicPayOnly(isBasic)
-                                                    }
-                                                }
-                                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = label,
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = GoogleSansFontFamily,
-                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                                    fontSize = 12.sp
-                                                ),
-                                                color = if (selected) colors.onAccent else colors.textSecondary,
-                                                maxLines = 1
-                                            )
-                                        }
+                                            color = if (state.accruedThirteenthMonth > 0.004) colors.mintInk else colors.textPrimary,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
+
+                                ShiftlySlidingSegmentedControl(
+                                    options = listOf(true, false),
+                                    selectedOption = state.useBasicPayOnly,
+                                    labelProvider = { isBasic -> if (isBasic) "Basic" else "Total" },
+                                    onSelect = { viewModel.setUseBasicPayOnly(it) },
+                                    height = 34.dp,
+                                    containerShape = CircleShape,
+                                    thumbShape = CircleShape,
+                                    withOutline = false,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.width(114.dp)
+                                )
                             }
 
                             Box(
@@ -688,6 +673,7 @@ fun PayrollTrackerScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .shiftlyCard(ShiftlyShapes.Card)
+                                    .animateContentSize(tween(220, easing = FastOutSlowInEasing))
                             ) {
                                 visibleMonths.forEachIndexed { idx, item ->
                                     Row(

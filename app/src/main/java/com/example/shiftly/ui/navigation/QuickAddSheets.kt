@@ -703,8 +703,22 @@ internal fun QuickAddSelectChip(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    val containerColor = if (selected) colors.azurePrimary else colors.inputSurface
-    val contentColor = if (selected) colors.onAccent else colors.textPrimary
+    val reduceMotion = rememberReduceMotionEnabled()
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) colors.azurePrimary else colors.inputSurface,
+        animationSpec = tween(if (reduceMotion) 0 else 160),
+        label = "quickAddChipBg"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) colors.onAccent else colors.textPrimary,
+        animationSpec = tween(if (reduceMotion) 0 else 160),
+        label = "quickAddChipText"
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (selected) colors.onAccent else colors.textSecondary,
+        animationSpec = tween(if (reduceMotion) 0 else 160),
+        label = "quickAddChipIcon"
+    )
     val subColor = if (selected) colors.onAccent.copy(alpha = 0.82f) else colors.textSecondary
 
     Row(
@@ -732,7 +746,7 @@ internal fun QuickAddSelectChip(
             Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                tint = if (selected) colors.onAccent else colors.textSecondary,
+                tint = iconColor,
                 modifier = Modifier.size(15.dp)
             )
         }

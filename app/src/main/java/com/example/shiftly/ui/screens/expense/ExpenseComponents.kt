@@ -3,6 +3,8 @@ package com.example.shiftly.ui.screens.expense
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -86,8 +88,10 @@ import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
+import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyDialogEntrance
 import com.example.shiftly.ui.components.shiftlyPressClickable
@@ -106,6 +110,7 @@ import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -225,9 +230,12 @@ fun ExpenseSummaryCard(
                 .clip(ShiftlyShapes.Card)
                 .shiftlyCardDepthOutline(ShiftlyShapes.Card)
         ) {
+            val reduceMotion = rememberReduceMotionEnabled()
+            val animatedMonthlyTotal = rememberAnimatedCurrencyAmount(monthlyTotal)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .animateContentSize(tween(200, easing = FastOutSlowInEasing))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -236,22 +244,24 @@ fun ExpenseSummaryCard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp
                 ).tabular()
-                if (balancesHidden) {
-                    Text(
-                        text = "•••••",
-                        style = heroStyle,
-                        color = amountColor
-                    )
-                } else {
-                    Text(
-                        text = buildHeroCurrencyAnnotatedString(
-                            formattedAmount = formatHomeCurrency(currencySymbol, monthlyTotal),
+                ShiftlyPrivacyContent(hidden = balancesHidden) { hidden ->
+                    if (hidden) {
+                        Text(
+                            text = "•••••",
                             style = heroStyle,
-                            decimalColor = decimalColor
-                        ),
-                        style = heroStyle,
-                        color = amountColor
-                    )
+                            color = amountColor
+                        )
+                    } else {
+                        Text(
+                            text = buildHeroCurrencyAnnotatedString(
+                                formattedAmount = formatHomeCurrency(currencySymbol, animatedMonthlyTotal),
+                                style = heroStyle,
+                                decimalColor = decimalColor
+                            ),
+                            style = heroStyle,
+                            color = amountColor
+                        )
+                    }
                 }
 
             if (categoryBreakdown.isNotEmpty()) {
@@ -265,9 +275,14 @@ fun ExpenseSummaryCard(
                 ) {
                     categoryBreakdown.forEach { item ->
                         if (item.fraction > 0f) {
+                            val animatedWeight by animateFloatAsState(
+                                targetValue = item.fraction.coerceAtLeast(0.05f),
+                                animationSpec = tween(if (reduceMotion) 0 else 320, easing = FastOutSlowInEasing),
+                                label = "expenseCategoryBarWeight"
+                            )
                             Box(
                                 modifier = Modifier
-                                    .weight(item.fraction.coerceAtLeast(0.05f))
+                                    .weight(animatedWeight.coerceAtLeast(0.01f))
                                     .fillMaxHeight()
                                     .clip(ExpensePillShape)
                                     .background(categoryAccentColor(item.category, colors))
@@ -288,13 +303,20 @@ fun ExpenseSummaryCard(
                         val accentColor = categoryAccentColor(item.category, colors)
                         val isActive = selectedCategory.equals(item.category, ignoreCase = true)
                         val amountText = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, item.totalAmount)
+                        val pillBg by animateColorAsState(
+                            targetValue = if (isActive) accentColor.copy(alpha = 0.16f) else colors.inputSurface,
+                            animationSpec = tween(if (reduceMotion) 0 else 160),
+                            label = "expenseLegendBg"
+                        )
+                        val pillText by animateColorAsState(
+                            targetValue = if (isActive) accentColor else colors.textSecondary,
+                            animationSpec = tween(if (reduceMotion) 0 else 160),
+                            label = "expenseLegendText"
+                        )
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(
-                                    color = if (isActive) accentColor.copy(alpha = 0.16f) else colors.inputSurface,
-                                    shape = CircleShape
-                                )
+                                .background(color = pillBg, shape = CircleShape)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     if (isActive) onSelectCategory("All") else onSelectCategory(item.category)
@@ -309,7 +331,7 @@ fun ExpenseSummaryCard(
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = 12.sp
                                 ).tabular(),
-                                color = if (isActive) accentColor else colors.textSecondary,
+                                color = pillText,
                                 maxLines = 1
                             )
                         }

@@ -1,6 +1,8 @@
 package com.example.shiftly.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -343,7 +345,11 @@ fun NotificationInboxBottomSheet(
                             key = { _, item -> item.id },
                             contentType = { _, _ -> "inbox_notification" }
                         ) { index, item ->
-                            Column(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier
+                                    .animateItem()
+                                    .fillMaxWidth()
+                            ) {
                                 ShiftlySwipeActionRow(
                                     shape = RectangleShape,
                                     endToStartAction = ShiftlySwipeAction(
@@ -507,6 +513,7 @@ fun NotificationHeadsUpBanner(
         onDismiss(active.id)
     }
 
+    val reduceMotion = rememberReduceMotionEnabled()
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -514,7 +521,19 @@ fun NotificationHeadsUpBanner(
             .padding(top = 8.dp, start = 16.dp, end = 16.dp),
         contentAlignment = Alignment.TopCenter
     ) {
-        if (notification != null) {
+        AnimatedVisibility(
+            visible = notification != null,
+            enter = if (reduceMotion) {
+                fadeIn(tween(0))
+            } else {
+                slideInVertically(tween(240, easing = FastOutSlowInEasing)) { -it } + fadeIn(tween(200))
+            },
+            exit = if (reduceMotion) {
+                fadeOut(tween(0))
+            } else {
+                slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { -it } + fadeOut(tween(150))
+            }
+        ) {
             val item = displayedItem
             if (item != null) {
                 key(item.id) {

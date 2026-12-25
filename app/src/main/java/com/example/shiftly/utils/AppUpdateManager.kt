@@ -111,8 +111,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.19",
+            versionName = "4.7.20",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added smooth sliding pill indicators across IOU, Split Bill, 13th Month, and Settings theme switches",
+                "Added smooth list item animations when adding, deleting, or filtering across Activity, Expenses, Recurring Bills, Split Bill, Work Shift, and Notifications",
+                "Added animated currency totals and smooth balance hide/show transitions across Home, Wallets, Work Shift, Expenses, and 13th Month",
+                "Added directional month slide animations on the Work Shift calendar, animated category bars, smooth chip color transitions, and slide-down notification banners",
+                "Removed outer outlines from all bottom sheets for a cleaner look"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.19",
+            publishedDate = "",
             changes = listOf(
                 "Upgraded Add & Edit IOU with a unified amount and person card, 1-tap due-date shortcuts, and a collapsible note",
                 "Streamlined Split Bill creation with quick presets, a unified amount and label card, and instant 1-tap paid toggles with Undo",

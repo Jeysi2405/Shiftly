@@ -1,6 +1,8 @@
 package com.example.shiftly.ui.screens.loans
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -309,6 +311,7 @@ internal fun InstallmentLoanSummaryCard(
         modifier = Modifier
             .fillMaxWidth()
             .shiftlyCard(ShiftlyShapes.Card)
+            .animateContentSize(tween(200, easing = FastOutSlowInEasing))
     ) {
         Column(
             modifier = Modifier

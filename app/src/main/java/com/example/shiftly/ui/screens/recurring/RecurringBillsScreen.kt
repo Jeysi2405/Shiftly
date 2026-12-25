@@ -259,27 +259,31 @@ fun RecurringBillsScreenContent(
             } else {
                 if (state.unpaidBills.isNotEmpty()) {
                     item(key = "unpaid_section", contentType = "bill_group") {
-                        RecurringBillsGroupSection(
-                            header = "Due this month",
-                            items = state.unpaidBills,
-                            currencySymbol = state.currencySymbol,
-                            balancesHidden = state.balancesHidden,
-                            onItemClick = { onEditBillClick(it.entity) },
-                            onMarkPaidClick = onMarkPaidClick
-                        )
+                        Box(modifier = Modifier.animateItem().fillMaxWidth()) {
+                            RecurringBillsGroupSection(
+                                header = "Due this month",
+                                items = state.unpaidBills,
+                                currencySymbol = state.currencySymbol,
+                                balancesHidden = state.balancesHidden,
+                                onItemClick = { onEditBillClick(it.entity) },
+                                onMarkPaidClick = onMarkPaidClick
+                            )
+                        }
                     }
                 }
 
                 if (state.paidBills.isNotEmpty()) {
                     item(key = "paid_section", contentType = "bill_group") {
-                        RecurringBillsGroupSection(
-                            header = "Paid this month",
-                            items = state.paidBills,
-                            currencySymbol = state.currencySymbol,
-                            balancesHidden = state.balancesHidden,
-                            onItemClick = { onEditBillClick(it.entity) },
-                            onMarkPaidClick = onMarkPaidClick
-                        )
+                        Box(modifier = Modifier.animateItem().fillMaxWidth()) {
+                            RecurringBillsGroupSection(
+                                header = "Paid this month",
+                                items = state.paidBills,
+                                currencySymbol = state.currencySymbol,
+                                balancesHidden = state.balancesHidden,
+                                onItemClick = { onEditBillClick(it.entity) },
+                                onMarkPaidClick = onMarkPaidClick
+                            )
+                        }
                     }
                 }
             }

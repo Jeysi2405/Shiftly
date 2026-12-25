@@ -552,7 +552,11 @@ fun RecentActivityScreenContent(
 
             if (state.groups.isEmpty()) {
                 item(key = "empty_state", contentType = "empty_state") {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    ) {
                         if (state.totalCount == 0) {
                             RecentActivityEmptyState(
                                 title = "No activity yet",
@@ -580,6 +584,7 @@ fun RecentActivityScreenContent(
                 ) { group ->
                     Column(
                         modifier = Modifier
+                            .animateItem()
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)

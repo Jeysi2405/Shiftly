@@ -421,7 +421,9 @@ fun SplitBillScreenContent(
 
             if (groupedByDay.isEmpty()) {
                 item(key = "sheet_empty", contentType = "sheet_empty") {
-                    SplitBillEmptyCard(onAddSplit = onOpenNewSplit)
+                    Box(modifier = Modifier.animateItem().fillMaxWidth()) {
+                        SplitBillEmptyCard(onAddSplit = onOpenNewSplit)
+                    }
                 }
             } else {
                 items(
@@ -433,7 +435,9 @@ fun SplitBillScreenContent(
                         date.format(dayHeaderFormatter)
                     }
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .animateItem()
+                            .fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(

@@ -1,5 +1,7 @@
 package com.example.shiftly.ui.screens.splitbill
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
@@ -71,6 +73,7 @@ import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetHeader
+import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.icons.PhosphorIcons
@@ -381,6 +384,7 @@ fun NewSplitBillSheetContent(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // 1-tap quick bill presets
+            val reduceMotion = rememberReduceMotionEnabled()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -391,14 +395,21 @@ fun NewSplitBillSheetContent(
                 QUICK_SPLIT_LABELS.forEach { preset ->
                     val isMatched = titleInput.trim().equals(preset, ignoreCase = true)
                     val chipShape = RoundedCornerShape(10.dp)
+                    val chipBg by animateColorAsState(
+                        targetValue = if (isMatched) colors.azurePrimary else flatFill,
+                        animationSpec = tween(if (reduceMotion) 0 else 160),
+                        label = "splitPresetBg"
+                    )
+                    val chipText by animateColorAsState(
+                        targetValue = if (isMatched) colors.onAccent else colors.textPrimary,
+                        animationSpec = tween(if (reduceMotion) 0 else 160),
+                        label = "splitPresetText"
+                    )
                     Box(
                         modifier = Modifier
                             .heightIn(min = 34.dp)
                             .clip(chipShape)
-                            .background(
-                                if (isMatched) colors.azurePrimary else flatFill,
-                                chipShape
-                            )
+                            .background(chipBg, chipShape)
                             .then(
                                 if (isMatched) Modifier else Modifier.shiftlyCardDepthOutline(chipShape, ShiftlyOutlineVariant.INPUT)
                             )
@@ -416,7 +427,7 @@ fun NewSplitBillSheetContent(
                                 fontWeight = if (isMatched) FontWeight.SemiBold else FontWeight.Medium,
                                 fontSize = 12.sp
                             ),
-                            color = if (isMatched) colors.onAccent else colors.textPrimary,
+                            color = chipText,
                             maxLines = 1
                         )
                     }
@@ -424,50 +435,20 @@ fun NewSplitBillSheetContent(
             }
 
             // Equal | Custom mode toggle
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(ShiftlyShapes.Control)
-                    .background(flatFill, ShiftlyShapes.Control)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                listOf(false to "Equal split", true to "Custom shares").forEach { (custom, label) ->
-                    val selected = isCustomMode == custom
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 38.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(
-                                if (selected) colors.azurePrimary else Color.Transparent,
-                                RoundedCornerShape(9.dp)
-                            )
-                            .shiftlyPressClickable(role = Role.RadioButton) {
-                                if (!selected) {
-                                    haptics.lightTick()
-                                    if (custom && equalTotalAmount > 0.0 && customAmounts.all { it.isBlank() }) {
-                                        val eq = SplitBillMath.distributeEqualShares(equalTotalAmount, personCount)
-                                        customAmounts = eq.map { ShiftlyFormatters.formatEditableDecimal(it) }
-                                    }
-                                    isCustomMode = custom
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                fontSize = 13.sp
-                            ),
-                            color = if (selected) colors.onAccent else colors.textSecondary
-                        )
+            ShiftlySlidingSegmentedControl(
+                options = listOf(false, true),
+                selectedOption = isCustomMode,
+                labelProvider = { custom -> if (custom) "Custom shares" else "Equal split" },
+                onSelect = { custom ->
+                    if (custom && equalTotalAmount > 0.0 && customAmounts.all { it.isBlank() }) {
+                        val eq = SplitBillMath.distributeEqualShares(equalTotalAmount, personCount)
+                        customAmounts = eq.map { ShiftlyFormatters.formatEditableDecimal(it) }
                     }
-                }
-            }
+                    isCustomMode = custom
+                },
+                height = 44.dp,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             if (!isCustomMode) {
                 // Unified thin-outlined Hero Amount + Bill Label card
@@ -1086,6 +1067,7 @@ fun SplitBillLogItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .shiftlyCard(shape = ShiftlyShapes.Card)
+            .animateContentSize(tween(200, easing = FastOutSlowInEasing))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

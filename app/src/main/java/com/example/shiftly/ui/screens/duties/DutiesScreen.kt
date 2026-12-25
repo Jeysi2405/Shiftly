@@ -527,6 +527,7 @@ fun DutiesScreenContent(
                     item(key = "sheet_empty", contentType = "sheet_empty") {
                         Box(
                             modifier = Modifier
+                                .animateItem()
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
                         ) {
@@ -541,6 +542,7 @@ fun DutiesScreenContent(
                     ) { idx, shift ->
                         Box(
                             modifier = Modifier
+                                .animateItem()
                                 .fillMaxWidth()
                                 .padding(
                                     start = 16.dp,

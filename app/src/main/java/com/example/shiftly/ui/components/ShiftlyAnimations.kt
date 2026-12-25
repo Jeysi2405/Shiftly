@@ -1,0 +1,262 @@
+package com.example.shiftly.ui.components
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
+import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyShapes
+import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
+import com.example.shiftly.ui.theme.rememberShiftlyHaptics
+
+/**
+ * Flat segmented switcher with a smooth spring-sliding active pill.
+ * Respects Android's system Reduce Motion setting.
+ */
+@Composable
+fun <T> ShiftlySlidingSegmentedControl(
+    options: List<T>,
+    selectedOption: T,
+    labelProvider: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    iconProvider: ((T, Boolean) -> ImageVector?)? = null,
+    height: Dp = 44.dp,
+    containerShape: Shape = ShiftlyShapes.Control,
+    thumbShape: Shape = RoundedCornerShape(9.dp),
+    withOutline: Boolean = true,
+    fontSize: TextUnit = 13.sp
+) {
+    if (options.isEmpty()) return
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
+    val selectedIndex = options.indexOf(selectedOption).coerceAtLeast(0)
+
+    BoxWithConstraints(
+        modifier = modifier
+            .height(height)
+            .clip(containerShape)
+            .background(colors.inputSurface, containerShape)
+            .then(
+                if (withOutline) {
+                    Modifier.shiftlyCardDepthOutline(containerShape, ShiftlyOutlineVariant.INPUT)
+                } else {
+                    Modifier
+                }
+            )
+            .padding(3.dp)
+            .selectableGroup()
+    ) {
+        val slotWidth = maxWidth / options.size
+        val thumbOffsetX by animateDpAsState(
+            targetValue = slotWidth * selectedIndex,
+            animationSpec = if (reduceMotion) {
+                tween(0)
+            } else {
+                spring(dampingRatio = 0.82f, stiffness = 520f)
+            },
+            label = "shiftlySegmentedThumb"
+        )
+
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffsetX)
+                .width(slotWidth)
+                .fillMaxHeight()
+                .clip(thumbShape)
+                .background(colors.azurePrimary, thumbShape)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEach { option ->
+                val isSelected = option == selectedOption
+                val contentColor by animateColorAsState(
+                    targetValue = if (isSelected) colors.onAccent else colors.textSecondary,
+                    animationSpec = tween(durationMillis = if (reduceMotion) 0 else 160),
+                    label = "shiftlySegmentedTextColor"
+                )
+                val icon = iconProvider?.invoke(option, isSelected)
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(thumbShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.RadioButton
+                        ) {
+                            if (!isSelected) {
+                                haptics.lightTick()
+                                onSelect(option)
+                            }
+                        }
+                        .padding(horizontal = 6.dp)
+                        .semantics(mergeDescendants = true) { selected = isSelected },
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (icon != null) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    Text(
+                        text = labelProvider(option),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = fontSize
+                        ),
+                        color = contentColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Smoothly animates hero monetary amounts when values or active periods change.
+ */
+@Composable
+fun rememberAnimatedCurrencyAmount(
+    targetAmount: Double,
+    durationMs: Int = 320
+): Double {
+    val reduceMotion = rememberReduceMotionEnabled()
+    val safeTarget = if (targetAmount.isFinite()) targetAmount else 0.0
+    if (reduceMotion) return safeTarget
+    val animated by animateFloatAsState(
+        targetValue = safeTarget.toFloat(),
+        animationSpec = tween(durationMillis = durationMs, easing = FastOutSlowInEasing),
+        label = "shiftlyAnimatedAmount"
+    )
+    return if (kotlin.math.abs(animated.toDouble() - safeTarget) < 0.005) {
+        safeTarget
+    } else {
+        animated.toDouble()
+    }
+}
+
+/**
+ * Smooth crossfade + subtle scale when toggling balance privacy (`••••`).
+ */
+@Composable
+fun ShiftlyPrivacyContent(
+    hidden: Boolean,
+    modifier: Modifier = Modifier,
+    contentAlignment: Alignment = Alignment.CenterStart,
+    content: @Composable (isHidden: Boolean) -> Unit
+) {
+    val reduceMotion = rememberReduceMotionEnabled()
+    AnimatedContent(
+        targetState = hidden,
+        transitionSpec = {
+            if (reduceMotion) {
+                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+            } else {
+                (fadeIn(tween(170, easing = FastOutSlowInEasing)) +
+                    scaleIn(initialScale = 0.96f, animationSpec = tween(170))) togetherWith
+                    (fadeOut(tween(120)) +
+                        scaleOut(targetScale = 0.96f, animationSpec = tween(120)))
+            }
+        },
+        contentAlignment = contentAlignment,
+        modifier = modifier,
+        label = "shiftlyPrivacyReveal"
+    ) { isHidden ->
+        content(isHidden)
+    }
+}
+
+/**
+ * Smooth horizontal directional slide + fade for switching months/years.
+ */
+@Composable
+fun <T : Comparable<T>> ShiftlyDirectionalSlideContent(
+    targetState: T,
+    modifier: Modifier = Modifier,
+    content: @Composable (T) -> Unit
+) {
+    val reduceMotion = rememberReduceMotionEnabled()
+    AnimatedContent(
+        targetState = targetState,
+        transitionSpec = {
+            if (reduceMotion) {
+                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+            } else {
+                val forward = targetState >= initialState
+                val enterOffset: (Int) -> Int = { if (forward) it / 8 else -it / 8 }
+                val exitOffset: (Int) -> Int = { if (forward) -it / 10 else it / 10 }
+                (fadeIn(tween(190, easing = FastOutSlowInEasing)) +
+                    slideInHorizontally(tween(210, easing = FastOutSlowInEasing), enterOffset)) togetherWith
+                    (fadeOut(tween(130)) +
+                        slideOutHorizontally(tween(150), exitOffset))
+            }
+        },
+        modifier = modifier,
+        label = "shiftlyMonthSlide"
+    ) { state ->
+        content(state)
+    }
+}

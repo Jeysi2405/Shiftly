@@ -83,10 +83,12 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
+import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
@@ -238,21 +240,24 @@ fun WalletsScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 16.dp)
                         ) {
-                            Text(
-                                text = if (state.balancesHidden) {
-                                    AnnotatedString(maskedText)
-                                } else {
-                                    buildHeroCurrencyAnnotatedString(
-                                        formattedAmount = formatHomeCurrency(cleanSymbol, state.totalBalance),
-                                        style = heroStyle,
-                                        decimalColor = colors.textMuted
-                                    )
-                                },
-                                style = heroStyle,
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            val animatedTotalBalance = rememberAnimatedCurrencyAmount(state.totalBalance)
+                            ShiftlyPrivacyContent(hidden = state.balancesHidden) { hidden ->
+                                Text(
+                                    text = if (hidden) {
+                                        AnnotatedString(maskedText)
+                                    } else {
+                                        buildHeroCurrencyAnnotatedString(
+                                            formattedAmount = formatHomeCurrency(cleanSymbol, animatedTotalBalance),
+                                            style = heroStyle,
+                                            decimalColor = colors.textMuted
+                                        )
+                                    },
+                                    style = heroStyle,
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
 
                         if (state.accounts.size >= 2) {

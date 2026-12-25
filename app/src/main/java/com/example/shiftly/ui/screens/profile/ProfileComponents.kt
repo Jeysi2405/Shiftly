@@ -74,6 +74,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
@@ -160,62 +161,24 @@ fun SettingsAppearanceCard(
             )
         }
 
-        // Direct 1-tap theme selector
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(ShiftlyShapes.Control)
-                .background(colors.inputSurface, ShiftlyShapes.Control)
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            AppThemeMode.entries.forEach { mode ->
-                val isSelected = mode == selectedMode
-                val icon = when (mode) {
+        // Direct 1-tap theme selector with sliding active pill
+        ShiftlySlidingSegmentedControl(
+            options = AppThemeMode.entries,
+            selectedOption = selectedMode,
+            labelProvider = { it.label },
+            iconProvider = { mode, isSelected ->
+                when (mode) {
                     AppThemeMode.DARK -> if (isSelected) PhosphorIcons.DarkModeFill else PhosphorIcons.DarkMode
                     AppThemeMode.LIGHT -> if (isSelected) PhosphorIcons.LightModeFill else PhosphorIcons.LightMode
                     AppThemeMode.SYSTEM -> if (isSelected) PhosphorIcons.BrightnessAutoFill else PhosphorIcons.BrightnessAuto
                 }
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 38.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(
-                            color = if (isSelected) colors.azurePrimary else Color.Transparent,
-                            shape = RoundedCornerShape(9.dp)
-                        )
-                        .shiftlyPressClickable(role = Role.RadioButton) {
-                            if (!isSelected) {
-                                haptics.lightTick()
-                                onSelectMode(mode)
-                            }
-                        }
-                        .padding(horizontal = 8.dp, vertical = 7.dp)
-                        .semantics { selected = isSelected },
-                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (isSelected) colors.onAccent else colors.iconNeutral,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = mode.label,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 12.sp
-                        ),
-                        color = if (isSelected) colors.onAccent else colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
+            },
+            onSelect = onSelectMode,
+            height = 42.dp,
+            withOutline = false,
+            fontSize = 12.sp,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
