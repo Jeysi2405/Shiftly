@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -93,6 +94,9 @@ import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
+import com.example.shiftly.ui.components.ShiftlySwipeAction
+import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
@@ -164,7 +168,8 @@ private fun notificationIconFor(type: InAppNotificationType): ImageVector = when
 }
 
 /**
- * Smoked dark glass ModalBottomSheet (24dp top radii, 94–96% frosted opacity) for Notifications.
+ * Clean, flat bottom sheet for in-app notifications with a unified thin-outlined list,
+ * unboxed icons, tap-to-open navigation, and swipe-to-dismiss.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -179,47 +184,40 @@ fun NotificationInboxBottomSheet(
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
+    val unreadCount = remember(notifications) { notifications.count { !it.isRead } }
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.08f)
+    }
+    val listCardShape = RoundedCornerShape(18.dp)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
+        scrollable = false,
+        horizontalPadding = 0.dp,
+        topPadding = 12.dp,
+        bottomPadding = 0.dp,
+        verticalSpacing = 0.dp
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
+                .padding(bottom = 20.dp)
         ) {
-            Column(
+            // Clean header
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
                         text = "Notifications",
@@ -227,144 +225,174 @@ fun NotificationInboxBottomSheet(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
-                            lineHeight = 26.sp
+                            lineHeight = 24.sp
                         ),
                         color = colors.textPrimary,
                         modifier = Modifier.semantics { heading() }
                     )
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        if (notifications.isNotEmpty()) {
-                            val clearInteraction = remember { MutableInteractionSource() }
-                            Box(
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.inputSurface, CircleShape)
-                                    .shiftlyPressEffect(clearInteraction)
-                                    .clickable(
-                                        interactionSource = clearInteraction,
-                                        indication = null,
-                                        role = Role.Button
-                                    ) {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onClearAll()
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Clear all",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.sp
-                                    ),
-                                    color = colors.textSecondaryStrong
-                                )
-                            }
-                        }
-                        IconButton(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onDismiss()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            ShiftlyAnimatedIcon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Close",
-                                tint = colors.iconNeutral,
-                                animateOnMount = true,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                    if (unreadCount > 0) {
+                        Text(
+                            text = if (unreadCount == 1) "1 unread" else "$unreadCount unread",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ).tabular(),
+                            color = colors.azureAccent
+                        )
                     }
                 }
 
-                if (notifications.isEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 36.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    if (notifications.isNotEmpty()) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape),
+                                .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onClearAll()
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            ShiftlyAnimatedIcon(
-                                imageVector = PhosphorIcons.Check,
-                                contentDescription = null,
-                                tint = colors.iconNeutral,
-                                animateOnMount = true,
-                                modifier = Modifier.size(22.dp)
+                            Text(
+                                text = "Clear all",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary
                             )
                         }
-                        Text(
-                            text = "All caught up",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp
-                            ),
-                            color = colors.textPrimary,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = "You have no new reminders or alerts.",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textMuted,
-                            textAlign = TextAlign.Center
+                    }
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            onDismiss()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        ShiftlyAnimatedIcon(
+                            imageVector = PhosphorIcons.Close,
+                            contentDescription = "Close",
+                            tint = colors.iconNeutral,
+                            animateOnMount = true,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
-                } else {
+                }
+            }
+
+            if (notifications.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 38.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ShiftlyAnimatedIcon(
+                        imageVector = PhosphorIcons.NotificationsNone,
+                        contentDescription = null,
+                        tint = colors.textMuted,
+                        animateOnMount = true,
+                        modifier = Modifier.size(26.dp)
+                    )
+                    Text(
+                        text = "All caught up",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp
+                        ),
+                        color = colors.textPrimary,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "Shift, bill, loan, and IOU reminders will appear here.",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        ),
+                        color = colors.textMuted,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .clip(listCardShape)
+                        .background(colors.inputSurface, listCardShape)
+                        .shiftlyCardDepthOutline(listCardShape, ShiftlyOutlineVariant.CARD)
+                ) {
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 420.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .heightIn(max = 420.dp)
                     ) {
                         itemsIndexed(
                             items = notifications,
                             key = { _, item -> item.id },
                             contentType = { _, _ -> "inbox_notification" }
-                        ) { _, item ->
-                            com.example.shiftly.ui.components.ShiftlySwipeActionRow(
-                                shape = RoundedCornerShape(16.dp),
-                                endToStartAction = com.example.shiftly.ui.components.ShiftlySwipeAction(
-                                    imageVector = PhosphorIcons.Close,
-                                    label = "Dismiss",
-                                    backgroundColor = colors.coralBright,
-                                    onTrigger = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onDismissItem(item)
-                                    }
-                                )
-                            ) {
-                                NotificationSheetItem(
-                                    item = item,
-                                    locale = locale,
-                                    referenceTimeMillis = referenceTimeMillis,
-                                    onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onItemClick(item)
-                                    }
-                                )
+                        ) { index, item ->
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                ShiftlySwipeActionRow(
+                                    shape = RectangleShape,
+                                    endToStartAction = ShiftlySwipeAction(
+                                        imageVector = PhosphorIcons.Close,
+                                        label = "Dismiss",
+                                        backgroundColor = colors.coralBright,
+                                        onTrigger = {
+                                            haptics.lightTick()
+                                            onDismissItem(item)
+                                        }
+                                    )
+                                ) {
+                                    NotificationSheetItem(
+                                        item = item,
+                                        locale = locale,
+                                        referenceTimeMillis = referenceTimeMillis,
+                                        onClick = {
+                                            haptics.lightTick()
+                                            onItemClick(item)
+                                        }
+                                    )
+                                }
+                                if (index < notifications.lastIndex) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 48.dp, end = 16.dp)
+                                            .height(1.dp)
+                                            .background(dividerColor)
+                                    )
+                                }
                             }
                         }
                     }
                 }
+
+                Text(
+                    text = "Tap to open · Swipe left to dismiss",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 12.sp
+                    ),
+                    color = colors.textMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, start = 20.dp, end = 20.dp)
+                )
             }
         }
     }
@@ -379,6 +407,7 @@ private fun NotificationSheetItem(
 ) {
     val colors = ShiftlyColors.current
     val iconVector = notificationIconFor(item.type)
+    val isUnread = !item.isRead
     val timeLabel = remember(item.timestampMillis, referenceTimeMillis, locale) {
         formatNotificationTime(
             timestampMillis = item.timestampMillis,
@@ -390,33 +419,21 @@ private fun NotificationSheetItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 60.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.inputSurface, RoundedCornerShape(14.dp))
-            .shiftlyCardDepthOutline(RoundedCornerShape(14.dp), ShiftlyOutlineVariant.INPUT)
+            .background(colors.inputSurface)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Box(
+        ShiftlyAnimatedIcon(
+            imageVector = iconVector,
+            contentDescription = null,
+            tint = if (isUnread) colors.azureAccent else colors.iconNeutral,
+            animateOnMount = true,
             modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(
-                    if (!item.isRead) colors.azureAccent.copy(alpha = 0.14f) else colors.inputSurface,
-                    RoundedCornerShape(10.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            ShiftlyAnimatedIcon(
-                imageVector = iconVector,
-                contentDescription = null,
-                tint = colors.iconNeutral,
-                animateOnMount = true,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+                .padding(top = 1.dp)
+                .size(20.dp)
+        )
 
         Column(
             modifier = Modifier.weight(1f),
@@ -431,10 +448,11 @@ private fun NotificationSheetItem(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontWeight = if (!item.isRead) FontWeight.Bold else FontWeight.SemiBold,
-                        fontSize = 14.sp
+                        fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Medium,
+                        fontSize = 14.sp,
+                        lineHeight = 19.sp
                     ),
-                    color = colors.textPrimary,
+                    color = if (isUnread) colors.textPrimary else colors.textSecondaryStrong,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -445,10 +463,10 @@ private fun NotificationSheetItem(
                         text = timeLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = GoogleSansFontFamily,
-                            fontWeight = if (!item.isRead) FontWeight.SemiBold else FontWeight.Medium,
+                            fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Normal,
                             fontSize = 12.sp
                         ).tabular(),
-                        color = if (!item.isRead) colors.azureAccent else colors.textMuted
+                        color = if (isUnread) colors.azureAccent else colors.textMuted
                     )
                 }
             }
@@ -459,7 +477,7 @@ private fun NotificationSheetItem(
                     fontSize = 13.sp,
                     lineHeight = 18.sp
                 ),
-                color = colors.textSecondary,
+                color = if (isUnread) colors.textSecondary else colors.textMuted,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -587,7 +605,7 @@ private fun NotificationHeadsUpCard(
                 ShiftlyAnimatedIcon(
                     imageVector = iconVector,
                     contentDescription = null,
-                    tint = colors.iconNeutral,
+                    tint = colors.azureAccent,
                     animateOnMount = true,
                     modifier = Modifier.size(20.dp)
                 )
@@ -620,10 +638,9 @@ private fun NotificationHeadsUpCard(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp,
-                                    letterSpacing = 0.5.sp
+                                    fontSize = 12.sp
                                 ).tabular(),
-                                color = colors.textSecondaryStrong
+                                color = colors.textMuted
                             )
                         }
                     }

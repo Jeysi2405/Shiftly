@@ -249,6 +249,11 @@ fun RecurringBillsScreenContent(
                             color = colors.textPrimary,
                             textAlign = TextAlign.Center
                         )
+                        ShiftlyTopBarActionPill(
+                            label = "Add bill",
+                            leadingIcon = PhosphorIcons.Add,
+                            onClick = onAddBillClick
+                        )
                     }
                 }
             } else {

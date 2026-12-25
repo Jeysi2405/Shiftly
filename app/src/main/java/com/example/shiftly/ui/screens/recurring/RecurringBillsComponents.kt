@@ -1,7 +1,13 @@
 package com.example.shiftly.ui.screens.recurring
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,13 +54,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.RecurringBillEntity
+import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
+import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
-import com.example.shiftly.ui.screens.expense.CategoryPromptSheet
+import com.example.shiftly.ui.screens.expense.categoryDisplayLabel
 import com.example.shiftly.ui.screens.expense.categoryMaterialIcon
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.loans.LoanDueDayPickerDialog
 import com.example.shiftly.ui.screens.loans.formatOrdinalDayOfMonth
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -61,9 +73,6 @@ import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.math.BigDecimal
 import java.math.RoundingMode
-import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
-import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private fun formatBillEditableAmount(value: Double): String {
     if (!value.isFinite() || value == 0.0) return ""
@@ -349,6 +358,23 @@ fun RecurringBillRowItem(
     }
 }
 
+private data class QuickBillTemplate(
+    val title: String,
+    val category: String
+)
+
+private val QUICK_BILL_TEMPLATES = listOf(
+    QuickBillTemplate("Rent", "Rent"),
+    QuickBillTemplate("Wi-Fi", "Internet"),
+    QuickBillTemplate("Electricity", "Utilities"),
+    QuickBillTemplate("Water", "Utilities"),
+    QuickBillTemplate("Phone", "Bills"),
+    QuickBillTemplate("Netflix", "Subscriptions"),
+    QuickBillTemplate("Spotify", "Subscriptions")
+)
+
+private val QUICK_DUE_DAYS = listOf(1, 5, 15, 20, 30)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEditRecurringBillSheet(
@@ -365,6 +391,11 @@ fun AddEditRecurringBillSheet(
     val sheetBg = colors.sheetSurface
     val flatFill = colors.inputSurface
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
+    val dividerColor = if (colors.isDark) {
+        Color.White.copy(alpha = 0.08f)
+    } else {
+        Color(0xFF1A2233).copy(alpha = 0.09f)
+    }
 
     var titleText by remember(editingBill) { mutableStateOf(editingBill?.title.orEmpty()) }
     var amountText by remember(editingBill) {
@@ -377,8 +408,9 @@ fun AddEditRecurringBillSheet(
         mutableIntStateOf((editingBill?.dueDayOfMonth ?: 1).coerceIn(1, 31))
     }
     var noteText by remember(editingBill) { mutableStateOf(editingBill?.note.orEmpty()) }
-
-    var showCategoryPicker by remember { mutableStateOf(false) }
+    var showNoteField by remember(editingBill) {
+        mutableStateOf(!editingBill?.note.isNullOrBlank())
+    }
     var showDueDayPicker by remember { mutableStateOf(false) }
 
     val parsedAmount = remember(amountText) {
@@ -387,12 +419,18 @@ fun AddEditRecurringBillSheet(
         } ?: 0.0
     }
     val isValid = titleText.trim().isNotEmpty() && parsedAmount > 0.0
-    val clueText = when {
-        titleText.trim().isEmpty() && parsedAmount <= 0.0 -> "Enter a bill name and amount to save."
-        titleText.trim().isEmpty() -> "Enter a bill name."
-        parsedAmount <= 0.0 -> "Enter an amount greater than 0."
-        else -> null
-    }
+    val isCustomDueDay = dueDayOfMonth !in QUICK_DUE_DAYS
+
+    val heroAmountStyle = MaterialTheme.typography.displaySmall.copy(
+        fontFamily = GoogleSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 32.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-0.5).sp,
+        fontFeatureSettings = "tnum",
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        color = colors.textPrimary
+    )
 
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
@@ -403,9 +441,8 @@ fun AddEditRecurringBillSheet(
         bottomPadding = 0.dp,
         verticalSpacing = 0.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -414,7 +451,7 @@ fun AddEditRecurringBillSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (editingBill == null) "Add recurring bill" else "Edit recurring bill",
+                    text = if (editingBill == null) "Add bill" else "Edit bill",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
@@ -462,187 +499,358 @@ fun AddEditRecurringBillSheet(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                RecurringFlatField(
-                    label = "Bill name",
-                    value = titleText,
-                    onValueChange = { titleText = it },
-                    placeholder = "e.g. Wi-Fi, Rent, Electricity",
-                    fillColor = flatFill,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-                )
-
-                RecurringFlatField(
-                    label = "Amount",
-                    value = amountText,
-                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                    placeholder = "0",
-                    prefix = cleanSymbol,
-                    fillColor = flatFill,
-                    tabular = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    // Category selector matching shared 2-col CategoryPromptSheet (no trailing arrow)
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                // 1. 1-tap quick templates when creating a new bill
+                if (editingBill == null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Category",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 52.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(flatFill)
-                                .clickable(role = Role.Button) {
+                        QUICK_BILL_TEMPLATES.forEach { preset ->
+                            val isSelected = titleText.equals(preset.title, ignoreCase = true)
+                            RecurringSelectChip(
+                                label = preset.title,
+                                selected = isSelected,
+                                onClick = {
                                     haptics.lightTick()
-                                    showCategoryPicker = true
+                                    titleText = preset.title
+                                    if (availableCategories.any { it.equals(preset.category, ignoreCase = true) }) {
+                                        category = availableCategories.first { it.equals(preset.category, ignoreCase = true) }
+                                    }
                                 }
-                                .padding(horizontal = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = categoryMaterialIcon(category),
-                                contentDescription = null,
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = category,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 14.sp
-                                ),
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    // Due day selector reusing borderless Loans sheet (no trailing arrow)
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "Due day",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 52.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(flatFill)
-                                .clickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    showDueDayPicker = true
-                                }
-                                .padding(horizontal = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.CalendarToday,
-                                contentDescription = null,
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = formatOrdinalDayOfMonth(dueDayOfMonth),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 14.sp
-                                ).tabular(),
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
 
-                // Borderless Note (optional)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Note (optional)",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textSecondary
-                    )
+                // 2. Unified thin-outlined Hero Amount + Bill Name card
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(ShiftlyShapes.Card)
+                        .background(flatFill, ShiftlyShapes.Card)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Monthly amount",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.textSecondary
+                            )
+                            Text(
+                                text = "Every ${formatOrdinalDayOfMonth(dueDayOfMonth)}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = colors.azureAccent
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = cleanSymbol,
+                                style = heroAmountStyle.copy(
+                                    color = if (amountText.isEmpty()) colors.textMuted else colors.textPrimary
+                                )
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            BasicTextField(
+                                value = amountText,
+                                onValueChange = {
+                                    amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
+                                },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                visualTransformation = ShiftlyThousandsVisualTransformation,
+                                cursorBrush = SolidColor(colors.azureAccent),
+                                textStyle = heroAmountStyle,
+                                decorationBox = { inner ->
+                                    Box(contentAlignment = Alignment.CenterStart) {
+                                        if (amountText.isEmpty()) {
+                                            Text(
+                                                text = "0",
+                                                style = heroAmountStyle.copy(color = colors.textMuted),
+                                                maxLines = 1
+                                            )
+                                        }
+                                        inner()
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (amountText.isNotEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .clickable(role = Role.Button) { amountText = "" },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Close,
+                                        contentDescription = "Clear amount",
+                                        tint = colors.textMuted,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 68.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(flatFill)
-                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .height(1.dp)
+                            .background(dividerColor)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (noteText.isEmpty()) {
-                            Text(
-                                text = "Account number, reference ID...",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontSize = 15.sp
-                                ),
-                                color = colors.textMuted
-                            )
-                        }
                         BasicTextField(
-                            value = noteText,
-                            onValueChange = { noteText = it },
-                            singleLine = false,
-                            minLines = 2,
-                            maxLines = 4,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            value = titleText,
+                            onValueChange = { titleText = it },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 15.sp,
                                 color = colors.textPrimary
                             ),
                             cursorBrush = SolidColor(colors.azureAccent),
-                            modifier = Modifier.fillMaxWidth()
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                            decorationBox = { inner ->
+                                Box(contentAlignment = Alignment.CenterStart) {
+                                    if (titleText.isEmpty()) {
+                                        Text(
+                                            text = "Bill name (e.g. Wi-Fi, Rent)",
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontSize = 15.sp
+                                            ),
+                                            color = colors.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    inner()
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (titleText.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button) { titleText = "" },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Close,
+                                    contentDescription = "Clear bill name",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 3. 1-tap Due day selector (quick pills + Other)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Due day",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        QUICK_DUE_DAYS.forEach { day ->
+                            RecurringSelectChip(
+                                label = formatOrdinalDayOfMonth(day),
+                                selected = dueDayOfMonth == day,
+                                tabular = true,
+                                onClick = {
+                                    haptics.lightTick()
+                                    dueDayOfMonth = day
+                                }
+                            )
+                        }
+                        RecurringSelectChip(
+                            label = if (isCustomDueDay) formatOrdinalDayOfMonth(dueDayOfMonth) else "Other",
+                            leadingIcon = PhosphorIcons.CalendarToday,
+                            selected = isCustomDueDay,
+                            tabular = isCustomDueDay,
+                            onClick = {
+                                haptics.lightTick()
+                                showDueDayPicker = true
+                            }
                         )
                     }
                 }
 
-                if (clueText != null) {
+                // 4. 1-tap horizontal Category strip (no extra modal sheet!)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = clueText,
-                        style = MaterialTheme.typography.bodySmall.copy(
+                        text = "Category",
+                        style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         ),
-                        color = colors.textMuted
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 2.dp)
                     )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        availableCategories.forEach { cat ->
+                            RecurringSelectChip(
+                                label = categoryDisplayLabel(cat),
+                                leadingIcon = categoryMaterialIcon(cat),
+                                selected = category.equals(cat, ignoreCase = true),
+                                onClick = {
+                                    haptics.lightTick()
+                                    category = cat
+                                }
+                            )
+                        }
+                    }
                 }
+
+                // 5. Collapsible optional note (keeps default form compact & clutter-free)
+                if (!showNoteField) {
+                    Row(
+                        modifier = Modifier
+                            .clip(ShiftlyShapes.Chip)
+                            .clickable(role = Role.Button) {
+                                haptics.lightTick()
+                                showNoteField = true
+                            }
+                            .padding(horizontal = 2.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.Add,
+                            contentDescription = null,
+                            tint = colors.azureAccent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "Add note or account number",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.azureAccent
+                        )
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = showNoteField,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Note (optional)",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ),
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(horizontal = 2.dp)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 54.dp)
+                                .clip(ShiftlyShapes.Control)
+                                .background(flatFill, ShiftlyShapes.Control)
+                                .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            if (noteText.isEmpty()) {
+                                Text(
+                                    text = "Account number, reference ID...",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textMuted
+                                )
+                            }
+                            BasicTextField(
+                                value = noteText,
+                                onValueChange = { noteText = it },
+                                singleLine = false,
+                                minLines = 1,
+                                maxLines = 3,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontSize = 14.sp,
+                                    color = colors.textPrimary
+                                ),
+                                cursorBrush = SolidColor(colors.azureAccent),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Sticky clean primary save button
+            val saveLabel = when {
+                editingBill != null -> "Save changes"
+                isValid -> "Save bill · ${formatHomeCurrency(cleanSymbol, parsedAmount)}/mo"
+                else -> "Save bill"
             }
 
             Box(
@@ -679,28 +887,18 @@ fun AddEditRecurringBillSheet(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = if (editingBill == null) "Save bill" else "Save changes",
+                        text = saveLabel,
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
-                        )
+                        ).tabular(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
-    }
-
-    if (showCategoryPicker) {
-        CategoryPromptSheet(
-            categoryOptions = availableCategories,
-            selectedCategory = category,
-            onSelectCategory = {
-                category = it
-                showCategoryPicker = false
-            },
-            onDismiss = { showCategoryPicker = false }
-        )
     }
 
     if (showDueDayPicker) {
@@ -716,85 +914,53 @@ fun AddEditRecurringBillSheet(
 }
 
 @Composable
-private fun RecurringFlatField(
+private fun RecurringSelectChip(
     label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    fillColor: Color,
-    prefix: String? = null,
-    tabular: Boolean = false,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default
+    selected: Boolean,
+    onClick: () -> Unit,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    tabular: Boolean = false
 ) {
     val colors = ShiftlyColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(
+        modifier = Modifier
+            .defaultMinSize(minHeight = 38.dp)
+            .clip(ShiftlyShapes.Chip)
+            .background(
+                color = if (selected) colors.azurePrimary else colors.inputSurface,
+                shape = ShiftlyShapes.Chip
+            )
+            .then(
+                if (!selected) {
+                    Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
+                } else {
+                    Modifier
+                }
+            )
+            .shiftlyPressClickable(role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = if (selected) colors.onAccent else colors.iconNeutral,
+                modifier = Modifier.size(15.dp)
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
                 fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 13.sp,
+                fontFeatureSettings = if (tabular) "tnum" else null
             ),
-            color = colors.textSecondary
+            color = if (selected) colors.onAccent else colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 52.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(fillColor)
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (!prefix.isNullOrEmpty()) {
-                Text(
-                    text = prefix.trim(),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        fontFeatureSettings = if (tabular) "tnum" else null
-                    ),
-                    color = if (value.isEmpty()) colors.textMuted else colors.textPrimary
-                )
-                if (prefix.trim().length > 1) {
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                if (value.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 15.sp,
-                            fontFeatureSettings = if (tabular) "tnum" else null
-                        ),
-                        color = colors.textMuted,
-                        maxLines = 1
-                    )
-                }
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp,
-                        fontFeatureSettings = if (tabular) "tnum" else null,
-                        color = colors.textPrimary
-                    ),
-                    cursorBrush = SolidColor(colors.azureAccent),
-                    keyboardOptions = keyboardOptions,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
     }
 }

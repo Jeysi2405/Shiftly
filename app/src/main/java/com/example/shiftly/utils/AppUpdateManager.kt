@@ -105,8 +105,16 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.16",
+            versionName = "4.7.17",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Redesigned Add & Edit Recurring Bill with quick bill presets, a unified amount and name card, one-tap due-day and category chips, and a collapsible note",
+                "Redesigned the Notifications bottom sheet with a clean grouped list, unboxed icons, subtle unread count, and a lighter empty state"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.16",
+            publishedDate = "",
             changes = listOf(
                 "Auto-detects Philippine regular and special non-working holidays when logging shifts so holiday pay is pre-selected automatically",
                 "Upgraded Split Bill with Equal vs. Custom shares, wallet selection when paying your share, and 1-tap breakdown sharing",
