@@ -111,8 +111,21 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.28",
+            versionName = "4.7.29",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added live app version and update status pill on the Home top bar",
+                "Moved Pay and Loans card labels outside above their cards and made the Home wallet card taller",
+                "Swapped Activity and Tools tabs, removed the outline on the active bottom nav pill, and added Work shift inside Tools",
+                "Added top-lit obsidian depth and shadows across dark theme and made the Settings notification bell neutral",
+                "Added card expand-zoom animations on Home and map/focus zoom animations when opening Tools",
+                "Unified month and year selection with consistent year stepping and quick This month / This year buttons across the app",
+                "Redesigned the Quick Add sheet with clear labeled rows so every option is easy to understand"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.28",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Replaced the Home top bar mark with the exact Shifty app logo",
                 "Made corners softly rounded across the entire app — cards, inputs, chips, switches, dialogs, bottom sheets, calendar cells, and home widget"
@@ -120,7 +133,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.7.27",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Matched the app's accent colors and style directly to the Shifty logo with its azure-to-cobalt gradient and frosted blue active pills",
                 "Added the Shifty logo mark to the Home header and updated primary buttons, quick-add button, bottom bar active tabs, segmented switches, progress bars, and widget accent"

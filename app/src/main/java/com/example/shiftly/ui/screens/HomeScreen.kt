@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -39,6 +40,7 @@ import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
+import com.example.shiftly.ui.screens.profile.UpdateState
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.utils.CutoffShiftSummary
@@ -61,6 +63,10 @@ fun HomeScreen(
     onLogShiftClick: () -> Unit = onNavigateToDuties,
     onShowMessage: (String) -> Unit = {},
     onShowUndoMessage: (String, () -> Unit, () -> Unit) -> Unit = { msg, _, _ -> onShowMessage(msg) },
+    updateState: UpdateState = UpdateState.Idle,
+    installedVersion: String = "",
+    onUpdateClick: (() -> Unit)? = null,
+    onCardFocusBounds: (Rect) -> Unit = {}
 ) {
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -130,6 +136,10 @@ fun HomeScreen(
         onVerifyCardPin = { pin, onResult -> viewModel.verifyCardVaultPin(pin, onResult) },
         onShowMessage = onShowMessage,
         onShowUndoMessage = onShowUndoMessage,
+        updateState = updateState,
+        installedVersion = installedVersion,
+        onUpdateClick = onUpdateClick,
+        onCardFocusBounds = onCardFocusBounds,
         onTimelineItemClick = { item ->
             when (item) {
                 is TimelineActivityItem.ShiftActivity -> onNavigateToDuties()
@@ -205,6 +215,10 @@ fun HomeScreenContent(
     onVerifyCardPin: (String, (Boolean) -> Unit) -> Unit = { _, res -> res(false) },
     onShowMessage: (String) -> Unit = {},
     onShowUndoMessage: (String, () -> Unit, () -> Unit) -> Unit = { msg, _, _ -> onShowMessage(msg) },
+    updateState: UpdateState = UpdateState.Idle,
+    installedVersion: String = "",
+    onUpdateClick: (() -> Unit)? = null,
+    onCardFocusBounds: (Rect) -> Unit = {},
     notificationReferenceTimeMillis: Long? = null,
     listState: LazyListState = rememberLazyListState()
 ) {
@@ -277,7 +291,10 @@ fun HomeScreenContent(
                     balancesHidden = state.balancesHidden,
                     onToggleBalancesHidden = onToggleBalancesHidden,
                     onNotificationClick = onNotificationClick,
-                    onSettingsClick = onOpenSettings
+                    onSettingsClick = onOpenSettings,
+                    updateState = updateState,
+                    installedVersion = installedVersion,
+                    onUpdateClick = onUpdateClick
                 )
             }
 
@@ -301,7 +318,11 @@ fun HomeScreenContent(
 
             item(key = "cash_flow_hero_card", contentType = "cash_flow_hero_card") {
                 HomeCashFlowHeroCard(
-                    state = state
+                    state = state,
+                    onCardClickWithBounds = { bounds ->
+                        onCardFocusBounds(bounds)
+                        onNavigateToExpense()
+                    }
                 )
             }
 
@@ -312,7 +333,15 @@ fun HomeScreenContent(
                     currencySymbol = currency,
                     balancesHidden = state.balancesHidden,
                     onPayClick = onNavigateToDuties,
-                    onLoansClick = onOpenLoans
+                    onLoansClick = onOpenLoans,
+                    onPayClickWithBounds = { bounds ->
+                        onCardFocusBounds(bounds)
+                        onNavigateToDuties()
+                    },
+                    onLoansClickWithBounds = { bounds ->
+                        onCardFocusBounds(bounds)
+                        onOpenLoans()
+                    }
                 )
             }
 
@@ -323,7 +352,8 @@ fun HomeScreenContent(
                         attentionItems = attentionItems,
                         currencySymbol = currency,
                         balancesHidden = state.balancesHidden,
-                        onBillClick = onNavigateToRecurringBills
+                        onBillClick = onNavigateToRecurringBills,
+                        onCardBoundsClick = onCardFocusBounds
                     )
                 }
             }

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -139,8 +140,8 @@ enum class BankCardTheme(
 }
 
 private val BankCardShape = ShiftlyShapes.Card
-private val CompactCardHeight = 128.dp
-private val StackPeekOffset = 9.dp
+private val CompactCardHeight = 154.dp
+private val StackPeekOffset = 10.dp
 private const val MASKED_BALANCE = "×××××"
 
 private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
@@ -384,19 +385,19 @@ fun HomeStackedCardWallet(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 2.dp),
+                .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "Wallet",
-                style = MaterialTheme.typography.titleMedium.copy(
+                style = MaterialTheme.typography.labelLarge.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
                 ),
-                color = colors.textPrimary,
+                color = colors.textSecondary,
                 modifier = Modifier.semantics { heading() }
             )
             if (cards.size > 1) {
@@ -417,6 +418,7 @@ fun HomeStackedCardWallet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 84.dp)
                     .homeFlatSurface(
                         shape = BankCardShape,
                         backgroundColor = colors.card
@@ -426,7 +428,7 @@ fun HomeStackedCardWallet(
                         editingCard = null
                         showAddEditSheet = true
                     }
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                    .padding(horizontal = 18.dp, vertical = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -462,7 +464,7 @@ fun HomeStackedCardWallet(
         } else {
             val density = LocalDensity.current
             val swipeThresholdPx = remember(density) { with(density) { 42.dp.toPx() } }
-            val maxDragUpPx = remember(density) { with(density) { 128.dp.toPx() } }
+            val maxDragUpPx = remember(density) { with(density) { 154.dp.toPx() } }
             val maxDragDownPx = remember(density) { with(density) { 48.dp.toPx() } }
 
             val visibleCount = cards.size.coerceAtMost(3)
@@ -783,13 +785,11 @@ private fun FlippableBankCard(
             .graphicsLayer {
                 rotationY = rotation
                 cameraDistance = 12f * density
-                if (!themeColors.isDark) {
-                    shadowElevation = 7.dp.toPx()
-                    shape = BankCardShape
-                    clip = false
-                    ambientShadowColor = themeColors.shadowAmbient
-                    spotShadowColor = themeColors.shadowSpot
-                }
+                shadowElevation = (if (themeColors.isDark) 8.dp else 7.dp).toPx()
+                shape = BankCardShape
+                clip = false
+                ambientShadowColor = themeColors.shadowAmbient
+                spotShadowColor = themeColors.shadowSpot
             }
             .clip(BankCardShape)
             .background(brush = style.resolvedBrush())

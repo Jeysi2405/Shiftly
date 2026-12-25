@@ -20,15 +20,17 @@ val LogoCobaltDeep = Color(0xFF0347CD)
 val LogoFrostTile = Color(0xFFD2DEF8)
 
 // =============================================================================
-// Dark Mode — Pitch-Black OLED Flat Palette (layered surfaces from darkest -> lightest)
-//   background (#000000) < sheet (#0E0E11) < card (#161619) < input (#1C1C21) < controlTrack (#232329)
+// Dark Mode — Dimensional OLED Obsidian Palette (layered surfaces from darkest -> lightest)
+//   background (#050507) < sheet (#0E0E12) < card (#15151A top-lit) < input (#1C1C22) < controlTrack (#23232A)
 // =============================================================================
-internal val DarkBackground = Color(0xFF000000)
-internal val DarkSheetSurface = Color(0xFF0E0E11)
-internal val DarkCardSurface = Color(0xFF161619)
-internal val DarkInputSurface = Color(0xFF1C1C21)
-internal val DarkCardElevated = Color(0xFF222228)
-internal val DarkControlTrack = Color(0xFF232329)
+internal val DarkBackground = Color(0xFF050507)
+internal val DarkSheetSurface = Color(0xFF0E0E12)
+internal val DarkCardSurface = Color(0xFF15151A)
+internal val DarkCardTopFace = Color(0xFF1C1C23)
+internal val DarkCardBottomFace = Color(0xFF121217)
+internal val DarkInputSurface = Color(0xFF1C1C22)
+internal val DarkCardElevated = Color(0xFF23232B)
+internal val DarkControlTrack = Color(0xFF24242C)
 internal val DarkDivider = Color.White.copy(alpha = 0.08f)
 internal val DarkCardOutline = Color.White.copy(alpha = 0.11f)
 internal val DarkInputOutline = Color.White.copy(alpha = 0.09f)
@@ -151,6 +153,14 @@ data class ShiftlyColors(
         colors = listOf(accentGradientEnd, accentGradientStart)
     )
 
+    /** Subtle top-lit surface sheen in Dark mode for tactile card depth; solid crisp white in Light mode. */
+    fun cardSurfaceBrush(containerColor: Color = card): Brush =
+        if (isDark && containerColor == card) {
+            Brush.verticalGradient(colors = listOf(DarkCardTopFace, DarkCardBottomFace))
+        } else {
+            androidx.compose.ui.graphics.SolidColor(containerColor)
+        }
+
     companion object {
         val current: ShiftlyColors
             @Composable
@@ -207,8 +217,8 @@ val DarkShiftlyColors = ShiftlyColors(
     scrim = Color.Black.copy(alpha = 0.60f),
     dragHandle = Color.White.copy(alpha = 0.28f),
     progressTrack = Color.White.copy(alpha = 0.14f),
-    shadowAmbient = Color.Transparent,
-    shadowSpot = Color.Transparent
+    shadowAmbient = Color(0xCC000000),
+    shadowSpot = Color(0xFF000000)
 )
 
 val LightShiftlyColors = ShiftlyColors(

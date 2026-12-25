@@ -96,12 +96,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -119,6 +121,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -186,7 +189,10 @@ import com.example.shiftly.ui.screens.loans.LoanDetailScreen
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.oledFlatSurface
 import com.example.shiftly.ui.screens.payroll.PayrollTrackerScreen
+import com.example.shiftly.ui.screens.profile.AppUpdateBottomSheet
 import com.example.shiftly.ui.screens.profile.ProfileScreen
+import com.example.shiftly.ui.screens.profile.ProfileViewModel
+import com.example.shiftly.ui.screens.profile.UpdateState
 import com.example.shiftly.ui.screens.recurring.RecurringBillsScreen
 import com.example.shiftly.ui.screens.utang.UtangScreen
 import com.example.shiftly.ui.screens.wallets.WalletsScreen
@@ -201,6 +207,7 @@ import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
+import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
@@ -597,8 +604,38 @@ private fun MainDashboardShell(
         }
     }
 
+    val sharedProfileViewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory(repository))
+    val sharedUpdateState by sharedProfileViewModel.updateState.collectAsStateWithLifecycle()
+    val installedVersion = remember(context) { AppUpdateManager.getInstalledVersionName(context) }
+    var showHomeUpdateSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(installedVersion) {
+        if (sharedUpdateState is UpdateState.Idle) {
+            sharedProfileViewModel.checkForUpdates(installedVersion)
+        }
+    }
+
+    var rootViewportSize by remember { mutableStateOf(IntSize.Zero) }
+    var navZoomOrigin by remember { mutableStateOf(TransformOrigin.Center) }
+    var navZoomMode by remember { mutableStateOf(0) } // 0 = default, 1 = Home card expand, 2 = Tool map focus
+
+    fun captureZoomOrigin(bounds: Rect, mode: Int) {
+        val w = rootViewportSize.width.toFloat()
+        val h = rootViewportSize.height.toFloat()
+        navZoomOrigin = if (w > 0f && h > 0f) {
+            TransformOrigin(
+                pivotFractionX = (bounds.center.x / w).coerceIn(0.08f, 0.92f),
+                pivotFractionY = (bounds.center.y / h).coerceIn(0.08f, 0.92f)
+            )
+        } else {
+            TransformOrigin.Center
+        }
+        navZoomMode = mode
+    }
+
     val navigateToTab: (Screen) -> Unit = remember(navController) {
         { screen: Screen ->
+            navZoomMode = 0
             navController.navigate(screen.route) {
                 popUpTo(navController.graph.findStartDestination().id) {
                     saveState = true
@@ -764,6 +801,7 @@ private fun MainDashboardShell(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .onSizeChanged { rootViewportSize = it }
                         .consumeWindowInsets(innerPadding)
                 ) {
                     val reduceMotionNav = rememberReduceMotionEnabled()
@@ -785,37 +823,60 @@ private fun MainDashboardShell(
                             } else {
                                 val isTabSwitch = initialState.destination.route in topLevelRoutes &&
                                     targetState.destination.route in topLevelRoutes
-                                if (isTabSwitch) {
-                                    fadeIn(
-                                        tween(
-                                            ShiftlyMotion.TAB_SWITCH_DURATION_MS,
-                                            easing = ShiftlyMotion.EmphasizedDecelerate
+                                when {
+                                    isTabSwitch -> {
+                                        fadeIn(
+                                            tween(
+                                                ShiftlyMotion.TAB_SWITCH_DURATION_MS,
+                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                            )
+                                        ) + scaleIn(
+                                            initialScale = 0.988f,
+                                            animationSpec = tween(
+                                                ShiftlyMotion.TAB_SWITCH_DURATION_MS,
+                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                            )
                                         )
-                                    ) + scaleIn(
-                                        initialScale = 0.988f,
-                                        animationSpec = tween(
-                                            ShiftlyMotion.TAB_SWITCH_DURATION_MS,
-                                            easing = ShiftlyMotion.EmphasizedDecelerate
+                                    }
+                                    navZoomMode == 1 -> {
+                                        // Home card expand-zoom opening from tapped card center
+                                        fadeIn(
+                                            tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                        ) + scaleIn(
+                                            initialScale = 0.80f,
+                                            transformOrigin = navZoomOrigin,
+                                            animationSpec = tween(330, easing = ShiftlyMotion.EmphasizedDecelerate)
                                         )
-                                    )
-                                } else {
-                                    fadeIn(
-                                        tween(
-                                            ShiftlyMotion.SCREEN_ENTER_MS,
-                                            easing = ShiftlyMotion.EmphasizedDecelerate
+                                    }
+                                    navZoomMode == 2 -> {
+                                        // Tools map/focus zoom diving directly into tapped tool row
+                                        fadeIn(
+                                            tween(250, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                        ) + scaleIn(
+                                            initialScale = 0.74f,
+                                            transformOrigin = navZoomOrigin,
+                                            animationSpec = tween(350, easing = ShiftlyMotion.EmphasizedDecelerate)
                                         )
-                                    ) + scaleIn(
-                                        initialScale = ShiftlyMotion.SCREEN_ENTER_SCALE,
-                                        animationSpec = tween(
-                                            ShiftlyMotion.SCREEN_ENTER_MS,
-                                            easing = ShiftlyMotion.EmphasizedDecelerate
-                                        )
-                                    ) + slideInHorizontally(
-                                        animationSpec = tween(
-                                            ShiftlyMotion.SCREEN_ENTER_MS,
-                                            easing = ShiftlyMotion.EmphasizedDecelerate
-                                        )
-                                    ) { it / 12 }
+                                    }
+                                    else -> {
+                                        fadeIn(
+                                            tween(
+                                                ShiftlyMotion.SCREEN_ENTER_MS,
+                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                            )
+                                        ) + scaleIn(
+                                            initialScale = ShiftlyMotion.SCREEN_ENTER_SCALE,
+                                            animationSpec = tween(
+                                                ShiftlyMotion.SCREEN_ENTER_MS,
+                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                            )
+                                        ) + slideInHorizontally(
+                                            animationSpec = tween(
+                                                ShiftlyMotion.SCREEN_ENTER_MS,
+                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                            )
+                                        ) { it / 12 }
+                                    }
                                 }
                             }
                         },
@@ -825,31 +886,53 @@ private fun MainDashboardShell(
                             } else {
                                 val isTabSwitch = initialState.destination.route in topLevelRoutes &&
                                     targetState.destination.route in topLevelRoutes
-                                if (isTabSwitch) {
-                                    fadeOut(
-                                        tween(
-                                            ShiftlyMotion.TAB_EXIT_DURATION_MS,
-                                            easing = ShiftlyMotion.EmphasizedAccelerate
+                                when {
+                                    isTabSwitch -> {
+                                        fadeOut(
+                                            tween(
+                                                ShiftlyMotion.TAB_EXIT_DURATION_MS,
+                                                easing = ShiftlyMotion.EmphasizedAccelerate
+                                            )
                                         )
-                                    )
-                                } else {
-                                    fadeOut(
-                                        tween(
-                                            ShiftlyMotion.SCREEN_EXIT_MS,
-                                            easing = ShiftlyMotion.EmphasizedAccelerate
+                                    }
+                                    navZoomMode == 1 -> {
+                                        fadeOut(
+                                            tween(210, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                        ) + scaleOut(
+                                            targetScale = 1.06f,
+                                            transformOrigin = navZoomOrigin,
+                                            animationSpec = tween(290, easing = ShiftlyMotion.EmphasizedDecelerate)
                                         )
-                                    ) + scaleOut(
-                                        targetScale = ShiftlyMotion.SCREEN_EXIT_SCALE,
-                                        animationSpec = tween(
-                                            ShiftlyMotion.SCREEN_EXIT_MS,
-                                            easing = ShiftlyMotion.EmphasizedAccelerate
+                                    }
+                                    navZoomMode == 2 -> {
+                                        // Map camera zooms INTO the tapped tool position
+                                        fadeOut(
+                                            tween(220, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                        ) + scaleOut(
+                                            targetScale = 1.15f,
+                                            transformOrigin = navZoomOrigin,
+                                            animationSpec = tween(310, easing = ShiftlyMotion.EmphasizedDecelerate)
                                         )
-                                    ) + slideOutHorizontally(
-                                        animationSpec = tween(
-                                            ShiftlyMotion.SCREEN_EXIT_MS,
-                                            easing = ShiftlyMotion.EmphasizedAccelerate
-                                        )
-                                    ) { -it / 18 }
+                                    }
+                                    else -> {
+                                        fadeOut(
+                                            tween(
+                                                ShiftlyMotion.SCREEN_EXIT_MS,
+                                                easing = ShiftlyMotion.EmphasizedAccelerate
+                                            )
+                                        ) + scaleOut(
+                                            targetScale = ShiftlyMotion.SCREEN_EXIT_SCALE,
+                                            animationSpec = tween(
+                                                ShiftlyMotion.SCREEN_EXIT_MS,
+                                                easing = ShiftlyMotion.EmphasizedAccelerate
+                                            )
+                                        ) + slideOutHorizontally(
+                                            animationSpec = tween(
+                                                ShiftlyMotion.SCREEN_EXIT_MS,
+                                                easing = ShiftlyMotion.EmphasizedAccelerate
+                                            )
+                                        ) { -it / 18 }
+                                    }
                                 }
                             }
                         },
@@ -857,46 +940,91 @@ private fun MainDashboardShell(
                             if (reduceMotionNav) {
                                 EnterTransition.None
                             } else {
-                                fadeIn(
-                                    tween(
-                                        ShiftlyMotion.SCREEN_ENTER_MS,
-                                        easing = ShiftlyMotion.EmphasizedDecelerate
-                                    )
-                                ) + scaleIn(
-                                    initialScale = ShiftlyMotion.SCREEN_ENTER_SCALE,
-                                    animationSpec = tween(
-                                        ShiftlyMotion.SCREEN_ENTER_MS,
-                                        easing = ShiftlyMotion.EmphasizedDecelerate
-                                    )
-                                ) + slideInHorizontally(
-                                    animationSpec = tween(
-                                        ShiftlyMotion.SCREEN_ENTER_MS,
-                                        easing = ShiftlyMotion.EmphasizedDecelerate
-                                    )
-                                ) { -it / 12 }
+                                when (navZoomMode) {
+                                    1 -> {
+                                        fadeIn(
+                                            tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                        ) + scaleIn(
+                                            initialScale = 1.06f,
+                                            transformOrigin = navZoomOrigin,
+                                            animationSpec = tween(310, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                        )
+                                    }
+                                    2 -> {
+                                        // Zoom back out to the Tools map
+                                        fadeIn(
+                                            tween(250, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                        ) + scaleIn(
+                                            initialScale = 1.14f,
+                                            transformOrigin = navZoomOrigin,
+                                            animationSpec = tween(330, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                        )
+                                    }
+                                    else -> {
+                                        fadeIn(
+                                            tween(
+                                                ShiftlyMotion.SCREEN_ENTER_MS,
+                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                            )
+                                        ) + scaleIn(
+                                            initialScale = ShiftlyMotion.SCREEN_ENTER_SCALE,
+                                            animationSpec = tween(
+                                                ShiftlyMotion.SCREEN_ENTER_MS,
+                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                            )
+                                        ) + slideInHorizontally(
+                                            animationSpec = tween(
+                                                ShiftlyMotion.SCREEN_ENTER_MS,
+                                                easing = ShiftlyMotion.EmphasizedDecelerate
+                                            )
+                                        ) { -it / 12 }
+                                    }
+                                }
                             }
                         },
                         popExitTransition = {
                             if (reduceMotionNav) {
                                 ExitTransition.None
                             } else {
-                                fadeOut(
-                                    tween(
-                                        ShiftlyMotion.SCREEN_EXIT_MS,
-                                        easing = ShiftlyMotion.EmphasizedAccelerate
-                                    )
-                                ) + scaleOut(
-                                    targetScale = ShiftlyMotion.SCREEN_EXIT_SCALE,
-                                    animationSpec = tween(
-                                        ShiftlyMotion.SCREEN_EXIT_MS,
-                                        easing = ShiftlyMotion.EmphasizedAccelerate
-                                    )
-                                ) + slideOutHorizontally(
-                                    animationSpec = tween(
-                                        ShiftlyMotion.SCREEN_EXIT_MS,
-                                        easing = ShiftlyMotion.EmphasizedAccelerate
-                                    )
-                                ) { it / 18 }
+                                when (navZoomMode) {
+                                    1 -> {
+                                        fadeOut(
+                                            tween(200, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                        ) + scaleOut(
+                                            targetScale = 0.80f,
+                                            transformOrigin = navZoomOrigin,
+                                            animationSpec = tween(260, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                        )
+                                    }
+                                    2 -> {
+                                        fadeOut(
+                                            tween(210, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                        ) + scaleOut(
+                                            targetScale = 0.76f,
+                                            transformOrigin = navZoomOrigin,
+                                            animationSpec = tween(270, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                        )
+                                    }
+                                    else -> {
+                                        fadeOut(
+                                            tween(
+                                                ShiftlyMotion.SCREEN_EXIT_MS,
+                                                easing = ShiftlyMotion.EmphasizedAccelerate
+                                            )
+                                        ) + scaleOut(
+                                            targetScale = ShiftlyMotion.SCREEN_EXIT_SCALE,
+                                            animationSpec = tween(
+                                                ShiftlyMotion.SCREEN_EXIT_MS,
+                                                easing = ShiftlyMotion.EmphasizedAccelerate
+                                            )
+                                        ) + slideOutHorizontally(
+                                            animationSpec = tween(
+                                                ShiftlyMotion.SCREEN_EXIT_MS,
+                                                easing = ShiftlyMotion.EmphasizedAccelerate
+                                            )
+                                        ) { it / 18 }
+                                    }
+                                }
                             }
                         }
                     ) {
@@ -931,7 +1059,19 @@ private fun MainDashboardShell(
                                     isQuickActionSheetOpen = true
                                 },
                                 onShowMessage = showMessage,
-                                onShowUndoMessage = showUndoMessage
+                                onShowUndoMessage = showUndoMessage,
+                                updateState = sharedUpdateState,
+                                installedVersion = installedVersion,
+                                onUpdateClick = {
+                                    if (sharedUpdateState is UpdateState.Idle ||
+                                        sharedUpdateState is UpdateState.UpToDate ||
+                                        sharedUpdateState is UpdateState.Error
+                                    ) {
+                                        sharedProfileViewModel.checkForUpdates(installedVersion)
+                                    }
+                                    showHomeUpdateSheet = true
+                                },
+                                onCardFocusBounds = { bounds -> captureZoomOrigin(bounds, mode = 1) }
                             )
                         }
                     }
@@ -945,6 +1085,7 @@ private fun MainDashboardShell(
                                     isQuickActionSheetOpen = true
                                 },
                                 onOpenSplitBill = onOpenSplitBill,
+                                onOpenDuties = onNavigateToDuties,
                                 onOpenUtang = {
                                     navController.navigate(Screen.Utang.route) {
                                         launchSingleTop = true
@@ -966,6 +1107,7 @@ private fun MainDashboardShell(
                                         launchSingleTop = true
                                     }
                                 },
+                                onToolFocusBounds = { bounds -> captureZoomOrigin(bounds, mode = 2) },
                                 onShowMessage = showMessage
                             )
                         }
@@ -1045,7 +1187,8 @@ private fun MainDashboardShell(
                             ProfileScreen(
                                 repository = repository,
                                 onBack = null,
-                                onShowMessage = showMessage
+                                onShowMessage = showMessage,
+                                viewModel = sharedProfileViewModel
                             )
                         }
                     }
@@ -1168,6 +1311,27 @@ private fun MainDashboardShell(
                 )
             }
         }
+    }
+
+    if (showHomeUpdateSheet) {
+        AppUpdateBottomSheet(
+            state = sharedUpdateState,
+            onDismiss = {
+                showHomeUpdateSheet = false
+                sharedProfileViewModel.dismissUpdateSheet(context)
+            },
+            onDownload = { sharedProfileViewModel.startUpdateDownload(context) },
+            onCancelDownload = { sharedProfileViewModel.cancelUpdateDownload(context) },
+            onInstall = { apkFile ->
+                val launched = runCatching {
+                    AppUpdateManager.installApk(context, apkFile)
+                }.getOrElse { false }
+                if (!launched) {
+                    showMessage("Allow Shifty to install apps, then tap Install again")
+                }
+            },
+            onRetry = { sharedProfileViewModel.checkForUpdates(installedVersion) }
+        )
     }
 
     if (isQuickActionSheetOpen) {
@@ -1434,17 +1598,6 @@ private fun BottomNavItemSlot(
                 }
                 .clip(NavActiveItemShape)
                 .background(containerColor, NavActiveItemShape)
-                .then(
-                    if (selected) {
-                        Modifier.border(
-                            width = 1.dp,
-                            color = colors.azureAccent.copy(alpha = if (colors.isDark) 0.30f else 0.22f),
-                            shape = NavActiveItemShape
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
                 .padding(vertical = 6.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center

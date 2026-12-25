@@ -138,9 +138,9 @@ private fun formatCurrencyOption(symbol: String): String {
 fun ProfileScreen(
     repository: ShiftlyRepository,
     onBack: (() -> Unit)? = null,
-    onShowMessage: (String) -> Unit = {}
+    onShowMessage: (String) -> Unit = {},
+    viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory(repository))
 ) {
-    val viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val viewLogState by viewModel.viewLogState.collectAsStateWithLifecycle()

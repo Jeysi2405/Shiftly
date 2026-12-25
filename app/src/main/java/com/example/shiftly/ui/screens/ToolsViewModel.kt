@@ -11,6 +11,7 @@ import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.data.local.ShiftEntity
+import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.local.WalletEntity
 import com.example.shiftly.data.local.WalletTransferEntity
@@ -19,6 +20,7 @@ import com.example.shiftly.data.local.actualRemainingBalance
 import com.example.shiftly.data.local.dueStatus
 import com.example.shiftly.data.local.nextDueDate
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.utils.CutoffCalculator
 import com.example.shiftly.utils.SplitBillMath
 import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.utils.WalletBalanceCalculator
@@ -56,6 +58,9 @@ data class ToolsUiState(
     val overdueBillsCount: Int = 0,
     val nextBillDueLabel: String = "",
     val ytdThirteenthAccrued: Double = 0.0,
+    val currentCutoffPay: Double = 0.0,
+    val currentCutoffDays: Int = 0,
+    val currentCutoffHours: Double = 0.0,
     val totalWalletBalance: Double = 0.0,
     val walletsCount: Int = 0
 )
@@ -70,14 +75,14 @@ class ToolsViewModel(
         val transfers: List<WalletTransferEntity>,
         val bankCards: List<BankCardEntity>,
         val balancesHidden: Boolean,
-        val thirteenthMonthBasicPayOnly: Boolean
+        val settings: ShiftlySettingsSnapshot
     )
 
     private val flagsFlow = combine(
         repository.balancesHidden,
         repository.settingsSnapshot
     ) { hidden, settings ->
-        hidden to settings.thirteenthMonthBasicPayOnly
+        hidden to settings
     }
 
     private val walletsAndShiftsFlow = combine(
@@ -86,8 +91,8 @@ class ToolsViewModel(
         repository.allWalletTransfers,
         repository.allBankCards,
         flagsFlow
-    ) { shifts, wallets, transfers, cards, (hidden, basicOnly) ->
-        WalletsShiftsCards(shifts, wallets, transfers, cards, hidden, basicOnly)
+    ) { shifts, wallets, transfers, cards, (hidden, settings) ->
+        WalletsShiftsCards(shifts, wallets, transfers, cards, hidden, settings)
     }
 
     val uiState: StateFlow<ToolsUiState> = combine(
@@ -175,12 +180,20 @@ class ToolsViewModel(
 
         val ytdShifts = shifts.filter { LocalDate.ofEpochDay(it.dateEpochDay).year == today.year }
         val ytdThirteenth = ytdShifts.sumOf { shift ->
-            if (extra.thirteenthMonthBasicPayOnly) {
+            if (extra.settings.thirteenthMonthBasicPayOnly) {
                 WageCalculator.computeBasicPayForShift(shift.durationMinutes, shift.lockedHourlyRate)
             } else {
                 shift.totalEarned.coerceAtLeast(0.0)
             }
         } / 12.0
+
+        val cutoffSummary = CutoffCalculator.summarizeCutoffShifts(
+            shifts = shifts,
+            referenceDate = today,
+            schedule = extra.settings.cutoffSchedule,
+            customFirstDay = extra.settings.customCutoffFirstDay,
+            customSecondDay = extra.settings.customCutoffSecondDay
+        )
 
         val allLoanPayments = loans.flatMap { it.payments }
         val walletSummary = WalletBalanceCalculator.compute(
@@ -213,6 +226,9 @@ class ToolsViewModel(
             overdueBillsCount = overdueBills,
             nextBillDueLabel = nextBillDueLabel,
             ytdThirteenthAccrued = ytdThirteenth,
+            currentCutoffPay = cutoffSummary.totalEarnings,
+            currentCutoffDays = cutoffSummary.shiftDaysCount,
+            currentCutoffHours = cutoffSummary.totalHours,
             totalWalletBalance = totalWalletBalance,
             walletsCount = walletsCount
         )

@@ -67,7 +67,7 @@ import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
-import com.example.shiftly.ui.components.ShiftlyMonthPickerSheet
+import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
 import com.example.shiftly.ui.components.ShiftlySheetCloseIconButton
@@ -142,15 +142,17 @@ fun RecentActivityScreen(
 
     if (showMonthPicker) {
         val currentYm = state.selectedMonth ?: YearMonth.now()
-        var pickerYear by remember(showMonthPicker) { mutableStateOf(currentYm.year) }
-        ShiftlyMonthPickerSheet(
-            selectedMonth = if (state.selectedMonth?.year == pickerYear) state.selectedMonth!!.monthValue else currentYm.monthValue,
-            selectedYear = pickerYear,
+        ShiftlyMonthYearPickerSheet(
+            selectedMonth = currentYm,
             availableYears = state.availableYears.ifEmpty { listOf(LocalDate.now().year) },
-            onSelectYear = { pickerYear = it },
-            onSelectMonth = { month ->
-                viewModel.selectMonth(YearMonth.of(pickerYear, month))
+            onSelectMonthYear = { year, month ->
+                viewModel.selectMonth(YearMonth.of(year, month))
                 showMonthPicker = false
+            },
+            onClearFilter = if (state.selectedMonth != null) {
+                { viewModel.selectMonth(null) }
+            } else {
+                null
             },
             onDismiss = { showMonthPicker = false }
         )

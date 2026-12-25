@@ -783,6 +783,170 @@ internal fun QuickAddSelectChip(
 }
 
 @Composable
+internal fun QuickAddSectionLabel(
+    text: String,
+    trailingAction: String? = null,
+    onTrailingClick: (() -> Unit)? = null
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp
+            ),
+            color = colors.textSecondary
+        )
+        if (!trailingAction.isNullOrBlank() && onTrailingClick != null) {
+            Text(
+                text = trailingAction,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
+                ),
+                color = colors.azureAccent,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) {
+                        haptics.lightTick()
+                        onTrailingClick()
+                    }
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
+    }
+}
+
+@Composable
+internal fun QuickAddGroupedCard(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    val colors = ShiftlyColors.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(QuickAddCardShape)
+            .background(colors.inputSurface, QuickAddCardShape)
+            .shiftlyCardDepthOutline(QuickAddCardShape, ShiftlyOutlineVariant.INPUT),
+        content = content
+    )
+}
+
+@Composable
+internal fun QuickAddDetailDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp)
+            .height(1.dp)
+            .background(ShiftlyColors.current.divider)
+    )
+}
+
+@Composable
+internal fun QuickAddDetailRow(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    secondaryValue: String? = null,
+    valueColor: Color = ShiftlyColors.current.textPrimary,
+    trailingIcon: ImageVector? = PhosphorIcons.ChevronRight
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 50.dp)
+            .shiftlyPressClickable(role = Role.Button) {
+                haptics.lightTick()
+                onClick()
+            }
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(end = 10.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(17.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp
+                ),
+                color = colors.textSecondary,
+                maxLines = 1
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f, fill = false)
+        ) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ).tabular(),
+                    color = valueColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!secondaryValue.isNullOrBlank()) {
+                    Text(
+                        text = secondaryValue,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 11.sp
+                        ).tabular(),
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (trailingIcon != null) {
+                Icon(
+                    imageVector = trailingIcon,
+                    contentDescription = null,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 internal fun QuickAddMetaPill(
     label: String,
     onClick: () -> Unit,
@@ -1126,23 +1290,23 @@ private fun QuickExpenseFormContent(
         parsedAmount > 0.0 &&
         !isProcessingCameraPhoto
     val saveLabel = if (canSubmit) {
-        "Save ${formatHomeCurrency(currencySymbol, parsedAmount)}"
+        "Save expense × ${formatHomeCurrency(currencySymbol, parsedAmount)}"
     } else {
         "Save expense"
     }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Unified Hero Amount + inline optional note card
+        // 1. Hero Amount + clear optional note card
         QuickAddHeroAmountCard(
             value = amountText,
             onValueChange = { input ->
                 amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
             },
             currencySymbol = currencySymbol,
-            topLabel = "Expense amount",
+            topLabel = "Amount",
             trailingHint = categoryDisplayLabel(selectedCategory),
             focusRequester = amountFocusRequester,
             footerContent = {
@@ -1172,7 +1336,7 @@ private fun QuickExpenseFormContent(
                             Box(contentAlignment = Alignment.CenterStart) {
                                 if (description.isEmpty()) {
                                     Text(
-                                        text = "Note (optional)",
+                                        text = "What was this for? (optional)",
                                         style = noteStyle.copy(
                                             fontWeight = FontWeight.Normal,
                                             color = colors.textMuted
@@ -1206,11 +1370,21 @@ private fun QuickExpenseFormContent(
             }
         )
 
-        // 1-tap horizontal category strip (+ inline custom category creator)
+        // 2. Clearly labeled Category picker
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            QuickAddSectionLabel(
+                text = "Category",
+                trailingAction = if (onAddCustomCategory != null) {
+                    if (showNewCategoryInput) "Cancel" else "+ New category"
+                } else null,
+                onTrailingClick = if (onAddCustomCategory != null) {
+                    { showNewCategoryInput = !showNewCategoryInput }
+                } else null
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1224,14 +1398,6 @@ private fun QuickExpenseFormContent(
                         leadingIcon = categoryMaterialIcon(category),
                         selected = selectedCategory.equals(category, ignoreCase = true),
                         onClick = { selectedCategory = category }
-                    )
-                }
-                if (onAddCustomCategory != null) {
-                    QuickAddSelectChip(
-                        label = "New",
-                        leadingIcon = PhosphorIcons.Add,
-                        selected = showNewCategoryInput,
-                        onClick = { showNewCategoryInput = !showNewCategoryInput }
                     )
                 }
             }
@@ -1250,7 +1416,7 @@ private fun QuickExpenseFormContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ShiftlyFormTextField(
-                        label = "Custom category",
+                        label = "New category name",
                         value = newCategoryDraft,
                         onValueChange = { if (it.length <= 24) newCategoryDraft = it },
                         placeholder = "e.g. Coffee, Pets",
@@ -1292,82 +1458,87 @@ private fun QuickExpenseFormContent(
             }
         }
 
-        // Compact Wallet + Date/Time + Receipt bar
+        // 3. Clearly labeled Details card (Pay from, Date, Time, Receipt photo)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                QuickAddMetaPill(
-                    label = selectedWalletOption?.displayName ?: selectedWalletKey,
-                    secondaryText = selectedWalletOption?.let { formatHomeCurrency(currencySymbol, it.balance) },
-                    leadingIcon = PhosphorIcons.AccountBalanceWallet,
-                    trailingIcon = PhosphorIcons.ChevronRight,
-                    onClick = { showWalletPrompt = true },
-                    modifier = Modifier.weight(1f)
+            QuickAddSectionLabel(text = "Details")
+            QuickAddGroupedCard {
+                QuickAddDetailRow(
+                    icon = PhosphorIcons.AccountBalanceWallet,
+                    label = "Pay from",
+                    value = selectedWalletOption?.displayName ?: selectedWalletKey,
+                    secondaryValue = selectedWalletOption?.let {
+                        "Balance ${formatHomeCurrency(currencySymbol, it.balance)}"
+                    },
+                    onClick = { showWalletPrompt = true }
                 )
-
-                QuickAddMetaPill(
-                    label = formatQuickDateLabel(selectedDate, shortDateFormatter),
-                    leadingIcon = PhosphorIcons.CalendarToday,
+                QuickAddDetailDivider()
+                QuickAddDetailRow(
+                    icon = PhosphorIcons.CalendarToday,
+                    label = "Date",
+                    value = formatQuickDateLabel(selectedDate, shortDateFormatter),
                     onClick = { showDatePicker = true }
                 )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                QuickAddMetaPill(
-                    label = selectedTime.format(timeFormatter),
-                    leadingIcon = PhosphorIcons.AccessTime,
+                QuickAddDetailDivider()
+                QuickAddDetailRow(
+                    icon = PhosphorIcons.AccessTime,
+                    label = "Time",
+                    value = selectedTime.format(timeFormatter),
                     onClick = { showTimePicker = true }
                 )
-
+                QuickAddDetailDivider()
                 if (receiptThumbRequest != null) {
                     Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 42.dp)
-                            .clip(QuickAddChipShape)
-                            .background(colors.inputSurface, QuickAddChipShape)
-                            .shiftlyCardDepthOutline(QuickAddChipShape, ShiftlyOutlineVariant.INPUT)
-                            .padding(start = 8.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 52.dp)
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             AsyncImage(
                                 model = receiptThumbRequest,
                                 contentDescription = "Receipt preview",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(28.dp)
+                                    .size(30.dp)
                                     .clip(RoundedCornerShape(10.dp))
                             )
-                            Text(
-                                text = "Receipt attached",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.mintTextOnSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Column {
+                                Text(
+                                    text = "Receipt photo",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "Attached",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 11.sp
+                                    ),
+                                    color = colors.mintTextOnSurface
+                                )
+                            }
                         }
-                        Box(
+                        Text(
+                            text = "Remove",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            ),
+                            color = colors.coralTextOnSurface,
                             modifier = Modifier
-                                .size(32.dp)
                                 .clip(CircleShape)
                                 .clickable(role = Role.Button) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1378,24 +1549,18 @@ private fun QuickExpenseFormContent(
                                             ReceiptStorageHelper.deleteReceiptFile(oldPath)
                                         }
                                     }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Remove receipt",
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
                     }
                 } else {
-                    QuickAddMetaPill(
-                        label = if (isProcessingCameraPhoto) "Saving photo..." else "Add receipt",
-                        leadingIcon = PhosphorIcons.Camera,
-                        accented = showReceiptActions,
-                        onClick = { showReceiptActions = !showReceiptActions },
-                        modifier = Modifier.weight(1f)
+                    QuickAddDetailRow(
+                        icon = PhosphorIcons.Camera,
+                        label = "Receipt photo",
+                        value = if (isProcessingCameraPhoto) "Saving..." else if (showReceiptActions) "Choose below" else "Add photo",
+                        valueColor = if (showReceiptActions) colors.azureAccent else colors.textMuted,
+                        trailingIcon = PhosphorIcons.ArrowDown,
+                        onClick = { showReceiptActions = !showReceiptActions }
                     )
                 }
             }
@@ -1410,7 +1575,7 @@ private fun QuickExpenseFormContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     QuickAddMetaPill(
-                        label = "Camera",
+                        label = "Take photo",
                         leadingIcon = PhosphorIcons.Camera,
                         onClick = {
                             if (isProcessingCameraPhoto) return@QuickAddMetaPill
@@ -1433,7 +1598,7 @@ private fun QuickExpenseFormContent(
                         modifier = Modifier.weight(1f)
                     )
                     QuickAddMetaPill(
-                        label = "Gallery",
+                        label = "From gallery",
                         leadingIcon = PhosphorIcons.Gallery,
                         onClick = {
                             if (!isProcessingCameraPhoto) {
@@ -1447,8 +1612,6 @@ private fun QuickExpenseFormContent(
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(2.dp))
 
         ShiftlyBlueSaveButton(
             text = saveLabel,
@@ -1624,23 +1787,26 @@ private fun QuickLoanFormContent(
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1-tap Loan switcher strip when multiple active loans exist
+            // 1. Clearly labeled Loan picker when multiple active loans exist
             if (activeLoans.size > 1) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    activeLoans.forEach { loanItem ->
-                        QuickAddSelectChip(
-                            label = loanItem.name,
-                            selected = loanItem.id == selectedLoan?.id,
-                            onClick = { selectedLoanId = loanItem.id }
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickAddSectionLabel(text = "Select loan")
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        activeLoans.forEach { loanItem ->
+                            QuickAddSelectChip(
+                                label = loanItem.name,
+                                selected = loanItem.id == selectedLoan?.id,
+                                onClick = { selectedLoanId = loanItem.id }
+                            )
+                        }
                     }
                 }
             }
@@ -1651,72 +1817,74 @@ private fun QuickLoanFormContent(
                 val headerHint = if (isOverRemaining) {
                     "Exceeds ${formatHomeCurrency(currencySymbol, loanItem.remainingBalance)}"
                 } else {
-                    "Left ${formatHomeCurrency(currencySymbol, loanItem.remainingBalance)} · $cleanDueLabel"
+                    "Left ${formatHomeCurrency(currencySymbol, loanItem.remainingBalance)} × $cleanDueLabel"
                 }
 
-                // Hero Payment Amount card
+                // 2. Hero Payment Amount card
                 QuickAddHeroAmountCard(
                     value = amountText,
                     onValueChange = { input ->
                         amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
                     },
                     currencySymbol = currencySymbol,
-                    topLabel = if (activeLoans.size == 1) loanItem.name else "Payment amount",
+                    topLabel = if (activeLoans.size == 1) "${loanItem.name} payment" else "Payment amount",
                     trailingHint = headerHint,
                     trailingHintColor = if (isOverRemaining || isOverdue) colors.coralTextOnSurface else colors.textSecondary,
                     isError = isOverRemaining
                 )
 
-                // 1-tap Monthly / Full payoff quick chips
+                // 3. Clearly labeled Quick Amount presets
                 val hasFullOption = loanItem.remainingBalance > loanItem.suggestedPayment + 0.01
                 if (hasFullOption) {
                     val monthlyFormatted = ShiftlyFormatters.formatEditableDecimal(loanItem.suggestedPayment)
                     val fullFormatted = ShiftlyFormatters.formatEditableDecimal(loanItem.remainingBalance)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        QuickAddSelectChip(
-                            label = "Monthly",
-                            subtitle = formatHomeCurrency(currencySymbol, loanItem.suggestedPayment),
-                            selected = amountText == monthlyFormatted,
-                            onClick = { amountText = monthlyFormatted },
-                            modifier = Modifier.weight(1f)
-                        )
-                        QuickAddSelectChip(
-                            label = "Full payoff",
-                            subtitle = formatHomeCurrency(currencySymbol, loanItem.remainingBalance),
-                            selected = amountText == fullFormatted,
-                            onClick = { amountText = fullFormatted },
-                            modifier = Modifier.weight(1f)
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuickAddSectionLabel(text = "Quick amount")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            QuickAddSelectChip(
+                                label = "Monthly pay",
+                                subtitle = formatHomeCurrency(currencySymbol, loanItem.suggestedPayment),
+                                selected = amountText == monthlyFormatted,
+                                onClick = { amountText = monthlyFormatted },
+                                modifier = Modifier.weight(1f)
+                            )
+                            QuickAddSelectChip(
+                                label = "Pay in full",
+                                subtitle = formatHomeCurrency(currencySymbol, loanItem.remainingBalance),
+                                selected = amountText == fullFormatted,
+                                onClick = { amountText = fullFormatted },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
 
-            // Compact Wallet + Date row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                QuickAddMetaPill(
-                    label = selectedWalletOption?.displayName ?: selectedWalletKey,
-                    secondaryText = selectedWalletOption?.let { formatHomeCurrency(currencySymbol, it.balance) },
-                    leadingIcon = PhosphorIcons.AccountBalanceWallet,
-                    trailingIcon = PhosphorIcons.ChevronRight,
-                    onClick = { showWalletPicker = true },
-                    modifier = Modifier.weight(1f)
-                )
-
-                QuickAddMetaPill(
-                    label = formatQuickDateLabel(selectedDate, shortDateFormatter),
-                    leadingIcon = PhosphorIcons.CalendarToday,
-                    onClick = { showDatePicker = true }
-                )
+            // 4. Clearly labeled Payment details card
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuickAddSectionLabel(text = "Payment details")
+                QuickAddGroupedCard {
+                    QuickAddDetailRow(
+                        icon = PhosphorIcons.AccountBalanceWallet,
+                        label = "Pay from",
+                        value = selectedWalletOption?.displayName ?: selectedWalletKey,
+                        secondaryValue = selectedWalletOption?.let {
+                            "Balance ${formatHomeCurrency(currencySymbol, it.balance)}"
+                        },
+                        onClick = { showWalletPicker = true }
+                    )
+                    QuickAddDetailDivider()
+                    QuickAddDetailRow(
+                        icon = PhosphorIcons.CalendarToday,
+                        label = "Payment date",
+                        value = formatQuickDateLabel(selectedDate, shortDateFormatter),
+                        onClick = { showDatePicker = true }
+                    )
+                }
             }
-
-            Spacer(modifier = Modifier.height(2.dp))
 
             ShiftlyBlueSaveButton(
                 text = payLabel,

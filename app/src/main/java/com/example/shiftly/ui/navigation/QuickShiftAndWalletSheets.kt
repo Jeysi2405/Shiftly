@@ -457,53 +457,25 @@ internal fun QuickShiftFormContent(
     val canSaveShift = hasChosenTime && !isDateAlreadyLogged
     val estTotalPay = computedShiftPreview.second.totalEarned
     val saveLabel = if (canSaveShift && estTotalPay > 0.004) {
-        "$confirmButtonText · ${formatHomeCurrency(currencySymbol, estTotalPay)}"
+        "$confirmButtonText × ${formatHomeCurrency(currencySymbol, estTotalPay)}"
     } else {
         confirmButtonText
     }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1-tap Shift Schedule strip (saved presets + Custom + Manage)
+        // 1. Shift hours section (saved presets + Custom hours + Edit presets)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Schedule",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textSecondary
-                )
-                Text(
-                    text = if (availablePresets.isEmpty()) "+ Save preset" else "Manage",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.azureAccent,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(role = Role.Button) {
-                            haptics.lightTick()
-                            showPresetTimePicker = true
-                        }
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                )
-            }
+            QuickAddSectionLabel(
+                text = "Shift hours",
+                trailingAction = if (availablePresets.isEmpty()) "+ Save preset" else "Edit presets",
+                onTrailingClick = { showPresetTimePicker = true }
+            )
 
             Row(
                 modifier = Modifier
@@ -529,7 +501,7 @@ internal fun QuickShiftFormContent(
                 }
 
                 QuickAddSelectChip(
-                    label = if (hasCustomTime) compactTimeRange else "Custom time",
+                    label = if (hasCustomTime) compactTimeRange else "Custom hours",
                     leadingIcon = PhosphorIcons.AccessTime,
                     selected = hasCustomTime,
                     onClick = { showManualTimeSheet = true }
@@ -537,21 +509,12 @@ internal fun QuickShiftFormContent(
             }
         }
 
-        // Fast 1-tap Date + Day Type row
+        // 2. Clearly labeled Shift date quick chips
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "Date & day type",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 2.dp)
-            )
+            QuickAddSectionLabel(text = "Shift date")
             val isCustomDate = selectedDate != today && selectedDate != yesterday
             Row(
                 modifier = Modifier
@@ -577,50 +540,35 @@ internal fun QuickShiftFormContent(
                     }
                 )
                 QuickAddSelectChip(
-                    label = if (isCustomDate) selectedDate.format(shortDateFormatter) else "Pick date",
+                    label = if (isCustomDate) selectedDate.format(shortDateFormatter) else "Choose date",
                     leadingIcon = PhosphorIcons.CalendarToday,
                     selected = isCustomDate,
                     onClick = { showDatePicker = true }
-                )
-                QuickAddMetaPill(
-                    label = selectedDayType.shortLabel,
-                    trailingIcon = PhosphorIcons.ArrowDown,
-                    accented = selectedDayType != DayType.ORDINARY,
-                    onClick = { showDayTypePicker = true }
                 )
             }
             if (detectedHoliday != null) {
                 val holidayRateLabel = if (detectedHoliday.dayType == DayType.REGULAR_HOLIDAY) "200%" else "130%"
                 Text(
-                    text = "PH Holiday · ${detectedHoliday.name} ($holidayRateLabel)",
+                    text = "PH Holiday × ${detectedHoliday.name} ($holidayRateLabel)",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp
                     ),
                     color = colors.azureAccent,
-                    modifier = Modifier.padding(horizontal = 2.dp)
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
         }
 
-        // 1-tap Unpaid meal break selector
+        // 3. Clearly labeled Unpaid meal break
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "Meal break (unpaid)",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 2.dp)
-            )
+            QuickAddSectionLabel(text = "Unpaid meal break")
             val baseBreakOptions = remember(defaultBreakMinutes) {
-                val base = mutableListOf(0 to "None", 30 to "30m", 45 to "45m", 60 to "60m")
+                val base = mutableListOf(0 to "None", 30 to "30 min", 45 to "45 min", 60 to "1 hr")
                 val safeDefault = defaultBreakMinutes.coerceIn(0, 180)
                 if (safeDefault > 0 && base.none { it.first == safeDefault }) {
                     base.add(safeDefault to "${safeDefault}m")
@@ -659,19 +607,19 @@ internal fun QuickShiftFormContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp)
-                        .clip(QuickAddChipShape)
-                        .background(colors.inputSurface, QuickAddChipShape)
-                        .shiftlyCardDepthOutline(QuickAddChipShape, ShiftlyOutlineVariant.INPUT)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(top = 4.dp)
+                        .clip(QuickAddCardShape)
+                        .background(colors.inputSurface, QuickAddCardShape)
+                        .shiftlyCardDepthOutline(QuickAddCardShape, ShiftlyOutlineVariant.INPUT)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Unpaid break",
+                        text = "Custom unpaid break",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
+                            fontSize = 13.sp
                         ),
                         color = colors.textSecondary
                     )
@@ -681,9 +629,9 @@ internal fun QuickShiftFormContent(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.cardElevated, RoundedCornerShape(12.dp))
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(colors.cardElevated, CircleShape)
                                 .shiftlyPressClickable(enabled = breakMinutes > 0, role = Role.Button) {
                                     breakMinutes = (breakMinutes - 5).coerceAtLeast(0)
                                 },
@@ -707,9 +655,9 @@ internal fun QuickShiftFormContent(
                         )
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.cardElevated, RoundedCornerShape(12.dp))
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(colors.cardElevated, CircleShape)
                                 .shiftlyPressClickable(enabled = breakMinutes < 180, role = Role.Button) {
                                     breakMinutes = (breakMinutes + 5).coerceAtMost(180)
                                 },
@@ -727,19 +675,82 @@ internal fun QuickShiftFormContent(
             }
         }
 
+        // 4. Clearly labeled Shift options card (Day type + Note & workday cost)
+        val reduceMotionShift = rememberReduceMotionEnabled()
+        val hasOptionalData = shiftNote.isNotBlank() || workdayCostText.isNotBlank()
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            QuickAddSectionLabel(text = "Details")
+            QuickAddGroupedCard {
+                QuickAddDetailRow(
+                    icon = PhosphorIcons.CalendarMonth,
+                    label = "Day type",
+                    value = selectedDayType.shortLabel,
+                    valueColor = if (selectedDayType != DayType.ORDINARY) colors.azureAccent else colors.textPrimary,
+                    onClick = { showDayTypePicker = true }
+                )
+                QuickAddDetailDivider()
+                QuickAddDetailRow(
+                    icon = PhosphorIcons.Edit,
+                    label = "Note & workday cost",
+                    value = when {
+                        showExtraFields -> "Hide"
+                        hasOptionalData -> "Added"
+                        else -> "Optional"
+                    },
+                    valueColor = if (hasOptionalData) colors.azureAccent else colors.textMuted,
+                    trailingIcon = PhosphorIcons.ArrowDown,
+                    onClick = { showExtraFields = !showExtraFields }
+                )
+            }
+
+            AnimatedVisibility(
+                visible = showExtraFields,
+                enter = ShiftlyMotion.expandEnter(reduceMotionShift),
+                exit = ShiftlyMotion.shrinkExit(reduceMotionShift)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    ShiftlyFormTextField(
+                        label = "Shift note",
+                        value = shiftNote,
+                        onValueChange = { shiftNote = it },
+                        placeholder = "Optional",
+                        capitalization = KeyboardCapitalization.Sentences,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ShiftlyFormTextField(
+                        label = "Workday cost",
+                        value = workdayCostText,
+                        onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                        placeholder = "0",
+                        leadingPrefix = currencySymbol,
+                        keyboardType = KeyboardType.Decimal,
+                        isTabular = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
         if (isDateAlreadyLogged) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(QuickAddChipShape)
-                    .background(colors.coralContainer, QuickAddChipShape)
-                    .shiftlyCardDepthOutline(QuickAddChipShape, ShiftlyOutlineVariant.INPUT)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .clip(QuickAddCardShape)
+                    .background(colors.coralContainer, QuickAddCardShape)
+                    .shiftlyCardDepthOutline(QuickAddCardShape, ShiftlyOutlineVariant.INPUT)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Shift already logged for ${formatQuickDateLabel(selectedDate, shortDateFormatter)}",
+                    text = "A shift is already logged for ${formatQuickDateLabel(selectedDate, shortDateFormatter)}",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
@@ -750,7 +761,7 @@ internal fun QuickShiftFormContent(
                 )
                 if (onSwitchToEdit != null) {
                     Text(
-                        text = "Edit",
+                        text = "Edit shift",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
@@ -758,7 +769,7 @@ internal fun QuickShiftFormContent(
                         ),
                         color = colors.coralInk,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(CircleShape)
                             .clickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onSwitchToEdit(selectedDate)
@@ -769,8 +780,7 @@ internal fun QuickShiftFormContent(
             }
         }
 
-        // Compact live estimated pay bar (tap to expand full DOLE breakdown)
-        val reduceMotionShift = rememberReduceMotionEnabled()
+        // 5. Clearly labeled Estimated pay preview card (tap to view breakdown)
         val payChevronRotationState = animateFloatAsState(
             targetValue = if (showPayDetails) 180f else 0f,
             animationSpec = if (reduceMotionShift) tween(0) else ShiftlyMotion.snappyControlSpring(),
@@ -787,7 +797,7 @@ internal fun QuickShiftFormContent(
                         .fillMaxWidth()
                         .clip(QuickAddCardShape)
                         .background(colors.inputSurface, QuickAddCardShape)
-                        .shiftlyCardDepthOutline(QuickAddCardShape, ShiftlyOutlineVariant.CARD)
+                        .shiftlyCardDepthOutline(QuickAddCardShape, ShiftlyOutlineVariant.INPUT)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             showPayDetails = !showPayDetails
@@ -798,27 +808,26 @@ internal fun QuickShiftFormContent(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "$compactTimeRange · ${formatQuickShiftDuration(computedShiftPreview.first)}",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ).tabular(),
-                            color = colors.textPrimary
-                        )
-                        val meta = buildList {
-                            add(selectedDayType.shortLabel)
-                            if (breakMinutes > 0) add("${breakMinutes}m break")
-                            if (computedShiftPreview.second.nightDiffPay > 0.004) add("Night diff")
-                            if (computedShiftPreview.second.overtimePay > 0.004) add("OT")
-                        }.joinToString(" · ")
-                        Text(
-                            text = if (hourlyRate <= 0.0) "$meta · Set hourly rate in Work Shift" else meta,
+                            text = "Estimated pay",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             ),
                             color = colors.textSecondary
+                        )
+                        val meta = buildList {
+                            add("$compactTimeRange (${formatQuickShiftDuration(computedShiftPreview.first)})")
+                            if (computedShiftPreview.second.nightDiffPay > 0.004) add("Night diff")
+                            if (computedShiftPreview.second.overtimePay > 0.004) add("OT")
+                        }.joinToString(" × ")
+                        Text(
+                            text = if (hourlyRate <= 0.0) "Set hourly rate in Settings" else meta,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 12.sp
+                            ).tabular(),
+                            color = colors.textMuted
                         )
                     }
 
@@ -859,49 +868,6 @@ internal fun QuickShiftFormContent(
                 }
             }
         }
-
-        // Optional Note & Workday cost tucked neatly behind 1-tap toggle
-        val hasOptionalData = shiftNote.isNotBlank() || workdayCostText.isNotBlank()
-        QuickAddMetaPill(
-            label = if (showExtraFields) "Hide note & workday cost" else if (hasOptionalData) "Note & cost added" else "+ Note & workday cost",
-            accented = hasOptionalData && !showExtraFields,
-            trailingIcon = PhosphorIcons.ArrowDown,
-            onClick = { showExtraFields = !showExtraFields },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        AnimatedVisibility(
-            visible = showExtraFields,
-            enter = ShiftlyMotion.expandEnter(reduceMotionShift),
-            exit = ShiftlyMotion.shrinkExit(reduceMotionShift)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                ShiftlyFormTextField(
-                    label = "Shift note",
-                    value = shiftNote,
-                    onValueChange = { shiftNote = it },
-                    placeholder = "Optional",
-                    capitalization = KeyboardCapitalization.Sentences,
-                    modifier = Modifier.weight(1f)
-                )
-                ShiftlyFormTextField(
-                    label = "Workday cost",
-                    value = workdayCostText,
-                    onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                    placeholder = "0",
-                    leadingPrefix = currencySymbol,
-                    keyboardType = KeyboardType.Decimal,
-                    isTabular = true,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(2.dp))
 
         ShiftlyBlueSaveButton(
             text = saveLabel,

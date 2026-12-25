@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -48,12 +49,14 @@ fun ToolsScreen(
     repository: ShiftlyRepository,
     onOpenExpense: () -> Unit,
     onOpenSplitBill: () -> Unit,
+    onOpenDuties: () -> Unit = {},
     onOpenUtang: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
     onOpenRecurringBills: () -> Unit = {},
     onOpenPayrollTracker: () -> Unit = {},
     onOpenWallets: () -> Unit = {},
     onQuickAddExpense: () -> Unit = onOpenExpense,
+    onToolFocusBounds: (Rect) -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val viewModel: ToolsViewModel = viewModel(factory = ToolsViewModel.Factory(repository))
@@ -65,12 +68,14 @@ fun ToolsScreen(
         state = state,
         onOpenExpense = onOpenExpense,
         onOpenSplitBill = onOpenSplitBill,
+        onOpenDuties = onOpenDuties,
         onOpenUtangTracker = onOpenUtang,
         onOpenInstallmentLoans = onOpenInstallmentLoans,
         onOpenRecurringBills = onOpenRecurringBills,
         onOpenPayrollTracker = onOpenPayrollTracker,
         onOpenWallets = onOpenWallets,
-        onQuickAddExpense = onQuickAddExpense
+        onQuickAddExpense = onQuickAddExpense,
+        onToolFocusBounds = onToolFocusBounds
     )
 }
 
@@ -93,12 +98,14 @@ fun ToolsScreenContent(
     state: ToolsUiState = ToolsUiState(),
     onOpenExpense: () -> Unit,
     onOpenSplitBill: () -> Unit,
+    onOpenDuties: () -> Unit = {},
     onOpenUtangTracker: () -> Unit = {},
     onOpenInstallmentLoans: () -> Unit = {},
     onOpenRecurringBills: () -> Unit = {},
     onOpenPayrollTracker: () -> Unit = {},
     onOpenWallets: () -> Unit = {},
     onQuickAddExpense: () -> Unit = onOpenExpense,
+    onToolFocusBounds: (Rect) -> Unit = {},
     listState: LazyListState = rememberLazyListState()
 ) {
     val colors = ShiftlyColors.current
@@ -117,6 +124,11 @@ fun ToolsScreenContent(
     val hasActiveLoans = state.activeLoansCount > 0
     val hasRecurring = state.recurringBillsCount > 0
     val hasThirteenth = state.ytdThirteenthAccrued > 0.0005
+    val hasCutoffShifts = state.currentCutoffDays > 0 || state.currentCutoffPay > 0.004
+    val shortCutoffHours = remember(state.currentCutoffHours) {
+        val h = state.currentCutoffHours
+        if (h == h.toLong().toDouble()) "${h.toLong()}h" else String.format(java.util.Locale.US, "%.1fh", h)
+    }
     val hasWallets = state.walletsCount > 0 || kotlin.math.abs(state.totalWalletBalance) > 0.004
 
     val loanNeedsAttention = state.overdueLoansCount > 0 || state.nextLoanDueLabel.startsWith("Due today") || state.nextLoanDueLabel.startsWith("Due tomorrow")
@@ -195,6 +207,19 @@ fun ToolsScreenContent(
             onClick = onOpenUtangTracker
         ),
         ToolTileSpec(
+            key = "work_shift",
+            title = "Work shift",
+            icon = PhosphorIcons.Schedule,
+            isActive = hasCutoffShifts,
+            priority = 32,
+            primaryText = if (isHidden) maskedAmount else formatHomeCurrency(currency, state.currentCutoffPay),
+            secondaryText = "${state.currentCutoffDays}d × $shortCutoffHours this cutoff",
+            primaryColor = colors.azureAccent,
+            secondaryColor = colors.textSecondaryStrong,
+            emptyHint = "Log shifts & cutoff pay",
+            onClick = onOpenDuties
+        ),
+        ToolTileSpec(
             key = "thirteenth",
             title = "13th month",
             icon = PhosphorIcons.CalendarMonth,
@@ -235,6 +260,7 @@ fun ToolsScreenContent(
             toolByKey["split"]
         ),
         "Pay" to listOfNotNull(
+            toolByKey["work_shift"],
             toolByKey["thirteenth"]
         )
     )
@@ -276,7 +302,11 @@ fun ToolsScreenContent(
                                     emptyHint = spec.emptyHint,
                                     primaryColor = spec.primaryColor,
                                     secondaryColor = spec.secondaryColor,
-                                    onClick = spec.onClick
+                                    onClick = spec.onClick,
+                                    onClickWithBounds = { bounds ->
+                                        onToolFocusBounds(bounds)
+                                        spec.onClick()
+                                    }
                                 )
                                 if (idx < groupItems.lastIndex) {
                                     ToolGroupDivider()

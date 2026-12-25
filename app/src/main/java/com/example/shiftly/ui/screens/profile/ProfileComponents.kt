@@ -190,7 +190,7 @@ fun SettingsOutlinedGroupBox(
             .fillMaxWidth()
             .shiftlyLightCardElevation(shape = boxShape)
             .clip(boxShape)
-            .background(colors.card, boxShape)
+            .background(brush = colors.cardSurfaceBrush(colors.card), shape = boxShape)
             .shiftlyCardDepthOutline(shape = boxShape),
         content = content
     )
@@ -274,7 +274,7 @@ fun ProfilePitchBlackSwitchRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingsIconBadge(icon = icon, highlighted = checked)
+        SettingsIconBadge(icon = icon, highlighted = false)
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall.copy(

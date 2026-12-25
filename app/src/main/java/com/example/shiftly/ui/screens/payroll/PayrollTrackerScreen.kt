@@ -760,12 +760,10 @@ fun PayrollTrackerScreen(
     }
 
     if (showYearPicker) {
-        ShiftlyBoldOptionPickerSheet(
-            title = "Select year",
-            options = state.availableYears,
-            selectedOption = state.selectedYear,
-            optionLabel = { it.toString() },
-            onSelect = {
+        com.example.shiftly.ui.components.ShiftlyYearPickerSheet(
+            selectedYear = state.selectedYear,
+            availableYears = state.availableYears,
+            onSelectYear = {
                 viewModel.selectYear(it)
                 showYearPicker = false
             },

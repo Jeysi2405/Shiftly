@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -77,6 +78,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -111,6 +114,7 @@ import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.screens.profile.UpdateState
 import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
@@ -145,20 +149,23 @@ internal val SmokedSheetTopShape = ShiftlyShapes.Sheet
 internal const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
 
 /**
- * Clean Home card surface with a crisp visible outline and soft Light-mode depth.
+ * Clean Home card surface with subtle elevation depth and bevel outline in Light & Dark themes.
  */
 @Composable
 internal fun Modifier.homeFlatSurface(
     shape: Shape = HomeFlatCardShape,
     backgroundColor: Color = ShiftlyColors.current.card
-): Modifier = this
-    .shiftlyLightCardElevation(shape = shape)
-    .clip(shape)
-    .background(backgroundColor, shape)
-    .shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.CARD)
+): Modifier {
+    val colors = ShiftlyColors.current
+    return this
+        .shiftlyLightCardElevation(shape = shape)
+        .clip(shape)
+        .background(brush = colors.cardSurfaceBrush(backgroundColor), shape = shape)
+        .shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.CARD)
+}
 
 /**
- * Flat modal bottom sheet surface adapting to Dark/Light theme with 24dp top radii and zero outline.
+ * Flat modal bottom sheet surface adapting to Dark/Light theme with rounded top radii and zero outline.
  */
 @Composable
 fun Modifier.smokedGlassSheet(
@@ -168,7 +175,7 @@ fun Modifier.smokedGlassSheet(
     .background(ShiftlyColors.current.sheetSurface, shape)
 
 /**
- * Subtle soft elevation depth for cards in Light theme (no-op in Dark theme).
+ * Subtle elevation depth for cards in both Light and Dark themes.
  * Apply before `.clip(shape)` and `.background(...)` so the shadow is not clipped.
  */
 @Composable
@@ -177,9 +184,10 @@ fun Modifier.shiftlyLightCardElevation(
     elevation: Dp = 7.dp
 ): Modifier {
     val colors = ShiftlyColors.current
-    if (colors.isDark || elevation <= 0.dp) return this
+    if (elevation <= 0.dp) return this
+    val resolvedElevation = if (colors.isDark) (elevation + 1.dp) else elevation
     return this.shadow(
-        elevation = elevation,
+        elevation = resolvedElevation,
         shape = shape,
         clip = false,
         ambientColor = colors.shadowAmbient,
@@ -188,7 +196,7 @@ fun Modifier.shiftlyLightCardElevation(
 }
 
 /**
- * Flat themed surface card with a crisp uniform thin outline and subtle Light-mode depth.
+ * Themed surface card with crisp bevel outline and subtle elevation depth.
  */
 @Composable
 fun Modifier.oledFlatSurface(
@@ -205,21 +213,21 @@ fun Modifier.oledFlatSurface(
     } else {
         ShiftlyOutlineVariant.INPUT
     }
-    val resolvedLightElevation = when {
+    val resolvedElevation = when {
         shadowElevation > 0.dp -> shadowElevation
         isCardSurface -> 7.dp
         else -> 0.dp
     }
     return this
         .then(
-            if (resolvedLightElevation > 0.dp) {
-                Modifier.shiftlyLightCardElevation(shape = shape, elevation = resolvedLightElevation)
+            if (resolvedElevation > 0.dp) {
+                Modifier.shiftlyLightCardElevation(shape = shape, elevation = resolvedElevation)
             } else {
                 Modifier
             }
         )
         .clip(shape)
-        .background(backgroundColor, shape)
+        .background(brush = colors.cardSurfaceBrush(backgroundColor), shape = shape)
         .then(
             if (borderColor != Color.Transparent) {
                 Modifier.border(
@@ -329,7 +337,10 @@ fun HomeAppBarHeader(
     balancesHidden: Boolean = false,
     onToggleBalancesHidden: (() -> Unit)? = null,
     onNotificationClick: () -> Unit,
-    onSettingsClick: () -> Unit = {}
+    onSettingsClick: () -> Unit = {},
+    updateState: UpdateState = UpdateState.Idle,
+    installedVersion: String = "",
+    onUpdateClick: (() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
@@ -351,7 +362,8 @@ fun HomeAppBarHeader(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f)
         ) {
             ShiftlyBrandMark(size = 30.dp)
             Text(
@@ -362,6 +374,13 @@ fun HomeAppBarHeader(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
             )
+            if (onUpdateClick != null) {
+                HomeTopBarUpdatePill(
+                    updateState = updateState,
+                    installedVersion = installedVersion,
+                    onClick = onUpdateClick
+                )
+            }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -425,6 +444,91 @@ fun HomeAppBarHeader(
 }
 
 @Composable
+private fun HomeTopBarUpdatePill(
+    updateState: UpdateState,
+    installedVersion: String,
+    onClick: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val (label, bgColor, textColor, icon) = when (updateState) {
+        is UpdateState.Available -> QuadUpdateBadge(
+            label = "v${updateState.latestVersion}",
+            bg = colors.navActivePillFill,
+            fg = colors.azureAccent,
+            icon = PhosphorIcons.Download
+        )
+        is UpdateState.Downloading -> QuadUpdateBadge(
+            label = "${updateState.percent}%",
+            bg = colors.navActivePillFill,
+            fg = colors.azureAccent,
+            icon = PhosphorIcons.Download
+        )
+        is UpdateState.ReadyToInstall -> QuadUpdateBadge(
+            label = "Install",
+            bg = colors.mintContainer,
+            fg = colors.mintTextOnSurface,
+            icon = PhosphorIcons.CheckCircle
+        )
+        UpdateState.Checking -> QuadUpdateBadge(
+            label = "Checking",
+            bg = colors.inputSurface,
+            fg = colors.textMuted,
+            icon = null
+        )
+        else -> {
+            val ver = installedVersion.ifBlank { return }
+            QuadUpdateBadge(
+                label = "v$ver",
+                bg = colors.inputSurface,
+                fg = colors.textSecondary,
+                icon = null
+            )
+        }
+    }
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(bgColor, CircleShape)
+            .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
+            .shiftlyPressClickable(role = Role.Button) {
+                haptics.lightTick()
+                onClick()
+            }
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = textColor,
+                modifier = Modifier.size(12.dp)
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp
+            ).tabular(),
+            color = textColor,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+private data class QuadUpdateBadge(
+    val label: String,
+    val bg: Color,
+    val fg: Color,
+    val icon: ImageVector?
+)
+
+@Composable
 private fun HomeCardViewPill(
     onClick: () -> Unit,
     contentDescription: String,
@@ -482,7 +586,8 @@ fun HomeCashFlowHeroCard(
     state: HomeUiState,
     modifier: Modifier = Modifier,
     onToggleBalancesHidden: (() -> Unit)? = null,
-    onViewClick: (() -> Unit)? = null
+    onViewClick: (() -> Unit)? = null,
+    onCardClickWithBounds: ((Rect) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     val currency = state.currencySymbol
@@ -529,12 +634,23 @@ fun HomeCashFlowHeroCard(
             }
         }
 
+        var cashFlowBounds by remember { mutableStateOf<Rect?>(null) }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .onGloballyPositioned { cashFlowBounds = it.boundsInRoot() }
                 .homeFlatSurface(
                     shape = CashFlowHeroShape,
                     backgroundColor = colors.card
+                )
+                .then(
+                    if (onCardClickWithBounds != null) {
+                        Modifier.shiftlyPressClickable(role = Role.Button) {
+                            cashFlowBounds?.let(onCardClickWithBounds)
+                        }
+                    } else {
+                        Modifier
+                    }
                 )
                 .animateContentSize(ShiftlyMotion.sizeSpring(rememberReduceMotionEnabled()))
                 .padding(18.dp),
@@ -690,7 +806,7 @@ fun HomeCashFlowHeroCard(
 }
 
 /**
- * Clean 2-column flat Pay and Loans tiles with uniform padding, quiet chevrons, and zero borders.
+ * Clean 2-column Pay and Loans cards with outside top-left section labels and expand-zoom bounds capture.
  */
 @Composable
 fun HomePayAndLoansRow(
@@ -700,7 +816,9 @@ fun HomePayAndLoansRow(
     balancesHidden: Boolean,
     onPayClick: () -> Unit,
     onLoansClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPayClickWithBounds: ((Rect) -> Unit)? = null,
+    onLoansClickWithBounds: ((Rect) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     val hasCutoffShifts = cutoffSummary.shiftDaysCount > 0 || cutoffSummary.totalEarnings > 0.004
@@ -708,8 +826,10 @@ fun HomePayAndLoansRow(
         val h = cutoffSummary.totalHours
         if (h == h.toLong().toDouble()) "${h.toLong()}h" else String.format(Locale.US, "%.1fh", h)
     }
-    val payMeta = if (hasCutoffShifts) "${cutoffSummary.shiftDaysCount}d · $shortHours" else "No shifts yet"
+    val payMeta = if (hasCutoffShifts) "${cutoffSummary.shiftDaysCount}d × $shortHours" else "No shifts yet"
     val topLoan = activeLoans.firstOrNull()
+    var payCardBounds by remember { mutableStateOf<Rect?>(null) }
+    var loansCardBounds by remember { mutableStateOf<Rect?>(null) }
 
     Row(
         modifier = modifier
@@ -718,21 +838,17 @@ fun HomePayAndLoansRow(
             .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Pay tile
+        // Pay card with outside top-left label
         Column(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight()
-                .homeFlatSurface(
-                    shape = HomeFlatCardShape,
-                    backgroundColor = colors.card
-                )
-                .shiftlyPressClickable(role = Role.Button, onClick = onPayClick)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -740,120 +856,63 @@ fun HomePayAndLoansRow(
                     text = "Pay",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
                         lineHeight = 18.sp
                     ),
                     color = colors.textSecondary,
-                    maxLines = 1
+                    maxLines = 1,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Icon(
                     imageVector = PhosphorIcons.ChevronRight,
                     contentDescription = null,
                     tint = colors.textMuted,
-                    modifier = Modifier.size(15.dp)
+                    modifier = Modifier.size(14.dp)
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = if (balancesHidden) {
-                        "$currencySymbol ××××"
-                    } else {
-                        formatHomeCurrency(currencySymbol, cutoffSummary.totalEarnings)
-                    },
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        lineHeight = 24.sp,
-                        letterSpacing = (-0.3).sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = if (hasCutoffShifts) colors.textPrimary else colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = payMeta,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
 
-        // Loans tile
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .homeFlatSurface(
-                    shape = HomeFlatCardShape,
-                    backgroundColor = colors.card
-                )
-                .shiftlyPressClickable(role = Role.Button, onClick = onLoansClick)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .onGloballyPositioned { payCardBounds = it.boundsInRoot() }
+                    .homeFlatSurface(
+                        shape = HomeFlatCardShape,
+                        backgroundColor = colors.card
+                    )
+                    .shiftlyPressClickable(role = Role.Button) {
+                        val b = payCardBounds
+                        if (b != null && onPayClickWithBounds != null) {
+                            onPayClickWithBounds(b)
+                        } else {
+                            onPayClick()
+                        }
+                    }
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    text = "Loans",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                        lineHeight = 18.sp
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1
-                )
-                Icon(
-                    imageVector = PhosphorIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = colors.textMuted,
-                    modifier = Modifier.size(15.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            if (topLoan != null) {
-                val monthly = if (topLoan.monthlyInstallment > 0.0) {
-                    topLoan.monthlyInstallment
-                } else {
-                    topLoan.suggestedPayment
-                }
-                val isOverdue = topLoan.dueStatus == LoanDueStatus.OVERDUE
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = topLoan.name,
+                        text = if (balancesHidden) {
+                            "$currencySymbol ××××"
+                        } else {
+                            formatHomeCurrency(currencySymbol, cutoffSummary.totalEarnings)
+                        },
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            lineHeight = 22.sp,
-                            letterSpacing = (-0.2).sp
+                            fontSize = 20.sp,
+                            lineHeight = 24.sp,
+                            letterSpacing = (-0.3).sp,
+                            fontFeatureSettings = "tnum"
                         ),
-                        color = colors.textPrimary,
+                        color = if (hasCutoffShifts) colors.textPrimary else colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (balancesHidden) {
-                            "$currencySymbol ×××/mo"
-                        } else {
-                            "${formatHomeCurrency(currencySymbol, monthly)}/mo"
-                        },
+                        text = payMeta,
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Normal,
@@ -861,52 +920,149 @@ fun HomePayAndLoansRow(
                             lineHeight = 16.sp,
                             fontFeatureSettings = "tnum"
                         ),
-                        color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
+                        color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .clip(CircleShape)
-                            .background(colors.progressTrack)
-                    ) {
+                }
+            }
+        }
+
+        // Loans card with outside top-left label
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Loans",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Icon(
+                    imageVector = PhosphorIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .onGloballyPositioned { loansCardBounds = it.boundsInRoot() }
+                    .homeFlatSurface(
+                        shape = HomeFlatCardShape,
+                        backgroundColor = colors.card
+                    )
+                    .shiftlyPressClickable(role = Role.Button) {
+                        val b = loansCardBounds
+                        if (b != null && onLoansClickWithBounds != null) {
+                            onLoansClickWithBounds(b)
+                        } else {
+                            onLoansClick()
+                        }
+                    }
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (topLoan != null) {
+                    val monthly = if (topLoan.monthlyInstallment > 0.0) {
+                        topLoan.monthlyInstallment
+                    } else {
+                        topLoan.suggestedPayment
+                    }
+                    val isOverdue = topLoan.dueStatus == LoanDueStatus.OVERDUE
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = topLoan.name,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                lineHeight = 22.sp,
+                                letterSpacing = (-0.2).sp
+                            ),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (balancesHidden) {
+                                "$currencySymbol ×××/mo"
+                            } else {
+                                "${formatHomeCurrency(currencySymbol, monthly)}/mo"
+                            },
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Normal,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(fraction = topLoan.progressFraction.coerceIn(0f, 1f))
+                                .fillMaxWidth()
                                 .height(3.dp)
                                 .clip(CircleShape)
-                                .background(if (isOverdue) colors.coralBright else colors.azurePrimary)
+                                .background(colors.progressTrack)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(fraction = topLoan.progressFraction.coerceIn(0f, 1f))
+                                    .height(3.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isOverdue) colors.coralBright else colors.azurePrimary)
+                            )
+                        }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "None",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                lineHeight = 24.sp,
+                                letterSpacing = (-0.3).sp
+                            ),
+                            color = colors.textMuted,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "All clear",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Normal,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp
+                            ),
+                            color = colors.textSecondary,
+                            maxLines = 1
                         )
                     }
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "None",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 24.sp,
-                            letterSpacing = (-0.3).sp
-                        ),
-                        color = colors.textMuted,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = "All clear",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp
-                        ),
-                        color = colors.textSecondary,
-                        maxLines = 1
-                    )
                 }
             }
         }
@@ -924,11 +1080,13 @@ fun HomeRemindersCard(
     currencySymbol: String,
     balancesHidden: Boolean,
     onBillClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onCardBoundsClick: ((Rect) -> Unit)? = null
 ) {
     if (dueSoonBill == null && attentionItems.isEmpty()) return
     val colors = ShiftlyColors.current
     val dividerColor = colors.divider
+    var cardBounds by remember { mutableStateOf<Rect?>(null) }
 
     Column(
         modifier = modifier
@@ -952,6 +1110,7 @@ fun HomeRemindersCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .onGloballyPositioned { cardBounds = it.boundsInRoot() }
                 .homeFlatSurface(
                     shape = HomeFlatCardShape,
                     backgroundColor = colors.card
@@ -963,7 +1122,10 @@ fun HomeRemindersCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 56.dp)
-                        .shiftlyPressClickable(role = Role.Button, onClick = onBillClick)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            cardBounds?.let { onCardBoundsClick?.invoke(it) }
+                            onBillClick()
+                        }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -1043,7 +1205,10 @@ fun HomeRemindersCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 56.dp)
-                        .shiftlyPressClickable(role = Role.Button, onClick = item.onClick)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            cardBounds?.let { onCardBoundsClick?.invoke(it) }
+                            item.onClick()
+                        }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
