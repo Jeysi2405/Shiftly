@@ -390,12 +390,8 @@ fun ShiftlyDatePickerDialog(
                 if (reduceMotion) {
                     fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                 } else {
-                    (fadeIn(tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)) +
-                        androidx.compose.animation.scaleIn(
-                            initialScale = 0.975f,
-                            animationSpec = tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)
-                        )) togetherWith
-                        fadeOut(tween(150, easing = ShiftlyMotion.EmphasizedAccelerate))
+                    fadeIn(tween(145, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                        fadeOut(tween(100, easing = ShiftlyMotion.EmphasizedAccelerate))
                 }
             },
             label = "datePickerModeFade"
@@ -1037,23 +1033,8 @@ fun ShiftlyManualTimeRangeDialog(
                 if (reduceMotion) {
                     fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                 } else {
-                    val slideEnter = ShiftlyMotion.silkySpatialSpring(visibilityThreshold = IntOffset(1, 1))
-                    val slideExit = tween<IntOffset>(190, easing = ShiftlyMotion.EmphasizedAccelerate)
-                    if (targetState) {
-                        (slideInHorizontally(animationSpec = slideEnter) { it / 3 } +
-                            fadeIn(tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)))
-                            .togetherWith(
-                                slideOutHorizontally(animationSpec = slideExit) { -it / 4 } +
-                                    fadeOut(tween(150, easing = ShiftlyMotion.EmphasizedAccelerate))
-                            )
-                    } else {
-                        (slideInHorizontally(animationSpec = slideEnter) { -it / 3 } +
-                            fadeIn(tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)))
-                            .togetherWith(
-                                slideOutHorizontally(animationSpec = slideExit) { it / 4 } +
-                                    fadeOut(tween(150, easing = ShiftlyMotion.EmphasizedAccelerate))
-                            )
-                    }
+                    fadeIn(tween(145, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                        fadeOut(tween(100, easing = ShiftlyMotion.EmphasizedAccelerate))
                 }
             },
             label = "manualTimeRangeSlide"

@@ -27,16 +27,16 @@ import androidx.compose.ui.unit.IntSize
 
 object ShiftlyMotion {
     const val PRESS_SCALE = 0.968f
-    const val TAB_SWITCH_DURATION_MS = 150
-    const val TAB_EXIT_DURATION_MS = 105
-    const val SCREEN_ENTER_MS = 220
-    const val SCREEN_EXIT_MS = 150
+    const val TAB_SWITCH_DURATION_MS = 140
+    const val TAB_EXIT_DURATION_MS = 100
+    const val SCREEN_ENTER_MS = 175
+    const val SCREEN_EXIT_MS = 125
     const val SCREEN_ENTER_SCALE = 0.985f
     const val SCREEN_EXIT_SCALE = 0.992f
     const val SHEET_ENTER_SCALE = 0.985f
-    const val SHEET_ENTER_ALPHA_MS = 160
+    const val SHEET_ENTER_ALPHA_MS = 155
     const val DIALOG_ENTER_SCALE = 0.96f
-    const val DIALOG_ENTER_ALPHA_MS = 150
+    const val DIALOG_ENTER_ALPHA_MS = 145
 
     /** Snappy exponential ease-out: immediate impulse with a crisp, polished settle. */
     val FluidEasing = CubicBezierEasing(0.16f, 1.0f, 0.30f, 1.0f)

@@ -462,151 +462,82 @@ fun Modifier.shiftlyPressEffect(
 }
 
 /**
- * Silky spring entrance modifier for modal bottom sheet content, bypassed when Reduce Motion is enabled.
+ * Clean fade-in entrance modifier for modal bottom sheet content, bypassed when Reduce Motion is enabled.
  */
 @Composable
 fun Modifier.shiftlySheetEntrance(): Modifier {
     val reduceMotion = rememberReduceMotionEnabled()
-    val density = LocalDensity.current
-    val initialOffsetPx = remember(density) { with(density) { 10.dp.toPx() } }
-    val offsetY = remember { Animatable(if (reduceMotion) 0f else initialOffsetPx) }
-    val scale = remember { Animatable(if (reduceMotion) 1f else ShiftlyMotion.SHEET_ENTER_SCALE) }
-    val alpha = remember { Animatable(if (reduceMotion) 1f else 0.90f) }
+    val alpha = remember { Animatable(if (reduceMotion) 1f else 0f) }
 
     LaunchedEffect(reduceMotion) {
         if (reduceMotion) {
-            offsetY.snapTo(0f)
-            scale.snapTo(1f)
             alpha.snapTo(1f)
         } else {
-            launch {
-                offsetY.animateTo(
-                    targetValue = 0f,
-                    animationSpec = ShiftlyMotion.silkySpatialSpring()
+            alpha.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = ShiftlyMotion.SHEET_ENTER_ALPHA_MS,
+                    easing = ShiftlyMotion.FluidEasing
                 )
-            }
-            launch {
-                scale.animateTo(
-                    targetValue = 1f,
-                    animationSpec = ShiftlyMotion.silkySpatialSpring()
-                )
-            }
-            launch {
-                alpha.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(
-                        durationMillis = ShiftlyMotion.SHEET_ENTER_ALPHA_MS,
-                        easing = ShiftlyMotion.EmphasizedDecelerate
-                    )
-                )
-            }
+            )
         }
     }
 
     return this.graphicsLayer {
-        translationY = offsetY.value
-        scaleX = scale.value
-        scaleY = scale.value
         this.alpha = alpha.value
     }
 }
 
 /**
- * Silky spring pop-in modifier for dialogs, menus, and popups, bypassed when Reduce Motion is enabled.
+ * Clean fade-in entrance modifier for dialogs, menus, and popups, bypassed when Reduce Motion is enabled.
  */
 @Composable
 fun Modifier.shiftlyDialogEntrance(): Modifier {
     val reduceMotion = rememberReduceMotionEnabled()
-    val density = LocalDensity.current
-    val initialOffsetPx = remember(density) { with(density) { 8.dp.toPx() } }
-    val offsetY = remember { Animatable(if (reduceMotion) 0f else initialOffsetPx) }
-    val scale = remember { Animatable(if (reduceMotion) 1f else ShiftlyMotion.DIALOG_ENTER_SCALE) }
     val alpha = remember { Animatable(if (reduceMotion) 1f else 0f) }
 
     LaunchedEffect(reduceMotion) {
         if (reduceMotion) {
-            offsetY.snapTo(0f)
-            scale.snapTo(1f)
             alpha.snapTo(1f)
         } else {
-            launch {
-                offsetY.animateTo(
-                    targetValue = 0f,
-                    animationSpec = ShiftlyMotion.silkySpatialSpring()
+            alpha.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = ShiftlyMotion.DIALOG_ENTER_ALPHA_MS,
+                    easing = ShiftlyMotion.FluidEasing
                 )
-            }
-            launch {
-                scale.animateTo(
-                    targetValue = 1f,
-                    animationSpec = ShiftlyMotion.fluidSpring()
-                )
-            }
-            launch {
-                alpha.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(
-                        durationMillis = ShiftlyMotion.DIALOG_ENTER_ALPHA_MS,
-                        easing = ShiftlyMotion.EmphasizedDecelerate
-                    )
-                )
-            }
+            )
         }
     }
 
     return this.graphicsLayer {
-        translationY = offsetY.value
-        scaleX = scale.value
-        scaleY = scale.value
         this.alpha = alpha.value
     }
 }
 
 /**
- * Silky entrance modifier for full-screen dialog routes (Legal, Changelog, Add Card), bypassed when Reduce Motion is enabled.
+ * Clean fade-in entrance modifier for full-screen dialog routes (Legal, Changelog, Add Card), bypassed when Reduce Motion is enabled.
  */
 @Composable
 fun Modifier.shiftlyScreenEntrance(): Modifier {
     val reduceMotion = rememberReduceMotionEnabled()
-    val density = LocalDensity.current
-    val initialOffsetPx = remember(density) { with(density) { 10.dp.toPx() } }
-    val offsetY = remember { Animatable(if (reduceMotion) 0f else initialOffsetPx) }
-    val scale = remember { Animatable(if (reduceMotion) 1f else ShiftlyMotion.SCREEN_ENTER_SCALE) }
     val alpha = remember { Animatable(if (reduceMotion) 1f else 0f) }
 
     LaunchedEffect(reduceMotion) {
         if (reduceMotion) {
-            offsetY.snapTo(0f)
-            scale.snapTo(1f)
             alpha.snapTo(1f)
         } else {
-            launch {
-                offsetY.animateTo(
-                    targetValue = 0f,
-                    animationSpec = ShiftlyMotion.silkySpatialSpring()
+            alpha.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = ShiftlyMotion.SCREEN_ENTER_MS,
+                    easing = ShiftlyMotion.FluidEasing
                 )
-            }
-            launch {
-                scale.animateTo(
-                    targetValue = 1f,
-                    animationSpec = ShiftlyMotion.silkySpatialSpring()
-                )
-            }
-            launch {
-                alpha.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(
-                        durationMillis = ShiftlyMotion.SCREEN_ENTER_MS,
-                        easing = ShiftlyMotion.EmphasizedDecelerate
-                    )
-                )
-            }
+            )
         }
     }
 
     return this.graphicsLayer {
-        translationY = offsetY.value
-        scaleX = scale.value
-        scaleY = scale.value
         this.alpha = alpha.value
     }
 }

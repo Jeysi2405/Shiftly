@@ -303,18 +303,24 @@ class ProfileViewModel(
         _csvPreviewState.value = CsvPreviewState.Hidden
     }
 
-    fun checkForUpdates(currentVersion: String) {
-        if (_updateState.value is UpdateState.Downloading) return
+    fun checkForUpdates(currentVersion: String, silent: Boolean = false) {
+        val currentState = _updateState.value
+        if (currentState is UpdateState.Downloading) return
+        if (silent && (currentState is UpdateState.ReadyToInstall || currentState is UpdateState.Checking)) return
         updateCheckJob?.cancel()
         updateCheckJob = viewModelScope.launch {
-            _updateState.value = UpdateState.Checking
+            if (!silent || currentState is UpdateState.Idle) {
+                _updateState.value = UpdateState.Checking
+            }
             val result = withContext(Dispatchers.IO) {
                 withTimeoutOrNull(18_000L) {
                     AppUpdateManager.checkForUpdate(currentVersion)
                 }
             }
             if (result == null) {
-                _updateState.value = UpdateState.Error("Connection timed out")
+                if (!silent || _updateState.value !is UpdateState.Available) {
+                    _updateState.value = UpdateState.Error("Connection timed out")
+                }
                 return@launch
             }
             result.fold(
@@ -335,9 +341,11 @@ class ProfileViewModel(
                     }
                 },
                 onFailure = { error ->
-                    val message = error.message?.takeIf { it.isNotBlank() }
-                        ?: "Unable to check for updates"
-                    _updateState.value = UpdateState.Error(message)
+                    if (!silent || _updateState.value !is UpdateState.Available) {
+                        val message = error.message?.takeIf { it.isNotBlank() }
+                            ?: "Unable to check for updates"
+                        _updateState.value = UpdateState.Error(message)
+                    }
                 }
             )
         }

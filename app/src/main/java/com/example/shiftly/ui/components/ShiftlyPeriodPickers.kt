@@ -468,12 +468,8 @@ fun ShiftlyMonthYearPickerSheet(
                 if (reduceMotion) {
                     fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                 } else {
-                    (fadeIn(tween(220, easing = ShiftlyMotion.EmphasizedDecelerate)) +
-                        androidx.compose.animation.scaleIn(
-                            initialScale = 0.96f,
-                            animationSpec = tween(220, easing = ShiftlyMotion.EmphasizedDecelerate)
-                        )) togetherWith
-                        fadeOut(tween(140, easing = ShiftlyMotion.EmphasizedAccelerate))
+                    fadeIn(tween(145, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                        fadeOut(tween(100, easing = ShiftlyMotion.EmphasizedAccelerate))
                 }
             },
             label = "monthYearStepFade"

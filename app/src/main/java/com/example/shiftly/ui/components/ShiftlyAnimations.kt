@@ -223,16 +223,8 @@ fun ShiftlyPrivacyContent(
             if (reduceMotion) {
                 fadeIn(tween(0)) togetherWith fadeOut(tween(0))
             } else {
-                (fadeIn(tween(155, easing = ShiftlyMotion.FluidEasing)) +
-                    scaleIn(
-                        initialScale = 0.97f,
-                        animationSpec = tween(155, easing = ShiftlyMotion.FluidEasing)
-                    )) togetherWith
-                    (fadeOut(tween(105, easing = ShiftlyMotion.EmphasizedAccelerate)) +
-                        scaleOut(
-                            targetScale = 0.97f,
-                            animationSpec = tween(105, easing = ShiftlyMotion.EmphasizedAccelerate)
-                        ))
+                fadeIn(tween(140, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                    fadeOut(tween(100, easing = ShiftlyMotion.EmphasizedAccelerate))
             }
         },
         contentAlignment = contentAlignment,
@@ -259,21 +251,8 @@ fun <T : Comparable<T>> ShiftlyDirectionalSlideContent(
             if (reduceMotion) {
                 fadeIn(tween(0)) togetherWith fadeOut(tween(0))
             } else {
-                val forward = targetState >= initialState
-                val enterOffset: (Int) -> Int = { if (forward) it / 10 else -it / 10 }
-                val exitOffset: (Int) -> Int = { if (forward) -it / 14 else it / 14 }
-                (fadeIn(tween(160, easing = ShiftlyMotion.FluidEasing)) +
-                    slideInHorizontally(
-                        animationSpec = ShiftlyMotion.snappyControlSpring(
-                            visibilityThreshold = IntOffset(1, 1)
-                        ),
-                        initialOffsetX = enterOffset
-                    )) togetherWith
-                    (fadeOut(tween(110, easing = ShiftlyMotion.EmphasizedAccelerate)) +
-                        slideOutHorizontally(
-                            animationSpec = tween(130, easing = ShiftlyMotion.EmphasizedAccelerate),
-                            targetOffsetX = exitOffset
-                        ))
+                fadeIn(tween(145, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                    fadeOut(tween(100, easing = ShiftlyMotion.EmphasizedAccelerate))
             }
         },
         modifier = modifier,

@@ -526,18 +526,12 @@ fun NotificationHeadsUpBanner(
             enter = if (reduceMotion) {
                 fadeIn(tween(0))
             } else {
-                slideInVertically(
-                    animationSpec = ShiftlyMotion.silkySpatialSpring(),
-                    initialOffsetY = { -it }
-                ) + fadeIn(tween(240, easing = ShiftlyMotion.EmphasizedDecelerate))
+                fadeIn(tween(155, easing = ShiftlyMotion.FluidEasing))
             },
             exit = if (reduceMotion) {
                 fadeOut(tween(0))
             } else {
-                slideOutVertically(
-                    animationSpec = tween(200, easing = ShiftlyMotion.EmphasizedAccelerate),
-                    targetOffsetY = { -it }
-                ) + fadeOut(tween(160, easing = ShiftlyMotion.EmphasizedAccelerate))
+                fadeOut(tween(115, easing = ShiftlyMotion.EmphasizedAccelerate))
             }
         ) {
             val item = displayedItem

@@ -159,9 +159,10 @@ fun ProfileScreen(
     var pendingNotificationAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     LaunchedEffect(installedVersion) {
-        if (updateState is UpdateState.Idle) {
-            viewModel.checkForUpdates(installedVersion)
-        }
+        viewModel.checkForUpdates(
+            currentVersion = installedVersion,
+            silent = updateState is UpdateState.Available || updateState is UpdateState.ReadyToInstall
+        )
     }
 
     LaunchedEffect(updateState) {

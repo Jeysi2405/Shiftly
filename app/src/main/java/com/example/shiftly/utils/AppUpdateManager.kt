@@ -111,8 +111,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.32",
+            versionName = "4.7.33",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Moved shift note and workday cost inside the Details card and unified Estimated pay and its breakdown into a single card",
+                "Simplified meal break to three clear options (None, 30 min, 1 hr)",
+                "Updated app update checks to always fetch live from the internet without stale cache",
+                "Applied clean, snappy fade animations across the app"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.32",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Moved the \"Shift already logged\" notice directly onto the bottom action button so it no longer takes extra space on the shift sheet",
                 "Made meal break collapsible in both the Shift and Bulk Log sheets, showing your current break length at a glance"
@@ -120,7 +130,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.7.31",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Moved the Home top bar update badge beside the eye icon and set it to show \"New Update\" only when a new app update is available",
                 "Tuned all animations across the app to feel faster, snappier, and more polished"
@@ -1098,11 +1108,16 @@ object AppUpdateManager {
         )
     }
 
+    private fun cacheBustedUrl(urlString: String): String {
+        val separator = if (urlString.contains('?')) '&' else '?'
+        return "$urlString${separator}_ts=${System.currentTimeMillis()}"
+    }
+
     private fun fetchLatestTagViaRedirect(method: String): String {
         var connection: HttpURLConnection? = null
         try {
             connection = openShiftlyConnection(
-                urlString = GITHUB_WEB_LATEST_URL,
+                urlString = cacheBustedUrl(GITHUB_WEB_LATEST_URL),
                 method = method,
                 accept = "*/*",
                 followRedirects = false,
@@ -1146,7 +1161,7 @@ object AppUpdateManager {
 
         return runCatching {
             val responseText = fetchTextDirect(
-                urlString = "$GITHUB_API_TAG_RELEASE_BASE_URL/$latestTag",
+                urlString = cacheBustedUrl("$GITHUB_API_TAG_RELEASE_BASE_URL/$latestTag"),
                 accept = ACCEPT_GITHUB_API,
                 connectTimeoutMs = METADATA_CONNECT_TIMEOUT_MS,
                 readTimeoutMs = METADATA_READ_TIMEOUT_MS
@@ -1205,7 +1220,7 @@ object AppUpdateManager {
 
     private fun checkLatestReleaseViaApi(): AppReleaseInfo {
         val responseText = fetchTextDirect(
-            urlString = GITHUB_API_LATEST_RELEASE_URL,
+            urlString = cacheBustedUrl(GITHUB_API_LATEST_RELEASE_URL),
             accept = ACCEPT_GITHUB_API,
             connectTimeoutMs = METADATA_CONNECT_TIMEOUT_MS,
             readTimeoutMs = METADATA_READ_TIMEOUT_MS
@@ -1255,7 +1270,7 @@ object AppUpdateManager {
 
     private fun fetchReleaseHistoryViaWeb(): List<ReleaseLogEntry> {
         val html = fetchTextDirect(
-            urlString = GITHUB_WEB_RELEASES_URL,
+            urlString = cacheBustedUrl(GITHUB_WEB_RELEASES_URL),
             accept = ACCEPT_HTML,
             connectTimeoutMs = METADATA_CONNECT_TIMEOUT_MS,
             readTimeoutMs = METADATA_READ_TIMEOUT_MS
@@ -1303,7 +1318,7 @@ object AppUpdateManager {
 
     private fun fetchReleaseHistoryViaApi(): List<ReleaseLogEntry> {
         val responseText = fetchTextDirect(
-            urlString = GITHUB_API_RELEASES_LIST_URL,
+            urlString = cacheBustedUrl(GITHUB_API_RELEASES_LIST_URL),
             accept = ACCEPT_GITHUB_API,
             connectTimeoutMs = METADATA_CONNECT_TIMEOUT_MS,
             readTimeoutMs = METADATA_READ_TIMEOUT_MS
@@ -1510,10 +1525,15 @@ object AppUpdateManager {
         return (URL(urlString).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             instanceFollowRedirects = followRedirects
+            useCaches = false
+            defaultUseCaches = false
             connectTimeout = connectTimeoutMs
             readTimeout = readTimeoutMs
             setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Accept", accept)
+            setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate")
+            setRequestProperty("Pragma", "no-cache")
+            setRequestProperty("Expires", "0")
         }
     }
 

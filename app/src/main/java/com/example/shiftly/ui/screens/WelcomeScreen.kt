@@ -252,25 +252,8 @@ fun FirstLaunchFlowScreen(
             AnimatedContent(
                 targetState = currentStep,
                 transitionSpec = {
-                    val forward = targetState.index >= initialState.index
-                    val slideEnter = com.example.shiftly.ui.theme.ShiftlyMotion.silkySpatialSpring(
-                        visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1)
-                    )
-                    val slideExit = tween<androidx.compose.ui.unit.IntOffset>(
-                        200,
-                        easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedAccelerate
-                    )
-                    if (forward) {
-                        (fadeIn(tween(280, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedDecelerate)) +
-                            slideInHorizontally(slideEnter) { it / 8 }) togetherWith
-                            (fadeOut(tween(170, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedAccelerate)) +
-                                slideOutHorizontally(slideExit) { -it / 10 })
-                    } else {
-                        (fadeIn(tween(280, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedDecelerate)) +
-                            slideInHorizontally(slideEnter) { -it / 8 }) togetherWith
-                            (fadeOut(tween(170, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedAccelerate)) +
-                                slideOutHorizontally(slideExit) { it / 10 })
-                    }
+                    fadeIn(tween(165, easing = com.example.shiftly.ui.theme.ShiftlyMotion.FluidEasing)) togetherWith
+                        fadeOut(tween(115, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedAccelerate))
                 },
                 label = "onboardingStep"
             ) { step ->

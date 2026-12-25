@@ -431,23 +431,12 @@ internal fun UnifiedQuickActionBottomSheet(
                                 (EnterTransition.None togetherWith ExitTransition.None)
                                     .using(SizeTransform(clip = false))
                             } else {
-                                val movingForward = targetState.ordinal >= initialState.ordinal
                                 val enter = fadeIn(
-                                    tween(ShiftlyMotion.TAB_SWITCH_DURATION_MS, easing = ShiftlyMotion.EmphasizedDecelerate)
-                                ) + slideInHorizontally(
-                                    animationSpec = ShiftlyMotion.silkySpatialSpring(
-                                        visibilityThreshold = IntOffset(1, 1)
-                                    )
-                                ) { fullWidth ->
-                                    if (movingForward) fullWidth / 12 else -fullWidth / 12
-                                }
+                                    tween(ShiftlyMotion.TAB_SWITCH_DURATION_MS, easing = ShiftlyMotion.FluidEasing)
+                                )
                                 val exit = fadeOut(
                                     tween(ShiftlyMotion.TAB_EXIT_DURATION_MS, easing = ShiftlyMotion.EmphasizedAccelerate)
-                                ) + slideOutHorizontally(
-                                    animationSpec = tween(ShiftlyMotion.TAB_EXIT_DURATION_MS, easing = ShiftlyMotion.EmphasizedAccelerate)
-                                ) { fullWidth ->
-                                    if (movingForward) -fullWidth / 16 else fullWidth / 16
-                                }
+                                )
                                 (enter togetherWith exit).using(SizeTransform(clip = false))
                             }
                         },
@@ -701,13 +690,14 @@ internal fun QuickAddSelectChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
-    subtitle: String? = null
+    subtitle: String? = null,
+    unselectedContainerColor: Color = ShiftlyColors.current.inputSurface
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val reduceMotion = rememberReduceMotionEnabled()
     val containerColor by animateColorAsState(
-        targetValue = if (selected) colors.azurePrimary else colors.inputSurface,
+        targetValue = if (selected) colors.azurePrimary else unselectedContainerColor,
         animationSpec = ShiftlyMotion.colorTween(reduceMotion),
         label = "quickAddChipBg"
     )
@@ -742,7 +732,7 @@ internal fun QuickAddSelectChip(
             .padding(horizontal = 12.dp, vertical = 9.dp)
             .semantics(mergeDescendants = true) { this.selected = selected },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
     ) {
         if (leadingIcon != null) {
             Icon(
@@ -975,7 +965,7 @@ internal fun QuickAddMetaPill(
             }
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
     ) {
         if (leadingIcon != null) {
             Icon(

@@ -365,21 +365,13 @@ fun HomeAppBarHeader(
                     enter = if (reduceMotionHeader) {
                         fadeIn(tween(0))
                     } else {
-                        fadeIn(tween(150, easing = ShiftlyMotion.FluidEasing)) +
-                            scaleIn(
-                                initialScale = 0.90f,
-                                animationSpec = ShiftlyMotion.snappyControlSpring()
-                            ) +
+                        fadeIn(tween(145, easing = ShiftlyMotion.FluidEasing)) +
                             expandHorizontally(animationSpec = ShiftlyMotion.sizeSpring())
                     },
                     exit = if (reduceMotionHeader) {
                         fadeOut(tween(0))
                     } else {
-                        fadeOut(tween(110, easing = ShiftlyMotion.EmphasizedAccelerate)) +
-                            scaleOut(
-                                targetScale = 0.90f,
-                                animationSpec = tween(110, easing = ShiftlyMotion.EmphasizedAccelerate)
-                            ) +
+                        fadeOut(tween(105, easing = ShiftlyMotion.EmphasizedAccelerate)) +
                             shrinkHorizontally(animationSpec = ShiftlyMotion.sizeSpring())
                     }
                 ) {
