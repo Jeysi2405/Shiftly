@@ -777,7 +777,6 @@ private fun FlippableBankCard(
         Color.White.copy(alpha = 0.15f)
     }
 
-    val themeColors = ShiftlyColors.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -785,11 +784,6 @@ private fun FlippableBankCard(
             .graphicsLayer {
                 rotationY = rotation
                 cameraDistance = 12f * density
-                shadowElevation = (if (themeColors.isDark) 8.dp else 7.dp).toPx()
-                shape = BankCardShape
-                clip = false
-                ambientShadowColor = themeColors.shadowAmbient
-                spotShadowColor = themeColors.shadowSpot
             }
             .clip(BankCardShape)
             .background(brush = style.resolvedBrush())
@@ -1274,7 +1268,6 @@ internal fun AddEditBankCardSheet(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                 .clip(ShiftlyShapes.Card)
                                 .background(colors.card, ShiftlyShapes.Card)
                                 .shiftlyCardDepthOutline(ShiftlyShapes.Card)
@@ -1340,7 +1333,6 @@ internal fun AddEditBankCardSheet(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                     .clip(ShiftlyShapes.Card)
                                     .background(colors.card, ShiftlyShapes.Card)
                                     .shiftlyCardDepthOutline(ShiftlyShapes.Card)

@@ -171,8 +171,7 @@ enum class ShiftlyOutlineVariant {
 }
 
 /**
- * Clean thin outline applied consistently across cards, dialogs, and inputs.
- * In Light theme, cards use a delicate bottom-weighted gradient rim for subtle physical depth.
+ * Clean, flat, uniform thin outline applied consistently across cards, dialogs, and inputs.
  */
 @Composable
 fun Modifier.shiftlyCardDepthOutline(
@@ -181,57 +180,26 @@ fun Modifier.shiftlyCardDepthOutline(
 ): Modifier {
     if (variant == ShiftlyOutlineVariant.SHEET) return this
     val colors = ShiftlyColors.current
-    if (variant == ShiftlyOutlineVariant.CARD) {
-        val rimBrush = remember(colors.isDark) {
-            if (colors.isDark) {
-                // Overhead specular highlight on top edge fading softly down the sides for dark-mode depth
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.20f),
-                        Color.White.copy(alpha = 0.09f),
-                        Color.White.copy(alpha = 0.04f)
-                    )
-                )
-            } else {
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF1A2233).copy(alpha = 0.11f),
-                        Color(0xFF1A2233).copy(alpha = 0.13f),
-                        Color(0xFF1A2233).copy(alpha = 0.17f)
-                    )
-                )
-            }
-        }
-        return this.border(width = 1.dp, brush = rimBrush, shape = shape)
+    val outlineColor = when (variant) {
+        ShiftlyOutlineVariant.CARD -> colors.cardOutline
+        ShiftlyOutlineVariant.INPUT -> colors.inputOutline
+        ShiftlyOutlineVariant.SHEET -> Color.Transparent
     }
-    if (colors.isDark && variant == ShiftlyOutlineVariant.INPUT) {
-        val inputDepthBrush = remember {
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.06f),
-                    Color.White.copy(alpha = 0.11f)
-                )
-            )
-        }
-        return this.border(width = 1.dp, brush = inputDepthBrush, shape = shape)
-    }
-    return this.border(width = 1.dp, color = colors.inputOutline, shape = shape)
+    return this.border(width = 1.dp, color = outlineColor, shape = shape)
 }
 
 /**
- * Canonical Shiftly card surface with subtle elevation depth and bevel outline in both Light and Dark themes.
+ * Canonical flat Shiftly card surface with a crisp uniform thin outline and zero drop shadow.
  */
 @Composable
 fun Modifier.shiftlyCard(
     shape: Shape = ShiftlyShapes.Card,
     containerColor: Color = ShiftlyColors.current.card,
-    lightElevation: Dp = 7.dp
+    lightElevation: Dp = 0.dp
 ): Modifier {
-    val colors = ShiftlyColors.current
     return this
-        .shiftlyLightCardElevation(shape = shape, elevation = lightElevation)
         .clip(shape)
-        .background(brush = colors.cardSurfaceBrush(containerColor), shape = shape)
+        .background(containerColor, shape)
         .shiftlyCardDepthOutline(shape = shape)
 }
 
@@ -1042,15 +1010,8 @@ fun ShiftlyGlassCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (outlineVariant == ShiftlyOutlineVariant.CARD) {
-                    Modifier.shiftlyLightCardElevation(shape = shape)
-                } else {
-                    Modifier
-                }
-            )
             .clip(shape)
-            .background(brush = colors.cardSurfaceBrush(containerColor), shape = shape)
+            .background(containerColor, shape)
             .shiftlyCardDepthOutline(shape = shape, variant = outlineVariant)
             .padding(contentPadding)
     ) {

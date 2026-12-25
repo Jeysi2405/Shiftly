@@ -111,8 +111,16 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.29",
+            versionName = "4.7.30",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed drop shadows and depth effects from all cards across the app in both light and dark themes",
+                "Restored a clean, flat card look with crisp thin outlines"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.29",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added live app version and update status pill on the Home top bar",
                 "Moved Pay and Loans card labels outside above their cards and made the Home wallet card taller",
@@ -125,7 +133,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.7.28",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Replaced the Home top bar mark with the exact Shifty app logo",
                 "Made corners softly rounded across the entire app — cards, inputs, chips, switches, dialogs, bottom sheets, calendar cells, and home widget"

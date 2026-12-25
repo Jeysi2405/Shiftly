@@ -149,18 +149,16 @@ internal val SmokedSheetTopShape = ShiftlyShapes.Sheet
 internal const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
 
 /**
- * Clean Home card surface with subtle elevation depth and bevel outline in Light & Dark themes.
+ * Clean, flat Home card surface with a uniform thin outline and zero drop shadow.
  */
 @Composable
 internal fun Modifier.homeFlatSurface(
     shape: Shape = HomeFlatCardShape,
     backgroundColor: Color = ShiftlyColors.current.card
 ): Modifier {
-    val colors = ShiftlyColors.current
     return this
-        .shiftlyLightCardElevation(shape = shape)
         .clip(shape)
-        .background(brush = colors.cardSurfaceBrush(backgroundColor), shape = shape)
+        .background(backgroundColor, shape)
         .shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.CARD)
 }
 
@@ -175,28 +173,16 @@ fun Modifier.smokedGlassSheet(
     .background(ShiftlyColors.current.sheetSurface, shape)
 
 /**
- * Subtle elevation depth for cards in both Light and Dark themes.
- * Apply before `.clip(shape)` and `.background(...)` so the shadow is not clipped.
+ * Kept as a flat no-op so all cards stay clean, flat, and shadowless in both Light and Dark themes.
  */
 @Composable
 fun Modifier.shiftlyLightCardElevation(
     shape: Shape = ShiftlyShapes.Card,
-    elevation: Dp = 7.dp
-): Modifier {
-    val colors = ShiftlyColors.current
-    if (elevation <= 0.dp) return this
-    val resolvedElevation = if (colors.isDark) (elevation + 1.dp) else elevation
-    return this.shadow(
-        elevation = resolvedElevation,
-        shape = shape,
-        clip = false,
-        ambientColor = colors.shadowAmbient,
-        spotColor = colors.shadowSpot
-    )
-}
+    elevation: Dp = 0.dp
+): Modifier = this
 
 /**
- * Themed surface card with crisp bevel outline and subtle elevation depth.
+ * Flat themed surface card with a crisp uniform thin outline and zero drop shadow.
  */
 @Composable
 fun Modifier.oledFlatSurface(
@@ -207,27 +193,14 @@ fun Modifier.oledFlatSurface(
     withDepthOutline: Boolean = (borderColor == Color.Transparent)
 ): Modifier {
     val colors = ShiftlyColors.current
-    val isCardSurface = backgroundColor == colors.card
-    val outlineVariant = if (isCardSurface) {
+    val outlineVariant = if (backgroundColor == colors.card) {
         ShiftlyOutlineVariant.CARD
     } else {
         ShiftlyOutlineVariant.INPUT
     }
-    val resolvedElevation = when {
-        shadowElevation > 0.dp -> shadowElevation
-        isCardSurface -> 7.dp
-        else -> 0.dp
-    }
     return this
-        .then(
-            if (resolvedElevation > 0.dp) {
-                Modifier.shiftlyLightCardElevation(shape = shape, elevation = resolvedElevation)
-            } else {
-                Modifier
-            }
-        )
         .clip(shape)
-        .background(brush = colors.cardSurfaceBrush(backgroundColor), shape = shape)
+        .background(backgroundColor, shape)
         .then(
             if (borderColor != Color.Transparent) {
                 Modifier.border(
