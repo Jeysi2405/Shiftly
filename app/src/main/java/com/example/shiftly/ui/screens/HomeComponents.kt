@@ -64,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -162,16 +163,27 @@ fun Modifier.smokedGlassSheet(
     .background(ShiftlyColors.current.sheetSurface, shape)
 
 /**
- * Kept as a flat no-op so all cards stay clean, flat, and shadowless in both Light and Dark themes.
+ * Subtle soft elevation depth for cards in Light theme (no-op in Dark theme).
+ * Apply before `.clip(shape)` and `.background(...)` so the shadow is not clipped.
  */
 @Composable
 fun Modifier.shiftlyLightCardElevation(
-    shape: Shape,
-    elevation: Dp = 0.dp
-): Modifier = this
+    shape: Shape = ShiftlyShapes.Card,
+    elevation: Dp = 3.dp
+): Modifier {
+    val colors = ShiftlyColors.current
+    if (colors.isDark || elevation <= 0.dp) return this
+    return this.shadow(
+        elevation = elevation,
+        shape = shape,
+        clip = false,
+        ambientColor = colors.shadowAmbient,
+        spotColor = colors.shadowSpot
+    )
+}
 
 /**
- * Flat themed surface card with a crisp uniform thin outline and zero drop shadow.
+ * Flat themed surface card with a crisp uniform thin outline and subtle Light-mode depth.
  */
 @Composable
 fun Modifier.oledFlatSurface(
@@ -182,12 +194,25 @@ fun Modifier.oledFlatSurface(
     withDepthOutline: Boolean = (borderColor == Color.Transparent)
 ): Modifier {
     val colors = ShiftlyColors.current
-    val outlineVariant = if (backgroundColor == colors.card) {
+    val isCardSurface = backgroundColor == colors.card
+    val outlineVariant = if (isCardSurface) {
         ShiftlyOutlineVariant.CARD
     } else {
         ShiftlyOutlineVariant.INPUT
     }
+    val resolvedLightElevation = when {
+        shadowElevation > 0.dp -> shadowElevation
+        isCardSurface -> 3.dp
+        else -> 0.dp
+    }
     return this
+        .then(
+            if (resolvedLightElevation > 0.dp) {
+                Modifier.shiftlyLightCardElevation(shape = shape, elevation = resolvedLightElevation)
+            } else {
+                Modifier
+            }
+        )
         .clip(shape)
         .background(backgroundColor, shape)
         .then(

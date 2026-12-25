@@ -77,6 +77,7 @@ import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.duties.ManualShiftBottomSheet
@@ -880,6 +881,7 @@ private fun RecentActivityEmptyState(
         shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
+            .shiftlyLightCardElevation(ShiftlyShapes.Card)
             .clip(ShiftlyShapes.Card)
             .shiftlyCardDepthOutline(ShiftlyShapes.Card)
     ) {

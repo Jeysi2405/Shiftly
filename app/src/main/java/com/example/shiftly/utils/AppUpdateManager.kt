@@ -111,8 +111,15 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.24",
+            versionName = "4.7.25",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added subtle shadow and edge depth to all cards in light theme so cards stand out softly from the background"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.24",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Limited work shifts to one per day so you can't accidentally log a duplicate shift",
                 "Locked payday wallet deposits once deposited so the same cutoff can't be sent to another wallet until undone",
@@ -124,7 +131,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.7.23",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Made cutoff schedules, shift reminder times, expense categories, and default meal breaks fully customizable",
                 "Replaced all bullet dots with × across balances, cards, and labels",

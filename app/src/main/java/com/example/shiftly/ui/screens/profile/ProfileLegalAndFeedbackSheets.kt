@@ -78,6 +78,7 @@ import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.components.shiftlySheetEntrance
@@ -256,6 +257,7 @@ fun LegalInfoBottomSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .widthIn(max = 600.dp)
+                                .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                 .clip(ShiftlyShapes.Card)
                                 .background(colors.card, ShiftlyShapes.Card)
                                 .shiftlyCardDepthOutline(shape = ShiftlyShapes.Card)

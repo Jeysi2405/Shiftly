@@ -78,6 +78,7 @@ import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.components.shiftlySheetEntrance
@@ -187,6 +188,7 @@ fun SettingsOutlinedGroupBox(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .shiftlyLightCardElevation(shape = boxShape)
             .clip(boxShape)
             .background(colors.card, boxShape)
             .shiftlyCardDepthOutline(shape = boxShape),

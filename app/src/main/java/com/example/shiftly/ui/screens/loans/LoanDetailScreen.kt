@@ -127,6 +127,7 @@ import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.components.shiftlySheetEntrance
@@ -275,6 +276,7 @@ fun LoanDetailScreen(
                     shadowElevation = 0.dp,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .shiftlyLightCardElevation(ShiftlyShapes.Card)
                         .clip(ShiftlyShapes.Card)
                         .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                 ) {
@@ -462,6 +464,7 @@ fun LoanDetailScreen(
                         shadowElevation = 0.dp,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .shiftlyLightCardElevation(ShiftlyShapes.Card)
                             .clip(ShiftlyShapes.Card)
                             .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                     ) {
@@ -557,6 +560,7 @@ fun LoanDetailScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .shiftlyLightCardElevation(RoundedCornerShape(16.dp))
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(colors.card, RoundedCornerShape(16.dp))
                                         .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
@@ -859,6 +863,7 @@ private fun LoanDetailNoteSection(note: String) {
             shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlyLightCardElevation(ShiftlyShapes.Card)
                 .clip(ShiftlyShapes.Card)
                 .shiftlyCardDepthOutline(ShiftlyShapes.Card)
         ) {

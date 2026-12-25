@@ -79,6 +79,7 @@ import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetEntrance
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
@@ -1215,6 +1216,7 @@ fun ShiftHistoryEmptyCard() {
         shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
+            .shiftlyLightCardElevation(ShiftlyShapes.Card)
             .clip(ShiftlyShapes.Card)
             .shiftlyCardDepthOutline(ShiftlyShapes.Card)
     ) {

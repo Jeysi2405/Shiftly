@@ -93,6 +93,7 @@ import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyDialogEntrance
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
@@ -227,6 +228,7 @@ fun ExpenseSummaryCard(
             shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlyLightCardElevation(ShiftlyShapes.Card)
                 .clip(ShiftlyShapes.Card)
                 .shiftlyCardDepthOutline(ShiftlyShapes.Card)
         ) {
@@ -367,6 +369,7 @@ fun ExpenseEmptyCard(
         shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
+            .shiftlyLightCardElevation(ShiftlyShapes.Card)
             .clip(ShiftlyShapes.Card)
             .shiftlyCardDepthOutline(ShiftlyShapes.Card)
     ) {

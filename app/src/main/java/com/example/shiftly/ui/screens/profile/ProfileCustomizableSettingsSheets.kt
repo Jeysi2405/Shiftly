@@ -75,6 +75,7 @@ import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
@@ -1101,6 +1102,7 @@ fun SettingsCustomCategoriesSheet(
                             shadowElevation = 0.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                 .clip(ShiftlyShapes.Card)
                                 .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                                 .animateContentSize(ShiftlyMotion.sizeSpring(reduceMotion))
@@ -1295,6 +1297,7 @@ fun SettingsCustomCategoriesSheet(
                             shadowElevation = 0.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                 .clip(ShiftlyShapes.Card)
                                 .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                                 .animateContentSize(ShiftlyMotion.sizeSpring(reduceMotion))
@@ -1499,6 +1502,7 @@ fun SettingsCustomCategoriesSheet(
                             shadowElevation = 0.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                 .clip(ShiftlyShapes.Card)
                                 .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                         ) {

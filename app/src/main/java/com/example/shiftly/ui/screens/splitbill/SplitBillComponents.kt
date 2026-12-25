@@ -79,6 +79,7 @@ import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
@@ -158,6 +159,7 @@ fun SplitBillSummaryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .shiftlyLightCardElevation(ShiftlyShapes.Card)
                 .clip(ShiftlyShapes.Card)
                 .background(colors.card)
                 .shiftlyCardDepthOutline(ShiftlyShapes.Card)

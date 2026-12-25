@@ -48,14 +48,14 @@ internal val DarkIosOrangeContainer = Color(0xFF24190A)
 // - Deep slate charcoal ink (#1A1F2B) instead of harsh #000000
 // - WCAG AA/AAA tuned semantic accents for comfortable extended reading
 // =============================================================================
-internal val LightBackground = Color(0xFFF4F5F7)
+internal val LightBackground = Color(0xFFF3F4F7)
 internal val LightCardSurface = PureWhite
 internal val LightCardElevated = Color(0xFFF6F7F9)
 internal val LightSheetSurface = PureWhite
 internal val LightInputSurface = Color(0xFFF0F2F5)
 internal val LightControlTrack = Color(0xFFEAEDF2)
 internal val LightDivider = Color(0xFF1A2233).copy(alpha = 0.09f)
-internal val LightCardOutline = Color(0xFF1A2233).copy(alpha = 0.11f)
+internal val LightCardOutline = Color(0xFF1A2233).copy(alpha = 0.10f)
 internal val LightInputOutline = Color(0xFF1A2233).copy(alpha = 0.09f)
 internal val LightHairlineBorder = Color(0xFFDCDFE6)
 internal val LightInputBorder = Color(0xFFD0D4DE)
@@ -230,8 +230,8 @@ val LightShiftlyColors = ShiftlyColors(
     scrim = Color(0xFF0F141F).copy(alpha = 0.36f),
     dragHandle = LightTextPrimary.copy(alpha = 0.18f),
     progressTrack = LightTextPrimary.copy(alpha = 0.10f),
-    shadowAmbient = Color(0x1C1A1F2B),
-    shadowSpot = Color(0x281A1F2B)
+    shadowAmbient = Color(0x281A2233),
+    shadowSpot = Color(0x3D1A2233)
 )
 
 val LocalShiftlyColors = staticCompositionLocalOf { DarkShiftlyColors }

@@ -92,6 +92,7 @@ import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.components.shiftlySheetEntrance
@@ -663,6 +664,7 @@ fun ViewLogBottomSheet(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                         .clip(ShiftlyShapes.Card)
                                         .background(colors.card, ShiftlyShapes.Card)
                                         .shiftlyCardDepthOutline(shape = ShiftlyShapes.Card)
@@ -1078,6 +1080,7 @@ fun CsvPreviewFullScreen(
                             shadowElevation = 0.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                 .clip(ShiftlyShapes.Card)
                                 .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                         ) {
@@ -1130,6 +1133,7 @@ fun CsvPreviewFullScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                 .clip(ShiftlyShapes.Card)
                                 .background(colors.card, ShiftlyShapes.Card)
                                 .shiftlyCardDepthOutline(ShiftlyShapes.Card)
@@ -1193,6 +1197,7 @@ fun CsvPreviewFullScreen(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                         .clip(ShiftlyShapes.Card)
                                         .background(colors.card, ShiftlyShapes.Card)
                                         .shiftlyCardDepthOutline(ShiftlyShapes.Card)
@@ -1246,6 +1251,7 @@ fun CsvPreviewFullScreen(
                                     shadowElevation = 0.dp,
                                     modifier = Modifier
                                         .fillMaxSize()
+                                        .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                         .clip(ShiftlyShapes.Card)
                                         .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                                 ) {
@@ -1342,6 +1348,7 @@ fun CsvPreviewFullScreen(
                                 shadowElevation = 0.dp,
                                 modifier = Modifier
                                     .fillMaxSize()
+                                    .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                     .clip(ShiftlyShapes.Card)
                                     .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                             ) {

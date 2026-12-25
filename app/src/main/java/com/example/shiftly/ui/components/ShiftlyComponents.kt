@@ -171,7 +171,8 @@ enum class ShiftlyOutlineVariant {
 }
 
 /**
- * Clean, flat, uniform thin outline applied consistently across cards, sheets, dialogs, and inputs.
+ * Clean thin outline applied consistently across cards, dialogs, and inputs.
+ * In Light theme, cards use a delicate bottom-weighted gradient rim for subtle physical depth.
  */
 @Composable
 fun Modifier.shiftlyCardDepthOutline(
@@ -180,6 +181,18 @@ fun Modifier.shiftlyCardDepthOutline(
 ): Modifier {
     if (variant == ShiftlyOutlineVariant.SHEET) return this
     val colors = ShiftlyColors.current
+    if (!colors.isDark && variant == ShiftlyOutlineVariant.CARD) {
+        val lightDepthBrush = remember {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color(0xFF1A2233).copy(alpha = 0.06f),
+                    Color(0xFF1A2233).copy(alpha = 0.10f),
+                    Color(0xFF1A2233).copy(alpha = 0.17f)
+                )
+            )
+        }
+        return this.border(width = 1.dp, brush = lightDepthBrush, shape = shape)
+    }
     val outlineColor = when (variant) {
         ShiftlyOutlineVariant.CARD -> colors.cardOutline
         ShiftlyOutlineVariant.INPUT -> colors.inputOutline
@@ -189,15 +202,16 @@ fun Modifier.shiftlyCardDepthOutline(
 }
 
 /**
- * Canonical flat Shiftly card surface with a crisp uniform thin outline and zero drop shadow.
+ * Canonical Shiftly card surface: flat in Dark theme, subtle soft elevation + rim depth in Light theme.
  */
 @Composable
 fun Modifier.shiftlyCard(
     shape: Shape = ShiftlyShapes.Card,
     containerColor: Color = ShiftlyColors.current.card,
-    lightElevation: Dp = 0.dp
+    lightElevation: Dp = 3.dp
 ): Modifier {
     return this
+        .shiftlyLightCardElevation(shape = shape, elevation = lightElevation)
         .clip(shape)
         .background(containerColor, shape)
         .shiftlyCardDepthOutline(shape = shape)
@@ -1000,6 +1014,13 @@ fun ShiftlyGlassCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (outlineVariant == ShiftlyOutlineVariant.CARD) {
+                    Modifier.shiftlyLightCardElevation(shape = shape)
+                } else {
+                    Modifier
+                }
+            )
             .clip(shape)
             .background(containerColor)
             .shiftlyCardDepthOutline(shape = shape, variant = outlineVariant)
