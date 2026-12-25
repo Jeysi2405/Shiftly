@@ -1,7 +1,9 @@
 package com.example.shiftly
 
 import com.example.shiftly.data.local.ShiftEntity
+import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.utils.CutoffCalculator
+import com.example.shiftly.utils.CutoffDepositTracker
 import com.example.shiftly.utils.CutoffSchedule
 import java.time.LocalDate
 import java.time.YearMonth
@@ -155,5 +157,34 @@ class CutoffCalculatorTest {
         assertEquals(LocalDate.of(2026, 6, 7), customSplit.endDate)
         assertEquals("Custom (7th & 22nd)", CutoffCalculator.formatScheduleSummary(CutoffSchedule.CUSTOM, 7, 22))
         assertEquals("Custom (12th & End)", CutoffCalculator.formatScheduleSummary(CutoffSchedule.CUSTOM, 12, 31))
+    }
+
+    @Test
+    fun cutoffDepositTracker_matchesCurrentAndLegacyNotesAndRejectsOtherWindows() {
+        val window = CutoffCalculator.resolveCutoffWindow(LocalDate.of(2026, 5, 10))
+        val secondWindow = CutoffCalculator.resolveCutoffWindow(LocalDate.of(2026, 5, 20))
+        val payrollSource = "Payday"
+        val exactNote = CutoffDepositTracker.buildDepositNote(window)
+        assertEquals("1st cutoff · May 1–15, 2026", exactNote)
+
+        val exactTransfer = WalletTransferEntity(
+            id = 1L,
+            fromWallet = payrollSource,
+            toWallet = "GCash",
+            amount = 7500.0,
+            dateEpochDay = LocalDate.of(2026, 5, 15).toEpochDay(),
+            note = exactNote
+        )
+        assertTrue(CutoffDepositTracker.matchesWindow(exactTransfer, window, payrollSource))
+        assertFalse(CutoffDepositTracker.matchesWindow(exactTransfer, secondWindow, payrollSource))
+
+        val legacyTransfer = exactTransfer.copy(note = "1st cutoff · May 1–15")
+        assertTrue(CutoffDepositTracker.matchesWindow(legacyTransfer, window, payrollSource))
+
+        val nonPayrollTransfer = exactTransfer.copy(fromWallet = "Cash")
+        assertFalse(CutoffDepositTracker.matchesWindow(nonPayrollTransfer, window, payrollSource))
+
+        val differentYearLegacy = legacyTransfer.copy(dateEpochDay = LocalDate.of(2025, 5, 15).toEpochDay())
+        assertFalse(CutoffDepositTracker.matchesWindow(differentYearLegacy, window, payrollSource))
     }
 }

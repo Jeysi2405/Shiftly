@@ -419,7 +419,10 @@ fun BulkLogShiftsBottomSheet(
                     selected = false,
                     onClick = {
                         haptics.lightTick()
-                        selectedDates = (0..4).map { thisMonday.plusDays(it.toLong()) }.toSet()
+                        selectedDates = (0..4)
+                            .map { thisMonday.plusDays(it.toLong()) }
+                            .filter { it.toEpochDay() !in loggedEpochDays }
+                            .toSet()
                     }
                 )
                 BulkSelectPill(
@@ -427,7 +430,10 @@ fun BulkLogShiftsBottomSheet(
                     selected = false,
                     onClick = {
                         haptics.lightTick()
-                        selectedDates = (7..11).map { thisMonday.plusDays(it.toLong()) }.toSet()
+                        selectedDates = (7..11)
+                            .map { thisMonday.plusDays(it.toLong()) }
+                            .filter { it.toEpochDay() !in loggedEpochDays }
+                            .toSet()
                     }
                 )
                 BulkSelectPill(
@@ -486,7 +492,7 @@ fun BulkLogShiftsBottomSheet(
                                             else -> Color.Transparent
                                         }
                                     )
-                                    .shiftlyPressClickable(role = Role.Checkbox) {
+                                    .shiftlyPressClickable(enabled = !alreadyLogged, role = Role.Checkbox) {
                                         haptics.lightTick()
                                         selectedDates = if (isSelected) selectedDates - date else selectedDates + date
                                     }

@@ -429,7 +429,8 @@ fun CutoffSalaryIncomeCard(
     governmentDeductionsTotal: Double = 0.0,
     showNetAfterDeductions: Boolean = false,
     balancesHidden: Boolean = false,
-    onDepositCutoff: ((amount: Double, label: String) -> Unit)? = null
+    onDepositCutoff: ((amount: Double, label: String) -> Unit)? = null,
+    onUndoDepositCutoff: ((com.example.shiftly.data.local.WalletTransferEntity) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -529,7 +530,14 @@ fun CutoffSalaryIncomeCard(
                 )
             }
 
-            if (onDepositCutoff != null && (firstAmount > 0.004 || secondAmount > 0.004)) {
+            val firstDepositTx = firstCutoff.depositedTransfer
+            val secondDepositTx = secondCutoff.depositedTransfer
+            val showFirstAction = firstAmount > 0.004 || firstDepositTx != null
+            val showSecondAction = secondAmount > 0.004 || secondDepositTx != null
+            val firstNote = firstCutoff.depositNote.ifBlank { "$firstTitle · $firstRange" }
+            val secondNote = secondCutoff.depositNote.ifBlank { "$secondTitle · $secondRange" }
+
+            if (onDepositCutoff != null && (showFirstAction || showSecondAction)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -540,33 +548,74 @@ fun CutoffSalaryIncomeCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (firstAmount > 0.004) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = 44.dp)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    onDepositCutoff(firstAmount, "$firstTitle · $firstRange")
+                    if (showFirstAction) {
+                        if (firstDepositTx != null) {
+                            val walletLabel = com.example.shiftly.utils.WalletBalanceCalculator.displayWalletLabel(firstDepositTx.toWallet)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 44.dp)
+                                    .shiftlyPressClickable(
+                                        enabled = onUndoDepositCutoff != null,
+                                        role = Role.Button
+                                    ) {
+                                        haptics.lightTick()
+                                        onUndoDepositCutoff?.invoke(firstDepositTx)
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.CheckCircle,
+                                        contentDescription = null,
+                                        tint = colors.mintTextOnSurface,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "$walletLabel · Undo",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                                .padding(horizontal = 12.dp, vertical = 11.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (secondAmount > 0.004) "Deposit $firstTitle" else "Deposit to wallet",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.azureAccent,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 44.dp)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        onDepositCutoff(firstAmount, firstNote)
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (showSecondAction) "Deposit $firstTitle" else "Deposit to wallet",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = colors.azureAccent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
-                    if (firstAmount > 0.004 && secondAmount > 0.004) {
+                    if (showFirstAction && showSecondAction) {
                         Box(
                             modifier = Modifier
                                 .width(1.dp)
@@ -575,29 +624,70 @@ fun CutoffSalaryIncomeCard(
                         )
                     }
 
-                    if (secondAmount > 0.004) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = 44.dp)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    onDepositCutoff(secondAmount, "$secondTitle · $secondRange")
+                    if (showSecondAction) {
+                        if (secondDepositTx != null) {
+                            val walletLabel = com.example.shiftly.utils.WalletBalanceCalculator.displayWalletLabel(secondDepositTx.toWallet)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 44.dp)
+                                    .shiftlyPressClickable(
+                                        enabled = onUndoDepositCutoff != null,
+                                        role = Role.Button
+                                    ) {
+                                        haptics.lightTick()
+                                        onUndoDepositCutoff?.invoke(secondDepositTx)
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.CheckCircle,
+                                        contentDescription = null,
+                                        tint = colors.mintTextOnSurface,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "$walletLabel · Undo",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                                .padding(horizontal = 12.dp, vertical = 11.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (firstAmount > 0.004) "Deposit $secondTitle" else "Deposit to wallet",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.mintTextOnSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 44.dp)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        onDepositCutoff(secondAmount, secondNote)
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (showFirstAction) "Deposit $secondTitle" else "Deposit to wallet",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = colors.mintTextOnSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }

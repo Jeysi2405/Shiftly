@@ -941,43 +941,50 @@ fun ActiveLoansScreen(
                     }
 
                     if (completedLoans.isNotEmpty()) {
-                        Text(
-                            text = "Completed · ${completedLoans.size}",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary,
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .padding(top = 6.dp)
-                                .semantics { heading() }
+                        var isCompletedExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                        val reduceMotionCompleted = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
+                            title = "Completed",
+                            countLabel = "${completedLoans.size}",
+                            expanded = isCompletedExpanded,
+                            onToggle = { isCompletedExpanded = !isCompletedExpanded },
+                            modifier = Modifier.padding(top = 6.dp)
                         )
-                        completedLoans.forEach { entry ->
-                            ShiftlySwipeActionRow(
-                                shape = ShiftlyShapes.Card,
-                                startToEndAction = ShiftlySwipeAction(
-                                    imageVector = PhosphorIcons.Edit,
-                                    label = "Edit",
-                                    backgroundColor = colors.azurePrimary,
-                                    onTrigger = { onEditLoan(entry.loan) }
-                                ),
-                                endToStartAction = ShiftlySwipeAction(
-                                    imageVector = PhosphorIcons.Delete,
-                                    label = "Delete",
-                                    backgroundColor = colors.coralBright,
-                                    onTrigger = { loanToDelete = entry }
-                                )
+                        AnimatedVisibility(
+                            visible = isCompletedExpanded,
+                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionCompleted),
+                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionCompleted)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                InstallmentLoanSummaryCard(
-                                    entry = entry,
-                                    currencySymbol = currencySymbol,
-                                    balancesHidden = balancesHidden,
-                                    today = today,
-                                    onClick = { onSelectLoan(entry) },
-                                    onPayClick = { payingLoanEntry = entry }
-                                )
+                                completedLoans.forEach { entry ->
+                                    ShiftlySwipeActionRow(
+                                        shape = ShiftlyShapes.Card,
+                                        startToEndAction = ShiftlySwipeAction(
+                                            imageVector = PhosphorIcons.Edit,
+                                            label = "Edit",
+                                            backgroundColor = colors.azurePrimary,
+                                            onTrigger = { onEditLoan(entry.loan) }
+                                        ),
+                                        endToStartAction = ShiftlySwipeAction(
+                                            imageVector = PhosphorIcons.Delete,
+                                            label = "Delete",
+                                            backgroundColor = colors.coralBright,
+                                            onTrigger = { loanToDelete = entry }
+                                        )
+                                    ) {
+                                        InstallmentLoanSummaryCard(
+                                            entry = entry,
+                                            currencySymbol = currencySymbol,
+                                            balancesHidden = balancesHidden,
+                                            today = today,
+                                            onClick = { onSelectLoan(entry) },
+                                            onPayClick = { payingLoanEntry = entry }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

@@ -1,6 +1,8 @@
 package com.example.shiftly.ui.screens.profile
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -60,6 +62,7 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.shiftly.data.backup.CsvExportKind
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
@@ -110,21 +113,21 @@ private enum class SettingsPinFlow {
 }
 
 private val CURRENCY_OPTIONS = listOf(
-    SettingsPickerOption("₱", "₱ · Philippine Peso", "PHP"),
-    SettingsPickerOption("$", "$ · US Dollar", "USD"),
-    SettingsPickerOption("€", "€ · Euro", "EUR"),
-    SettingsPickerOption("£", "£ · British Pound", "GBP"),
-    SettingsPickerOption("¥", "¥ · Japanese Yen", "JPY"),
-    SettingsPickerOption("S$", "S$ · Singapore Dollar", "SGD"),
-    SettingsPickerOption("A$", "A$ · Australian Dollar", "AUD"),
-    SettingsPickerOption("₩", "₩ · South Korean Won", "KRW")
+    SettingsPickerOption("₱", "₱ × Philippine Peso", "PHP"),
+    SettingsPickerOption("$", "$ × US Dollar", "USD"),
+    SettingsPickerOption("€", "€ × Euro", "EUR"),
+    SettingsPickerOption("£", "£ × British Pound", "GBP"),
+    SettingsPickerOption("¥", "¥ × Japanese Yen", "JPY"),
+    SettingsPickerOption("S$", "S$ × Singapore Dollar", "SGD"),
+    SettingsPickerOption("A$", "A$ × Australian Dollar", "AUD"),
+    SettingsPickerOption("₩", "₩ × South Korean Won", "KRW")
 )
 
 private fun formatCategoriesSummary(customCount: Int, hiddenCount: Int): String = when {
     customCount == 0 && hiddenCount == 0 -> "Default categories"
     customCount > 0 && hiddenCount == 0 -> "$customCount custom added"
     customCount == 0 && hiddenCount > 0 -> "$hiddenCount hidden"
-    else -> "$customCount custom · $hiddenCount hidden"
+    else -> "$customCount custom × $hiddenCount hidden"
 }
 
 private fun formatCurrencyOption(symbol: String): String {
@@ -141,6 +144,7 @@ fun ProfileScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val viewLogState by viewModel.viewLogState.collectAsStateWithLifecycle()
+    val csvPreviewState by viewModel.csvPreviewState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val installedVersion = remember(context) {
         AppUpdateManager.getInstalledVersionName(context)
@@ -440,9 +444,28 @@ fun ProfileScreen(
 
     if (showCsvExportPicker) {
         ExportCsvBottomSheet(
-            onExportShifts = triggerShiftsCsvShare,
-            onExportExpenses = triggerExpensesCsvShare,
+            onExportShifts = { viewModel.openCsvPreview(CsvExportKind.SHIFTS) },
+            onExportExpenses = { viewModel.openCsvPreview(CsvExportKind.EXPENSES) },
             onDismiss = { showCsvExportPicker = false }
+        )
+    }
+
+    if (csvPreviewState !is CsvPreviewState.Hidden) {
+        CsvPreviewFullScreen(
+            state = csvPreviewState,
+            onDismiss = { viewModel.closeCsvPreview() },
+            onRetry = { kind -> viewModel.openCsvPreview(kind) },
+            onCopyRaw = { rawCsv ->
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(ClipData.newPlainText("Shifty CSV", rawCsv))
+                onShowMessage("CSV copied to clipboard")
+            },
+            onExport = { kind ->
+                when (kind) {
+                    CsvExportKind.SHIFTS -> triggerShiftsCsvShare()
+                    CsvExportKind.EXPENSES -> triggerExpensesCsvShare()
+                }
+            }
         )
     }
 
@@ -725,7 +748,7 @@ private fun SettingsScreenContent(
                                     subtitle = if (state.notificationsEnabled) {
                                         formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)
                                     } else {
-                                        "${formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)} · Notifications off"
+                                        "${formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)} × Notifications off"
                                     },
                                     onClick = { onOpenSheet(ActiveSettingsSheet.SHIFT_REMINDER_TIME) }
                                 )

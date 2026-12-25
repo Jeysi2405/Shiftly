@@ -329,3 +329,27 @@ object CutoffCalculator {
         return summarizeWindow(shifts, window)
     }
 }
+
+object CutoffDepositTracker {
+    fun buildDepositNote(window: CutoffWindow): String {
+        val title = window.shortTitle.ifBlank { if (window.isFirstCutoff) "1st cutoff" else "2nd cutoff" }
+        val range = window.shortRange.ifBlank { "${window.startDate}–${window.endDate}" }
+        return "$title · $range, ${window.endDate.year}"
+    }
+
+    fun matchesWindow(
+        transfer: com.example.shiftly.data.local.WalletTransferEntity,
+        window: CutoffWindow,
+        payrollSource: String
+    ): Boolean {
+        if (!transfer.fromWallet.equals(payrollSource, ignoreCase = true)) return false
+        val note = transfer.note.trim()
+        if (note.equals(buildDepositNote(window), ignoreCase = true)) return true
+        val legacy = "${window.shortTitle} · ${window.shortRange}"
+        if (note.equals(legacy, ignoreCase = true)) {
+            val txYear = LocalDate.ofEpochDay(transfer.dateEpochDay).year
+            if (txYear == window.endDate.year || txYear == window.startDate.year) return true
+        }
+        return false
+    }
+}

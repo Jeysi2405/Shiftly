@@ -577,56 +577,79 @@ fun RecentActivityScreenContent(
                     }
                 }
             } else {
-                items(
-                    items = state.groups,
-                    key = { it.dateKey.toString() },
-                    contentType = { "activity_day_group" }
-                ) { group ->
+                item(key = "activity_transactions_collapsible", contentType = "activity_collapsible") {
+                    var isAllExpanded by androidx.compose.runtime.saveable.rememberSaveable {
+                        mutableStateOf(true)
+                    }
+                    val totalShown = remember(state.groups) { state.groups.sumOf { it.items.size } }
+                    val reduceMotionAct = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
                     Column(
-                        modifier = Modifier
-                            .animateItem(
-                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
-                            )
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = group.headerLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .semantics { heading() }
+                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
+                            title = "Transactions",
+                            countLabel = if (totalShown == 1) "1 item" else "$totalShown items",
+                            expanded = isAllExpanded,
+                            onToggle = { isAllExpanded = !isAllExpanded },
+                            modifier = Modifier.padding(horizontal = 16.dp)
                         )
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .shiftlyCard(ShiftlyShapes.Card)
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = isAllExpanded,
+                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionAct),
+                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionAct)
                         ) {
-                            group.items.forEachIndexed { idx, item ->
-                                RecentActivityRow(
-                                    item = item,
-                                    currencySymbol = state.currencySymbol,
-                                    balancesHidden = state.balancesHidden,
-                                    onClick = { onItemClick(item) }
-                                )
-                                if (idx < group.items.lastIndex) {
-                                    Box(
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                state.groups.forEach { group ->
+                                    var isDayExpanded by androidx.compose.runtime.saveable.rememberSaveable(group.dateKey.toString()) {
+                                        mutableStateOf(true)
+                                    }
+                                    Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 16.dp)
-                                            .height(1.dp)
-                                            .background(dividerColor)
-                                    )
+                                            .padding(horizontal = 16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
+                                            title = group.headerLabel,
+                                            countLabel = "${group.items.size}",
+                                            expanded = isDayExpanded,
+                                            onToggle = { isDayExpanded = !isDayExpanded }
+                                        )
+
+                                        androidx.compose.animation.AnimatedVisibility(
+                                            visible = isDayExpanded,
+                                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionAct),
+                                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionAct)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .shiftlyCard(ShiftlyShapes.Card)
+                                            ) {
+                                                group.items.forEachIndexed { idx, item ->
+                                                    RecentActivityRow(
+                                                        item = item,
+                                                        currencySymbol = state.currencySymbol,
+                                                        balancesHidden = state.balancesHidden,
+                                                        onClick = { onItemClick(item) }
+                                                    )
+                                                    if (idx < group.items.lastIndex) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 16.dp)
+                                                                .height(1.dp)
+                                                                .background(dividerColor)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

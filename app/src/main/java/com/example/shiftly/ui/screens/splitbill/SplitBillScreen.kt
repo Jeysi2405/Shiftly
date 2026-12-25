@@ -430,50 +430,75 @@ fun SplitBillScreenContent(
                     }
                 }
             } else {
-                items(
-                    items = groupedByDay,
-                    key = { (date, _) -> "split_day_${date.toEpochDay()}" },
-                    contentType = { "split_bill_day_group" }
-                ) { (date, dayBills) ->
-                    val dayHeaderLabel = remember(date, dayHeaderFormatter) {
-                        date.format(dayHeaderFormatter)
+                item(key = "split_history_collapsible", contentType = "split_history") {
+                    var isHistoryExpanded by androidx.compose.runtime.saveable.rememberSaveable {
+                        mutableStateOf(true)
                     }
+                    val totalSplits = remember(groupedByDay) { groupedByDay.sumOf { it.value.size } }
+                    val reduceMotionSplit = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
                     Column(
-                        modifier = Modifier
-                            .animateItem(
-                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
-                            )
-                            .fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = dayHeaderLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .semantics { heading() }
+                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
+                            title = "Split history",
+                            countLabel = if (totalSplits == 1) "1 bill" else "$totalSplits bills",
+                            expanded = isHistoryExpanded,
+                            onToggle = { isHistoryExpanded = !isHistoryExpanded }
                         )
-
-                        dayBills.forEach { billWithParticipants ->
-                            SplitBillLogItemCard(
-                                item = billWithParticipants,
-                                currencySymbol = state.currencySymbol,
-                                balancesHidden = state.balancesHidden,
-                                onToggleParticipantPaid = { participant ->
-                                    onToggleParticipantPaid(billWithParticipants.bill, participant)
-                                },
-                                onRenameParticipant = onRenameParticipant,
-                                onShareBill = onShareBill,
-                                onDeleteBill = onDeleteBill
-                            )
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = isHistoryExpanded,
+                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionSplit),
+                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionSplit)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                groupedByDay.forEach { (date, dayBills) ->
+                                    val dayHeaderLabel = remember(date, dayHeaderFormatter) {
+                                        date.format(dayHeaderFormatter)
+                                    }
+                                    var isDayExpanded by androidx.compose.runtime.saveable.rememberSaveable(date.toEpochDay()) {
+                                        mutableStateOf(true)
+                                    }
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
+                                            title = dayHeaderLabel,
+                                            countLabel = "${dayBills.size}",
+                                            expanded = isDayExpanded,
+                                            onToggle = { isDayExpanded = !isDayExpanded }
+                                        )
+                                        androidx.compose.animation.AnimatedVisibility(
+                                            visible = isDayExpanded,
+                                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionSplit),
+                                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionSplit)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                dayBills.forEach { billWithParticipants ->
+                                                    SplitBillLogItemCard(
+                                                        item = billWithParticipants,
+                                                        currencySymbol = state.currencySymbol,
+                                                        balancesHidden = state.balancesHidden,
+                                                        onToggleParticipantPaid = { participant ->
+                                                            onToggleParticipantPaid(billWithParticipants.bill, participant)
+                                                        },
+                                                        onRenameParticipant = onRenameParticipant,
+                                                        onShareBill = onShareBill,
+                                                        onDeleteBill = onDeleteBill
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

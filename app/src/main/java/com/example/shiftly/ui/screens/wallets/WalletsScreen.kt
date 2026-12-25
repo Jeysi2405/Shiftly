@@ -467,19 +467,20 @@ fun WalletsScreen(
             if (state.transfers.isNotEmpty()) {
                 item(key = "transfers_section") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "Recent transfers",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary,
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .semantics { heading() }
+                        var isTransfersExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                        val reduceMotionTx = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
+                            title = "Recent transfers",
+                            countLabel = "${state.transfers.size}",
+                            expanded = isTransfersExpanded,
+                            onToggle = { isTransfersExpanded = !isTransfersExpanded }
                         )
 
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = isTransfersExpanded,
+                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionTx),
+                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionTx)
+                        ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -594,6 +595,7 @@ fun WalletsScreen(
                                     )
                                 }
                             }
+                        }
                         }
                     }
                 }

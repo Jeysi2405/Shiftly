@@ -1021,7 +1021,6 @@ fun ShiftDayPreviewBottomSheet(
     currencySymbol: String,
     onEdit: (ShiftEntity) -> Unit,
     onDelete: (ShiftEntity) -> Unit,
-    onAddAnotherShift: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val leadShift = shifts.firstOrNull() ?: return
@@ -1240,12 +1239,12 @@ fun ShiftDayPreviewBottomSheet(
                         wageDetails = wageDetails
                     )
 
-                    ShiftlySheetBottomButtons(
-                        onCancel = onAddAnotherShift,
-                        onAction = { onEdit(shift) },
-                        cancelLabel = "Add shift",
-                        actionLabel = "Edit shift",
-                        actionContainerColor = colors.azurePrimary
+                    ShiftlyBlueSaveButton(
+                        text = "Edit shift",
+                        onClick = {
+                            haptics.lightTick()
+                            onEdit(shift)
+                        }
                     )
                 } else {
                     val dayTotalEarned = shifts.sumOf { it.totalEarned }
@@ -1388,14 +1387,6 @@ fun ShiftDayPreviewBottomSheet(
                             }
                         }
                     }
-
-                    ShiftlyBlueSaveButton(
-                        text = "Add shift",
-                        onClick = {
-                            haptics.lightTick()
-                            onAddAnotherShift()
-                        }
-                    )
                 }
             }
         }

@@ -406,4 +406,48 @@ class BackupCodecTest {
 
         assertArrayEquals(receiptBytes, decoded.receiptFiles["receipt_01.jpg"])
     }
+
+    @Test
+    fun parseCsvRows_roundTripsShiftsAndExpensesWithCommasAndQuotes() {
+        val shifts = listOf(
+            ShiftEntity(
+                id = 1L,
+                dateEpochDay = LocalDate.of(2026, 6, 12).toEpochDay(),
+                timeInMillis = 0L,
+                timeOutMillis = 0L,
+                durationMinutes = 480,
+                lockedHourlyRate = 100.5,
+                totalEarned = 804.0,
+                overtimeNote = "Holiday, \"Rush\" shift",
+                dayType = "REGULAR_HOLIDAY"
+            )
+        )
+        val shiftsCsv = BackupCodec.buildShiftsCsvExport(shifts, "₱")
+        val parsedShifts = BackupCodec.parseCsvRows(shiftsCsv)
+        assertEquals(2, parsedShifts.size)
+        assertEquals(6, parsedShifts[0].size)
+        assertEquals("2026-06-12", parsedShifts[1][0])
+        assertEquals("REGULAR_HOLIDAY", parsedShifts[1][1])
+        assertEquals("480", parsedShifts[1][2])
+        assertEquals("100.50", parsedShifts[1][3])
+        assertEquals("804.00", parsedShifts[1][4])
+        assertEquals("Holiday, \"Rush\" shift", parsedShifts[1][5])
+
+        val expenses = listOf(
+            ExpenseEntity(
+                id = 1L,
+                title = "Coffee, Cake & \"Special\" Pastry",
+                amount = 245.5,
+                category = "Food, Dining",
+                dateEpochDay = LocalDate.of(2026, 6, 12).toEpochDay()
+            )
+        )
+        val expensesCsv = BackupCodec.buildExpensesCsvExport(expenses, "₱")
+        val parsedExpenses = BackupCodec.parseCsvRows(expensesCsv)
+        assertEquals(2, parsedExpenses.size)
+        assertEquals(listOf("Date", "Title", "Category", "Amount (₱)"), parsedExpenses[0])
+        assertEquals("Coffee, Cake & \"Special\" Pastry", parsedExpenses[1][1])
+        assertEquals("Food, Dining", parsedExpenses[1][2])
+        assertEquals("245.50", parsedExpenses[1][3])
+    }
 }

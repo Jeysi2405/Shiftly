@@ -3,23 +3,31 @@ package com.example.shiftly.ui.screens.profile
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,6 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,9 +47,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -49,15 +63,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.shiftly.ui.components.ShiftlyFormTextField
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySheetHeader
+import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -715,6 +734,25 @@ fun SettingsShiftReminderTimeSheet(
 
 private val QUICK_BREAK_PRESETS = listOf(0, 15, 30, 45, 60, 90)
 
+private fun formatBreakHeroDisplay(minutes: Int): String {
+    val safe = minutes.coerceIn(0, 180)
+    if (safe <= 0) return "None"
+    val hrs = safe / 60
+    val rem = safe % 60
+    return when {
+        hrs == 0 -> "$rem min"
+        rem == 0 -> if (hrs == 1) "1 hr" else "$hrs hrs"
+        else -> "${hrs}h ${rem}m"
+    }
+}
+
+private fun formatBreakChipLabel(minutes: Int): String = when (minutes) {
+    0 -> "None"
+    60 -> "1 hr"
+    90 -> "1h 30m"
+    else -> "${minutes}m"
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsDefaultBreakSheet(
@@ -724,6 +762,7 @@ fun SettingsDefaultBreakSheet(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
     var minutes by remember(currentMinutes) { mutableIntStateOf(currentMinutes.coerceIn(0, 180)) }
     var minutesInput by remember(currentMinutes) {
         mutableStateOf(currentMinutes.coerceIn(0, 180).toString())
@@ -735,41 +774,19 @@ fun SettingsDefaultBreakSheet(
         minutesInput = clamped.toString()
     }
 
+    val heroColor by animateColorAsState(
+        targetValue = if (minutes > 0) colors.textPrimary else colors.textMuted,
+        animationSpec = ShiftlyMotion.colorTween(reduceMotion),
+        label = "breakHeroColor"
+    )
+
     ShiftlyModalBottomSheet(onDismiss = onDismiss) {
         ShiftlySheetHeader(
             title = "Default meal break",
             trailingContent = { SettingsSheetCloseButton(onDismiss) }
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "Quick presets",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
-                color = colors.textSecondary
-            )
-            QUICK_BREAK_PRESETS.chunked(3).forEach { rowPresets ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    rowPresets.forEach { preset ->
-                        val label = if (preset == 0) "None" else "${preset}m"
-                        SettingsSelectableChip(
-                            label = label,
-                            selected = minutes == preset,
-                            onClick = { applyMinutes(preset) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
-
-        // Custom duration stepper + direct numeric entry (0..180 min)
+        // Centered hero duration + spacious stepper & direct minute entry
         Surface(
             shape = ShiftlyShapes.Card,
             color = colors.inputSurface,
@@ -782,119 +799,187 @@ fun SettingsDefaultBreakSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 16.dp, vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = formatBreakHeroDisplay(minutes),
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 32.sp,
+                            letterSpacing = (-0.5).sp
+                        ).tabular(),
+                        color = heroColor,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = if (minutes <= 0) {
+                            "No unpaid break deducted on new shifts"
+                        } else {
+                            "Unpaid break deducted from each new shift"
+                        },
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textMuted,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.divider)
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    val canMinus = minutes > 0
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(ShiftlyShapes.Control)
+                            .background(
+                                color = if (canMinus) colors.card else colors.inputSurface,
+                                shape = ShiftlyShapes.Control
+                            )
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
+                            .shiftlyPressClickable(enabled = canMinus, role = Role.Button) {
+                                haptics.lightTick()
+                                applyMinutes(minutes - 5)
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Custom duration",
-                            style = MaterialTheme.typography.titleSmall.copy(
+                            text = "− 5m",
+                            style = MaterialTheme.typography.labelLarge.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
-                            ),
-                            color = colors.textPrimary
+                            ).tabular(),
+                            color = if (canMinus) colors.textPrimary else colors.disabledContent
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .weight(1.15f)
+                            .height(44.dp)
+                            .clip(ShiftlyShapes.Control)
+                            .background(colors.card, ShiftlyShapes.Control)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        BasicTextField(
+                            value = minutesInput,
+                            onValueChange = { raw ->
+                                val digits = raw.filter { it.isDigit() }.take(3)
+                                minutesInput = digits
+                                val parsed = digits.toIntOrNull()
+                                minutes = when {
+                                    parsed != null -> parsed.coerceIn(0, 180)
+                                    digits.isEmpty() -> 0
+                                    else -> minutes
+                                }
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            cursorBrush = SolidColor(colors.azureAccent),
+                            textStyle = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = colors.textPrimary,
+                                textAlign = TextAlign.Center
+                            ).tabular(),
+                            modifier = Modifier.defaultMinSize(minWidth = 34.dp)
                         )
                         Text(
-                            text = "0 to 180 minutes unpaid",
-                            style = MaterialTheme.typography.labelSmall.copy(
+                            text = "min",
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontSize = 12.sp
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp
                             ),
                             color = colors.textMuted
                         )
                     }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    val canPlus = minutes < 180
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(ShiftlyShapes.Control)
+                            .background(
+                                color = if (canPlus) colors.card else colors.inputSurface,
+                                shape = ShiftlyShapes.Control
+                            )
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
+                            .shiftlyPressClickable(enabled = canPlus, role = Role.Button) {
+                                haptics.lightTick()
+                                applyMinutes(minutes + 5)
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        SettingsStepperIconButton(
-                            icon = PhosphorIcons.Remove,
-                            contentDescription = "Subtract 5 minutes",
-                            enabled = minutes > 0,
-                            onClick = { applyMinutes(minutes - 5) }
-                        )
-
-                        Row(
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 74.dp, minHeight = 38.dp)
-                                .clip(ShiftlyShapes.Control)
-                                .background(colors.card, ShiftlyShapes.Control)
-                                .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            BasicTextField(
-                                value = minutesInput,
-                                onValueChange = { raw ->
-                                    val digits = raw.filter { it.isDigit() }.take(3)
-                                    minutesInput = digits
-                                    val parsed = digits.toIntOrNull()
-                                    if (parsed != null) {
-                                        minutes = parsed.coerceIn(0, 180)
-                                    } else if (digits.isEmpty()) {
-                                        minutes = 0
-                                    }
-                                },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                cursorBrush = SolidColor(colors.azureAccent),
-                                textStyle = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = colors.textPrimary,
-                                    textAlign = TextAlign.Center
-                                ).tabular(),
-                                modifier = Modifier.defaultMinSize(minWidth = 28.dp)
-                            )
-                            Text(
-                                text = "m",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textMuted
-                            )
-                        }
-
-                        SettingsStepperIconButton(
-                            icon = PhosphorIcons.Add,
-                            contentDescription = "Add 5 minutes",
-                            enabled = minutes < 180,
-                            onClick = { applyMinutes(minutes + 5) }
+                        Text(
+                            text = "+ 5m",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            ).tabular(),
+                            color = if (canPlus) colors.textPrimary else colors.disabledContent
                         )
                     }
                 }
+            }
+        }
 
-                Text(
-                    text = if (minutes <= 0) {
-                        "No automatic meal break deduction on new shifts."
-                    } else {
-                        "Deducts ${formatBreakDurationLabel(minutes)} from each new shift by default."
-                    },
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.azureAccent
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Quick pick",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+            QUICK_BREAK_PRESETS.chunked(3).forEach { rowPresets ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowPresets.forEach { preset ->
+                        SettingsSelectableChip(
+                            label = formatBreakChipLabel(preset),
+                            selected = minutes == preset,
+                            onClick = { applyMinutes(preset) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
 
         ShiftlyBlueSaveButton(
-            text = "Save meal break",
+            text = "Save",
             onClick = {
                 haptics.confirm()
                 onSave(minutes.coerceIn(0, 180))
@@ -905,10 +990,9 @@ fun SettingsDefaultBreakSheet(
 }
 
 // =============================================================================
-// 4. Customizable Expense Categories Sheet (Add, Rename, Remove + Show/Hide Defaults)
+// 4. Customizable Expense Categories Full Screen (Add, Rename, Remove + Show/Hide Defaults)
 // =============================================================================
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsCustomCategoriesSheet(
     customCategories: List<String>,
@@ -942,389 +1026,560 @@ fun SettingsCustomCategoriesSheet(
         hiddenDefaultCategories.map { it.lowercase() }.toSet()
     }
 
-    ShiftlyModalBottomSheet(onDismiss = onDismiss) {
-        ShiftlySheetHeader(
-            title = "Expense categories",
-            trailingContent = { SettingsSheetCloseButton(onDismiss) }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
         )
-
-        // Add custom category input
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ShiftlyFormTextField(
-                value = newName,
-                onValueChange = { if (it.length <= 24) newName = it },
-                label = "Add custom category",
-                placeholder = "e.g. Coffee, Groceries, Pets",
-                capitalization = KeyboardCapitalization.Words,
-                modifier = Modifier.weight(1f)
-            )
-            Button(
-                onClick = {
-                    if (canAdd) {
-                        haptics.lightTick()
-                        onAddCategory(cleanInput)
-                        newName = ""
-                    }
-                },
-                enabled = canAdd,
-                shape = ShiftlyShapes.Control,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.azurePrimary,
-                    contentColor = colors.onAccent,
-                    disabledContainerColor = colors.inputSurface,
-                    disabledContentColor = colors.disabledContent
-                ),
-                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                modifier = Modifier
-                    .padding(top = 20.dp)
-                    .height(50.dp)
-            ) {
-                Text(
-                    text = "Add",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                )
+    ) {
+        val view = LocalView.current
+        val isDark = colors.isDark
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window
+            if (window != null) {
+                window.setDimAmount(0f)
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !isDark
+                controller.isAppearanceLightNavigationBars = !isDark
             }
         }
 
-        // Quick 1-tap category suggestions
-        AnimatedVisibility(
-            visible = availableSuggestions.isNotEmpty(),
-            enter = ShiftlyMotion.expandEnter(reduceMotion),
-            exit = ShiftlyMotion.shrinkExit(reduceMotion)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .shiftlyScreenEntrance()
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Quick add",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textMuted
-                )
-                Row(
+            ShiftlySubScreenTopBar(
+                title = "Expense categories",
+                onBack = onDismiss
+            )
+
+            val scrollState = rememberScrollState()
+            val showTopFade by remember(scrollState) {
+                derivedStateOf { scrollState.value > 0 }
+            }
+            val topFadeAlpha by animateFloatAsState(
+                targetValue = if (showTopFade) 1f else 0f,
+                animationSpec = tween(durationMillis = 160),
+                label = "categoriesTopFade"
+            )
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    availableSuggestions.forEach { suggestion ->
+                    // 1. Add new category section
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Add category",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary,
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .semantics { heading() }
+                        )
+                        Surface(
+                            shape = ShiftlyShapes.Card,
+                            color = colors.card,
+                            shadowElevation = 0.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(ShiftlyShapes.Card)
+                                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+                                .animateContentSize(ShiftlyMotion.sizeSpring(reduceMotion))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .clip(ShiftlyShapes.Control)
+                                            .background(colors.inputSurface, ShiftlyShapes.Control)
+                                            .shiftlyCardDepthOutline(
+                                                ShiftlyShapes.Control,
+                                                ShiftlyOutlineVariant.INPUT
+                                            )
+                                            .padding(horizontal = 14.dp),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
+                                        if (newName.isEmpty()) {
+                                            Text(
+                                                text = "e.g. Coffee, Groceries, Pets",
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontSize = 14.sp
+                                                ),
+                                                color = colors.textMuted,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        BasicTextField(
+                                            value = newName,
+                                            onValueChange = { if (it.length <= 24) newName = it },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(
+                                                capitalization = KeyboardCapitalization.Words
+                                            ),
+                                            cursorBrush = SolidColor(colors.azureAccent),
+                                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.Medium,
+                                                fontSize = 14.sp,
+                                                color = colors.textPrimary
+                                            ),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+
+                                    Button(
+                                        onClick = {
+                                            if (canAdd) {
+                                                haptics.confirm()
+                                                onAddCategory(cleanInput)
+                                                newName = ""
+                                            }
+                                        },
+                                        enabled = canAdd,
+                                        shape = ShiftlyShapes.Control,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = colors.azurePrimary,
+                                            contentColor = colors.onAccent,
+                                            disabledContainerColor = colors.inputSurface,
+                                            disabledContentColor = colors.disabledContent
+                                        ),
+                                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                                        modifier = Modifier.height(48.dp)
+                                    ) {
+                                        Text(
+                                            text = "Add",
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 14.sp
+                                            )
+                                        )
+                                    }
+                                }
+
+                                AnimatedVisibility(
+                                    visible = availableSuggestions.isNotEmpty(),
+                                    enter = ShiftlyMotion.expandEnter(reduceMotion),
+                                    exit = ShiftlyMotion.shrinkExit(reduceMotion)
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(1.dp)
+                                                .background(colors.divider)
+                                        )
+                                        Text(
+                                            text = "Quick add",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.Medium,
+                                                fontSize = 12.sp
+                                            ),
+                                            color = colors.textMuted
+                                        )
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            availableSuggestions.forEach { suggestion ->
+                                                Row(
+                                                    modifier = Modifier
+                                                        .clip(CircleShape)
+                                                        .background(colors.inputSurface, CircleShape)
+                                                        .shiftlyCardDepthOutline(
+                                                            CircleShape,
+                                                            ShiftlyOutlineVariant.INPUT
+                                                        )
+                                                        .shiftlyPressClickable(role = Role.Button) {
+                                                            haptics.lightTick()
+                                                            onAddCategory(suggestion)
+                                                        }
+                                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = PhosphorIcons.Add,
+                                                        contentDescription = null,
+                                                        tint = colors.azureAccent,
+                                                        modifier = Modifier.size(13.dp)
+                                                    )
+                                                    Text(
+                                                        text = suggestion,
+                                                        style = MaterialTheme.typography.labelMedium.copy(
+                                                            fontFamily = GoogleSansFontFamily,
+                                                            fontWeight = FontWeight.Medium,
+                                                            fontSize = 12.sp
+                                                        ),
+                                                        color = colors.textPrimary
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 2. Custom categories section
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(colors.inputSurface, CircleShape)
-                                .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    onAddCategory(suggestion)
-                                }
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Add,
-                                contentDescription = null,
-                                tint = colors.azureAccent,
-                                modifier = Modifier.size(13.dp)
-                            )
                             Text(
-                                text = suggestion,
-                                style = MaterialTheme.typography.labelMedium.copy(
+                                text = "Custom categories",
+                                style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
                                 ),
-                                color = colors.textPrimary
+                                color = colors.textSecondary,
+                                modifier = Modifier.semantics { heading() }
                             )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Custom categories (rename + delete)
-        Text(
-            text = if (customCategories.isEmpty()) {
-                "Custom categories"
-            } else {
-                "Custom categories (${customCategories.size})"
-            },
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp
-            ),
-            color = colors.textSecondary
-        )
-
-        if (customCategories.isEmpty()) {
-            Text(
-                text = "No custom categories yet. Add your own or pick a quick suggestion above.",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontSize = 12.sp
-                ),
-                color = colors.textMuted
-            )
-        } else {
-            Surface(
-                shape = ShiftlyShapes.Card,
-                color = colors.inputSurface,
-                shadowElevation = 0.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(ShiftlyShapes.Card)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-                    .animateContentSize(ShiftlyMotion.sizeSpring(reduceMotion))
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    customCategories.forEachIndexed { idx, category ->
-                        val isEditingThis = editingCategory == category
-                        if (isEditingThis) {
-                            val cleanRename = editingDraft.trim().replace(Regex("\\s+"), " ").take(24)
-                            val canSaveRename = cleanRename.isNotEmpty() &&
-                                !ExpenseCategoryCatalog.isDefaultCategory(cleanRename) &&
-                                (cleanRename.equals(category, ignoreCase = true) ||
-                                    customCategories.none { it.equals(cleanRename, ignoreCase = true) })
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(ShiftlyShapes.Control)
-                                        .background(colors.card, ShiftlyShapes.Control)
-                                        .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
-                                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                                ) {
-                                    BasicTextField(
-                                        value = editingDraft,
-                                        onValueChange = { if (it.length <= 24) editingDraft = it },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                                        cursorBrush = SolidColor(colors.azureAccent),
-                                        textStyle = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 14.sp,
-                                            color = colors.textPrimary
-                                        ),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        if (canSaveRename) {
-                                            haptics.confirm()
-                                            if (cleanRename != category) {
-                                                onRenameCategory(category, cleanRename)
-                                            }
-                                            editingCategory = null
-                                        }
-                                    },
-                                    enabled = canSaveRename,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = PhosphorIcons.Check,
-                                        contentDescription = "Save rename",
-                                        tint = if (canSaveRename) colors.azureAccent else colors.disabledContent,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        haptics.lightTick()
-                                        editingCategory = null
-                                    },
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = PhosphorIcons.Close,
-                                        contentDescription = "Cancel rename",
-                                        tint = colors.textMuted,
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                }
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            if (customCategories.isNotEmpty()) {
                                 Text(
-                                    text = category,
-                                    style = MaterialTheme.typography.titleSmall.copy(
+                                    text = "${customCategories.size}",
+                                    style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.Medium,
-                                        fontSize = 15.sp
-                                    ),
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                        fontSize = 12.sp
+                                    ).tabular(),
+                                    color = colors.textMuted
                                 )
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(
-                                        onClick = {
-                                            haptics.lightTick()
-                                            editingCategory = category
-                                            editingDraft = category
-                                        },
-                                        modifier = Modifier.size(36.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = PhosphorIcons.Edit,
-                                            contentDescription = "Rename $category",
-                                            tint = colors.textMuted,
-                                            modifier = Modifier.size(17.dp)
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            haptics.lightTick()
-                                            onRemoveCategory(category)
-                                        },
-                                        modifier = Modifier.size(36.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = PhosphorIcons.DeleteOutline,
-                                            contentDescription = "Remove $category",
-                                            tint = colors.textMuted,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                            }
+                        }
+
+                        Surface(
+                            shape = ShiftlyShapes.Card,
+                            color = colors.card,
+                            shadowElevation = 0.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(ShiftlyShapes.Card)
+                                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+                                .animateContentSize(ShiftlyMotion.sizeSpring(reduceMotion))
+                        ) {
+                            if (customCategories.isEmpty()) {
+                                Text(
+                                    text = "No custom categories yet. Add one above or pick from quick add.",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = colors.textMuted,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 18.dp)
+                                )
+                            } else {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    customCategories.forEachIndexed { idx, category ->
+                                        val isEditingThis = editingCategory == category
+                                        if (isEditingThis) {
+                                            val cleanRename = editingDraft.trim().replace(Regex("\\s+"), " ").take(24)
+                                            val canSaveRename = cleanRename.isNotEmpty() &&
+                                                !ExpenseCategoryCatalog.isDefaultCategory(cleanRename) &&
+                                                (cleanRename.equals(category, ignoreCase = true) ||
+                                                    customCategories.none { it.equals(cleanRename, ignoreCase = true) })
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .clip(ShiftlyShapes.Control)
+                                                        .background(colors.inputSurface, ShiftlyShapes.Control)
+                                                        .shiftlyCardDepthOutline(
+                                                            ShiftlyShapes.Control,
+                                                            ShiftlyOutlineVariant.INPUT
+                                                        )
+                                                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                                                ) {
+                                                    BasicTextField(
+                                                        value = editingDraft,
+                                                        onValueChange = { if (it.length <= 24) editingDraft = it },
+                                                        singleLine = true,
+                                                        keyboardOptions = KeyboardOptions(
+                                                            capitalization = KeyboardCapitalization.Words
+                                                        ),
+                                                        cursorBrush = SolidColor(colors.azureAccent),
+                                                        textStyle = MaterialTheme.typography.titleSmall.copy(
+                                                            fontFamily = GoogleSansFontFamily,
+                                                            fontWeight = FontWeight.Medium,
+                                                            fontSize = 14.sp,
+                                                            color = colors.textPrimary
+                                                        ),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = {
+                                                        if (canSaveRename) {
+                                                            haptics.confirm()
+                                                            if (cleanRename != category) {
+                                                                onRenameCategory(category, cleanRename)
+                                                            }
+                                                            editingCategory = null
+                                                        }
+                                                    },
+                                                    enabled = canSaveRename,
+                                                    modifier = Modifier.size(38.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = PhosphorIcons.Check,
+                                                        contentDescription = "Save rename",
+                                                        tint = if (canSaveRename) colors.azureAccent else colors.disabledContent,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = {
+                                                        haptics.lightTick()
+                                                        editingCategory = null
+                                                    },
+                                                    modifier = Modifier.size(38.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = PhosphorIcons.Close,
+                                                        contentDescription = "Cancel rename",
+                                                        tint = colors.textMuted,
+                                                        modifier = Modifier.size(17.dp)
+                                                    )
+                                                }
+                                            }
+                                        } else {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .defaultMinSize(minHeight = 52.dp)
+                                                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = category,
+                                                    style = MaterialTheme.typography.titleSmall.copy(
+                                                        fontFamily = GoogleSansFontFamily,
+                                                        fontWeight = FontWeight.Medium,
+                                                        fontSize = 15.sp
+                                                    ),
+                                                    color = colors.textPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            haptics.lightTick()
+                                                            editingCategory = category
+                                                            editingDraft = category
+                                                        },
+                                                        modifier = Modifier.size(38.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = PhosphorIcons.Edit,
+                                                            contentDescription = "Rename $category",
+                                                            tint = colors.textMuted,
+                                                            modifier = Modifier.size(17.dp)
+                                                        )
+                                                    }
+                                                    IconButton(
+                                                        onClick = {
+                                                            haptics.lightTick()
+                                                            onRemoveCategory(category)
+                                                        },
+                                                        modifier = Modifier.size(38.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = PhosphorIcons.DeleteOutline,
+                                                            contentDescription = "Remove $category",
+                                                            tint = colors.textMuted,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (idx < customCategories.lastIndex) {
+                                            SettingsGroupDivider()
+                                        }
                                     }
                                 }
                             }
                         }
-                        if (idx < customCategories.lastIndex) {
-                            SettingsGroupDivider()
-                        }
                     }
-                }
-            }
-        }
 
-        // Built-in categories show/hide toggles
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Built-in categories",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
-                color = colors.textSecondary
-            )
-            if (hiddenDefaultCategories.isNotEmpty()) {
-                Text(
-                    text = "Show all",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.azureAccent,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            onResetDefaultCategories()
-                        }
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-            }
-        }
-
-        Surface(
-            shape = ShiftlyShapes.Card,
-            color = colors.inputSurface,
-            shadowElevation = 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(ShiftlyShapes.Card)
-                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                ExpenseCategoryCatalog.TOGGLEABLE_DEFAULT_CATEGORIES.forEachIndexed { idx, defaultCat ->
-                    val isVisible = defaultCat.lowercase() !in hiddenDefaultLower
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 50.dp)
-                            .shiftlyPressClickable(role = Role.Switch) {
-                                onToggleDefaultCategory(defaultCat)
+                    // 3. Built-in categories section
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Built-in categories",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.textSecondary,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                            if (hiddenDefaultCategories.isNotEmpty()) {
+                                Text(
+                                    text = "Show all",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.azureAccent,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .shiftlyPressClickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            onResetDefaultCategories()
+                                        }
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
                             }
-                            .padding(horizontal = 14.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = defaultCat,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp
-                            ),
-                            color = if (isVisible) colors.textPrimary else colors.textMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ShiftlyIosSwitch(
-                            checked = isVisible,
-                            onCheckedChange = { onToggleDefaultCategory(defaultCat) }
-                        )
+                        }
+
+                        Surface(
+                            shape = ShiftlyShapes.Card,
+                            color = colors.card,
+                            shadowElevation = 0.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(ShiftlyShapes.Card)
+                                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                ExpenseCategoryCatalog.TOGGLEABLE_DEFAULT_CATEGORIES.forEach { defaultCat ->
+                                    val isVisible = defaultCat.lowercase() !in hiddenDefaultLower
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .defaultMinSize(minHeight = 54.dp)
+                                            .shiftlyPressClickable(role = Role.Switch) {
+                                                onToggleDefaultCategory(defaultCat)
+                                            }
+                                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = defaultCat,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.Medium,
+                                                fontSize = 15.sp
+                                            ),
+                                            color = if (isVisible) colors.textPrimary else colors.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        ShiftlyIosSwitch(
+                                            checked = isVisible,
+                                            onCheckedChange = { onToggleDefaultCategory(defaultCat) }
+                                        )
+                                    }
+                                    SettingsGroupDivider()
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 52.dp)
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Other",
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 15.sp
+                                        ),
+                                        color = colors.textPrimary
+                                    )
+                                    Text(
+                                        text = "Always shown",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = colors.textMuted
+                                    )
+                                }
+                            }
+                        }
                     }
-                    SettingsGroupDivider()
+
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
-                Row(
+
+                Box(
                     modifier = Modifier
+                        .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 46.dp)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Other",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    Text(
-                        text = "Always shown",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textMuted
-                    )
-                }
+                        .height(22.dp)
+                        .graphicsLayer { alpha = topFadeAlpha }
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(colors.background, Color.Transparent)
+                            )
+                        )
+                )
             }
         }
     }

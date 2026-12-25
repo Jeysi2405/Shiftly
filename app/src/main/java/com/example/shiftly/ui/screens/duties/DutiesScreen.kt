@@ -103,6 +103,7 @@ fun DutiesScreen(
     var editingShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var pendingDeleteShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var pendingDeposit by remember { mutableStateOf<Pair<Double, String>?>(null) }
+    var pendingUndoDeposit by remember { mutableStateOf<com.example.shiftly.data.local.WalletTransferEntity?>(null) }
 
     DutiesScreenContent(
         state = state,
@@ -116,6 +117,9 @@ fun DutiesScreen(
         onToggleNetDeductions = viewModel::toggleShowNetAfterDeductions,
         onDepositCutoff = { amount, label ->
             pendingDeposit = amount to label
+        },
+        onUndoDepositCutoff = { transfer ->
+            pendingUndoDeposit = transfer
         },
         onSelectMonth = { viewModel.selectCalendarMonth(it) },
         onSelectYear = { viewModel.selectCalendarYear(it) },
@@ -144,15 +148,39 @@ fun DutiesScreen(
             enteredAmount = 0.0,
             title = "Deposit to wallet",
             onSelect = { chosen ->
-                viewModel.depositPaydayToWallet(chosen.key, depositAmount, depositLabel)
+                viewModel.depositPaydayToWallet(chosen.key, depositAmount, depositLabel) { saved ->
+                    if (saved) {
+                        onShowMessage("Deposited ${formatHomeCurrency(state.currencySymbol, depositAmount)} to ${chosen.displayName}")
+                    } else {
+                        onShowMessage("This cutoff is already deposited. Undo it first to deposit elsewhere.")
+                    }
+                }
                 pendingDeposit = null
-                onShowMessage("Deposited ${formatHomeCurrency(state.currencySymbol, depositAmount)} to ${chosen.displayName}")
             },
             onAddWallet = {
                 pendingDeposit = null
                 onOpenWallets()
             },
             onDismiss = { pendingDeposit = null }
+        )
+    }
+
+    pendingUndoDeposit?.let { transfer ->
+        val walletName = WalletBalanceCalculator.displayWalletLabel(transfer.toWallet)
+        val formattedAmt = formatHomeCurrency(state.currencySymbol, transfer.amount)
+        com.example.shiftly.ui.components.ShiftlyConfirmDialog(
+            title = "Undo payday deposit?",
+            message = "Removes $formattedAmt from $walletName so you can deposit this cutoff to another wallet.",
+            noLabel = "Keep",
+            yesLabel = "Undo deposit",
+            isDestructive = true,
+            onDismiss = { pendingUndoDeposit = null },
+            onConfirm = {
+                viewModel.undoPaydayDeposit(transfer) {
+                    onShowMessage("Undid deposit from $walletName")
+                }
+                pendingUndoDeposit = null
+            }
         )
     }
 
@@ -208,6 +236,14 @@ fun DutiesScreen(
             currencySymbol = state.currencySymbol,
             savedPresets = state.shiftTimePresets,
             defaultBreakMinutes = state.defaultBreakMinutes,
+            blockedEpochDays = state.loggedEpochDays,
+            onSwitchToEdit = { targetDate ->
+                val existing = state.shiftsByEpochDay[targetDate.toEpochDay()]?.firstOrNull()
+                if (existing != null) {
+                    showLogShiftSheet = false
+                    editingShift = existing
+                }
+            },
             onSavePreset = { sH, sM, eH, eM ->
                 viewModel.saveShiftTimePreset(sH, sM, eH, eM)
                 onShowMessage("Scheduled time saved")
@@ -233,6 +269,8 @@ fun DutiesScreen(
                         if (saved) {
                             showLogShiftSheet = false
                             onShowMessage("Shift logged")
+                        } else {
+                            onShowMessage("A shift is already logged for this date")
                         }
                     }
                 )
@@ -255,11 +293,6 @@ fun DutiesScreen(
                 onDelete = { target ->
                     previewingDateEpochDay = null
                     pendingDeleteShift = target
-                },
-                onAddAnotherShift = {
-                    previewingDateEpochDay = null
-                    viewModel.setDutyDate(LocalDate.ofEpochDay(epochDay))
-                    showLogShiftSheet = true
                 },
                 onDismiss = { previewingDateEpochDay = null }
             )
@@ -295,6 +328,7 @@ fun DutiesScreen(
             initialBreakMinutes = targetShift.breakMinutes,
             isEditing = true,
             showPresets = false,
+            blockedEpochDays = state.loggedEpochDays - targetShift.dateEpochDay,
             onSavePreset = { sH, sM, eH, eM ->
                 viewModel.saveShiftTimePreset(sH, sM, eH, eM)
                 onShowMessage("Scheduled time saved")
@@ -321,6 +355,8 @@ fun DutiesScreen(
                         if (updated) {
                             editingShift = null
                             onShowMessage("Shift updated")
+                        } else {
+                            onShowMessage("A shift is already logged for this date")
                         }
                     }
                 )
@@ -356,6 +392,7 @@ fun DutiesScreenContent(
     onEditHourlyRate: () -> Unit = {},
     onToggleNetDeductions: (Boolean) -> Unit = {},
     onDepositCutoff: ((amount: Double, label: String) -> Unit)? = null,
+    onUndoDepositCutoff: ((com.example.shiftly.data.local.WalletTransferEntity) -> Unit)? = null,
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
     onSelectMonthYear: ((year: Int, monthValue: Int) -> Unit)? = null,
@@ -443,7 +480,8 @@ fun DutiesScreenContent(
                         governmentDeductionsTotal = state.governmentDeductionsTotal,
                         showNetAfterDeductions = state.showNetAfterDeductions,
                         balancesHidden = state.balancesHidden,
-                        onDepositCutoff = onDepositCutoff
+                        onDepositCutoff = onDepositCutoff,
+                        onUndoDepositCutoff = onUndoDepositCutoff
                     )
                 }
             }

@@ -8,8 +8,10 @@ import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
+import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.CutoffCalculator
+import com.example.shiftly.utils.CutoffDepositTracker
 import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.PhilippineHolidayCalendar
@@ -42,7 +44,9 @@ data class DutiesCutoffIncome(
     val earnings: Double = 0.0,
     val workdayCost: Double = 0.0,
     val shiftDaysCount: Int = 0,
-    val totalHours: Double = 0.0
+    val totalHours: Double = 0.0,
+    val depositNote: String = "",
+    val depositedTransfer: WalletTransferEntity? = null
 )
 
 @Immutable
@@ -91,6 +95,7 @@ class DutiesViewModel(
     val uiState: StateFlow<DutiesUiState> = combine(
         prefsFlow,
         repository.allShifts,
+        repository.allWalletTransfers,
         _selectedDutyDate,
         _displayedMonth,
         _showNetAfterDeductions
@@ -104,9 +109,11 @@ class DutiesViewModel(
         val balancesHidden = prefsList[4] as Boolean
         @Suppress("UNCHECKED_CAST")
         val allShifts = values[1] as List<ShiftEntity>
-        val dutyDate = values[2] as LocalDate
-        val month = values[3] as YearMonth
-        val showNet = values[4] as Boolean
+        @Suppress("UNCHECKED_CAST")
+        val allTransfers = values[2] as List<WalletTransferEntity>
+        val dutyDate = values[3] as LocalDate
+        val month = values[4] as YearMonth
+        val showNet = values[5] as Boolean
 
         val shiftsByEpochDay = allShifts.groupBy { it.dateEpochDay }
         val monthShifts = allShifts.filter { shift ->
@@ -162,6 +169,15 @@ class DutiesViewModel(
         val dataYears = allShifts.map { LocalDate.ofEpochDay(it.dateEpochDay).year }
         val availableYears = (ShiftlyFormatters.defaultSelectableYears() + dataYears + month.year).distinct().sortedDescending()
 
+        val firstDepositNote = CutoffDepositTracker.buildDepositNote(firstWindow)
+        val secondDepositNote = CutoffDepositTracker.buildDepositNote(secondWindow)
+        val firstDepositedTransfer = allTransfers.firstOrNull { tx ->
+            CutoffDepositTracker.matchesWindow(tx, firstWindow, ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE)
+        }
+        val secondDepositedTransfer = allTransfers.firstOrNull { tx ->
+            CutoffDepositTracker.matchesWindow(tx, secondWindow, ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE)
+        }
+
         DutiesUiState(
             defaultHourlyRate = defaultRate,
             currencySymbol = currency,
@@ -184,7 +200,9 @@ class DutiesViewModel(
                 earnings = firstCutoffSummary.totalEarnings,
                 workdayCost = firstCutoffWorkdayCost,
                 shiftDaysCount = firstCutoffSummary.shiftDaysCount,
-                totalHours = firstCutoffSummary.totalHours
+                totalHours = firstCutoffSummary.totalHours,
+                depositNote = firstDepositNote,
+                depositedTransfer = firstDepositedTransfer
             ),
             secondCutoffIncome = DutiesCutoffIncome(
                 title = secondWindow.shortTitle,
@@ -192,7 +210,9 @@ class DutiesViewModel(
                 earnings = secondCutoffSummary.totalEarnings,
                 workdayCost = secondCutoffWorkdayCost,
                 shiftDaysCount = secondCutoffSummary.shiftDaysCount,
-                totalHours = secondCutoffSummary.totalHours
+                totalHours = secondCutoffSummary.totalHours,
+                depositNote = secondDepositNote,
+                depositedTransfer = secondDepositedTransfer
             ),
             loggedEpochDays = shiftsByEpochDay.keys,
             shiftsByEpochDay = shiftsByEpochDay,
@@ -404,13 +424,26 @@ class DutiesViewModel(
         }
     }
 
-    fun depositPaydayToWallet(toWallet: String, amount: Double, label: String) {
+    fun depositPaydayToWallet(
+        toWallet: String,
+        amount: Double,
+        label: String,
+        onResult: (Boolean) -> Unit = {}
+    ) {
         viewModelScope.launch {
-            repository.depositPaydayToWallet(
+            val insertedId = repository.depositPaydayToWallet(
                 toWallet = toWallet,
                 amount = amount,
                 note = label
             )
+            onResult(insertedId > 0L)
+        }
+    }
+
+    fun undoPaydayDeposit(transfer: WalletTransferEntity, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.deleteWalletTransfer(transfer)
+            onDone()
         }
     }
 

@@ -491,70 +491,93 @@ fun ExpenseScreenContent(
                         }
                     }
                 } else {
-                    items(
-                        items = groupedByDay,
-                        key = { (date, _) -> "expense_day_${date.toEpochDay()}" },
-                        contentType = { "expense_day_group" }
-                    ) { (date, dayExpenses) ->
-                        val dayHeaderLabel = remember(date, dayHeaderFormatter) {
-                            date.format(dayHeaderFormatter)
+                    item(key = "expense_history_toggle", contentType = "section_toggle") {
+                        var isExpenseHistoryExpanded by androidx.compose.runtime.saveable.rememberSaveable {
+                            mutableStateOf(true)
                         }
+                        val totalEntries = state.filteredExpenses.size
+                        val reduceMotionExp = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
                         Column(
-                            modifier = Modifier
-                                .animateItem(
-                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
-                            )
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = dayHeaderLabel,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                maxLines = 1,
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp)
-                                    .semantics { heading() }
+                            com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
+                                title = "Expense history",
+                                countLabel = if (totalEntries == 1) "1 entry" else "$totalEntries entries",
+                                expanded = isExpenseHistoryExpanded,
+                                onToggle = { isExpenseHistoryExpanded = !isExpenseHistoryExpanded },
+                                modifier = Modifier.padding(horizontal = 16.dp)
                             )
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .shiftlyCard(shape = ShiftlyShapes.Card)
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = isExpenseHistoryExpanded,
+                                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionExp),
+                                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionExp)
                             ) {
-                                dayExpenses.forEachIndexed { idx, expense ->
-                                    ShiftlySwipeActionRow(
-                                        shape = ShiftlyShapes.Control,
-                                        endToStartAction = ShiftlySwipeAction(
-                                            imageVector = PhosphorIcons.Delete,
-                                            label = "Delete",
-                                            backgroundColor = colors.coralBright,
-                                            onTrigger = { onSwipeDeleteExpense(expense) }
-                                        )
-                                    ) {
-                                        ExpenseDayGroupRow(
-                                            expense = expense,
-                                            currencySymbol = state.currencySymbol,
-                                            onViewReceipt = onViewReceipt,
-                                            onClick = { onEditExpense(expense) },
-                                            balancesHidden = balancesHidden
-                                        )
-                                    }
-                                    if (idx < dayExpenses.lastIndex) {
-                                        Box(
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    groupedByDay.forEach { (date, dayExpenses) ->
+                                        val dayHeaderLabel = remember(date, dayHeaderFormatter) {
+                                            date.format(dayHeaderFormatter)
+                                        }
+                                        var isDayExpanded by androidx.compose.runtime.saveable.rememberSaveable(date.toEpochDay()) {
+                                            mutableStateOf(true)
+                                        }
+                                        Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 16.dp)
-                                                .height(1.dp)
-                                                .background(dividerColor)
-                                        )
+                                                .padding(horizontal = 16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
+                                                title = dayHeaderLabel,
+                                                countLabel = "${dayExpenses.size}",
+                                                expanded = isDayExpanded,
+                                                onToggle = { isDayExpanded = !isDayExpanded }
+                                            )
+
+                                            androidx.compose.animation.AnimatedVisibility(
+                                                visible = isDayExpanded,
+                                                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionExp),
+                                                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionExp)
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .shiftlyCard(shape = ShiftlyShapes.Card)
+                                                ) {
+                                                    dayExpenses.forEachIndexed { idx, expense ->
+                                                        ShiftlySwipeActionRow(
+                                                            shape = ShiftlyShapes.Control,
+                                                            endToStartAction = ShiftlySwipeAction(
+                                                                imageVector = PhosphorIcons.Delete,
+                                                                label = "Delete",
+                                                                backgroundColor = colors.coralBright,
+                                                                onTrigger = { onSwipeDeleteExpense(expense) }
+                                                            )
+                                                        ) {
+                                                            ExpenseDayGroupRow(
+                                                                expense = expense,
+                                                                currencySymbol = state.currencySymbol,
+                                                                onViewReceipt = onViewReceipt,
+                                                                onClick = { onEditExpense(expense) },
+                                                                balancesHidden = balancesHidden
+                                                            )
+                                                        }
+                                                        if (idx < dayExpenses.lastIndex) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .fillMaxWidth()
+                                                                    .padding(horizontal = 16.dp)
+                                                                    .height(1.dp)
+                                                                    .background(dividerColor)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }

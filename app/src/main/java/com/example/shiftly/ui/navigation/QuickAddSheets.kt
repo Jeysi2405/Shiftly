@@ -500,6 +500,7 @@ internal fun UnifiedQuickActionBottomSheet(
                                     currencySymbol = dutiesState.currencySymbol,
                                     savedPresets = dutiesState.shiftTimePresets,
                                     defaultBreakMinutes = dutiesState.defaultBreakMinutes,
+                                    blockedEpochDays = dutiesState.loggedEpochDays,
                                     onChildPickerVisibleChange = { hasChildPickerOpen = it },
                                     onSavePreset = { startH, startM, endH, endM ->
                                         dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM)

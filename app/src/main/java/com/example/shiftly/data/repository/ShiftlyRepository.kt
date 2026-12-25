@@ -11,6 +11,8 @@ import com.example.shiftly.data.backup.BackupExpenseRecord
 import com.example.shiftly.data.backup.BackupInstallmentLoan
 import com.example.shiftly.data.backup.BackupPayload
 import com.example.shiftly.data.backup.BackupSplitBill
+import com.example.shiftly.data.backup.CsvExportKind
+import com.example.shiftly.data.backup.CsvExportPreview
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.data.local.CardCrypto
@@ -531,11 +533,14 @@ class ShiftlyRepository(context: Context) {
         notifyWidgets()
     }
 
-    // Shifts (supports multiple / split shifts per day)
+    // Shifts (strictly one shift per calendar day)
     val allShifts: Flow<List<ShiftEntity>> = shiftDao.getAllShifts()
 
     suspend fun insertShift(shift: ShiftEntity): Long = withContext(Dispatchers.IO) {
         try {
+            if (shiftDao.getShiftByDateOnce(shift.dateEpochDay) != null) {
+                return@withContext -1L
+            }
             shiftDao.insertShift(shift).also { if (it > 0L) notifyWidgets() }
         } catch (_: SQLiteConstraintException) {
             -1L
@@ -544,6 +549,10 @@ class ShiftlyRepository(context: Context) {
 
     suspend fun updateShift(shift: ShiftEntity): Boolean = withContext(Dispatchers.IO) {
         try {
+            val existing = shiftDao.getShiftByDateOnce(shift.dateEpochDay)
+            if (existing != null && existing.id != shift.id) {
+                return@withContext false
+            }
             shiftDao.updateShift(shift)
             notifyWidgets()
             true
@@ -711,19 +720,28 @@ class ShiftlyRepository(context: Context) {
         amount: Double,
         note: String = "Payday deposit",
         dateEpochDay: Long = LocalDate.now().toEpochDay()
-    ) = withContext(Dispatchers.IO) {
+    ): Long = withContext(Dispatchers.IO) {
         val cleanTo = toWallet.trim()
-        if (cleanTo.isEmpty() || !amount.isFinite() || amount <= 0.0) return@withContext
-        walletDao.insertTransfer(
+        val cleanNote = note.trim()
+        if (cleanTo.isEmpty() || !amount.isFinite() || amount <= 0.0) return@withContext -1L
+        if (cleanNote.isNotEmpty()) {
+            val alreadyDeposited = walletDao.getAllTransfersOnce().any { tx ->
+                tx.fromWallet.equals(PAYROLL_DEPOSIT_SOURCE, ignoreCase = true) &&
+                    tx.note.trim().equals(cleanNote, ignoreCase = true)
+            }
+            if (alreadyDeposited) return@withContext -1L
+        }
+        val insertedId = walletDao.insertTransfer(
             WalletTransferEntity(
                 fromWallet = PAYROLL_DEPOSIT_SOURCE,
                 toWallet = cleanTo,
                 amount = amount,
                 dateEpochDay = dateEpochDay,
-                note = note.trim()
+                note = cleanNote
             )
         )
         notifyWidgets()
+        insertedId
     }
 
     suspend fun recordIouWalletAdjustment(
@@ -1256,6 +1274,40 @@ class ShiftlyRepository(context: Context) {
         )
         csvFile.writeText(csvContent)
         csvFile
+    }
+
+    suspend fun buildCsvPreview(kind: CsvExportKind): CsvExportPreview = withContext(Dispatchers.IO) {
+        val currency = currencySymbol.first()
+        val (title, fileName, rawCsv) = when (kind) {
+            CsvExportKind.SHIFTS -> {
+                val shifts = allShifts.first()
+                Triple(
+                    "Shifts CSV",
+                    "shiftpay_shifts.csv",
+                    BackupCodec.buildShiftsCsvExport(shifts = shifts, currencySymbol = currency)
+                )
+            }
+            CsvExportKind.EXPENSES -> {
+                val expenses = allExpenses.first()
+                Triple(
+                    "Expenses CSV",
+                    "shiftpay_expenses.csv",
+                    BackupCodec.buildExpensesCsvExport(expenses = expenses, currencySymbol = currency)
+                )
+            }
+        }
+        val parsed = BackupCodec.parseCsvRows(rawCsv)
+        val headers = parsed.firstOrNull().orEmpty()
+        val rows = if (parsed.size > 1) parsed.drop(1) else emptyList()
+        CsvExportPreview(
+            kind = kind,
+            title = title,
+            fileName = fileName,
+            headers = headers,
+            rows = rows,
+            rawCsv = rawCsv,
+            sizeBytes = rawCsv.toByteArray(Charsets.UTF_8).size.toLong()
+        )
     }
 
     // Privacy toggle & Encrypted Bank Cards

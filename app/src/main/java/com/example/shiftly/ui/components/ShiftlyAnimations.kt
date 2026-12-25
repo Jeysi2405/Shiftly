@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -279,5 +280,85 @@ fun <T : Comparable<T>> ShiftlyDirectionalSlideContent(
         label = "shiftlyMonthSlide"
     ) { state ->
         content(state)
+    }
+}
+
+/**
+ * Unified collapsible section header for all history and transaction lists across the app.
+ * Features outside top-left label, optional count subtitle, haptic tick, and GPU-rotated spring chevron.
+ */
+@Composable
+fun ShiftlyCollapsibleSectionHeader(
+    title: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    countLabel: String? = null
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val reduceMotion = rememberReduceMotionEnabled()
+    val chevronRotationState = animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (reduceMotion) tween(0) else ShiftlyMotion.snappyControlSpring(),
+        label = "collapsibleSectionChevron"
+    )
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(ShiftlyShapes.Control)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button
+            ) {
+                haptics.lightTick()
+                onToggle()
+            }
+            .padding(horizontal = 4.dp, vertical = 8.dp)
+            .semantics(mergeDescendants = true) {
+                // Screen reader announces expanded/collapsed state via content description
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                ),
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!countLabel.isNullOrBlank()) {
+                Text(
+                    text = countLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+            }
+        }
+        Icon(
+            imageVector = com.example.shiftly.ui.components.icons.PhosphorIcons.ArrowDown,
+            contentDescription = if (expanded) "Collapse $title" else "Expand $title",
+            tint = colors.iconNeutral,
+            modifier = Modifier
+                .size(16.dp)
+                .graphicsLayer { rotationZ = chevronRotationState.value }
+        )
     }
 }

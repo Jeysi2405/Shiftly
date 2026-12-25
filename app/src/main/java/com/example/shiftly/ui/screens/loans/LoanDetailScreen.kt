@@ -526,50 +526,63 @@ fun LoanDetailScreen(
                     LoanDetailNoteSection(note = loan.note)
                 }
 
-                // Payment history (unboxed flat rows, showing wallet used + delete with Undo)
+                // Collapsible Payment history (unboxed flat rows, showing wallet used + delete with Undo)
+                var isPaymentHistoryExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                val reduceMotionHistory = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "Payment history",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textMuted,
-                        modifier = Modifier.padding(horizontal = 4.dp)
+                    com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
+                        title = "Payment history",
+                        countLabel = when (entry.payments.size) {
+                            0 -> "No payments"
+                            1 -> "1 payment"
+                            else -> "${entry.payments.size} payments"
+                        },
+                        expanded = isPaymentHistoryExpanded,
+                        onToggle = { isPaymentHistoryExpanded = !isPaymentHistoryExpanded }
                     )
 
-                    if (entry.payments.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(colors.card, RoundedCornerShape(16.dp))
-                                .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
+                    AnimatedVisibility(
+                        visible = isPaymentHistoryExpanded,
+                        enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionHistory),
+                        exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionHistory)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = "No payments recorded yet",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = GoogleSansFontFamily),
-                                color = colors.textSecondary
-                            )
-                        }
-                    } else {
-                        entry.payments.sortedByDescending { it.datePaidMillis }.forEach { payment ->
-                            LoanPaymentRowItem(
-                                payment = payment,
-                                currencySymbol = currencySymbol,
-                                balancesHidden = balancesHidden,
-                                dateFormatter = dateFormatter,
-                                timeFormatter = remember { DateTimeFormatter.ofPattern("h:mm a") },
-                                zone = remember { ZoneId.systemDefault() },
-                                onEdit = { paymentToEdit = payment },
-                                onDelete = { paymentToDelete = payment }
-                            )
+                            if (entry.payments.isEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(colors.card, RoundedCornerShape(16.dp))
+                                        .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
+                                        .padding(24.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "No payments recorded yet",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = GoogleSansFontFamily),
+                                        color = colors.textSecondary
+                                    )
+                                }
+                            } else {
+                                entry.payments.sortedByDescending { it.datePaidMillis }.forEach { payment ->
+                                    LoanPaymentRowItem(
+                                        payment = payment,
+                                        currencySymbol = currencySymbol,
+                                        balancesHidden = balancesHidden,
+                                        dateFormatter = dateFormatter,
+                                        timeFormatter = remember { DateTimeFormatter.ofPattern("h:mm a") },
+                                        zone = remember { ZoneId.systemDefault() },
+                                        onEdit = { paymentToEdit = payment },
+                                        onDelete = { paymentToDelete = payment }
+                                    )
+                                }
+                            }
                         }
                     }
                 }

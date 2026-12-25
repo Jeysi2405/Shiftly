@@ -102,6 +102,21 @@ data class BackupPayload(
  * Pure Kotlin/JVM codec for ShiftPay JSON backups, legacy ZIP restore, and CSV exports.
  * Exports active v8 data only while remaining tolerant when restoring older v1–v7 JSON/ZIP backups.
  */
+enum class CsvExportKind {
+    SHIFTS,
+    EXPENSES
+}
+
+data class CsvExportPreview(
+    val kind: CsvExportKind,
+    val title: String,
+    val fileName: String,
+    val headers: List<String>,
+    val rows: List<List<String>>,
+    val rawCsv: String,
+    val sizeBytes: Long
+)
+
 object BackupCodec {
     private const val BACKUP_JSON_ENTRY = "shiftpay_backup.json"
     private const val LEGACY_BACKUP_JSON_ENTRY = "shiftly_backup.json"
@@ -894,6 +909,70 @@ object BackupCodec {
             val amount = String.format(locale, "%.2f", e.amount)
             appendLine("$date,$title,$category,$amount")
         }
+    }
+
+    /**
+     * Parses RFC 4180 CSV text (including quoted fields, embedded commas, escaped quotes, and
+     * multi-line quoted values) into a list of rows.
+     */
+    fun parseCsvRows(csv: String): List<List<String>> {
+        if (csv.isEmpty()) return emptyList()
+        val rows = mutableListOf<List<String>>()
+        val currentRow = mutableListOf<String>()
+        val field = StringBuilder()
+        var inQuotes = false
+        var i = 0
+        while (i < csv.length) {
+            val ch = csv[i]
+            if (inQuotes) {
+                if (ch == '"') {
+                    if (i + 1 < csv.length && csv[i + 1] == '"') {
+                        field.append('"')
+                        i++
+                    } else {
+                        inQuotes = false
+                    }
+                } else {
+                    field.append(ch)
+                }
+            } else {
+                when (ch) {
+                    '"' -> inQuotes = true
+                    ',' -> {
+                        currentRow.add(field.toString())
+                        field.setLength(0)
+                    }
+                    '\r' -> {
+                        if (i + 1 < csv.length && csv[i + 1] == '\n') {
+                            i++
+                        }
+                        currentRow.add(field.toString())
+                        field.setLength(0)
+                        if (currentRow.any { it.isNotEmpty() } || currentRow.size > 1) {
+                            rows.add(currentRow.toList())
+                        }
+                        currentRow.clear()
+                    }
+                    '\n' -> {
+                        currentRow.add(field.toString())
+                        field.setLength(0)
+                        if (currentRow.any { it.isNotEmpty() } || currentRow.size > 1) {
+                            rows.add(currentRow.toList())
+                        }
+                        currentRow.clear()
+                    }
+                    else -> field.append(ch)
+                }
+            }
+            i++
+        }
+        if (field.isNotEmpty() || currentRow.isNotEmpty()) {
+            currentRow.add(field.toString())
+            if (currentRow.any { it.isNotEmpty() } || currentRow.size > 1) {
+                rows.add(currentRow.toList())
+            }
+        }
+        return rows
     }
 
     private fun readBoundedEntryBytes(zis: ZipInputStream): ByteArray {

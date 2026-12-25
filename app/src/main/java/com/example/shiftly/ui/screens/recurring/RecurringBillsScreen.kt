@@ -282,23 +282,40 @@ fun RecurringBillsScreenContent(
 
                 if (state.paidBills.isNotEmpty()) {
                     item(key = "paid_section", contentType = "bill_group") {
-                        Box(
-    modifier = Modifier
-        .animateItem(
-            fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-            placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-            fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
-        )
-        .fillMaxWidth()
-) {
-                            RecurringBillsGroupSection(
-                                header = "Paid this month",
-                                items = state.paidBills,
-                                currencySymbol = state.currencySymbol,
-                                balancesHidden = state.balancesHidden,
-                                onItemClick = { onEditBillClick(it.entity) },
-                                onMarkPaidClick = onMarkPaidClick
+                        var isPaidExpanded by androidx.compose.runtime.saveable.rememberSaveable {
+                            mutableStateOf(false)
+                        }
+                        val reduceMotionPaid = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                        Column(
+                            modifier = Modifier
+                                .animateItem(
+                                    fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                    placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                    fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                                )
+                                .fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
+                                title = "Paid this month",
+                                countLabel = "${state.paidBills.size}",
+                                expanded = isPaidExpanded,
+                                onToggle = { isPaidExpanded = !isPaidExpanded }
                             )
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = isPaidExpanded,
+                                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionPaid),
+                                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionPaid)
+                            ) {
+                                RecurringBillsGroupSection(
+                                    header = "",
+                                    items = state.paidBills,
+                                    currencySymbol = state.currencySymbol,
+                                    balancesHidden = state.balancesHidden,
+                                    onItemClick = { onEditBillClick(it.entity) },
+                                    onMarkPaidClick = onMarkPaidClick
+                                )
+                            }
                         }
                     }
                 }
@@ -362,18 +379,20 @@ private fun RecurringBillsGroupSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = header,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp
-            ),
-            color = colors.textSecondary,
-            modifier = Modifier
-                .padding(horizontal = 4.dp)
-                .semantics { heading() }
-        )
+        if (header.isNotBlank()) {
+            Text(
+                text = header,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .semantics { heading() }
+            )
+        }
 
         Column(
             modifier = Modifier

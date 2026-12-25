@@ -444,6 +444,10 @@ fun UtangScreen(
                 }
             } else {
                 item(key = "iou_list_group") {
+                    var isIouListExpanded by androidx.compose.runtime.saveable.rememberSaveable(activeTab.name) {
+                        mutableStateOf(true)
+                    }
+                    val reduceMotionIou = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
                     Column(
                         modifier = Modifier
                             .animateItem(
@@ -451,13 +455,27 @@ fun UtangScreen(
                                 placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
                                 fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
                             )
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
+                            title = if (activeTab == IouTab.OWED_TO_ME) "Owed to me" else "I owe",
+                            countLabel = if (filteredEntries.size == 1) "1 record" else "${filteredEntries.size} records",
+                            expanded = isIouListExpanded,
+                            onToggle = { isIouListExpanded = !isIouListExpanded }
+                        )
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = isIouListExpanded,
+                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionIou),
+                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionIou)
+                        ) {
+                    Column(
+                        modifier = Modifier
                             .fillMaxWidth()
                             .shiftlyCard(ShiftlyShapes.Card)
                             .animateContentSize(
-                com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(
-                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-                )
-            )
+                                com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(reduceMotionIou)
+                            )
                     ) {
                         filteredEntries.forEachIndexed { idx, entry ->
                             val isSettled = entry.isEffectivelySettled
@@ -673,6 +691,8 @@ fun UtangScreen(
                                         .background(dividerColor)
                                 )
                             }
+                        }
+                    }
                         }
                     }
                 }

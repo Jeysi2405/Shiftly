@@ -5,6 +5,8 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.shiftly.data.backup.CsvExportKind
+import com.example.shiftly.data.backup.CsvExportPreview
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.AppUpdateManager
@@ -58,6 +60,14 @@ sealed interface ViewLogState {
         val entries: List<ReleaseLogEntry>,
         val isOfflineFallback: Boolean = false
     ) : ViewLogState
+}
+
+@Immutable
+sealed interface CsvPreviewState {
+    data object Hidden : CsvPreviewState
+    data class Loading(val kind: CsvExportKind) : CsvPreviewState
+    data class Ready(val preview: CsvExportPreview) : CsvPreviewState
+    data class Error(val kind: CsvExportKind, val message: String) : CsvPreviewState
 }
 
 @Immutable
@@ -260,10 +270,38 @@ class ProfileViewModel(
     private val _viewLogState = MutableStateFlow<ViewLogState>(ViewLogState.Loading)
     val viewLogState: StateFlow<ViewLogState> = _viewLogState.asStateFlow()
 
+    private val _csvPreviewState = MutableStateFlow<CsvPreviewState>(CsvPreviewState.Hidden)
+    val csvPreviewState: StateFlow<CsvPreviewState> = _csvPreviewState.asStateFlow()
+
     private var updateCheckJob: Job? = null
     private var updateDownloadJob: Job? = null
     private var viewLogJob: Job? = null
+    private var csvPreviewJob: Job? = null
     private var lastAvailableUpdate: UpdateState.Available? = null
+
+    fun openCsvPreview(kind: CsvExportKind) {
+        csvPreviewJob?.cancel()
+        csvPreviewJob = viewModelScope.launch {
+            _csvPreviewState.value = CsvPreviewState.Loading(kind)
+            runCatching { repository.buildCsvPreview(kind) }.fold(
+                onSuccess = { preview ->
+                    _csvPreviewState.value = CsvPreviewState.Ready(preview)
+                },
+                onFailure = { err ->
+                    _csvPreviewState.value = CsvPreviewState.Error(
+                        kind = kind,
+                        message = err.message ?: "Could not prepare CSV preview"
+                    )
+                }
+            )
+        }
+    }
+
+    fun closeCsvPreview() {
+        csvPreviewJob?.cancel()
+        csvPreviewJob = null
+        _csvPreviewState.value = CsvPreviewState.Hidden
+    }
 
     fun checkForUpdates(currentVersion: String) {
         if (_updateState.value is UpdateState.Downloading) return
@@ -415,6 +453,7 @@ class ProfileViewModel(
         updateCheckJob?.cancel()
         updateDownloadJob?.cancel()
         viewLogJob?.cancel()
+        csvPreviewJob?.cancel()
     }
 
     class Factory(private val repository: ShiftlyRepository) : ViewModelProvider.Factory {
