@@ -13,6 +13,7 @@ import com.example.shiftly.data.local.actualRemainingBalance
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.screens.expense.ExpenseViewModel
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.ExpenseCategoryCatalog
 import com.example.shiftly.utils.WageCalculator
 import java.time.Instant
 import java.time.LocalDate
@@ -256,12 +257,12 @@ class RecentActivityViewModel(
             repository.currencySymbol,
             repository.balancesHidden,
             repository.settingsSnapshot
-        ) { c, h, settings -> Triple(c, h, settings.shiftTimePresets) },
+        ) { c, h, settings -> Triple(c, h, settings) },
         allItemsFlow,
         searchQueryFlow,
         selectedFilterFlow,
         selectedMonthFlow
-    ) { (currency, balancesHidden, shiftPresets), items, query, filter, selectedMonth ->
+    ) { (currency, balancesHidden, settings), items, query, filter, selectedMonth ->
         val filteredByMonth = if (selectedMonth == null) {
             items
         } else {
@@ -312,7 +313,8 @@ class RecentActivityViewModel(
             selectedFilter = filter,
             selectedMonth = selectedMonth,
             availableYears = availableYears,
-            shiftTimePresets = shiftPresets,
+            shiftTimePresets = settings.shiftTimePresets,
+            availableExpenseCategories = ExpenseCategoryCatalog.mergedCategories(settings.customExpenseCategories),
             loggedEpochDays = loggedDays,
             totalCount = items.size,
             groups = groups

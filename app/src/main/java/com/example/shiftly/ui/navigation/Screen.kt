@@ -100,7 +100,7 @@ sealed class Screen(
 
     data object Utang : Screen(
         route = "utang",
-        label = "Utang",
+        label = "IOU Tracker",
         icon = PhosphorIcons.AccountBalanceWallet
     )
 

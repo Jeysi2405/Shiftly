@@ -12,6 +12,7 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.CutoffCalculator
 import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.PhilippineHolidayCalendar
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
 import java.time.LocalDate
@@ -65,7 +66,8 @@ data class DutiesUiState(
     val secondCutoffIncome: DutiesCutoffIncome = DutiesCutoffIncome(),
     val loggedEpochDays: Set<Long> = emptySet(),
     val shiftsByEpochDay: Map<Long, List<ShiftEntity>> = emptyMap(),
-    val displayedShifts: List<ShiftEntity> = emptyList()
+    val displayedShifts: List<ShiftEntity> = emptyList(),
+    val lastLoggedShift: ShiftEntity? = null
 )
 
 class DutiesViewModel(
@@ -192,7 +194,10 @@ class DutiesViewModel(
             ),
             loggedEpochDays = shiftsByEpochDay.keys,
             shiftsByEpochDay = shiftsByEpochDay,
-            displayedShifts = monthShifts
+            displayedShifts = monthShifts,
+            lastLoggedShift = allShifts.maxWithOrNull(
+                compareBy<ShiftEntity> { it.dateEpochDay }.thenBy { it.timeInMillis }
+            )
         )
     }
         .flowOn(Dispatchers.IO)
@@ -272,6 +277,74 @@ class DutiesViewModel(
                 )
             )
             onResult(insertedId > 0L)
+        }
+    }
+
+    fun bulkLogShifts(
+        dates: List<LocalDate>,
+        startHour: Int,
+        startMinute: Int,
+        endHour: Int,
+        endMinute: Int,
+        overtimeNote: String = "",
+        workdayCost: Double = 0.0,
+        breakMinutes: Int = 0,
+        autoDetectHolidays: Boolean = true,
+        onResult: (Int) -> Unit = {}
+    ) {
+        val uniqueDates = dates.distinct().sorted()
+        if (uniqueDates.isEmpty()) {
+            onResult(0)
+            return
+        }
+        val current = uiState.value
+        val lockedRate = current.defaultHourlyRate
+        val safeWorkdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+        val cleanNote = overtimeNote.trim()
+        val zone = ZoneId.systemDefault()
+
+        viewModelScope.launch {
+            var count = 0
+            uniqueDates.forEach { date ->
+                val startDateTime = date.atTime(LocalTime.of(startHour, startMinute))
+                var endDateTime = date.atTime(LocalTime.of(endHour, endMinute))
+                if (!endDateTime.isAfter(startDateTime)) {
+                    endDateTime = endDateTime.plusDays(1)
+                }
+                val startMillis = startDateTime.atZone(zone).toInstant().toEpochMilli()
+                val endMillis = endDateTime.atZone(zone).toInstant().toEpochMilli()
+                val rawMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(1L)
+                val safeBreak = breakMinutes.coerceIn(0, (rawMinutes - 1L).coerceAtLeast(0L).toInt())
+                val paidMinutes = (rawMinutes - safeBreak).toInt().coerceAtLeast(1)
+                val dayType = if (autoDetectHolidays) {
+                    PhilippineHolidayCalendar.findHoliday(date)?.dayType ?: DayType.ORDINARY
+                } else {
+                    DayType.ORDINARY
+                }
+                val totalEarned = WageCalculator.calculateTotalEarned(
+                    startMillis = startMillis,
+                    endMillis = endMillis,
+                    hourlyRate = lockedRate,
+                    dayTypeStr = dayType.name,
+                    breakMinutes = safeBreak
+                ).totalEarned
+                val insertedId = repository.insertShift(
+                    ShiftEntity(
+                        dateEpochDay = date.toEpochDay(),
+                        timeInMillis = startMillis,
+                        timeOutMillis = endMillis,
+                        durationMinutes = paidMinutes,
+                        lockedHourlyRate = lockedRate,
+                        totalEarned = totalEarned,
+                        overtimeNote = cleanNote,
+                        dayType = dayType.name,
+                        workdayCost = safeWorkdayCost,
+                        breakMinutes = safeBreak
+                    )
+                )
+                if (insertedId > 0L) count++
+            }
+            onResult(count)
         }
     }
 

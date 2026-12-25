@@ -29,12 +29,14 @@ object ShiftlyNotificationHelper {
     const val ROUTE_WALLETS = "wallets"
     const val ROUTE_RECURRING_BILLS = "recurring_bills"
     const val ROUTE_ACTIVE_LOANS = "active_loans"
+    const val ROUTE_UTANG = "utang"
     const val ROUTE_QUICK_ADD_SHIFT = "quick_add_shift"
     const val ROUTE_QUICK_ADD_EXPENSE = "quick_add_expense"
 
     private const val NOTIFICATION_ID_SHIFT = 1002
     private const val NOTIFICATION_ID_BILL_DUE = 1003
     private const val NOTIFICATION_ID_LOAN_DUE = 1004
+    private const val NOTIFICATION_ID_IOU_DUE = 1005
 
     fun formatShiftReminderCopy(): NotificationCopy =
         NotificationCopy(
@@ -138,6 +140,24 @@ object ShiftlyNotificationHelper {
             .build()
         return try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_LOAN_DUE, notification)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    fun showIouDueAlert(context: Context, title: String, message: String): Boolean {
+        if (!canPostNotifications(context)) return false
+        ensureChannels(context)
+        val notification = NotificationCompat.Builder(context, CHANNEL_DUE_ALERTS)
+            .setSmallIcon(R.drawable.ic_stat_shiftly)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setAutoCancel(true)
+            .setContentIntent(launchAppPendingIntent(context, ROUTE_UTANG, NOTIFICATION_ID_IOU_DUE))
+            .build()
+        return try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_IOU_DUE, notification)
             true
         } catch (_: SecurityException) {
             false

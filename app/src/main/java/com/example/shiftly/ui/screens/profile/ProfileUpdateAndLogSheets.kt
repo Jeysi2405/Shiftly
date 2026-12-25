@@ -1148,3 +1148,156 @@ fun SettingsHourlyRateSheet(
         )
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsCustomCategoriesSheet(
+    customCategories: List<String>,
+    onAddCategory: (String) -> Unit,
+    onRemoveCategory: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    var newName by remember { mutableStateOf("") }
+    val allCategories = remember(customCategories) {
+        com.example.shiftly.utils.ExpenseCategoryCatalog.mergedCategories(customCategories)
+    }
+    val cleanInput = newName.trim().replace(Regex("\\s+"), " ").take(24)
+    val canAdd = cleanInput.isNotEmpty() &&
+        allCategories.none { it.equals(cleanInput, ignoreCase = true) }
+
+    com.example.shiftly.ui.components.ShiftlyModalBottomSheet(onDismiss = onDismiss) {
+        com.example.shiftly.ui.components.ShiftlySheetHeader(
+            title = "Expense categories",
+            trailingContent = {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Close",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            com.example.shiftly.ui.components.ShiftlyFormTextField(
+                value = newName,
+                onValueChange = { if (it.length <= 24) newName = it },
+                label = "Add custom category",
+                placeholder = "e.g. Coffee, Groceries, Pets",
+                capitalization = KeyboardCapitalization.Words,
+                modifier = Modifier.weight(1f)
+            )
+            Button(
+                onClick = {
+                    if (canAdd) {
+                        haptics.lightTick()
+                        onAddCategory(cleanInput)
+                        newName = ""
+                    }
+                },
+                enabled = canAdd,
+                shape = ShiftlyShapes.Control,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.azurePrimary,
+                    contentColor = colors.onAccent,
+                    disabledContainerColor = colors.inputSurface,
+                    disabledContentColor = colors.disabledContent
+                ),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                modifier = Modifier
+                    .padding(top = 20.dp)
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "Add",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
+                )
+            }
+        }
+
+        Text(
+            text = if (customCategories.isEmpty()) {
+                "No custom categories yet. Built-in categories are always available."
+            } else {
+                "Custom categories (${customCategories.size})"
+            },
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontSize = 12.sp
+            ),
+            color = colors.textMuted
+        )
+
+        if (customCategories.isNotEmpty()) {
+            Surface(
+                shape = ShiftlyShapes.Card,
+                color = colors.inputSurface,
+                shadowElevation = 0.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    customCategories.forEachIndexed { idx, category ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = category,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 15.sp
+                                ),
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = {
+                                    haptics.lightTick()
+                                    onRemoveCategory(category)
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.DeleteOutline,
+                                    contentDescription = "Remove $category",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        if (idx < customCategories.lastIndex) {
+                            SettingsGroupDivider()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

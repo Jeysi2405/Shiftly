@@ -508,10 +508,23 @@ fun WalletsScreen(
                                             ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE,
                                             ignoreCase = true
                                         )
-                                        val transferTitle = if (isPayrollDeposit) {
-                                            "Payday → ${WalletBalanceCalculator.displayWalletLabel(tx.toWallet)}"
-                                        } else {
-                                            "${WalletBalanceCalculator.displayWalletLabel(tx.fromWallet)} → ${WalletBalanceCalculator.displayWalletLabel(tx.toWallet)}"
+                                        val isIouCredit = tx.fromWallet.equals(
+                                            ShiftlyRepository.IOU_TRANSFER_PARTY,
+                                            ignoreCase = true
+                                        )
+                                        val isIouDebit = tx.toWallet.equals(
+                                            ShiftlyRepository.IOU_TRANSFER_PARTY,
+                                            ignoreCase = true
+                                        )
+                                        val transferTitle = when {
+                                            isPayrollDeposit ->
+                                                "Payday → ${WalletBalanceCalculator.displayWalletLabel(tx.toWallet)}"
+                                            isIouCredit ->
+                                                "IOU → ${WalletBalanceCalculator.displayWalletLabel(tx.toWallet)}"
+                                            isIouDebit ->
+                                                "${WalletBalanceCalculator.displayWalletLabel(tx.fromWallet)} → IOU"
+                                            else ->
+                                                "${WalletBalanceCalculator.displayWalletLabel(tx.fromWallet)} → ${WalletBalanceCalculator.displayWalletLabel(tx.toWallet)}"
                                         }
                                         Text(
                                             text = transferTitle,
@@ -535,22 +548,38 @@ fun WalletsScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    val isPayroll = tx.fromWallet.equals(
+                                    val isCreditFlow = tx.fromWallet.equals(
                                         ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE,
+                                        ignoreCase = true
+                                    ) || tx.fromWallet.equals(
+                                        ShiftlyRepository.IOU_TRANSFER_PARTY,
+                                        ignoreCase = true
+                                    )
+                                    val isDebitFlow = tx.toWallet.equals(
+                                        ShiftlyRepository.IOU_TRANSFER_PARTY,
                                         ignoreCase = true
                                     )
                                     Text(
                                         text = if (state.balancesHidden) {
                                             maskedText
                                         } else {
-                                            formatHomeCurrency(cleanSymbol, tx.amount, showPlus = isPayroll)
+                                            formatHomeCurrency(
+                                                cleanSymbol,
+                                                tx.amount,
+                                                showPlus = isCreditFlow,
+                                                showMinus = isDebitFlow
+                                            )
                                         },
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp
                                         ).tabular(),
-                                        color = if (isPayroll) colors.mintTextOnSurface else colors.textPrimary
+                                        color = when {
+                                            isCreditFlow -> colors.mintTextOnSurface
+                                            isDebitFlow -> colors.coralTextOnSurface
+                                            else -> colors.textPrimary
+                                        }
                                     )
                                 }
 

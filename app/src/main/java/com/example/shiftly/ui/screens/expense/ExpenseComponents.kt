@@ -70,6 +70,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -83,6 +84,7 @@ import coil.size.Scale
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
+import com.example.shiftly.ui.components.ShiftlyFormTextField
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
@@ -661,6 +663,8 @@ fun AddExpenseBottomSheet(
     availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
     walletOptions: List<QuickAddWalletOption> = emptyList(),
     onAddWallet: () -> Unit = {},
+    onAddCustomCategory: ((String) -> Unit)? = null,
+    onDeleteCustomCategory: ((String) -> Unit)? = null,
     editingExpense: ExpenseEntity? = null,
     onDelete: (() -> Unit)? = null,
     onDismiss: () -> Unit,
@@ -746,6 +750,8 @@ fun AddExpenseBottomSheet(
                     dismissWithoutSaving()
                     onAddWallet()
                 },
+                onAddCustomCategory = onAddCustomCategory,
+                onDeleteCustomCategory = onDeleteCustomCategory,
                 initialAmount = initialAmount,
                 initialTitle = editingExpense?.title.orEmpty(),
                 initialCategory = editingExpense?.category ?: "Food",
@@ -780,6 +786,8 @@ fun AddExpenseSheetContent(
     availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
     walletOptions: List<QuickAddWalletOption> = emptyList(),
     onAddWallet: () -> Unit = {},
+    onAddCustomCategory: ((String) -> Unit)? = null,
+    onDeleteCustomCategory: ((String) -> Unit)? = null,
     initialAmount: String = "",
     initialTitle: String = "",
     initialCategory: String = "Food",
@@ -1289,6 +1297,13 @@ fun AddExpenseSheetContent(
             categoryOptions = categoryOptions,
             selectedCategory = selectedCategory,
             onSelectCategory = { selectedCategory = it },
+            onAddCustomCategory = onAddCustomCategory?.let { adder ->
+                { name ->
+                    adder(name)
+                    selectedCategory = name
+                }
+            },
+            onDeleteCustomCategory = onDeleteCustomCategory,
             onDismiss = { showCategoryPrompt = false }
         )
     }
@@ -1342,11 +1357,14 @@ fun CategoryPromptSheet(
     categoryOptions: List<String>,
     selectedCategory: String,
     onSelectCategory: (String) -> Unit,
+    onAddCustomCategory: ((String) -> Unit)? = null,
+    onDeleteCustomCategory: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var newCategoryInput by remember { mutableStateOf("") }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1480,6 +1498,7 @@ fun CategoryPromptSheet(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
+                                    val isCustom = !com.example.shiftly.utils.ExpenseCategoryCatalog.isDefaultCategory(category)
                                     if (isSelected) {
                                         Icon(
                                             imageVector = PhosphorIcons.Check,
@@ -1487,11 +1506,82 @@ fun CategoryPromptSheet(
                                             tint = colors.onAccent,
                                             modifier = Modifier.size(18.dp)
                                         )
+                                    } else if (isCustom && onDeleteCustomCategory != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(26.dp)
+                                                .clip(CircleShape)
+                                                .shiftlyPressClickable(role = Role.Button) {
+                                                    haptics.lightTick()
+                                                    onDeleteCustomCategory(category)
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = PhosphorIcons.Close,
+                                                contentDescription = "Remove $displayLabel",
+                                                tint = colors.textMuted,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
                             if (rowItems.size == 1) {
                                 Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+
+                    if (onAddCustomCategory != null) {
+                        val cleanNew = newCategoryInput.trim().replace(Regex("\\s+"), " ").take(24)
+                        val canAdd = cleanNew.isNotEmpty() &&
+                            categoryOptions.none { it.equals(cleanNew, ignoreCase = true) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ShiftlyFormTextField(
+                                label = "New category",
+                                value = newCategoryInput,
+                                onValueChange = { if (it.length <= 24) newCategoryInput = it },
+                                placeholder = "e.g. Coffee, Groceries",
+                                capitalization = KeyboardCapitalization.Words,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = {
+                                    if (canAdd) {
+                                        haptics.lightTick()
+                                        onAddCustomCategory(cleanNew)
+                                        newCategoryInput = ""
+                                        onDismiss()
+                                    }
+                                },
+                                enabled = canAdd,
+                                shape = ShiftlyShapes.Control,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.azurePrimary,
+                                    contentColor = colors.onAccent,
+                                    disabledContainerColor = colors.inputSurface,
+                                    disabledContentColor = colors.disabledContent
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                                modifier = Modifier
+                                    .padding(top = 20.dp)
+                                    .height(50.dp)
+                            ) {
+                                Text(
+                                    text = "Add",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    )
+                                )
                             }
                         }
                     }

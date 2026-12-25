@@ -1,5 +1,6 @@
 package com.example.shiftly.ui.screens.splitbill
 
+import android.content.Intent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -54,8 +56,13 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.local.SplitBillEntity
+import com.example.shiftly.data.local.SplitBillWithParticipants
 import com.example.shiftly.data.local.SplitParticipantEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
+import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
+import com.example.shiftly.ui.screens.formatHomeCurrency
+import com.example.shiftly.utils.WalletBalanceCalculator
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
@@ -77,16 +84,20 @@ import java.time.format.DateTimeFormatter
 fun SplitBillScreen(
     repository: ShiftlyRepository,
     onBack: () -> Unit = {},
+    onOpenWallets: () -> Unit = {},
     onShowMessage: (String) -> Unit = {},
 ) {
     val colors = ShiftlyColors.current
+    val context = LocalContext.current
     val viewModel: SplitBillViewModel = viewModel(factory = SplitBillViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val walletOptions = rememberQuickAddWalletOptions(repository)
     val haptics = rememberShiftlyHaptics()
     val listState = rememberLazyListState()
 
     var showNewSplitSheet by remember { mutableStateOf(false) }
     var pendingDeleteBill by remember { mutableStateOf<SplitBillEntity?>(null) }
+    var pendingMySharePay by remember { mutableStateOf<Pair<SplitBillEntity, SplitParticipantEntity>?>(null) }
 
     SplitBillScreenContent(
         state = state,
@@ -97,28 +108,68 @@ fun SplitBillScreen(
         onToggleParticipantPaid = { bill, participant ->
             haptics.lightTick()
             val willBePaid = !participant.hasPaid
-            viewModel.toggleParticipantPaid(bill, participant)
             if (participant.isCurrentUser && willBePaid) {
-                onShowMessage("Marked paid & logged to Expenses")
+                pendingMySharePay = bill to participant
+            } else {
+                viewModel.toggleParticipantPaid(bill, participant)
             }
         },
         onRenameParticipant = { participant, newName ->
             haptics.lightTick()
             viewModel.renameParticipant(participant.id, newName)
         },
+        onShareBill = { item ->
+            val shareText = formatSplitBillShareText(item, state.currencySymbol)
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, item.bill.title)
+                putExtra(Intent.EXTRA_TEXT, shareText)
+            }
+            val launched = runCatching {
+                context.startActivity(Intent.createChooser(sendIntent, "Share split breakdown"))
+            }.isSuccess
+            if (!launched) {
+                onShowMessage("No app available to share")
+            }
+        },
         onDeleteBill = { pendingDeleteBill = it }
     )
+
+    pendingMySharePay?.let { (bill, participant) ->
+        val defaultWalletKey = walletOptions.firstOrNull()?.key ?: WalletBalanceCalculator.DEFAULT_CASH_WALLET_KEY
+        QuickAddWalletPickerSheet(
+            wallets = walletOptions,
+            selectedWalletKey = defaultWalletKey,
+            currencySymbol = state.currencySymbol,
+            enteredAmount = participant.amountOwed,
+            title = "Pay your share with",
+            onSelect = { chosen ->
+                viewModel.toggleParticipantPaid(bill, participant, walletName = chosen.key)
+                pendingMySharePay = null
+                onShowMessage(
+                    "Logged ${formatHomeCurrency(state.currencySymbol, participant.amountOwed)} from ${chosen.displayName}"
+                )
+            },
+            onAddWallet = {
+                pendingMySharePay = null
+                onOpenWallets()
+            },
+            onDismiss = { pendingMySharePay = null }
+        )
+    }
 
     if (showNewSplitSheet) {
         NewSplitBillBottomSheet(
             currencySymbol = state.currencySymbol,
             onDismiss = { showNewSplitSheet = false },
-            onSaveSplitBill = { title, totalAmount, personCount ->
+            onSaveSplitBill = { title, totalAmount, personCount, participantNames, customShares ->
                 haptics.lightTick()
                 viewModel.createSplitBill(
                     rawTitle = title,
                     totalAmount = totalAmount,
-                    personCount = personCount
+                    personCount = personCount,
+                    participantNames = participantNames,
+                    customShares = customShares
                 )
                 showNewSplitSheet = false
                 onShowMessage("Split bill saved")
@@ -306,6 +357,7 @@ fun SplitBillScreenContent(
     onToggleParticipantPaid: (SplitBillEntity, SplitParticipantEntity) -> Unit,
     onRenameParticipant: (SplitParticipantEntity, String) -> Unit,
     onDeleteBill: (SplitBillEntity) -> Unit,
+    onShareBill: (SplitBillWithParticipants) -> Unit = {},
     onBack: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     onSelectMonthYear: (Int, Int) -> Unit = { _, _ -> }
@@ -395,6 +447,7 @@ fun SplitBillScreenContent(
                                     onToggleParticipantPaid(billWithParticipants.bill, participant)
                                 },
                                 onRenameParticipant = onRenameParticipant,
+                                onShareBill = onShareBill,
                                 onDeleteBill = onDeleteBill
                             )
                         }

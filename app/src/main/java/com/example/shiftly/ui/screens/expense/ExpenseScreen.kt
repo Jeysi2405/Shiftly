@@ -139,6 +139,15 @@ fun ExpenseScreen(
             availableCategories = state.availableCategories,
             walletOptions = walletOptions,
             onAddWallet = onOpenWallets,
+            onAddCustomCategory = { name ->
+                viewModel.addCustomCategory(name) { added ->
+                    if (added) onShowMessage("Added category \"$name\"")
+                }
+            },
+            onDeleteCustomCategory = { name ->
+                viewModel.removeCustomCategory(name)
+                onShowMessage("Removed category \"$name\"")
+            },
             editingExpense = null,
             onDismiss = { showAddExpenseSheet = false },
             onSaveExpense = { title, amount, category, date, time, receiptPath, walletName ->
@@ -167,6 +176,15 @@ fun ExpenseScreen(
             availableCategories = state.availableCategories,
             walletOptions = walletOptions,
             onAddWallet = onOpenWallets,
+            onAddCustomCategory = { name ->
+                viewModel.addCustomCategory(name) { added ->
+                    if (added) onShowMessage("Added category \"$name\"")
+                }
+            },
+            onDeleteCustomCategory = { name ->
+                viewModel.removeCustomCategory(name)
+                onShowMessage("Removed category \"$name\"")
+            },
             editingExpense = existing,
             onDelete = {
                 editingExpense = null

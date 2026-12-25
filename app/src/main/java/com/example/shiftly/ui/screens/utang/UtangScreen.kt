@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -73,27 +72,36 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
-import com.example.shiftly.ui.components.ShiftlySwipeAction
-import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlySwipeAction
+import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
+import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
+import com.example.shiftly.ui.navigation.QuickAddWalletOption
+import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
+import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.formatHomeCurrency
+import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.ShiftlyFormatters
+import com.example.shiftly.utils.WalletBalanceCalculator
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -103,12 +111,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import com.example.shiftly.ui.components.icons.PhosphorIcons
-import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
-private enum class UtangTab(val label: String, val isLent: Boolean) {
-    PAUTANG("Pautang", true),
-    HUMIRAM("Humiram", false)
+private enum class IouTab(val label: String, val isLent: Boolean) {
+    OWED_TO_ME("Owed to me", true),
+    I_OWE("I owe", false)
 }
 
 @Immutable
@@ -116,10 +122,10 @@ data class UtangUiState(
     val currencySymbol: String = "₱",
     val balancesHidden: Boolean = false,
     val entries: List<IouEntrySetting> = emptyList(),
-    val pautangUnpaidTotal: Double = 0.0,
-    val humiramUnpaidTotal: Double = 0.0,
-    val pautangUnpaidCount: Int = 0,
-    val humiramUnpaidCount: Int = 0
+    val owedToMeRemainingTotal: Double = 0.0,
+    val iOweRemainingTotal: Double = 0.0,
+    val owedToMeOpenCount: Int = 0,
+    val iOweOpenCount: Int = 0
 )
 
 class UtangViewModel(
@@ -131,16 +137,16 @@ class UtangViewModel(
         repository.balancesHidden,
         repository.iouEntries
     ) { currency, hidden, entries ->
-        val pautangUnpaid = entries.filter { it.isLent && !it.isSettled }
-        val humiramUnpaid = entries.filter { !it.isLent && !it.isSettled }
+        val owedOpen = entries.filter { it.isLent && !it.isEffectivelySettled }
+        val iOweOpen = entries.filter { !it.isLent && !it.isEffectivelySettled }
         UtangUiState(
             currencySymbol = currency,
             balancesHidden = hidden,
             entries = entries,
-            pautangUnpaidTotal = pautangUnpaid.sumOf { it.amount.coerceAtLeast(0.0) },
-            humiramUnpaidTotal = humiramUnpaid.sumOf { it.amount.coerceAtLeast(0.0) },
-            pautangUnpaidCount = pautangUnpaid.size,
-            humiramUnpaidCount = humiramUnpaid.size
+            owedToMeRemainingTotal = owedOpen.sumOf { it.remainingAmount },
+            iOweRemainingTotal = iOweOpen.sumOf { it.remainingAmount },
+            owedToMeOpenCount = owedOpen.size,
+            iOweOpenCount = iOweOpen.size
         )
     }
         .flowOn(Dispatchers.IO)
@@ -156,6 +162,22 @@ class UtangViewModel(
         }
     }
 
+    fun recordWalletAdjustment(
+        walletKey: String,
+        amount: Double,
+        isCredit: Boolean,
+        note: String
+    ) {
+        viewModelScope.launch {
+            repository.recordIouWalletAdjustment(
+                walletName = walletKey,
+                amount = amount,
+                isCredit = isCredit,
+                note = note
+            )
+        }
+    }
+
     class Factory(private val repository: ShiftlyRepository) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -164,7 +186,7 @@ class UtangViewModel(
     }
 }
 
-private fun formatUtangEditableAmount(value: Double): String {
+private fun formatIouEditableAmount(value: Double): String {
     if (!value.isFinite() || value == 0.0) return ""
     val truncated = BigDecimal.valueOf(value).setScale(2, RoundingMode.DOWN)
     if (truncated.compareTo(BigDecimal.ZERO) == 0) return ""
@@ -172,30 +194,54 @@ private fun formatUtangEditableAmount(value: Double): String {
     return if (stripped.scale() <= 0) stripped.toBigInteger().toString() else stripped.toPlainString()
 }
 
+private fun formatIouDueBadge(
+    dueEpochDay: Long?,
+    today: LocalDate,
+    formatter: DateTimeFormatter
+): Pair<String, Boolean>? {
+    if (dueEpochDay == null) return null
+    val dueDate = runCatching { LocalDate.ofEpochDay(dueEpochDay) }.getOrNull() ?: return null
+    val days = ChronoUnit.DAYS.between(today, dueDate)
+    return when {
+        days < 0L -> "Overdue ${-days}d" to true
+        days == 0L -> "Due today" to true
+        days == 1L -> "Due tomorrow" to false
+        else -> "Due ${dueDate.format(formatter)}" to false
+    }
+}
+
 @Composable
 fun UtangScreen(
     repository: ShiftlyRepository,
     onBack: () -> Unit = {},
+    onOpenWallets: () -> Unit = {},
     onShowMessage: (String) -> Unit = {},
     onShowUndoMessage: (String, () -> Unit, () -> Unit) -> Unit = { msg, _, _ -> onShowMessage(msg) }
 ) {
     val viewModel: UtangViewModel = viewModel(factory = UtangViewModel.Factory(repository))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val walletOptions = rememberQuickAddWalletOptions(repository)
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val listState = rememberLazyListState()
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()) }
+    val today = remember { LocalDate.now() }
 
-    var activeTab by remember { mutableStateOf(UtangTab.PAUTANG) }
+    var activeTab by remember { mutableStateOf(IouTab.OWED_TO_ME) }
     var showAddSheet by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<IouEntrySetting?>(null) }
+    var payingEntry by remember { mutableStateOf<IouEntrySetting?>(null) }
     var pendingDeleteEntry by remember { mutableStateOf<IouEntrySetting?>(null) }
 
     val filteredEntries = remember(state.entries, activeTab) {
         state.entries
             .filter { it.isLent == activeTab.isLent }
-            .sortedWith(compareBy<IouEntrySetting> { it.isSettled }.thenByDescending { it.dateEpochDay })
+            .sortedWith(
+                compareBy<IouEntrySetting> { it.isEffectivelySettled }
+                    .thenBy { it.dueDateEpochDay ?: Long.MAX_VALUE }
+                    .thenByDescending { it.dateEpochDay }
+            )
     }
 
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
@@ -224,8 +270,8 @@ fun UtangScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Summary card with label outside top-left
-            item(key = "utang_summary") {
+            // Summary card with outside top-left label
+            item(key = "iou_summary") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Summary",
@@ -254,7 +300,7 @@ fun UtangScreen(
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
-                                text = "Pautang",
+                                text = "Owed to me",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
@@ -266,19 +312,19 @@ fun UtangScreen(
                                 text = if (state.balancesHidden) {
                                     maskedText
                                 } else {
-                                    formatHomeCurrency(cleanSymbol, state.pautangUnpaidTotal)
+                                    formatHomeCurrency(cleanSymbol, state.owedToMeRemainingTotal)
                                 },
                                 style = MaterialTheme.typography.headlineSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 22.sp
                                 ).tabular(),
-                                color = if (state.pautangUnpaidTotal > 0.004) colors.mintTextOnSurface else colors.textPrimary,
+                                color = if (state.owedToMeRemainingTotal > 0.004) colors.mintTextOnSurface else colors.textPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${state.pautangUnpaidCount} unpaid",
+                                text = "${state.owedToMeOpenCount} open",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontSize = 12.sp
@@ -301,7 +347,7 @@ fun UtangScreen(
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
-                                text = "Humiram",
+                                text = "I owe",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
@@ -313,19 +359,19 @@ fun UtangScreen(
                                 text = if (state.balancesHidden) {
                                     maskedText
                                 } else {
-                                    formatHomeCurrency(cleanSymbol, state.humiramUnpaidTotal)
+                                    formatHomeCurrency(cleanSymbol, state.iOweRemainingTotal)
                                 },
                                 style = MaterialTheme.typography.headlineSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 22.sp
                                 ).tabular(),
-                                color = if (state.humiramUnpaidTotal > 0.004) colors.coralTextOnSurface else colors.textPrimary,
+                                color = if (state.iOweRemainingTotal > 0.004) colors.coralTextOnSurface else colors.textPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${state.humiramUnpaidCount} unpaid",
+                                text = "${state.iOweOpenCount} open",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontSize = 12.sp
@@ -337,8 +383,8 @@ fun UtangScreen(
                 }
             }
 
-            // Segmented control matching Settings appearance selector
-            item(key = "utang_tabs") {
+            // Segmented control: Owed to me | I owe
+            item(key = "iou_tabs") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -348,7 +394,7 @@ fun UtangScreen(
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    UtangTab.entries.forEach { tab ->
+                    IouTab.entries.forEach { tab ->
                         val isSelected = tab == activeTab
                         Box(
                             modifier = Modifier
@@ -383,7 +429,7 @@ fun UtangScreen(
             }
 
             if (filteredEntries.isEmpty()) {
-                item(key = "utang_empty") {
+                item(key = "iou_empty") {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -399,7 +445,7 @@ fun UtangScreen(
                             modifier = Modifier.size(24.dp)
                         )
                         Text(
-                            text = if (activeTab == UtangTab.PAUTANG) "No pautang yet" else "No humiram yet",
+                            text = if (activeTab == IouTab.OWED_TO_ME) "No one owes you yet" else "You don't owe anyone",
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
@@ -411,31 +457,48 @@ fun UtangScreen(
                     }
                 }
             } else {
-                item(key = "utang_list_group") {
+                item(key = "iou_list_group") {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .shiftlyCard(ShiftlyShapes.Card)
                     ) {
                         filteredEntries.forEachIndexed { idx, entry ->
+                            val isSettled = entry.isEffectivelySettled
+                            val hasPartial = !isSettled && entry.effectivePaidAmount > 0.004
+                            val progress = if (entry.safeTotalAmount > 0.0) {
+                                (entry.effectivePaidAmount / entry.safeTotalAmount).toFloat().coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
                             val dateLabel = remember(entry.dateEpochDay, dateFormatter) {
                                 runCatching { LocalDate.ofEpochDay(entry.dateEpochDay).format(dateFormatter) }.getOrDefault("")
                             }
+                            val dueInfo = remember(entry.dueDateEpochDay, today, dateFormatter, isSettled) {
+                                if (isSettled) null else formatIouDueBadge(entry.dueDateEpochDay, today, dateFormatter)
+                            }
+
                             ShiftlySwipeActionRow(
                                 shape = ShiftlyShapes.Control,
                                 startToEndAction = ShiftlySwipeAction(
-                                    imageVector = if (entry.isSettled) PhosphorIcons.Refresh else PhosphorIcons.Check,
-                                    label = if (entry.isSettled) "Reopen" else "Settle",
-                                    backgroundColor = if (entry.isSettled) colors.azurePrimary else colors.mintBright,
+                                    imageVector = if (isSettled) PhosphorIcons.Refresh else PhosphorIcons.Check,
+                                    label = if (isSettled) "Reopen" else "Settle",
+                                    backgroundColor = if (isSettled) colors.azurePrimary else colors.mintBright,
                                     onTrigger = {
                                         haptics.lightTick()
                                         val previous = state.entries
                                         val updated = previous.map {
-                                            if (it.id == entry.id) it.copy(isSettled = !it.isSettled) else it
+                                            if (it.id == entry.id) {
+                                                if (isSettled) {
+                                                    it.copy(isSettled = false, paidAmount = 0.0)
+                                                } else {
+                                                    it.copy(isSettled = true, paidAmount = it.safeTotalAmount)
+                                                }
+                                            } else it
                                         }
                                         viewModel.saveEntries(updated)
                                         onShowUndoMessage(
-                                            if (entry.isSettled) "Reopened ${entry.personName}" else "Marked ${entry.personName} settled",
+                                            if (isSettled) "Reopened ${entry.personName}" else "Marked ${entry.personName} settled",
                                             { viewModel.saveEntries(previous) },
                                             {}
                                         )
@@ -457,93 +520,154 @@ fun UtangScreen(
                                     }
                                 )
                             ) {
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .background(colors.card)
-                                        .defaultMinSize(minHeight = 58.dp)
                                         .shiftlyPressClickable(role = Role.Button) {
                                             haptics.lightTick()
                                             editingEntry = entry
                                         }
                                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(end = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(end = 10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
-                                            Text(
-                                                text = entry.personName,
-                                                style = MaterialTheme.typography.titleSmall.copy(
-                                                    fontFamily = GoogleSansFontFamily,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    fontSize = 15.sp,
-                                                    textDecoration = if (entry.isSettled) TextDecoration.LineThrough else TextDecoration.None
-                                                ),
-                                                color = if (entry.isSettled) colors.textSecondary else colors.textPrimary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            if (entry.isSettled) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
                                                 Text(
-                                                    text = "Settled",
-                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                    text = entry.personName,
+                                                    style = MaterialTheme.typography.titleSmall.copy(
+                                                        fontFamily = GoogleSansFontFamily,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        fontSize = 15.sp,
+                                                        textDecoration = if (isSettled) TextDecoration.LineThrough else TextDecoration.None
+                                                    ),
+                                                    color = if (isSettled) colors.textSecondary else colors.textPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f, fill = false)
+                                                )
+                                                if (isSettled) {
+                                                    Text(
+                                                        text = "Settled",
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontFamily = GoogleSansFontFamily,
+                                                            fontSize = 12.sp
+                                                        ),
+                                                        color = colors.mintTextOnSurface
+                                                    )
+                                                } else if (dueInfo != null) {
+                                                    Text(
+                                                        text = dueInfo.first,
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontFamily = GoogleSansFontFamily,
+                                                            fontWeight = FontWeight.Medium,
+                                                            fontSize = 11.sp
+                                                        ),
+                                                        color = if (dueInfo.second) colors.coralTextOnSurface else colors.azureAccent
+                                                    )
+                                                }
+                                            }
+                                            val sub = buildString {
+                                                if (hasPartial && !state.balancesHidden) {
+                                                    append("${formatHomeCurrency(cleanSymbol, entry.effectivePaidAmount)} of ${formatHomeCurrency(cleanSymbol, entry.safeTotalAmount)} paid")
+                                                } else if (dateLabel.isNotBlank()) {
+                                                    append(dateLabel)
+                                                }
+                                                if (entry.note.isNotBlank()) {
+                                                    if (isNotEmpty()) append(" · ")
+                                                    append(entry.note.trim())
+                                                }
+                                            }
+                                            if (sub.isNotBlank()) {
+                                                Text(
+                                                    text = sub,
+                                                    style = MaterialTheme.typography.bodySmall.copy(
                                                         fontFamily = GoogleSansFontFamily,
                                                         fontSize = 12.sp
-                                                    ),
-                                                    color = colors.mintTextOnSurface
+                                                    ).tabular(),
+                                                    color = colors.textMuted,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                         }
-                                        val sub = buildString {
-                                            if (dateLabel.isNotBlank()) append(dateLabel)
-                                            if (entry.note.isNotBlank()) {
-                                                if (isNotEmpty()) append(" · ")
-                                                append(entry.note.trim())
-                                            }
-                                        }
-                                        if (sub.isNotBlank()) {
+
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
                                             Text(
-                                                text = sub,
-                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                text = if (state.balancesHidden) {
+                                                    maskedText
+                                                } else {
+                                                    formatHomeCurrency(
+                                                        cleanSymbol,
+                                                        if (isSettled) entry.safeTotalAmount else entry.remainingAmount
+                                                    )
+                                                },
+                                                style = MaterialTheme.typography.titleSmall.copy(
                                                     fontFamily = GoogleSansFontFamily,
-                                                    fontSize = 12.sp
-                                                ),
-                                                color = colors.textMuted,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 15.sp
+                                                ).tabular(),
+                                                color = when {
+                                                    isSettled -> colors.textMuted
+                                                    entry.isLent -> colors.mintTextOnSurface
+                                                    else -> colors.coralTextOnSurface
+                                                },
+                                                maxLines = 1
                                             )
+                                            if (!isSettled) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(ShiftlyShapes.Chip)
+                                                        .background(colors.inputSurface, ShiftlyShapes.Chip)
+                                                        .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
+                                                        .shiftlyPressClickable(role = Role.Button) {
+                                                            haptics.lightTick()
+                                                            payingEntry = entry
+                                                        }
+                                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = "Pay",
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontFamily = GoogleSansFontFamily,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            fontSize = 12.sp
+                                                        ),
+                                                        color = colors.azureAccent
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
 
-                                    Text(
-                                        text = if (state.balancesHidden) {
-                                            maskedText
-                                        } else {
-                                            formatHomeCurrency(cleanSymbol, entry.amount)
-                                        },
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp
-                                        ).tabular(),
-                                        color = when {
-                                            entry.isSettled -> colors.textMuted
-                                            entry.isLent -> colors.mintTextOnSurface
-                                            else -> colors.coralTextOnSurface
-                                        },
-                                        maxLines = 1
-                                    )
+                                    if (hasPartial) {
+                                        ShiftlyProgressBar(
+                                            progress = progress,
+                                            color = if (entry.isLent) colors.mintBright else colors.azurePrimary,
+                                            trackColor = colors.progressTrack,
+                                            height = 4.dp
+                                        )
+                                    }
                                 }
                             }
+
                             if (idx < filteredEntries.lastIndex) {
                                 Box(
                                     modifier = Modifier
@@ -559,14 +683,14 @@ fun UtangScreen(
             }
         }
 
-        // Sticky header with black scroll fade
+        // Sticky header with smooth scroll fade
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
         ) {
             ShiftlySubScreenTopBar(
-                title = "Utang",
+                title = "IOU tracker",
                 onBack = onBack,
                 modifier = Modifier.statusBarsPadding(),
                 trailing = {
@@ -584,7 +708,7 @@ fun UtangScreen(
             val topFadeAlpha by animateFloatAsState(
                 targetValue = if (showTopFade) 1f else 0f,
                 animationSpec = tween(durationMillis = 160),
-                label = "utangTopFade"
+                label = "iouTopFade"
             )
             Box(
                 modifier = Modifier
@@ -600,17 +724,72 @@ fun UtangScreen(
         }
     }
 
+    payingEntry?.let { entry ->
+        RecordIouPaymentSheet(
+            entry = entry,
+            currencySymbol = cleanSymbol,
+            walletOptions = walletOptions,
+            onOpenWallets = {
+                payingEntry = null
+                onOpenWallets()
+            },
+            onDismiss = { payingEntry = null },
+            onConfirmPayment = { paymentAmount, walletKey ->
+                haptics.confirm()
+                val previous = state.entries
+                val newPaid = ShiftlyFormatters.round2(entry.effectivePaidAmount + paymentAmount)
+                    .coerceAtMost(entry.safeTotalAmount)
+                val nowSettled = (entry.safeTotalAmount - newPaid) <= 0.009
+                val updated = previous.map {
+                    if (it.id == entry.id) {
+                        it.copy(
+                            paidAmount = if (nowSettled) it.safeTotalAmount else newPaid,
+                            isSettled = nowSettled
+                        )
+                    } else it
+                }
+                viewModel.saveEntries(updated)
+                if (!walletKey.isNullOrBlank()) {
+                    // Receiving repayment on "Owed to me" credits wallet; paying back "I owe" debits wallet
+                    viewModel.recordWalletAdjustment(
+                        walletKey = walletKey,
+                        amount = paymentAmount,
+                        isCredit = entry.isLent,
+                        note = if (entry.isLent) "Repaid by ${entry.personName}" else "Paid ${entry.personName}"
+                    )
+                }
+                payingEntry = null
+                val msg = if (nowSettled) {
+                    "${entry.personName} fully settled"
+                } else {
+                    "Recorded ${formatHomeCurrency(cleanSymbol, paymentAmount)} for ${entry.personName}"
+                }
+                onShowUndoMessage(
+                    msg,
+                    { viewModel.saveEntries(previous) },
+                    {}
+                )
+            }
+        )
+    }
+
     if (showAddSheet || editingEntry != null) {
         val target = editingEntry
-        AddEditUtangSheet(
+        AddEditIouSheet(
             currencySymbol = cleanSymbol,
             defaultTab = activeTab,
             existingEntry = target,
+            walletOptions = walletOptions,
+            onOpenWallets = {
+                showAddSheet = false
+                editingEntry = null
+                onOpenWallets()
+            },
             onDismiss = {
                 showAddSheet = false
                 editingEntry = null
             },
-            onSave = { personName, amount, isLent, note, isSettled ->
+            onSave = { personName, amount, isLent, note, dueDateEpochDay, isSettled, walletKeyForNew ->
                 haptics.lightTick()
                 val previous = state.entries
                 val updated = if (target == null) {
@@ -622,24 +801,38 @@ fun UtangScreen(
                             isLent = isLent,
                             dateEpochDay = LocalDate.now().toEpochDay(),
                             note = note,
-                            isSettled = false
+                            isSettled = false,
+                            paidAmount = 0.0,
+                            dueDateEpochDay = dueDateEpochDay
                         )
                     ) + previous
                 } else {
                     previous.map {
                         if (it.id == target.id) {
+                            val clampedPaid = if (isSettled) amount else it.paidAmount.coerceIn(0.0, amount)
                             it.copy(
                                 personName = personName,
                                 amount = amount,
                                 isLent = isLent,
                                 note = note,
-                                isSettled = isSettled
+                                dueDateEpochDay = dueDateEpochDay,
+                                isSettled = isSettled,
+                                paidAmount = clampedPaid
                             )
                         } else it
                     }
                 }
                 viewModel.saveEntries(updated)
-                activeTab = if (isLent) UtangTab.PAUTANG else UtangTab.HUMIRAM
+                if (target == null && !walletKeyForNew.isNullOrBlank()) {
+                    // Lending ("Owed to me") takes cash out of wallet; borrowing ("I owe") puts cash into wallet
+                    viewModel.recordWalletAdjustment(
+                        walletKey = walletKeyForNew,
+                        amount = amount,
+                        isCredit = !isLent,
+                        note = if (isLent) "Lent to $personName" else "Borrowed from $personName"
+                    )
+                }
+                activeTab = if (isLent) IouTab.OWED_TO_ME else IouTab.I_OWE
                 showAddSheet = false
                 editingEntry = null
                 onShowUndoMessage(
@@ -659,8 +852,8 @@ fun UtangScreen(
 
     pendingDeleteEntry?.let { entry ->
         ShiftlyDeleteConfirmDialog(
-            title = "Delete utang?",
-            message = "Remove ${entry.personName} from your utang list?",
+            title = "Delete IOU?",
+            message = "Remove ${entry.personName} from your IOU list?",
             confirmLabel = "Delete",
             onDismiss = { pendingDeleteEntry = null },
             onConfirm = {
@@ -680,12 +873,240 @@ fun UtangScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddEditUtangSheet(
+private fun RecordIouPaymentSheet(
+    entry: IouEntrySetting,
     currencySymbol: String,
-    defaultTab: UtangTab,
-    existingEntry: IouEntrySetting?,
+    walletOptions: List<QuickAddWalletOption>,
+    onOpenWallets: () -> Unit,
     onDismiss: () -> Unit,
-    onSave: (personName: String, amount: Double, isLent: Boolean, note: String, isSettled: Boolean) -> Unit,
+    onConfirmPayment: (amount: Double, walletKey: String?) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val flatFill = colors.inputSurface
+    val remaining = entry.remainingAmount
+
+    var amountText by remember(entry.id) { mutableStateOf(formatIouEditableAmount(remaining)) }
+    var syncWallet by remember(entry.id) { mutableStateOf(false) }
+    var selectedWalletKey by remember(entry.id) {
+        mutableStateOf(walletOptions.firstOrNull()?.key ?: WalletBalanceCalculator.DEFAULT_CASH_WALLET_KEY)
+    }
+    var showWalletPicker by remember { mutableStateOf(false) }
+
+    val selectedWalletOption = remember(walletOptions, selectedWalletKey) {
+        walletOptions.firstOrNull { it.key.equals(selectedWalletKey, ignoreCase = true) } ?: walletOptions.firstOrNull()
+    }
+    val parsedAmount = remember(amountText, remaining) {
+        amountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
+            ?.let { BigDecimal.valueOf(it).setScale(2, RoundingMode.DOWN).toDouble() }
+            ?.coerceAtMost(remaining)
+            ?: 0.0
+    }
+
+    ShiftlyModalBottomSheet(onDismiss = onDismiss, verticalSpacing = 12.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (entry.isLent) "Record repayment" else "Record payment",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    ),
+                    color = colors.textPrimary
+                )
+                Text(
+                    text = "${entry.personName} · ${formatHomeCurrency(currencySymbol, remaining)} remaining",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = colors.textMuted
+                )
+            }
+            IconButton(
+                onClick = {
+                    haptics.lightTick()
+                    onDismiss()
+                },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = PhosphorIcons.Close,
+                    contentDescription = "Close",
+                    tint = colors.iconNeutral
+                )
+            }
+        }
+
+        IouFlatInput(
+            label = "Payment amount",
+            value = amountText,
+            onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+            placeholder = "0",
+            prefix = currencySymbol,
+            fillColor = flatFill,
+            tabular = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(0.25 to "25%", 0.50 to "50%", 1.0 to "Full").forEach { (fraction, label) ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 38.dp)
+                        .clip(ShiftlyShapes.Chip)
+                        .background(flatFill, ShiftlyShapes.Chip)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            haptics.lightTick()
+                            val amt = ShiftlyFormatters.round2(remaining * fraction)
+                            amountText = formatIouEditableAmount(amt)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textPrimary
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(flatFill)
+                .clickable(role = Role.Switch) {
+                    haptics.lightTick()
+                    syncWallet = !syncWallet
+                }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(
+                    text = if (entry.isLent) "Add to wallet" else "Deduct from wallet",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp
+                    ),
+                    color = colors.textPrimary
+                )
+                if (syncWallet) {
+                    Text(
+                        text = selectedWalletOption?.displayName ?: WalletBalanceCalculator.DEFAULT_CASH_DISPLAY_NAME,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.azureAccent,
+                        modifier = Modifier
+                            .clickable(role = Role.Button) {
+                                haptics.lightTick()
+                                showWalletPicker = true
+                            }
+                            .padding(top = 2.dp)
+                    )
+                }
+            }
+            ShiftlyIosSwitch(
+                checked = syncWallet,
+                onCheckedChange = {
+                    haptics.lightTick()
+                    syncWallet = it
+                }
+            )
+        }
+
+        Button(
+            onClick = {
+                if (parsedAmount > 0.0) {
+                    onConfirmPayment(
+                        parsedAmount,
+                        if (syncWallet) (selectedWalletOption?.key ?: selectedWalletKey) else null
+                    )
+                }
+            },
+            enabled = parsedAmount > 0.0,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.azurePrimary,
+                contentColor = colors.onAccent,
+                disabledContainerColor = colors.inputSurface,
+                disabledContentColor = colors.disabledContent
+            ),
+            elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
+            Text(
+                text = if (parsedAmount >= remaining - 0.009) "Settle in full" else "Record payment",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                )
+            )
+        }
+    }
+
+    if (showWalletPicker) {
+        QuickAddWalletPickerSheet(
+            wallets = walletOptions,
+            selectedWalletKey = selectedWalletOption?.key ?: selectedWalletKey,
+            currencySymbol = currencySymbol,
+            enteredAmount = if (entry.isLent) 0.0 else parsedAmount,
+            title = if (entry.isLent) "Add repayment to" else "Pay from wallet",
+            onSelect = { chosen ->
+                selectedWalletKey = chosen.key
+                showWalletPicker = false
+            },
+            onAddWallet = {
+                showWalletPicker = false
+                onOpenWallets()
+            },
+            onDismiss = { showWalletPicker = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddEditIouSheet(
+    currencySymbol: String,
+    defaultTab: IouTab,
+    existingEntry: IouEntrySetting?,
+    walletOptions: List<QuickAddWalletOption>,
+    onOpenWallets: () -> Unit,
+    onDismiss: () -> Unit,
+    onSave: (
+        personName: String,
+        amount: Double,
+        isLent: Boolean,
+        note: String,
+        dueDateEpochDay: Long?,
+        isSettled: Boolean,
+        walletKeyForNew: String?
+    ) -> Unit,
     onRequestDelete: (() -> Unit)?
 ) {
     val colors = ShiftlyColors.current
@@ -693,22 +1114,34 @@ private fun AddEditUtangSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetBg = colors.sheetSurface
     val flatFill = colors.inputSurface
+    val dueDateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()) }
 
     var selectedTab by remember(existingEntry) {
         mutableStateOf(
             when {
                 existingEntry == null -> defaultTab
-                existingEntry.isLent -> UtangTab.PAUTANG
-                else -> UtangTab.HUMIRAM
+                existingEntry.isLent -> IouTab.OWED_TO_ME
+                else -> IouTab.I_OWE
             }
         )
     }
     var amountText by remember(existingEntry) {
-        mutableStateOf(existingEntry?.let { formatUtangEditableAmount(it.amount) }.orEmpty())
+        mutableStateOf(existingEntry?.let { formatIouEditableAmount(it.amount) }.orEmpty())
     }
     var personName by remember(existingEntry) { mutableStateOf(existingEntry?.personName.orEmpty()) }
     var noteText by remember(existingEntry) { mutableStateOf(existingEntry?.note.orEmpty()) }
-    var isSettled by remember(existingEntry) { mutableStateOf(existingEntry?.isSettled ?: false) }
+    var dueDateEpochDay by remember(existingEntry) { mutableStateOf(existingEntry?.dueDateEpochDay) }
+    var isSettled by remember(existingEntry) { mutableStateOf(existingEntry?.isEffectivelySettled ?: false) }
+    var syncWalletOnCreate by remember(existingEntry) { mutableStateOf(false) }
+    var selectedWalletKey by remember(existingEntry) {
+        mutableStateOf(walletOptions.firstOrNull()?.key ?: WalletBalanceCalculator.DEFAULT_CASH_WALLET_KEY)
+    }
+    var showDueDatePicker by remember { mutableStateOf(false) }
+    var showWalletPicker by remember { mutableStateOf(false) }
+
+    val selectedWalletOption = remember(walletOptions, selectedWalletKey) {
+        walletOptions.firstOrNull { it.key.equals(selectedWalletKey, ignoreCase = true) } ?: walletOptions.firstOrNull()
+    }
 
     val parsedAmount = remember(amountText) {
         amountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let {
@@ -732,9 +1165,7 @@ private fun AddEditUtangSheet(
         bottomPadding = 0.dp,
         verticalSpacing = 0.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -743,7 +1174,7 @@ private fun AddEditUtangSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (existingEntry == null) "Add utang" else "Edit utang",
+                    text = if (existingEntry == null) "Add IOU" else "Edit IOU",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
@@ -763,7 +1194,7 @@ private fun AddEditUtangSheet(
                         ) {
                             Icon(
                                 imageVector = PhosphorIcons.DeleteOutline,
-                                contentDescription = "Delete utang",
+                                contentDescription = "Delete IOU",
                                 tint = colors.iconNeutral,
                                 modifier = Modifier.size(21.dp)
                             )
@@ -794,7 +1225,7 @@ private fun AddEditUtangSheet(
                     .padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Segmented toggle matching shared corner radius
+                // Segmented toggle: Owed to me | I owe
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -804,7 +1235,7 @@ private fun AddEditUtangSheet(
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    UtangTab.entries.forEach { tab ->
+                    IouTab.entries.forEach { tab ->
                         val isSelected = tab == selectedTab
                         Box(
                             modifier = Modifier
@@ -834,8 +1265,7 @@ private fun AddEditUtangSheet(
                     }
                 }
 
-                // Amount starting at ₱0
-                UtangFlatInput(
+                IouFlatInput(
                     label = "Amount",
                     value = amountText,
                     onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
@@ -846,16 +1276,82 @@ private fun AddEditUtangSheet(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
 
-                UtangFlatInput(
+                IouFlatInput(
                     label = "Person name",
                     value = personName,
                     onValueChange = { personName = it },
-                    placeholder = "e.g. Juan",
+                    placeholder = "e.g. Alex",
                     fillColor = flatFill,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
                 )
 
-                UtangFlatInput(
+                // Optional Due date picker row
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Due date (optional)",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp
+                        ),
+                        color = colors.textSecondary
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 52.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(flatFill)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                showDueDatePicker = true
+                            }
+                            .padding(horizontal = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.CalendarToday,
+                                contentDescription = null,
+                                tint = if (dueDateEpochDay != null) colors.azureAccent else colors.textMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = dueDateEpochDay?.let {
+                                    runCatching { LocalDate.ofEpochDay(it).format(dueDateFormatter) }.getOrNull()
+                                } ?: "No due date",
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 15.sp
+                                ).tabular(),
+                                color = if (dueDateEpochDay != null) colors.textPrimary else colors.textMuted
+                            )
+                        }
+                        if (dueDateEpochDay != null) {
+                            IconButton(
+                                onClick = {
+                                    haptics.lightTick()
+                                    dueDateEpochDay = null
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Close,
+                                    contentDescription = "Clear due date",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                IouFlatInput(
                     label = "Note (optional)",
                     value = noteText,
                     onValueChange = { noteText = it },
@@ -864,7 +1360,57 @@ private fun AddEditUtangSheet(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                 )
 
-                if (existingEntry != null) {
+                if (existingEntry == null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(flatFill)
+                            .clickable(role = Role.Switch) {
+                                haptics.lightTick()
+                                syncWalletOnCreate = !syncWalletOnCreate
+                            }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = if (selectedTab.isLent) "Deduct from wallet" else "Add to wallet",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 14.sp
+                                ),
+                                color = colors.textPrimary
+                            )
+                            if (syncWalletOnCreate) {
+                                Text(
+                                    text = selectedWalletOption?.displayName ?: WalletBalanceCalculator.DEFAULT_CASH_DISPLAY_NAME,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.azureAccent,
+                                    modifier = Modifier
+                                        .clickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            showWalletPicker = true
+                                        }
+                                        .padding(top = 2.dp)
+                                )
+                            }
+                        }
+                        ShiftlyIosSwitch(
+                            checked = syncWalletOnCreate,
+                            onCheckedChange = {
+                                haptics.lightTick()
+                                syncWalletOnCreate = it
+                            }
+                        )
+                    }
+                } else {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -925,7 +1471,13 @@ private fun AddEditUtangSheet(
                                 parsedAmount,
                                 selectedTab.isLent,
                                 noteText.trim(),
-                                isSettled
+                                dueDateEpochDay,
+                                isSettled,
+                                if (existingEntry == null && syncWalletOnCreate) {
+                                    selectedWalletOption?.key ?: selectedWalletKey
+                                } else {
+                                    null
+                                }
                             )
                         }
                     },
@@ -943,7 +1495,7 @@ private fun AddEditUtangSheet(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = if (existingEntry == null) "Save utang" else "Save changes",
+                        text = if (existingEntry == null) "Save IOU" else "Save changes",
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
@@ -954,10 +1506,41 @@ private fun AddEditUtangSheet(
             }
         }
     }
+
+    if (showDueDatePicker) {
+        ShiftlyDatePickerDialog(
+            initialDate = dueDateEpochDay?.let { runCatching { LocalDate.ofEpochDay(it) }.getOrNull() }
+                ?: LocalDate.now().plusDays(7),
+            onDismiss = { showDueDatePicker = false },
+            onConfirm = { picked ->
+                dueDateEpochDay = picked.toEpochDay()
+                showDueDatePicker = false
+            }
+        )
+    }
+
+    if (showWalletPicker) {
+        QuickAddWalletPickerSheet(
+            wallets = walletOptions,
+            selectedWalletKey = selectedWalletOption?.key ?: selectedWalletKey,
+            currencySymbol = currencySymbol,
+            enteredAmount = if (selectedTab.isLent) parsedAmount else 0.0,
+            title = if (selectedTab.isLent) "Deduct from wallet" else "Add to wallet",
+            onSelect = { chosen ->
+                selectedWalletKey = chosen.key
+                showWalletPicker = false
+            },
+            onAddWallet = {
+                showWalletPicker = false
+                onOpenWallets()
+            },
+            onDismiss = { showWalletPicker = false }
+        )
+    }
 }
 
 @Composable
-private fun UtangFlatInput(
+private fun IouFlatInput(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,

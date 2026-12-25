@@ -183,15 +183,15 @@ fun ToolsScreenContent(
         ),
         ToolTileSpec(
             key = "utang",
-            title = "Utang",
+            title = "IOU tracker",
             icon = PhosphorIcons.Payments,
             isActive = hasUnpaidUtang,
             priority = if (hasUnpaidUtang) 22 else 65,
-            primaryText = "${state.unpaidUtangCount} unpaid",
-            secondaryText = if (isHidden) "$currency •••• open" else "${formatHomeCurrency(currency, state.unpaidUtangTotal)} open",
+            primaryText = "${state.unpaidUtangCount} open",
+            secondaryText = if (isHidden) "$currency •••• left" else "${formatHomeCurrency(currency, state.unpaidUtangTotal)} left",
             primaryColor = colors.textPrimary,
             secondaryColor = colors.textSecondaryStrong,
-            emptyHint = "Borrowed & lent",
+            emptyHint = "Lent & borrowed",
             onClick = onOpenUtangTracker
         ),
         ToolTileSpec(

@@ -160,6 +160,7 @@ private fun notificationIconFor(type: InAppNotificationType): ImageVector = when
     InAppNotificationType.SPLIT_BILL -> PhosphorIcons.CallSplit
     InAppNotificationType.BILL_DUE -> PhosphorIcons.EventRepeat
     InAppNotificationType.LOAN_DUE -> PhosphorIcons.CreditCard
+    InAppNotificationType.IOU_DUE -> PhosphorIcons.Payments
 }
 
 /**

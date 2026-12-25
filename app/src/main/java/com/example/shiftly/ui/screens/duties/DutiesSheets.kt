@@ -92,6 +92,7 @@ import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.PhilippineHolidayCalendar
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.utils.WageDetails
@@ -955,7 +956,22 @@ fun ManualShiftSheetContent(
         mutableStateOf(ShiftlyFormatters.formatEditableDecimal(initialWorkdayCost))
     }
     var breakMinutes by remember(initialBreakMinutes) { mutableIntStateOf(initialBreakMinutes.coerceIn(0, 180)) }
-    var selectedDayType by remember(initialDayType) { mutableStateOf(initialDayType) }
+    val detectedHoliday = remember(pickedDate) { PhilippineHolidayCalendar.findHoliday(pickedDate) }
+    var selectedDayType by remember(initialDayType, isEditing, selectedDate) {
+        mutableStateOf(
+            if (isEditing) {
+                initialDayType
+            } else {
+                PhilippineHolidayCalendar.findHoliday(selectedDate)?.dayType ?: initialDayType
+            }
+        )
+    }
+    var userOverrodeDayType by remember(isEditing, selectedDate) { mutableStateOf(isEditing) }
+    LaunchedEffect(pickedDate, isEditing) {
+        if (!isEditing && !userOverrodeDayType) {
+            selectedDayType = detectedHoliday?.dayType ?: DayType.ORDINARY
+        }
+    }
     var hasChosenTime by remember(isEditing) { mutableStateOf(isEditing) }
     var showDayTypeSheet by remember { mutableStateOf(false) }
     var showPresetTimeSheet by remember { mutableStateOf(false) }
@@ -1081,7 +1097,10 @@ fun ManualShiftSheetContent(
             shiftNote = manualNote,
             workdayCostText = workdayCostText,
             currencySymbol = currencySymbol,
-            onDateChanged = { pickedDate = it },
+            onDateChanged = {
+                if (!isEditing) userOverrodeDayType = false
+                pickedDate = it
+            },
             onManualTimeConfirmed = { sH, sM, eH, eM ->
                 startHour24 = sH
                 startMin = sM
@@ -1094,6 +1113,20 @@ fun ManualShiftSheetContent(
             onShiftNoteChange = { manualNote = it },
             onWorkdayCostChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) }
         )
+
+        if (detectedHoliday != null) {
+            val rateLabel = if (detectedHoliday.dayType == DayType.REGULAR_HOLIDAY) "200%" else "130%"
+            Text(
+                text = "PH Holiday · ${detectedHoliday.name} ($rateLabel)",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ),
+                color = colors.azureAccent,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -1220,7 +1253,10 @@ fun ManualShiftSheetContent(
     if (showDayTypeSheet) {
         DayTypePickerBottomSheet(
             selectedDayType = selectedDayType,
-            onSelect = { selectedDayType = it },
+            onSelect = {
+                userOverrodeDayType = true
+                selectedDayType = it
+            },
             onDismiss = { showDayTypeSheet = false }
         )
     }

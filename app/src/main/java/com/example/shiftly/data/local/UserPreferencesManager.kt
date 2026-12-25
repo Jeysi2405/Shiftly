@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.shiftly.utils.CutoffSchedule
+import com.example.shiftly.utils.ExpenseCategoryCatalog
 import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
@@ -34,7 +35,8 @@ enum class InAppNotificationType {
     SHIFT_REMINDER,
     SPLIT_BILL,
     BILL_DUE,
-    LOAN_DUE
+    LOAN_DUE,
+    IOU_DUE
 }
 
 @Immutable
@@ -67,8 +69,26 @@ data class IouEntrySetting(
     val isLent: Boolean,
     val dateEpochDay: Long = LocalDate.now().toEpochDay(),
     val note: String = "",
-    val isSettled: Boolean = false
-)
+    val isSettled: Boolean = false,
+    val paidAmount: Double = 0.0,
+    val dueDateEpochDay: Long? = null
+) {
+    val safeTotalAmount: Double
+        get() = amount.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+
+    val effectivePaidAmount: Double
+        get() = if (isSettled) {
+            safeTotalAmount
+        } else {
+            (paidAmount.takeIf { it.isFinite() } ?: 0.0).coerceIn(0.0, safeTotalAmount)
+        }
+
+    val remainingAmount: Double
+        get() = (safeTotalAmount - effectivePaidAmount).coerceAtLeast(0.0)
+
+    val isEffectivelySettled: Boolean
+        get() = isSettled || (safeTotalAmount > 0.0 && remainingAmount <= 0.009)
+}
 
 /**
  * Legacy DataStore loan model retained solely for one-time migration into Room
@@ -152,7 +172,8 @@ data class ShiftlySettingsSnapshot(
     val defaultBreakMinutes: Int = 0,
     val shiftReminderHour: Int = 12,
     val thirteenthMonthBasicPayOnly: Boolean = true,
-    val appLockEnabled: Boolean = false
+    val appLockEnabled: Boolean = false,
+    val customExpenseCategories: List<String> = emptyList()
 ) {
     companion object {
         val DEFAULT_SHIFT_TIME_PRESETS: List<ShiftTimePreset> = emptyList()
@@ -298,6 +319,11 @@ object PreferenceJsonCodec {
                         put("dateEpochDay", item.dateEpochDay)
                         put("note", item.note.trim())
                         put("isSettled", item.isSettled)
+                        val cleanPaid = item.paidAmount.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                        if (cleanPaid > 0.0) {
+                            put("paidAmount", cleanPaid)
+                        }
+                        item.dueDateEpochDay?.let { put("dueDateEpochDay", it) }
                     }
                 )
             }
@@ -314,15 +340,24 @@ object PreferenceJsonCodec {
                     val obj = array.optJSONObject(i) ?: continue
                     val personName = obj.optString("personName", "").trim()
                     if (personName.isNotEmpty()) {
+                        val totalAmt = obj.optDouble("amount", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                        val paidAmt = obj.optDouble("paidAmount", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                        val dueEpoch = if (obj.has("dueDateEpochDay") && !obj.isNull("dueDateEpochDay")) {
+                            obj.optLong("dueDateEpochDay", Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }
+                        } else {
+                            null
+                        }
                         add(
                             IouEntrySetting(
                                 id = obj.optString("id", UUID.randomUUID().toString()),
                                 personName = personName,
-                                amount = obj.optDouble("amount", 0.0),
+                                amount = totalAmt,
                                 isLent = obj.optBoolean("isLent", true),
                                 dateEpochDay = obj.optLong("dateEpochDay", LocalDate.now().toEpochDay()),
                                 note = obj.optString("note", "").trim(),
-                                isSettled = obj.optBoolean("isSettled", false)
+                                isSettled = obj.optBoolean("isSettled", false),
+                                paidAmount = paidAmt.coerceIn(0.0, totalAmt),
+                                dueDateEpochDay = dueEpoch
                             )
                         )
                     }
@@ -455,6 +490,7 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_THIRTEENTH_BASIC_ONLY = booleanPreferencesKey("thirteenth_month_basic_only")
         private val KEY_APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
         private val KEY_LAST_DUE_ALERT_DAY = longPreferencesKey("last_due_alert_notified_day")
+        private val KEY_CUSTOM_EXPENSE_CATEGORIES = stringPreferencesKey("custom_expense_categories_serialized")
     }
 
     private val safeData: Flow<Preferences> = context.dataStore.data.catch { exception ->
@@ -553,7 +589,10 @@ class UserPreferencesManager(private val context: Context) {
             defaultBreakMinutes = (prefs[KEY_DEFAULT_BREAK_MINUTES] ?: 0).coerceIn(0, 180),
             shiftReminderHour = (prefs[KEY_SHIFT_REMINDER_HOUR] ?: 12).coerceIn(6, 22),
             thirteenthMonthBasicPayOnly = prefs[KEY_THIRTEENTH_BASIC_ONLY] ?: true,
-            appLockEnabled = prefs[KEY_APP_LOCK_ENABLED] ?: false
+            appLockEnabled = prefs[KEY_APP_LOCK_ENABLED] ?: false,
+            customExpenseCategories = ExpenseCategoryCatalog.sanitizeCustomCategories(
+                PreferenceJsonCodec.decodeStringList(prefs[KEY_CUSTOM_EXPENSE_CATEGORIES])
+            )
         )
     }.distinctUntilChanged()
 
@@ -733,6 +772,13 @@ class UserPreferencesManager(private val context: Context) {
         }
     }
 
+    suspend fun setCustomExpenseCategories(categories: List<String>) {
+        val sanitized = ExpenseCategoryCatalog.sanitizeCustomCategories(categories)
+        context.dataStore.edit { prefs ->
+            prefs[KEY_CUSTOM_EXPENSE_CATEGORIES] = PreferenceJsonCodec.encodeStringList(sanitized)
+        }
+    }
+
     suspend fun setDefaultHourlyRate(rate: Double) {
         if (!rate.isFinite()) return
         context.dataStore.edit { prefs ->
@@ -817,6 +863,12 @@ class UserPreferencesManager(private val context: Context) {
                 prefs[KEY_DEFAULT_BREAK_MINUTES] = settings.defaultBreakMinutes.coerceIn(0, 180)
                 prefs[KEY_SHIFT_REMINDER_HOUR] = settings.shiftReminderHour.coerceIn(6, 22)
                 prefs[KEY_THIRTEENTH_BASIC_ONLY] = settings.thirteenthMonthBasicPayOnly
+                val sanitizedCustom = ExpenseCategoryCatalog.sanitizeCustomCategories(settings.customExpenseCategories)
+                if (sanitizedCustom.isNotEmpty()) {
+                    val existing = PreferenceJsonCodec.decodeStringList(prefs[KEY_CUSTOM_EXPENSE_CATEGORIES])
+                    val merged = ExpenseCategoryCatalog.sanitizeCustomCategories(existing + sanitizedCustom)
+                    prefs[KEY_CUSTOM_EXPENSE_CATEGORIES] = PreferenceJsonCodec.encodeStringList(merged)
+                }
             }
             if (iouEntries != null) {
                 prefs[KEY_IOU_ENTRIES] = PreferenceJsonCodec.encodeIouEntries(iouEntries)

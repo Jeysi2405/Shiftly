@@ -56,6 +56,7 @@ fun HomeScreen(
     onNavigateToSplitBill: () -> Unit = {},
     onNavigateToRecurringBills: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
+    onOpenUtang: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onLogShiftClick: () -> Unit = onNavigateToDuties,
     onShowMessage: (String) -> Unit = {},
@@ -75,6 +76,7 @@ fun HomeScreen(
             InAppNotificationType.SPLIT_BILL -> onNavigateToSplitBill()
             InAppNotificationType.BILL_DUE -> onNavigateToRecurringBills()
             InAppNotificationType.LOAN_DUE -> onOpenLoans()
+            InAppNotificationType.IOU_DUE -> onOpenUtang()
         }
     }
 
@@ -181,6 +183,7 @@ fun HomeScreenContent(
     onNavigateToRecentActivity: () -> Unit = {},
     onNavigateToRecurringBills: () -> Unit = {},
     onOpenLoans: () -> Unit = {},
+    onOpenUtang: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onLogShiftClick: () -> Unit = onNavigateToDuties,
     onToggleBalancesHidden: () -> Unit = {},
@@ -211,6 +214,7 @@ fun HomeScreenContent(
         state.pendingSplitsOwed,
         state.pendingSplitBillCount,
         state.balancesHidden,
+        state.backupNudgeSubtitle,
         currency
     ) {
         buildList {
@@ -230,6 +234,17 @@ fun HomeScreenContent(
                         },
                         icon = PhosphorIcons.CallSplit,
                         onClick = onOpenPendingSplits
+                    )
+                )
+            }
+            state.backupNudgeSubtitle?.let { nudgeSub ->
+                add(
+                    HomeAttentionItem(
+                        id = "backup_nudge",
+                        title = "Back up your data",
+                        subtitle = nudgeSub,
+                        icon = PhosphorIcons.CloudUpload,
+                        onClick = onOpenSettings
                     )
                 )
             }

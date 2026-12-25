@@ -138,6 +138,34 @@ class ShiftlyDailyWorker(
                 }
             }
 
+            val ious = repository.iouEntries.first()
+            val dueIous = ious
+                .filter { !it.isEffectivelySettled && it.dueDateEpochDay != null }
+                .map { entry -> entry to (entry.dueDateEpochDay!! - todayEpoch) }
+                .filter { (_, daysUntil) -> daysUntil <= 3L }
+                .sortedBy { it.second }
+
+            if (dueIous.isNotEmpty()) {
+                val (leadIou, leadDays) = dueIous.first()
+                val title = when {
+                    dueIous.size > 1 -> "${dueIous.size} IOUs due soon"
+                    leadDays < 0L -> "IOU with ${leadIou.personName} is overdue"
+                    leadDays == 0L -> "IOU with ${leadIou.personName} is due today"
+                    leadDays == 1L -> "IOU with ${leadIou.personName} is due tomorrow"
+                    else -> "IOU with ${leadIou.personName} due in ${leadDays}d"
+                }
+                val totalRemaining = dueIous.sumOf { it.first.remainingAmount }
+                val message = if (dueIous.size == 1) {
+                    val direction = if (leadIou.isLent) "owed to you" else "you owe"
+                    "${ShiftlyFormatters.formatCurrency(currency, leadIou.remainingAmount)} $direction · Tap to open."
+                } else {
+                    "${ShiftlyFormatters.formatCurrency(currency, totalRemaining)} remaining · Tap to review IOUs."
+                }
+                if (ShiftlyNotificationHelper.showIouDueAlert(applicationContext, title, message)) {
+                    anyDuePosted = true
+                }
+            }
+
             if (anyDuePosted) {
                 repository.markDueAlertNotified(todayEpoch)
             }

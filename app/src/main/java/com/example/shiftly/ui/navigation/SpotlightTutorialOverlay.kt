@@ -75,7 +75,7 @@ private val SPOTLIGHT_STEPS = listOf(
     ),
     SpotlightStepItem(
         title = "Tools",
-        description = "Tools opens Expenses, Split bill, Utang, and Loans.",
+        description = "Tools opens Expenses, Split bill, IOUs, and Loans.",
         isCircle = false
     ),
     SpotlightStepItem(

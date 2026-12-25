@@ -105,8 +105,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.15",
+            versionName = "4.7.16",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Auto-detects Philippine regular and special non-working holidays when logging shifts so holiday pay is pre-selected automatically",
+                "Upgraded Split Bill with Equal vs. Custom shares, wallet selection when paying your share, and 1-tap breakdown sharing",
+                "Upgraded the IOU tracker to clear English (Owed to me / I owe) with partial payments, optional due dates and reminders, and optional wallet sync",
+                "Added custom expense categories you can create and remove from Quick Add, Expenses, and Settings (saved in backups)",
+                "Added Repeat / Bulk-Log shifts on Work Shift and a backup freshness indicator with a gentle Home reminder when overdue"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.15",
+            publishedDate = "",
             changes = listOf(
                 "Added a Shifty Home Screen Widget showing your live total balance, current cutoff pay, and 1-tap + Shift and + Expense buttons",
                 "Added app icon long-press shortcuts to jump straight into Log shift, Add expense, Work shift, or Wallets",

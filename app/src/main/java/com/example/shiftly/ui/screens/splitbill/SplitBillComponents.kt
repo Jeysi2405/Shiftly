@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -184,6 +185,26 @@ fun SplitBillSummaryCard(
     }
 }
 
+fun formatSplitBillShareText(
+    item: SplitBillWithParticipants,
+    currencySymbol: String
+): String {
+    val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
+    val bill = item.bill
+    return buildString {
+        appendLine("${bill.title} · Total ${formatHomeCurrency(cleanSymbol, bill.totalAmount)}")
+        item.participants.forEach { p ->
+            val name = if (p.isCurrentUser && p.personLabel.equals("You", ignoreCase = true)) {
+                "You"
+            } else {
+                p.personLabel
+            }
+            val status = if (p.hasPaid) "Paid" else "Unpaid"
+            appendLine("• $name: ${formatHomeCurrency(cleanSymbol, p.amountOwed)} ($status)")
+        }
+    }.trim()
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewSplitBillBottomSheet(
@@ -195,7 +216,9 @@ fun NewSplitBillBottomSheet(
     onSaveSplitBill: (
         title: String,
         totalAmount: Double,
-        personCount: Int
+        personCount: Int,
+        participantNames: List<String>,
+        customShares: List<Double>
     ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -227,7 +250,9 @@ fun NewSplitBillSheetContent(
     onSaveSplitBill: (
         title: String,
         totalAmount: Double,
-        personCount: Int
+        personCount: Int,
+        participantNames: List<String>,
+        customShares: List<Double>
     ) -> Unit,
     initialAmount: String = "",
     initialTitle: String = "",
@@ -243,17 +268,48 @@ fun NewSplitBillSheetContent(
     var personCount by remember {
         mutableIntStateOf(initialPersonCount.coerceIn(2, 20))
     }
+    var isCustomMode by remember { mutableStateOf(false) }
+    var customNames by remember { mutableStateOf(listOf("You", "Person 2")) }
+    var customAmounts by remember { mutableStateOf(listOf("", "")) }
 
-    val totalAmount = remember(amountInput) {
+    LaunchedEffect(personCount) {
+        if (customNames.size < personCount) {
+            val extra = (customNames.size until personCount).map { idx ->
+                if (idx == 0) "You" else "Person ${idx + 1}"
+            }
+            customNames = customNames + extra
+            customAmounts = customAmounts + List(personCount - customAmounts.size) { "" }
+        } else if (customNames.size > personCount) {
+            customNames = customNames.take(personCount)
+            customAmounts = customAmounts.take(personCount)
+        }
+    }
+
+    val parsedCustomShares = remember(customAmounts, personCount) {
+        (0 until personCount).map { idx ->
+            customAmounts.getOrNull(idx)?.toDoubleOrNull()
+                ?.takeIf { it.isFinite() && it > 0.0 }
+                ?.let { BigDecimal.valueOf(it).setScale(2, RoundingMode.DOWN).toDouble() }
+                ?: 0.0
+        }
+    }
+    val customSum = remember(parsedCustomShares) { parsedCustomShares.sum() }
+
+    val equalTotalAmount = remember(amountInput) {
         amountInput.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let {
             BigDecimal.valueOf(it).setScale(2, RoundingMode.DOWN).toDouble()
         } ?: 0.0
     }
-    val perPersonShare = remember(totalAmount, personCount) {
-        SplitBillMath.distributeEqualShares(totalAmount, personCount).firstOrNull() ?: 0.0
+    val totalAmount = if (isCustomMode) customSum else equalTotalAmount
+    val perPersonShare = remember(equalTotalAmount, personCount) {
+        SplitBillMath.distributeEqualShares(equalTotalAmount, personCount).firstOrNull() ?: 0.0
     }
-    val isValid = remember(totalAmount, personCount) {
-        totalAmount.isFinite() && totalAmount > 0.0 && personCount >= 2
+    val isValid = remember(isCustomMode, equalTotalAmount, parsedCustomShares, personCount) {
+        if (isCustomMode) {
+            personCount >= 2 && parsedCustomShares.size == personCount && parsedCustomShares.all { it > 0.0 }
+        } else {
+            equalTotalAmount.isFinite() && equalTotalAmount > 0.0 && personCount >= 2
+        }
     }
 
     Column(
@@ -311,6 +367,52 @@ fun NewSplitBillSheetContent(
                 capitalization = KeyboardCapitalization.Words
             )
 
+            // 1b. Clean Equal | Custom mode toggle
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Control)
+                    .background(flatFill, ShiftlyShapes.Control)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                listOf(false to "Equal split", true to "Custom shares").forEach { (custom, label) ->
+                    val selected = isCustomMode == custom
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 38.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(
+                                if (selected) colors.azurePrimary else Color.Transparent,
+                                RoundedCornerShape(9.dp)
+                            )
+                            .shiftlyPressClickable(role = Role.RadioButton) {
+                                if (!selected) {
+                                    haptics.lightTick()
+                                    if (custom && equalTotalAmount > 0.0 && customAmounts.all { it.isBlank() }) {
+                                        val eq = SplitBillMath.distributeEqualShares(equalTotalAmount, personCount)
+                                        customAmounts = eq.map { ShiftlyFormatters.formatEditableDecimal(it) }
+                                    }
+                                    isCustomMode = custom
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                fontSize = 13.sp
+                            ),
+                            color = if (selected) colors.onAccent else colors.textSecondary
+                        )
+                    }
+                }
+            }
+
+            if (!isCustomMode) {
             // 2. Bigger Total amount input box
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
@@ -515,6 +617,180 @@ fun NewSplitBillSheetContent(
                     }
                 }
             }
+            } else {
+                // Custom shares mode: people count + live total + per-person rows
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "People",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(flatFill)
+                                    .shiftlyPressClickable(enabled = personCount > 2, role = Role.Button) {
+                                        if (personCount > 2) {
+                                            haptics.lightTick()
+                                            personCount--
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Remove,
+                                    contentDescription = "Decrease people",
+                                    tint = if (personCount > 2) colors.iconNeutral else colors.iconNeutral.copy(alpha = 0.35f),
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                            Text(
+                                text = personCount.toString(),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                ).tabular(),
+                                color = colors.textPrimary
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(flatFill)
+                                    .shiftlyPressClickable(enabled = personCount < 20, role = Role.Button) {
+                                        if (personCount < 20) {
+                                            haptics.lightTick()
+                                            personCount++
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Add,
+                                    contentDescription = "Increase people",
+                                    tint = if (personCount < 20) colors.iconNeutral else colors.iconNeutral.copy(alpha = 0.35f),
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "Total ${formatHomeCurrency(cleanSymbol, customSum)}",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        ).tabular(),
+                        color = if (customSum > 0.0) colors.mintTextOnSurface else colors.textMuted
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (0 until personCount).forEach { idx ->
+                        val nameVal = customNames.getOrElse(idx) { if (idx == 0) "You" else "Person ${idx + 1}" }
+                        val amtVal = customAmounts.getOrElse(idx) { "" }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(ShiftlyShapes.Control)
+                                .background(flatFill, ShiftlyShapes.Control)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BasicTextField(
+                                value = nameVal,
+                                onValueChange = { updated ->
+                                    customNames = customNames.toMutableList().also { list ->
+                                        while (list.size <= idx) list.add("Person ${list.size + 1}")
+                                        list[idx] = updated
+                                    }
+                                },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = colors.textPrimary
+                                ),
+                                cursorBrush = SolidColor(colors.azureAccent),
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = cleanSymbol,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = if (amtVal.isEmpty()) colors.textMuted else colors.textPrimary
+                                )
+                                Box(
+                                    modifier = Modifier.width(84.dp),
+                                    contentAlignment = Alignment.CenterEnd
+                                ) {
+                                    if (amtVal.isEmpty()) {
+                                        Text(
+                                            text = "0",
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp
+                                            ).tabular(),
+                                            color = colors.textMuted
+                                        )
+                                    }
+                                    BasicTextField(
+                                        value = amtVal,
+                                        onValueChange = { raw ->
+                                            val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 2)
+                                            customAmounts = customAmounts.toMutableList().also { list ->
+                                                while (list.size <= idx) list.add("")
+                                                list[idx] = filtered
+                                            }
+                                        },
+                                        singleLine = true,
+                                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp,
+                                            textAlign = TextAlign.End,
+                                            color = colors.textPrimary
+                                        ).tabular(),
+                                        cursorBrush = SolidColor(colors.azureAccent),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         Box(
@@ -530,7 +806,9 @@ fun NewSplitBillSheetContent(
                         onSaveSplitBill(
                             titleInput,
                             totalAmount,
-                            personCount
+                            personCount,
+                            if (isCustomMode) customNames.take(personCount) else emptyList(),
+                            if (isCustomMode) parsedCustomShares else emptyList()
                         )
                     }
                 },
@@ -597,6 +875,7 @@ fun SplitBillLogItemCard(
     balancesHidden: Boolean = false,
     onToggleParticipantPaid: (SplitParticipantEntity) -> Unit,
     onRenameParticipant: (SplitParticipantEntity, String) -> Unit,
+    onShareBill: (SplitBillWithParticipants) -> Unit = {},
     onDeleteBill: (SplitBillEntity) -> Unit
 ) {
     val colors = ShiftlyColors.current
@@ -667,23 +946,44 @@ fun SplitBillLogItemCard(
                 )
             }
 
-            IconButton(
-                onClick = {
-                    haptics.lightTick()
-                    onDeleteBill(bill)
-                },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = PhosphorIcons.DeleteOutline,
-                    contentDescription = "Delete ${bill.title}",
-                    tint = colors.iconNeutral,
-                    modifier = Modifier.size(20.dp)
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onShareBill(item)
+                    },
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Copy,
+                        contentDescription = "Share ${bill.title} breakdown",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        onDeleteBill(bill)
+                    },
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.DeleteOutline,
+                        contentDescription = "Delete ${bill.title}",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
 
-        // Per-person value centered in the middle
+        // Per-person (or Total for custom splits) value centered in the middle
+        val isCustomSplit = remember(participants) {
+            val minAmt = participants.minOfOrNull { it.amountOwed } ?: 0.0
+            val maxAmt = participants.maxOfOrNull { it.amountOwed } ?: 0.0
+            (maxAmt - minAmt) > 0.02
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -695,7 +995,10 @@ fun SplitBillLogItemCard(
                 text = if (balancesHidden) {
                     maskedText
                 } else {
-                    formatHomeCurrency(cleanSymbol, bill.perPersonAmount)
+                    formatHomeCurrency(
+                        cleanSymbol,
+                        if (isCustomSplit) bill.totalAmount else bill.perPersonAmount
+                    )
                 },
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontFamily = GoogleSansFontFamily,
@@ -706,7 +1009,7 @@ fun SplitBillLogItemCard(
                 maxLines = 1
             )
             Text(
-                text = "per person",
+                text = if (isCustomSplit) "custom split · ${participants.size} people" else "per person",
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Medium,

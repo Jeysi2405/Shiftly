@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.shiftly.data.local.ExpenseEntity
+import com.example.shiftly.data.local.ShiftlySettingsSnapshot
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.utils.ExpenseCategoryCatalog
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.YearMonth
@@ -33,6 +35,7 @@ data class ExpenseUiState(
     val selectedCategory: String = "All",
     val availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
     val filterCategories: List<String> = ExpenseViewModel.FILTER_CATEGORIES,
+    val customCategories: List<String> = emptyList(),
     val monthlyTotal: Double = 0.0,
     val categoryBreakdown: List<CategorySpendSummary> = emptyList(),
     val filteredExpenses: List<ExpenseEntity> = emptyList(),
@@ -74,6 +77,7 @@ class ExpenseViewModel(
         repository.currencySymbol,
         repository.allExpenses,
         repository.allWallets,
+        repository.settingsSnapshot,
         _selectedCategory,
         _selectedMonth
     ) { values ->
@@ -84,11 +88,15 @@ class ExpenseViewModel(
         val wallets = (values[2] as List<com.example.shiftly.data.local.WalletEntity>)
             .map { it.name }
             .ifEmpty { listOf("Cash", "GCash", "Maya", "Bank") }
-        val selectedCategory = values[3] as String
-        val selectedMonth = values[4] as YearMonth
+        val settings = values[3] as ShiftlySettingsSnapshot
+        val selectedCategory = values[4] as String
+        val selectedMonth = values[5] as YearMonth
+        val customCategories = settings.customExpenseCategories
+        val mergedCategories = ExpenseCategoryCatalog.mergedCategories(customCategories)
+        val mergedFilters = ExpenseCategoryCatalog.mergedFilterCategories(customCategories)
         val effectiveSelectedCategory = if (
             selectedCategory == "All" ||
-            EXPENSE_CATEGORIES.any { it.equals(selectedCategory, ignoreCase = true) }
+            mergedCategories.any { it.equals(selectedCategory, ignoreCase = true) }
         ) {
             selectedCategory
         } else {
@@ -128,8 +136,9 @@ class ExpenseViewModel(
             selectedMonth = selectedMonth,
             availableYears = years,
             selectedCategory = effectiveSelectedCategory,
-            availableCategories = EXPENSE_CATEGORIES,
-            filterCategories = FILTER_CATEGORIES,
+            availableCategories = mergedCategories,
+            filterCategories = mergedFilters,
+            customCategories = customCategories,
             monthlyTotal = periodTotal,
             categoryBreakdown = categoryBreakdown,
             filteredExpenses = filtered,
@@ -146,6 +155,18 @@ class ExpenseViewModel(
 
     fun selectCategory(category: String) {
         _selectedCategory.value = category
+    }
+
+    fun addCustomCategory(name: String, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            onDone(repository.addCustomExpenseCategory(name))
+        }
+    }
+
+    fun removeCustomCategory(name: String) {
+        viewModelScope.launch {
+            repository.removeCustomExpenseCategory(name)
+        }
     }
 
     fun selectMonth(monthValue: Int) {

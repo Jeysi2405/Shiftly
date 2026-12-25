@@ -23,6 +23,7 @@ import com.example.shiftly.data.local.monthlyPay
 import com.example.shiftly.data.local.nextDueDate
 import com.example.shiftly.data.local.paidMonthsClamped
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.utils.BackupFreshnessHelper
 import com.example.shiftly.utils.CutoffCalculator
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.CutoffWindow
@@ -188,7 +189,8 @@ data class HomeUiState(
         totalHours = 0.0
     ),
     val activeLoans: List<HomeActiveLoanItem> = emptyList(),
-    val timelineItems: List<TimelineActivityItem> = emptyList()
+    val timelineItems: List<TimelineActivityItem> = emptyList(),
+    val backupNudgeSubtitle: String? = null
 )
 
 class HomeViewModel(
@@ -416,6 +418,11 @@ class HomeViewModel(
             null
         }
 
+        val backupFreshness = BackupFreshnessHelper.evaluate(
+            lastBackupMillis = settings.lastBackupMillis,
+            totalRecordsCount = shifts.size + expenses.size
+        )
+
         HomeUiState(
             currencySymbol = currency,
             cashFlowMonthLabel = cashFlowMonthLabel,
@@ -435,7 +442,8 @@ class HomeViewModel(
             pendingHeadsUpNotification = pendingToast,
             cutoffSummary = cutoffSummary,
             activeLoans = activeLoans,
-            timelineItems = combinedTimeline
+            timelineItems = combinedTimeline,
+            backupNudgeSubtitle = if (backupFreshness.needsNudge) backupFreshness.subtitle else null
         )
     }
         .flowOn(Dispatchers.IO)

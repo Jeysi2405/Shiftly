@@ -103,19 +103,29 @@ class SplitBillViewModel(
         totalAmount: Double,
         personCount: Int,
         participantNames: List<String> = emptyList(),
+        customShares: List<Double> = emptyList(),
         participantPaidStates: List<Boolean> = emptyList(),
-        alsoLogMyShareAsExpense: Boolean = false
+        alsoLogMyShareAsExpense: Boolean = false,
+        walletName: String = "Cash In Hand"
     ) {
-        if (totalAmount <= 0.0 || personCount < 2) return
+        val validCustom = customShares.size == personCount &&
+            personCount >= 2 &&
+            customShares.all { it.isFinite() && it > 0.0 }
+        val resolvedTotal = if (validCustom) customShares.sum() else totalAmount
+        if (resolvedTotal <= 0.0 || personCount < 2) return
 
         val cleanTitle = rawTitle.trim().ifBlank { "Group Bill" }
-        val shares = SplitBillMath.distributeEqualShares(totalAmount, personCount)
+        val shares = if (validCustom) {
+            customShares.map { ShiftlyFormatters.round2(it) }
+        } else {
+            SplitBillMath.distributeEqualShares(resolvedTotal, personCount)
+        }
         val perPerson = shares.firstOrNull() ?: 0.0
         val todayEpoch = LocalDate.now().toEpochDay()
 
         val billEntity = SplitBillEntity(
             title = cleanTitle,
-            totalAmount = totalAmount,
+            totalAmount = ShiftlyFormatters.round2(resolvedTotal),
             personCount = personCount,
             perPersonAmount = perPerson,
             dateEpochDay = todayEpoch,
@@ -139,12 +149,21 @@ class SplitBillViewModel(
         viewModelScope.launch {
             val insertedBillId = repository.createSplitBill(billEntity, participants)
             if (alsoLogMyShareAsExpense) {
-                repository.logSplitShareAsExpense(billEntity.copy(id = insertedBillId))
+                val myShare = shares.firstOrNull() ?: perPerson
+                repository.logSplitShareAsExpense(
+                    bill = billEntity.copy(id = insertedBillId),
+                    shareAmount = myShare,
+                    walletName = walletName
+                )
             }
         }
     }
 
-    fun toggleParticipantPaid(bill: SplitBillEntity, participant: SplitParticipantEntity) {
+    fun toggleParticipantPaid(
+        bill: SplitBillEntity,
+        participant: SplitParticipantEntity,
+        walletName: String = "Cash In Hand"
+    ) {
         val newPaid = !participant.hasPaid
         viewModelScope.launch {
             repository.toggleParticipantPaid(
@@ -153,7 +172,11 @@ class SplitBillViewModel(
             )
             if (participant.isCurrentUser) {
                 if (newPaid) {
-                    repository.logSplitShareAsExpense(bill)
+                    repository.logSplitShareAsExpense(
+                        bill = bill,
+                        shareAmount = participant.amountOwed,
+                        walletName = walletName
+                    )
                 } else {
                     repository.unlogSplitShareExpense(bill.id)
                 }

@@ -199,6 +199,7 @@ import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.PhilippineHolidayCalendar
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.utils.WalletBalanceCalculator
@@ -338,7 +339,17 @@ internal fun QuickShiftFormContent(
     var startMinute by remember { mutableIntStateOf(initialPreset?.startMinute ?: 0) }
     var endHour by remember { mutableIntStateOf(initialPreset?.endHour24 ?: 17) }
     var endMinute by remember { mutableIntStateOf(initialPreset?.endMinute ?: 0) }
-    var selectedDayType by remember { mutableStateOf(DayType.ORDINARY) }
+    val detectedHoliday = remember(selectedDate) { PhilippineHolidayCalendar.findHoliday(selectedDate) }
+    var selectedDayType by remember(defaultDate) {
+        mutableStateOf(PhilippineHolidayCalendar.findHoliday(defaultDate)?.dayType ?: DayType.ORDINARY)
+    }
+    var userOverrodeDayType by remember(defaultDate) { mutableStateOf(false) }
+
+    LaunchedEffect(selectedDate) {
+        if (!userOverrodeDayType) {
+            selectedDayType = detectedHoliday?.dayType ?: DayType.ORDINARY
+        }
+    }
     var breakMinutes by remember(defaultBreakMinutes) { mutableIntStateOf(defaultBreakMinutes.coerceIn(0, 180)) }
     var shiftNote by remember { mutableStateOf("") }
     var workdayCostText by remember { mutableStateOf("") }
@@ -522,12 +533,18 @@ internal fun QuickShiftFormContent(
                 QuickAddSelectChip(
                     label = "Today",
                     selected = selectedDate == today,
-                    onClick = { selectedDate = today }
+                    onClick = {
+                        userOverrodeDayType = false
+                        selectedDate = today
+                    }
                 )
                 QuickAddSelectChip(
                     label = "Yesterday",
                     selected = selectedDate == yesterday,
-                    onClick = { selectedDate = yesterday }
+                    onClick = {
+                        userOverrodeDayType = false
+                        selectedDate = yesterday
+                    }
                 )
                 QuickAddSelectChip(
                     label = if (isCustomDate) selectedDate.format(shortDateFormatter) else "Pick date",
@@ -540,6 +557,19 @@ internal fun QuickShiftFormContent(
                     trailingIcon = PhosphorIcons.ArrowDown,
                     accented = selectedDayType != DayType.ORDINARY,
                     onClick = { showDayTypePicker = true }
+                )
+            }
+            if (detectedHoliday != null) {
+                val holidayRateLabel = if (detectedHoliday.dayType == DayType.REGULAR_HOLIDAY) "200%" else "130%"
+                Text(
+                    text = "PH Holiday · ${detectedHoliday.name} ($holidayRateLabel)",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ),
+                    color = colors.azureAccent,
+                    modifier = Modifier.padding(horizontal = 2.dp)
                 )
             }
         }
@@ -770,6 +800,7 @@ internal fun QuickShiftFormContent(
             initialDate = selectedDate,
             onDismiss = { showDatePicker = false },
             onConfirm = { picked ->
+                userOverrodeDayType = false
                 selectedDate = picked
                 showDatePicker = false
             }
@@ -798,7 +829,10 @@ internal fun QuickShiftFormContent(
     if (showDayTypePicker) {
         DayTypePickerBottomSheet(
             selectedDayType = selectedDayType,
-            onSelect = { selectedDayType = it },
+            onSelect = {
+                userOverrodeDayType = true
+                selectedDayType = it
+            },
             onDismiss = { showDayTypePicker = false }
         )
     }

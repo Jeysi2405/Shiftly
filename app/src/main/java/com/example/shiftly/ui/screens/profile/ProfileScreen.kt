@@ -73,6 +73,7 @@ import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.AppUpdateManager
+import com.example.shiftly.utils.BackupFreshnessHelper
 import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
@@ -97,7 +98,8 @@ private enum class ActiveSettingsSheet {
     HOURLY_RATE,
     CUTOFF_SCHEDULE,
     DEFAULT_BREAK,
-    SHIFT_REMINDER_TIME
+    SHIFT_REMINDER_TIME,
+    CUSTOM_CATEGORIES
 }
 
 private enum class SettingsPinFlow {
@@ -590,6 +592,22 @@ fun ProfileScreen(
             )
         }
 
+        ActiveSettingsSheet.CUSTOM_CATEGORIES -> {
+            SettingsCustomCategoriesSheet(
+                customCategories = state.customExpenseCategories,
+                onAddCategory = { name ->
+                    viewModel.addCustomExpenseCategory(name) { added ->
+                        if (added) onShowMessage("Added category \"$name\"")
+                    }
+                },
+                onRemoveCategory = { name ->
+                    viewModel.removeCustomExpenseCategory(name)
+                    onShowMessage("Removed category \"$name\"")
+                },
+                onDismiss = { activeSheet = null }
+            )
+        }
+
         null -> Unit
     }
 }
@@ -728,6 +746,17 @@ private fun SettingsScreenContent(
                                     subtitle = formatCurrencyOption(state.currencySymbol),
                                     onClick = { onOpenSheet(ActiveSettingsSheet.CURRENCY) }
                                 )
+                                SettingsGroupDivider()
+                                ProfilePitchBlackRow(
+                                    icon = PhosphorIcons.ReceiptLong,
+                                    title = "Expense categories",
+                                    subtitle = if (state.customExpenseCategories.isEmpty()) {
+                                        "Default categories"
+                                    } else {
+                                        "${state.customExpenseCategories.size} custom added"
+                                    },
+                                    onClick = { onOpenSheet(ActiveSettingsSheet.CUSTOM_CATEGORIES) }
+                                )
                             }
                         }
                     }
@@ -828,9 +857,16 @@ private fun SettingsScreenContent(
                                     .semantics { heading() }
                             )
                             SettingsOutlinedGroupBox {
+                                val backupFreshness = remember(state.lastBackupMillis, state.totalRecordsCount) {
+                                    BackupFreshnessHelper.evaluate(
+                                        lastBackupMillis = state.lastBackupMillis,
+                                        totalRecordsCount = state.totalRecordsCount
+                                    )
+                                }
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.CloudUpload,
                                     title = "Export backup",
+                                    subtitle = backupFreshness.subtitle,
                                     onClick = onExportBackup
                                 )
                                 SettingsGroupDivider()

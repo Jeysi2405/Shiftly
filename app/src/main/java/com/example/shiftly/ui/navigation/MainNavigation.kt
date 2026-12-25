@@ -537,7 +537,8 @@ private fun MainDashboardShell(
                         Screen.ActiveLoans.route,
                         Screen.Expense.route,
                         Screen.SplitBill.route,
-                        Screen.Wallets.route
+                        Screen.Wallets.route,
+                        Screen.Utang.route
                     )
                     if (target in allowed) {
                         navController.navigate(target) {
@@ -810,6 +811,11 @@ private fun MainDashboardShell(
                                     }
                                 },
                                 onOpenLoans = { navController.navigate(Screen.ActiveLoans.route) },
+                                onOpenUtang = {
+                                    navController.navigate(Screen.Utang.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onOpenSettings = {
                                     navController.navigate(Screen.Profile.route) {
                                         launchSingleTop = true
@@ -919,6 +925,11 @@ private fun MainDashboardShell(
                             SplitBillScreen(
                                 repository = repository,
                                 onBack = onPopBack,
+                                onOpenWallets = {
+                                    navController.navigate(Screen.Wallets.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onShowMessage = showMessage
                             )
                         }
@@ -1026,6 +1037,11 @@ private fun MainDashboardShell(
                             UtangScreen(
                                 repository = repository,
                                 onBack = onPopBack,
+                                onOpenWallets = {
+                                    navController.navigate(Screen.Wallets.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onShowMessage = showMessage,
                                 onShowUndoMessage = showUndoMessage
                             )

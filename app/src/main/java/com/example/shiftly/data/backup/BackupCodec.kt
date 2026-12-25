@@ -17,6 +17,7 @@ import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.local.normalizedOrNull
 import com.example.shiftly.data.local.toInstallmentLoanEntity
 import com.example.shiftly.utils.CutoffSchedule
+import com.example.shiftly.utils.ExpenseCategoryCatalog
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
@@ -135,6 +136,10 @@ object BackupCodec {
                         put("defaultBreakMinutes", s.defaultBreakMinutes.coerceIn(0, 180))
                         put("shiftReminderHour", s.shiftReminderHour.coerceIn(6, 22))
                         put("thirteenthMonthBasicPayOnly", s.thirteenthMonthBasicPayOnly)
+                        val customCats = ExpenseCategoryCatalog.sanitizeCustomCategories(s.customExpenseCategories)
+                        if (customCats.isNotEmpty()) {
+                            put("customExpenseCategories", JSONArray(PreferenceJsonCodec.encodeStringList(customCats)))
+                        }
                     }
                 )
             }
@@ -418,7 +423,10 @@ object BackupCodec {
                 cutoffSchedule = CutoffSchedule.fromStored(s.optString("cutoffSchedule", CutoffSchedule.SEMI_MONTHLY_1_15.key)),
                 defaultBreakMinutes = s.optInt("defaultBreakMinutes", 0).coerceIn(0, 180),
                 shiftReminderHour = s.optInt("shiftReminderHour", 12).coerceIn(6, 22),
-                thirteenthMonthBasicPayOnly = s.optBoolean("thirteenthMonthBasicPayOnly", true)
+                thirteenthMonthBasicPayOnly = s.optBoolean("thirteenthMonthBasicPayOnly", true),
+                customExpenseCategories = ExpenseCategoryCatalog.sanitizeCustomCategories(
+                    PreferenceJsonCodec.decodeStringList(s.optJSONArray("customExpenseCategories")?.toString())
+                )
             )
         }
 

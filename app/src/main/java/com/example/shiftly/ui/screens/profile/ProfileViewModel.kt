@@ -71,19 +71,27 @@ data class ProfileUiState(
     val defaultBreakMinutes: Int = 0,
     val shiftReminderHour: Int = 12,
     val appLockEnabled: Boolean = false,
-    val hasAppPin: Boolean = false
+    val hasAppPin: Boolean = false,
+    val customExpenseCategories: List<String> = emptyList(),
+    val totalRecordsCount: Int = 0
 )
 
 class ProfileViewModel(
     private val repository: ShiftlyRepository
 ) : ViewModel() {
 
+    private val recordCountFlow = combine(
+        repository.allShifts,
+        repository.allExpenses
+    ) { shifts, expenses -> shifts.size + expenses.size }
+
     val uiState: StateFlow<ProfileUiState> = combine(
         repository.settingsSnapshot,
         repository.currencySymbol,
         repository.defaultHourlyRate,
-        repository.hasCardVaultPin
-    ) { settings, currency, hourlyRate, hasPin ->
+        repository.hasCardVaultPin,
+        recordCountFlow
+    ) { settings, currency, hourlyRate, hasPin, totalRecords ->
         ProfileUiState(
             notificationsEnabled = settings.notificationsEnabled,
             themeMode = settings.themeMode,
@@ -94,7 +102,9 @@ class ProfileViewModel(
             defaultBreakMinutes = settings.defaultBreakMinutes,
             shiftReminderHour = settings.shiftReminderHour,
             appLockEnabled = settings.appLockEnabled,
-            hasAppPin = hasPin
+            hasAppPin = hasPin,
+            customExpenseCategories = settings.customExpenseCategories,
+            totalRecordsCount = totalRecords
         )
     }
         .flowOn(Dispatchers.IO)
@@ -145,6 +155,18 @@ class ProfileViewModel(
     fun setAppLockEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.updateAppLockEnabled(enabled)
+        }
+    }
+
+    fun addCustomExpenseCategory(name: String, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            onDone(repository.addCustomExpenseCategory(name))
+        }
+    }
+
+    fun removeCustomExpenseCategory(name: String) {
+        viewModelScope.launch {
+            repository.removeCustomExpenseCategory(name)
         }
     }
 

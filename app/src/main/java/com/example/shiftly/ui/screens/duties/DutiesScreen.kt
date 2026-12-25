@@ -97,6 +97,7 @@ fun DutiesScreen(
     val locale = LocalConfiguration.current.locales[0]
 
     var showLogShiftSheet by remember { mutableStateOf(false) }
+    var showBulkLogSheet by remember { mutableStateOf(false) }
     var showEditHourlyRateSheet by remember { mutableStateOf(false) }
     var previewingDateEpochDay by remember { mutableStateOf<Long?>(null) }
     var editingShift by remember { mutableStateOf<ShiftEntity?>(null) }
@@ -110,6 +111,7 @@ fun DutiesScreen(
             viewModel.setDutyDate(LocalDate.now())
             showLogShiftSheet = true
         },
+        onOpenRepeatShifts = { showBulkLogSheet = true },
         onEditHourlyRate = { showEditHourlyRateSheet = true },
         onToggleNetDeductions = viewModel::toggleShowNetAfterDeductions,
         onDepositCutoff = { amount, label ->
@@ -164,6 +166,38 @@ fun DutiesScreen(
             },
             onShowMessage = onShowMessage,
             onDismiss = { showEditHourlyRateSheet = false }
+        )
+    }
+
+    if (showBulkLogSheet) {
+        BulkLogShiftsBottomSheet(
+            hourlyRate = state.defaultHourlyRate,
+            currencySymbol = state.currencySymbol,
+            presets = state.shiftTimePresets,
+            defaultBreakMinutes = state.defaultBreakMinutes,
+            lastLoggedShift = state.lastLoggedShift,
+            loggedEpochDays = state.loggedEpochDays,
+            onDismiss = { showBulkLogSheet = false },
+            onConfirmBulkLog = { dates, sH, sM, eH, eM, note, workdayCost, breakMins, autoHolidays ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                viewModel.bulkLogShifts(
+                    dates = dates,
+                    startHour = sH,
+                    startMinute = sM,
+                    endHour = eH,
+                    endMinute = eM,
+                    overtimeNote = note,
+                    workdayCost = workdayCost,
+                    breakMinutes = breakMins,
+                    autoDetectHolidays = autoHolidays,
+                    onResult = { count ->
+                        showBulkLogSheet = false
+                        if (count > 0) {
+                            onShowMessage("Logged $count ${if (count == 1) "shift" else "shifts"}")
+                        }
+                    }
+                )
+            }
         )
     }
 
@@ -318,6 +352,7 @@ fun DutiesScreenContent(
     state: DutiesUiState,
     onBack: () -> Unit = {},
     onOpenNewShift: () -> Unit = {},
+    onOpenRepeatShifts: () -> Unit = {},
     onEditHourlyRate: () -> Unit = {},
     onToggleNetDeductions: (Boolean) -> Unit = {},
     onDepositCutoff: ((amount: Double, label: String) -> Unit)? = null,
@@ -346,11 +381,21 @@ fun DutiesScreenContent(
             title = "Work shift",
             onBack = onBack,
             trailing = {
-                ShiftlyTopBarActionPill(
-                    label = "Log",
-                    leadingIcon = PhosphorIcons.Add,
-                    onClick = onOpenNewShift
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ShiftlyTopBarActionPill(
+                        label = "Repeat",
+                        leadingIcon = PhosphorIcons.Repeat,
+                        onClick = onOpenRepeatShifts
+                    )
+                    ShiftlyTopBarActionPill(
+                        label = "Log",
+                        leadingIcon = PhosphorIcons.Add,
+                        onClick = onOpenNewShift
+                    )
+                }
             }
         )
 

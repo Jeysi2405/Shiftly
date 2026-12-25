@@ -459,6 +459,11 @@ internal fun UnifiedQuickActionBottomSheet(
                                     availableCategories = expenseState.availableCategories,
                                     walletOptions = walletOptions,
                                     onAddWallet = onOpenWallets,
+                                    onAddCustomCategory = { name ->
+                                        expenseViewModel.addCustomCategory(name) { added ->
+                                            if (added) onShowMessage("Added category \"$name\"")
+                                        }
+                                    },
                                     onChildPickerVisibleChange = { hasChildPickerOpen = it },
                                     onSave = { title, amount, category, date, timestampMillis, receiptPath, walletName ->
                                         val expense = ExpenseEntity(
@@ -983,6 +988,7 @@ private fun QuickExpenseFormContent(
     availableCategories: List<String>,
     walletOptions: List<QuickAddWalletOption>,
     onAddWallet: () -> Unit,
+    onAddCustomCategory: ((String) -> Unit)? = null,
     onChildPickerVisibleChange: (Boolean) -> Unit = {},
     onSave: (title: String, amount: Double, category: String, date: LocalDate, timestampMillis: Long, receiptPath: String?, walletName: String) -> Unit
 ) {
@@ -1030,6 +1036,8 @@ private fun QuickExpenseFormContent(
     var showWalletPrompt by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var showNewCategoryInput by remember { mutableStateOf(false) }
+    var newCategoryDraft by remember { mutableStateOf("") }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -1186,21 +1194,85 @@ private fun QuickExpenseFormContent(
             }
         )
 
-        // 1-tap horizontal category strip (zero modal sheets!)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        // 1-tap horizontal category strip (+ inline custom category creator)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            categoryOptions.forEach { category ->
-                QuickAddSelectChip(
-                    label = categoryDisplayLabel(category),
-                    leadingIcon = categoryMaterialIcon(category),
-                    selected = selectedCategory.equals(category, ignoreCase = true),
-                    onClick = { selectedCategory = category }
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                categoryOptions.forEach { category ->
+                    QuickAddSelectChip(
+                        label = categoryDisplayLabel(category),
+                        leadingIcon = categoryMaterialIcon(category),
+                        selected = selectedCategory.equals(category, ignoreCase = true),
+                        onClick = { selectedCategory = category }
+                    )
+                }
+                if (onAddCustomCategory != null) {
+                    QuickAddSelectChip(
+                        label = "New",
+                        leadingIcon = PhosphorIcons.Add,
+                        selected = showNewCategoryInput,
+                        onClick = { showNewCategoryInput = !showNewCategoryInput }
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = showNewCategoryInput && onAddCustomCategory != null) {
+                val cleanDraft = newCategoryDraft.trim().replace(Regex("\\s+"), " ").take(24)
+                val canAddCat = cleanDraft.isNotEmpty() &&
+                    categoryOptions.none { it.equals(cleanDraft, ignoreCase = true) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ShiftlyFormTextField(
+                        label = "Custom category",
+                        value = newCategoryDraft,
+                        onValueChange = { if (it.length <= 24) newCategoryDraft = it },
+                        placeholder = "e.g. Coffee, Pets",
+                        capitalization = KeyboardCapitalization.Words,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            if (canAddCat && onAddCustomCategory != null) {
+                                onAddCustomCategory(cleanDraft)
+                                selectedCategory = cleanDraft
+                                newCategoryDraft = ""
+                                showNewCategoryInput = false
+                            }
+                        },
+                        enabled = canAddCat,
+                        shape = ShiftlyShapes.Control,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.azurePrimary,
+                            contentColor = colors.onAccent,
+                            disabledContainerColor = colors.inputSurface,
+                            disabledContentColor = colors.disabledContent
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                        modifier = Modifier
+                            .padding(top = 20.dp)
+                            .height(48.dp)
+                    ) {
+                        Text(
+                            text = "Add",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            )
+                        )
+                    }
+                }
             }
         }
 

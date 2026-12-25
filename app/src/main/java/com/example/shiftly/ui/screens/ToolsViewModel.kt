@@ -134,7 +134,7 @@ class ToolsViewModel(
         }
 
         val splitSummary = SplitBillMath.summarizeFriendsOwed(splitBills)
-        val unpaidIous = ious.filter { !it.isSettled }
+        val unpaidIous = ious.filter { !it.isEffectivelySettled }
         val activeLoans = loans
             .filter { !it.actualIsCompleted && it.actualRemainingBalance > 0.009 }
             .sortedBy { it.loan.nextDueDate() }
@@ -202,7 +202,7 @@ class ToolsViewModel(
             pendingSplitAmount = splitSummary.pendingFriendsAmount,
             pendingSplitBillCount = splitSummary.pendingBillCount,
             unpaidUtangCount = unpaidIous.size,
-            unpaidUtangTotal = unpaidIous.sumOf { it.amount.coerceAtLeast(0.0) },
+            unpaidUtangTotal = unpaidIous.sumOf { it.remainingAmount },
             activeLoansCount = activeLoans.size,
             activeLoansTotalRemaining = activeLoans.sumOf { it.actualRemainingBalance },
             overdueLoansCount = overdueLoans,

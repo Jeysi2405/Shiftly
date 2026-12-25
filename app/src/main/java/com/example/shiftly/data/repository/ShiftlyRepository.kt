@@ -216,6 +216,31 @@ class ShiftlyRepository(context: Context) {
                         message = "${ShiftlyFormatters.formatCurrency(currency, totalMonthly)} monthly due."
                     )
                 }
+
+                // Upcoming / overdue IOUs with due dates within 3 days
+                val ious = iouEntries.first()
+                val dueIous = ious
+                    .filter { !it.isEffectivelySettled && it.dueDateEpochDay != null }
+                    .map { entry -> entry to (entry.dueDateEpochDay!! - todayEpoch) }
+                    .filter { (_, daysUntil) -> daysUntil <= 3L }
+                    .sortedBy { it.second }
+                if (dueIous.isNotEmpty()) {
+                    val (lead, daysUntil) = dueIous.first()
+                    val title = when {
+                        dueIous.size > 1 -> "${dueIous.size} IOUs due soon"
+                        daysUntil < 0L -> "IOU with ${lead.personName} is overdue"
+                        daysUntil == 0L -> "IOU with ${lead.personName} is due today"
+                        daysUntil == 1L -> "IOU with ${lead.personName} is due tomorrow"
+                        else -> "IOU with ${lead.personName} due in ${daysUntil}d"
+                    }
+                    val totalRemaining = dueIous.sumOf { it.first.remainingAmount }
+                    prefs.recordInAppNotification(
+                        eventKey = "iou_due_${todayEpoch}_${dueIous.size}_${(totalRemaining * 100.0).roundToLong()}",
+                        type = InAppNotificationType.IOU_DUE,
+                        title = title,
+                        message = "${ShiftlyFormatters.formatCurrency(currency, totalRemaining)} remaining."
+                    )
+                }
             }
         }
 
@@ -247,6 +272,29 @@ class ShiftlyRepository(context: Context) {
 
     suspend fun updateAppLockEnabled(enabled: Boolean) = withContext(Dispatchers.IO) {
         prefs.setAppLockEnabled(enabled)
+    }
+
+    suspend fun updateCustomExpenseCategories(categories: List<String>) = withContext(Dispatchers.IO) {
+        prefs.setCustomExpenseCategories(categories)
+    }
+
+    suspend fun addCustomExpenseCategory(name: String): Boolean = withContext(Dispatchers.IO) {
+        val clean = name.trim().replace(Regex("\\s+"), " ").take(24)
+        if (clean.isEmpty() || com.example.shiftly.utils.ExpenseCategoryCatalog.isDefaultCategory(clean)) {
+            return@withContext false
+        }
+        val current = settingsSnapshot.first().customExpenseCategories
+        if (current.any { it.equals(clean, ignoreCase = true) }) return@withContext false
+        prefs.setCustomExpenseCategories(current + clean)
+        true
+    }
+
+    suspend fun removeCustomExpenseCategory(name: String) = withContext(Dispatchers.IO) {
+        val current = settingsSnapshot.first().customExpenseCategories
+        val updated = current.filterNot { it.equals(name.trim(), ignoreCase = true) }
+        if (updated.size != current.size) {
+            prefs.setCustomExpenseCategories(updated)
+        }
     }
 
     suspend fun getLastDueAlertDay(): Long = withContext(Dispatchers.IO) {
@@ -633,6 +681,27 @@ class ShiftlyRepository(context: Context) {
         notifyWidgets()
     }
 
+    suspend fun recordIouWalletAdjustment(
+        walletName: String,
+        amount: Double,
+        isCredit: Boolean,
+        note: String = "IOU",
+        dateEpochDay: Long = LocalDate.now().toEpochDay()
+    ) = withContext(Dispatchers.IO) {
+        val cleanWallet = walletName.trim()
+        if (cleanWallet.isEmpty() || !amount.isFinite() || amount <= 0.0) return@withContext
+        walletDao.insertTransfer(
+            WalletTransferEntity(
+                fromWallet = if (isCredit) IOU_TRANSFER_PARTY else cleanWallet,
+                toWallet = if (isCredit) cleanWallet else IOU_TRANSFER_PARTY,
+                amount = amount,
+                dateEpochDay = dateEpochDay,
+                note = note.trim()
+            )
+        )
+        notifyWidgets()
+    }
+
     suspend fun deleteWalletTransfer(transfer: WalletTransferEntity) = withContext(Dispatchers.IO) {
         walletDao.deleteTransfer(transfer)
         notifyWidgets()
@@ -668,17 +737,24 @@ class ShiftlyRepository(context: Context) {
         }
     }
 
-    suspend fun logSplitShareAsExpense(bill: SplitBillEntity) = withContext(Dispatchers.IO) {
+    suspend fun logSplitShareAsExpense(
+        bill: SplitBillEntity,
+        shareAmount: Double = bill.perPersonAmount,
+        walletName: String = "Cash In Hand"
+    ) = withContext(Dispatchers.IO) {
         if (bill.isLoggedToExpense) return@withContext
+        val safeAmount = shareAmount.takeIf { it.isFinite() && it > 0.0 } ?: bill.perPersonAmount
+        val cleanWallet = walletName.trim().ifBlank { "Cash In Hand" }
         db.withTransaction {
             expenseDao.insertExpense(
                 ExpenseEntity(
                     title = "Split: ${bill.title}",
-                    amount = bill.perPersonAmount,
+                    amount = safeAmount,
                     category = "Split Bill",
                     dateEpochDay = bill.dateEpochDay,
                     linkedSplitBillId = bill.id,
-                    createdAtMillis = System.currentTimeMillis()
+                    createdAtMillis = System.currentTimeMillis(),
+                    walletName = cleanWallet
                 )
             )
             splitBillDao.setBillLoggedToExpense(bill.id, isLogged = true)
@@ -1238,6 +1314,7 @@ class ShiftlyRepository(context: Context) {
 
     companion object {
         const val PAYROLL_DEPOSIT_SOURCE = "Payroll"
+        const val IOU_TRANSFER_PARTY = "IOU"
 
         @SuppressLint("StaticFieldLeak")
         @Volatile

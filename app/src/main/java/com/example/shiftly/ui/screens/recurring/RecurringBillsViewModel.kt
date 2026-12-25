@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.screens.loans.formatOrdinalDayOfMonth
+import com.example.shiftly.utils.ExpenseCategoryCatalog
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -60,8 +61,9 @@ class RecurringBillsViewModel(
         repository.currencySymbol,
         repository.balancesHidden,
         repository.allRecurringBills,
-        repository.allExpenses
-    ) { currency, hidden, bills, expenses ->
+        repository.allExpenses,
+        repository.settingsSnapshot
+    ) { currency, hidden, bills, expenses, settings ->
         val today = LocalDate.now()
         val currentMonth = YearMonth.from(today)
         val currentMonthKey = currentMonth.toString()
@@ -97,6 +99,9 @@ class RecurringBillsViewModel(
 
         val unpaid = items.filter { !it.isPaidThisMonth }.sortedBy { it.entity.dueDayOfMonth }
         val paid = items.filter { it.isPaidThisMonth }.sortedBy { it.entity.dueDayOfMonth }
+        val baseBillCategories = listOf("Bills", "Rent", "Utilities", "Subscriptions", "Internet", "Food", "Transport")
+        val mergedCategories = (baseBillCategories + ExpenseCategoryCatalog.sanitizeCustomCategories(settings.customExpenseCategories))
+            .distinctBy { it.lowercase() } + "Other"
 
         RecurringBillsUiState(
             currencySymbol = currency,
@@ -107,7 +112,8 @@ class RecurringBillsViewModel(
             paidCount = paid.size,
             unpaidCount = unpaid.size,
             unpaidBills = unpaid,
-            paidBills = paid
+            paidBills = paid,
+            availableCategories = mergedCategories
         )
     }
         .flowOn(Dispatchers.IO)
