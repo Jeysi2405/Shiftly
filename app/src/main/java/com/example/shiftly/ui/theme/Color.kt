@@ -55,7 +55,7 @@ internal val LightSheetSurface = PureWhite
 internal val LightInputSurface = Color(0xFFF0F2F5)
 internal val LightControlTrack = Color(0xFFEAEDF2)
 internal val LightDivider = Color(0xFF1A2233).copy(alpha = 0.09f)
-internal val LightCardOutline = Color(0xFF1A2233).copy(alpha = 0.10f)
+internal val LightCardOutline = Color(0xFF1A2233).copy(alpha = 0.13f)
 internal val LightInputOutline = Color(0xFF1A2233).copy(alpha = 0.09f)
 internal val LightHairlineBorder = Color(0xFFDCDFE6)
 internal val LightInputBorder = Color(0xFFD0D4DE)
@@ -230,8 +230,8 @@ val LightShiftlyColors = ShiftlyColors(
     scrim = Color(0xFF0F141F).copy(alpha = 0.36f),
     dragHandle = LightTextPrimary.copy(alpha = 0.18f),
     progressTrack = LightTextPrimary.copy(alpha = 0.10f),
-    shadowAmbient = Color(0x281A2233),
-    shadowSpot = Color(0x3D1A2233)
+    shadowAmbient = Color(0x731A2233),
+    shadowSpot = Color(0xB31A2233)
 )
 
 val LocalShiftlyColors = staticCompositionLocalOf { DarkShiftlyColors }

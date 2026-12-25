@@ -141,13 +141,14 @@ internal val SmokedSheetTopShape = ShiftlyShapes.Sheet
 internal const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
 
 /**
- * Clean flat Home surface with a crisp uniform thin outline and zero drop shadow.
+ * Clean Home card surface with a crisp visible outline and soft Light-mode depth.
  */
 @Composable
 internal fun Modifier.homeFlatSurface(
     shape: Shape = HomeFlatCardShape,
     backgroundColor: Color = ShiftlyColors.current.card
 ): Modifier = this
+    .shiftlyLightCardElevation(shape = shape)
     .clip(shape)
     .background(backgroundColor, shape)
     .shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.CARD)
@@ -169,7 +170,7 @@ fun Modifier.smokedGlassSheet(
 @Composable
 fun Modifier.shiftlyLightCardElevation(
     shape: Shape = ShiftlyShapes.Card,
-    elevation: Dp = 3.dp
+    elevation: Dp = 7.dp
 ): Modifier {
     val colors = ShiftlyColors.current
     if (colors.isDark || elevation <= 0.dp) return this
@@ -202,7 +203,7 @@ fun Modifier.oledFlatSurface(
     }
     val resolvedLightElevation = when {
         shadowElevation > 0.dp -> shadowElevation
-        isCardSurface -> 3.dp
+        isCardSurface -> 7.dp
         else -> 0.dp
     }
     return this

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyDialogEntrance
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.theme.PureWhite
@@ -257,15 +258,16 @@ internal fun BottomNavSpotlightTutorialOverlay(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = com.example.shiftly.ui.theme.ShiftlyShapes.Card,
                 color = colors.card,
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 380.dp)
                     .shiftlyDialogEntrance()
-                    .clip(RoundedCornerShape(16.dp))
-                    .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
+                    .shiftlyLightCardElevation(com.example.shiftly.ui.theme.ShiftlyShapes.Card)
+                    .clip(com.example.shiftly.ui.theme.ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(com.example.shiftly.ui.theme.ShiftlyShapes.Card)
             ) {
                 Column(
                     modifier = Modifier

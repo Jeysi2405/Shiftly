@@ -604,7 +604,7 @@ fun DutiesScreenContent(
                                 onDelete = { onDeleteShift(shift) },
                                 balancesHidden = state.balancesHidden,
                                 containerColor = colors.card,
-                                shape = RoundedCornerShape(16.dp)
+                                shape = ShiftlyShapes.Card
                             )
                         }
                     }

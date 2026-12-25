@@ -1247,7 +1247,7 @@ fun ShiftHistoryItemCard(
     onDelete: () -> Unit,
     balancesHidden: Boolean = false,
     containerColor: Color = ShiftlyColors.current.card,
-    shape: Shape = RoundedCornerShape(16.dp)
+    shape: Shape = ShiftlyShapes.Card
 ) {
     val colors = ShiftlyColors.current
     val locale = LocalConfiguration.current.locales[0]

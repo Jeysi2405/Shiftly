@@ -375,7 +375,7 @@ fun FirstLaunchFlowScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .shiftlyCard(RoundedCornerShape(16.dp))
+                                    .shiftlyCard(com.example.shiftly.ui.theme.ShiftlyShapes.Card)
                                     .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -556,7 +556,7 @@ fun FirstLaunchFlowScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .shiftlyCard(RoundedCornerShape(16.dp))
+                                    .shiftlyCard(com.example.shiftly.ui.theme.ShiftlyShapes.Card)
                             ) {
                                 Row(
                                     modifier = Modifier

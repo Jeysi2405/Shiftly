@@ -775,6 +775,7 @@ private fun FlippableBankCard(
         Color.White.copy(alpha = 0.15f)
     }
 
+    val themeColors = ShiftlyColors.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -782,6 +783,13 @@ private fun FlippableBankCard(
             .graphicsLayer {
                 rotationY = rotation
                 cameraDistance = 12f * density
+                if (!themeColors.isDark) {
+                    shadowElevation = 7.dp.toPx()
+                    shape = BankCardShape
+                    clip = false
+                    ambientShadowColor = themeColors.shadowAmbient
+                    spotShadowColor = themeColors.shadowSpot
+                }
             }
             .clip(BankCardShape)
             .background(brush = style.resolvedBrush())

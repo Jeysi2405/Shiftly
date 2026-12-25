@@ -189,7 +189,7 @@ fun NotificationInboxBottomSheet(
     val haptics = rememberShiftlyHaptics()
     val unreadCount = remember(notifications) { notifications.count { !it.isRead } }
     val dividerColor = colors.divider
-    val listCardShape = RoundedCornerShape(18.dp)
+    val listCardShape = ShiftlyShapes.Card
 
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,

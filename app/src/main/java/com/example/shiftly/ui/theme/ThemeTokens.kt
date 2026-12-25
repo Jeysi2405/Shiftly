@@ -5,12 +5,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 object ShiftlyShapes {
-    val Chip = RoundedCornerShape(10.dp)
-    val Control = RoundedCornerShape(12.dp)
-    val Card = RoundedCornerShape(16.dp)
-    val HeroCard = RoundedCornerShape(16.dp)
-    val Dialog = RoundedCornerShape(18.dp)
-    val Sheet = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    val Chip = RoundedCornerShape(11.dp)
+    val Control = RoundedCornerShape(14.dp)
+    val Card = RoundedCornerShape(22.dp)
+    val HeroCard = RoundedCornerShape(22.dp)
+    val Dialog = RoundedCornerShape(24.dp)
+    val Sheet = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     val Button = CircleShape
 }
 

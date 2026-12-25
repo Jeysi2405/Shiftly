@@ -111,15 +111,23 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.25",
+            versionName = "4.7.26",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Increased soft shadow depth on all cards in light theme while keeping the thin card outline clearly visible",
+                "Made all cards more rounded (22dp corners) across the app"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.25",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added subtle shadow and edge depth to all cards in light theme so cards stand out softly from the background"
             )
         ),
         ReleaseLogEntry(
             versionName = "4.7.24",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Limited work shifts to one per day so you can't accidentally log a duplicate shift",
                 "Locked payday wallet deposits once deposited so the same cutoff can't be sent to another wallet until undone",

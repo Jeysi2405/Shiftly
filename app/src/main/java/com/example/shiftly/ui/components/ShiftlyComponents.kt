@@ -185,8 +185,8 @@ fun Modifier.shiftlyCardDepthOutline(
         val lightDepthBrush = remember {
             Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xFF1A2233).copy(alpha = 0.06f),
-                    Color(0xFF1A2233).copy(alpha = 0.10f),
+                    Color(0xFF1A2233).copy(alpha = 0.11f),
+                    Color(0xFF1A2233).copy(alpha = 0.13f),
                     Color(0xFF1A2233).copy(alpha = 0.17f)
                 )
             )
@@ -202,13 +202,13 @@ fun Modifier.shiftlyCardDepthOutline(
 }
 
 /**
- * Canonical Shiftly card surface: flat in Dark theme, subtle soft elevation + rim depth in Light theme.
+ * Canonical Shiftly card surface: flat in Dark theme, soft elevation + crisp outline in Light theme.
  */
 @Composable
 fun Modifier.shiftlyCard(
     shape: Shape = ShiftlyShapes.Card,
     containerColor: Color = ShiftlyColors.current.card,
-    lightElevation: Dp = 3.dp
+    lightElevation: Dp = 7.dp
 ): Modifier {
     return this
         .shiftlyLightCardElevation(shape = shape, elevation = lightElevation)
@@ -998,7 +998,7 @@ fun ShiftlyIosSwitch(
 @Composable
 fun ShiftlyGlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 16.dp,
+    cornerRadius: Dp = 22.dp,
     contentPadding: PaddingValues = PaddingValues(14.dp),
     showBorder: Boolean = false,
     containerColor: Color = ShiftlyColors.current.card,

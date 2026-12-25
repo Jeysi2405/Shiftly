@@ -453,9 +453,9 @@ fun NewSplitBillSheetContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(flatFill, RoundedCornerShape(16.dp))
-                        .shiftlyCardDepthOutline(RoundedCornerShape(16.dp), ShiftlyOutlineVariant.INPUT)
+                        .clip(ShiftlyShapes.Card)
+                        .background(flatFill, ShiftlyShapes.Card)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
                 ) {
                     Column(
                         modifier = Modifier

@@ -552,7 +552,7 @@ fun ExpenseItemCard(
     onClick: () -> Unit = {},
     dateFormatter: DateTimeFormatter? = null,
     containerColor: Color = ShiftlyColors.current.card,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = ShiftlyShapes.Card,
     balancesHidden: Boolean = false
 ) {
     val colors = ShiftlyColors.current

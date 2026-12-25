@@ -560,10 +560,10 @@ fun LoanDetailScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .shiftlyLightCardElevation(RoundedCornerShape(16.dp))
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(colors.card, RoundedCornerShape(16.dp))
-                                        .shiftlyCardDepthOutline(RoundedCornerShape(16.dp))
+                                        .shiftlyLightCardElevation(ShiftlyShapes.Card)
+                                        .clip(ShiftlyShapes.Card)
+                                        .background(colors.card, ShiftlyShapes.Card)
+                                        .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                                         .padding(24.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
