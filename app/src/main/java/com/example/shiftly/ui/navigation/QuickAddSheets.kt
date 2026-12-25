@@ -863,7 +863,8 @@ internal fun QuickAddDetailRow(
     modifier: Modifier = Modifier,
     secondaryValue: String? = null,
     valueColor: Color = ShiftlyColors.current.textPrimary,
-    trailingIcon: ImageVector? = PhosphorIcons.ChevronRight
+    trailingIcon: ImageVector? = PhosphorIcons.ChevronRight,
+    trailingIconRotation: Float = 0f
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -939,7 +940,9 @@ internal fun QuickAddDetailRow(
                     imageVector = trailingIcon,
                     contentDescription = null,
                     tint = colors.textMuted,
-                    modifier = Modifier.size(15.dp)
+                    modifier = Modifier
+                        .size(15.dp)
+                        .graphicsLayer { rotationZ = trailingIconRotation }
                 )
             }
         }
@@ -1554,12 +1557,18 @@ private fun QuickExpenseFormContent(
                         )
                     }
                 } else {
+                    val receiptChevronRotation by animateFloatAsState(
+                        targetValue = if (showReceiptActions) 180f else 0f,
+                        animationSpec = if (rememberReduceMotionEnabled()) tween(0) else ShiftlyMotion.snappyControlSpring(),
+                        label = "receiptChevronRotation"
+                    )
                     QuickAddDetailRow(
                         icon = PhosphorIcons.Camera,
                         label = "Receipt photo",
                         value = if (isProcessingCameraPhoto) "Saving..." else if (showReceiptActions) "Choose below" else "Add photo",
                         valueColor = if (showReceiptActions) colors.azureAccent else colors.textMuted,
                         trailingIcon = PhosphorIcons.ArrowDown,
+                        trailingIconRotation = receiptChevronRotation,
                         onClick = { showReceiptActions = !showReceiptActions }
                     )
                 }

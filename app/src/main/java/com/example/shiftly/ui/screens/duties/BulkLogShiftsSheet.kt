@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
+import com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
@@ -245,127 +246,135 @@ fun BulkLogShiftsBottomSheet(
             }
         }
 
-        // Meal break strip
+        // Collapsible meal break strip
+        var showBulkMealBreak by remember { mutableStateOf(false) }
+        val bulkBreakSummary = when (breakMinutes) {
+            0 -> "None"
+            60 -> "1 hr"
+            else -> "${breakMinutes}m"
+        }
+        val reduceMotionBulkBreak = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = "Meal break (unpaid)",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
-                ),
-                color = colors.textSecondary
+            ShiftlyCollapsibleSectionHeader(
+                title = "Meal break (unpaid)",
+                countLabel = bulkBreakSummary,
+                expanded = showBulkMealBreak,
+                onToggle = { showBulkMealBreak = !showBulkMealBreak }
             )
-            val bulkBreakOptions = remember(defaultBreakMinutes, lastLoggedShift) {
-                val base = mutableListOf(0 to "None", 30 to "30m", 45 to "45m", 60 to "60m")
-                val seed = (lastLoggedShift?.breakMinutes ?: defaultBreakMinutes).coerceIn(0, 180)
-                if (seed > 0 && base.none { it.first == seed }) {
-                    base.add(seed to "${seed}m")
-                }
-                base
-            }
-            var showCustomBulkBreak by remember { mutableStateOf(false) }
-            val isCustomBulkBreak = bulkBreakOptions.none { it.first == breakMinutes }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                bulkBreakOptions.forEach { (mins, label) ->
-                    BulkSelectPill(
-                        label = label,
-                        selected = breakMinutes == mins && !showCustomBulkBreak,
-                        onClick = {
-                            haptics.lightTick()
-                            breakMinutes = mins
-                            showCustomBulkBreak = false
-                        }
-                    )
-                }
-                BulkSelectPill(
-                    label = if (isCustomBulkBreak) "${breakMinutes}m" else "Custom",
-                    selected = showCustomBulkBreak || isCustomBulkBreak,
-                    onClick = {
-                        haptics.lightTick()
-                        showCustomBulkBreak = !showCustomBulkBreak
-                    }
-                )
-            }
             androidx.compose.animation.AnimatedVisibility(
-                visible = showCustomBulkBreak,
-                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(
-                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-                ),
-                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(
-                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
-                )
+                visible = showBulkMealBreak,
+                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionBulkBreak),
+                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionBulkBreak)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 6.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(colors.inputSurface, RoundedCornerShape(16.dp))
-                        .shiftlyCardDepthOutline(RoundedCornerShape(16.dp), ShiftlyOutlineVariant.INPUT)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Unpaid break",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textSecondary
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val bulkBreakOptions = remember(defaultBreakMinutes, lastLoggedShift) {
+                        val base = mutableListOf(0 to "None", 30 to "30m", 45 to "45m", 60 to "60m")
+                        val seed = (lastLoggedShift?.breakMinutes ?: defaultBreakMinutes).coerceIn(0, 180)
+                        if (seed > 0 && base.none { it.first == seed }) {
+                            base.add(seed to "${seed}m")
+                        }
+                        base
+                    }
+                    var showCustomBulkBreak by remember { mutableStateOf(false) }
+                    val isCustomBulkBreak = bulkBreakOptions.none { it.first == breakMinutes }
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.cardElevated, RoundedCornerShape(12.dp))
-                                .shiftlyPressClickable(enabled = breakMinutes > 0, role = Role.Button) {
-                                    breakMinutes = (breakMinutes - 5).coerceAtLeast(0)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Remove,
-                                contentDescription = "Decrease meal break",
-                                tint = if (breakMinutes > 0) colors.textPrimary else colors.disabledContent,
-                                modifier = Modifier.size(16.dp)
+                        bulkBreakOptions.forEach { (mins, label) ->
+                            BulkSelectPill(
+                                label = label,
+                                selected = breakMinutes == mins && !showCustomBulkBreak,
+                                onClick = {
+                                    haptics.lightTick()
+                                    breakMinutes = mins
+                                    showCustomBulkBreak = false
+                                }
                             )
                         }
-                        Text(
-                            text = if (breakMinutes == 0) "None" else "${breakMinutes}m",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ).tabular(),
-                            color = colors.textPrimary
+                        BulkSelectPill(
+                            label = if (isCustomBulkBreak) "${breakMinutes}m" else "Custom",
+                            selected = showCustomBulkBreak || isCustomBulkBreak,
+                            onClick = {
+                                haptics.lightTick()
+                                showCustomBulkBreak = !showCustomBulkBreak
+                            }
                         )
-                        Box(
+                    }
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showCustomBulkBreak,
+                        enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionBulkBreak),
+                        exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionBulkBreak)
+                    ) {
+                        Row(
                             modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.cardElevated, RoundedCornerShape(12.dp))
-                                .shiftlyPressClickable(enabled = breakMinutes < 180, role = Role.Button) {
-                                    breakMinutes = (breakMinutes + 5).coerceAtMost(180)
-                                },
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .padding(top = 2.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.inputSurface, RoundedCornerShape(16.dp))
+                                .shiftlyCardDepthOutline(RoundedCornerShape(16.dp), ShiftlyOutlineVariant.INPUT)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Add,
-                                contentDescription = "Increase meal break",
-                                tint = if (breakMinutes < 180) colors.textPrimary else colors.disabledContent,
-                                modifier = Modifier.size(16.dp)
+                            Text(
+                                text = "Unpaid break",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontSize = 12.sp
+                                ),
+                                color = colors.textSecondary
                             )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(colors.cardElevated, RoundedCornerShape(12.dp))
+                                        .shiftlyPressClickable(enabled = breakMinutes > 0, role = Role.Button) {
+                                            breakMinutes = (breakMinutes - 5).coerceAtLeast(0)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Remove,
+                                        contentDescription = "Decrease meal break",
+                                        tint = if (breakMinutes > 0) colors.textPrimary else colors.disabledContent,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Text(
+                                    text = if (breakMinutes == 0) "None" else "${breakMinutes}m",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ).tabular(),
+                                    color = colors.textPrimary
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(colors.cardElevated, RoundedCornerShape(12.dp))
+                                        .shiftlyPressClickable(enabled = breakMinutes < 180, role = Role.Button) {
+                                            breakMinutes = (breakMinutes + 5).coerceAtMost(180)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Add,
+                                        contentDescription = "Increase meal break",
+                                        tint = if (breakMinutes < 180) colors.textPrimary else colors.disabledContent,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }

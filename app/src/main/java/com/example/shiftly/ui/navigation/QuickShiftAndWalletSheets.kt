@@ -561,123 +561,38 @@ internal fun QuickShiftFormContent(
             }
         }
 
-        // 3. Clearly labeled Unpaid meal break
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            QuickAddSectionLabel(text = "Unpaid meal break")
-            val baseBreakOptions = remember(defaultBreakMinutes) {
-                val base = mutableListOf(0 to "None", 30 to "30 min", 45 to "45 min", 60 to "1 hr")
-                val safeDefault = defaultBreakMinutes.coerceIn(0, 180)
-                if (safeDefault > 0 && base.none { it.first == safeDefault }) {
-                    base.add(safeDefault to "${safeDefault}m")
-                }
-                base
-            }
-            var showCustomBreakRow by remember { mutableStateOf(false) }
-            val isCustomBreakSelected = baseBreakOptions.none { it.first == breakMinutes }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                baseBreakOptions.forEach { (mins, label) ->
-                    QuickAddSelectChip(
-                        label = label,
-                        selected = breakMinutes == mins && !showCustomBreakRow,
-                        onClick = {
-                            breakMinutes = mins
-                            showCustomBreakRow = false
-                        }
-                    )
-                }
-                QuickAddSelectChip(
-                    label = if (isCustomBreakSelected) "${breakMinutes}m" else "Custom",
-                    selected = showCustomBreakRow || isCustomBreakSelected,
-                    onClick = { showCustomBreakRow = !showCustomBreakRow }
-                )
-            }
-            AnimatedVisibility(
-                visible = showCustomBreakRow,
-                enter = ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
-                exit = ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp)
-                        .clip(QuickAddCardShape)
-                        .background(colors.inputSurface, QuickAddCardShape)
-                        .shiftlyCardDepthOutline(QuickAddCardShape, ShiftlyOutlineVariant.INPUT)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Custom unpaid break",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textSecondary
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(colors.cardElevated, CircleShape)
-                                .shiftlyPressClickable(enabled = breakMinutes > 0, role = Role.Button) {
-                                    breakMinutes = (breakMinutes - 5).coerceAtLeast(0)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Remove,
-                                contentDescription = "Decrease meal break",
-                                tint = if (breakMinutes > 0) colors.textPrimary else colors.disabledContent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        Text(
-                            text = if (breakMinutes == 0) "None" else "${breakMinutes}m",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ).tabular(),
-                            color = colors.textPrimary
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(colors.cardElevated, CircleShape)
-                                .shiftlyPressClickable(enabled = breakMinutes < 180, role = Role.Button) {
-                                    breakMinutes = (breakMinutes + 5).coerceAtMost(180)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Add,
-                                contentDescription = "Increase meal break",
-                                tint = if (breakMinutes < 180) colors.textPrimary else colors.disabledContent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 4. Clearly labeled Shift options card (Day type + Note & workday cost)
+        // 3. Clearly labeled Details card (Day type, collapsible Meal break, Note & workday cost)
         val reduceMotionShift = rememberReduceMotionEnabled()
         val hasOptionalData = shiftNote.isNotBlank() || workdayCostText.isNotBlank()
+        var showMealBreak by remember { mutableStateOf(false) }
+        var showCustomBreakRow by remember { mutableStateOf(false) }
+        val baseBreakOptions = remember(defaultBreakMinutes) {
+            val base = mutableListOf(0 to "None", 30 to "30 min", 45 to "45 min", 60 to "1 hr")
+            val safeDefault = defaultBreakMinutes.coerceIn(0, 180)
+            if (safeDefault > 0 && base.none { it.first == safeDefault }) {
+                base.add(safeDefault to "${safeDefault}m")
+            }
+            base
+        }
+        val isCustomBreakSelected = baseBreakOptions.none { it.first == breakMinutes }
+        val breakDisplayLabel = when (breakMinutes) {
+            0 -> "None"
+            30 -> "30 min"
+            45 -> "45 min"
+            60 -> "1 hr"
+            else -> "${breakMinutes}m"
+        }
+        val mealBreakChevronRotation by animateFloatAsState(
+            targetValue = if (showMealBreak) 180f else 0f,
+            animationSpec = if (reduceMotionShift) tween(0) else ShiftlyMotion.snappyControlSpring(),
+            label = "shiftMealBreakChevron"
+        )
+        val extraFieldsChevronRotation by animateFloatAsState(
+            targetValue = if (showExtraFields) 180f else 0f,
+            animationSpec = if (reduceMotionShift) tween(0) else ShiftlyMotion.snappyControlSpring(),
+            label = "shiftExtraFieldsChevron"
+        )
+
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -693,6 +608,124 @@ internal fun QuickShiftFormContent(
                 )
                 QuickAddDetailDivider()
                 QuickAddDetailRow(
+                    icon = PhosphorIcons.Restaurant,
+                    label = "Meal break",
+                    value = breakDisplayLabel,
+                    valueColor = if (showMealBreak || breakMinutes > 0) colors.textPrimary else colors.textMuted,
+                    trailingIcon = PhosphorIcons.ArrowDown,
+                    trailingIconRotation = mealBreakChevronRotation,
+                    onClick = { showMealBreak = !showMealBreak }
+                )
+                AnimatedVisibility(
+                    visible = showMealBreak,
+                    enter = ShiftlyMotion.expandEnter(reduceMotionShift),
+                    exit = ShiftlyMotion.shrinkExit(reduceMotionShift)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            baseBreakOptions.forEach { (mins, label) ->
+                                QuickAddSelectChip(
+                                    label = label,
+                                    selected = breakMinutes == mins && !showCustomBreakRow,
+                                    onClick = {
+                                        breakMinutes = mins
+                                        showCustomBreakRow = false
+                                    }
+                                )
+                            }
+                            QuickAddSelectChip(
+                                label = if (isCustomBreakSelected) "${breakMinutes}m" else "Custom",
+                                selected = showCustomBreakRow || isCustomBreakSelected,
+                                onClick = { showCustomBreakRow = !showCustomBreakRow }
+                            )
+                        }
+                        AnimatedVisibility(
+                            visible = showCustomBreakRow,
+                            enter = ShiftlyMotion.expandEnter(reduceMotionShift),
+                            exit = ShiftlyMotion.shrinkExit(reduceMotionShift)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(QuickAddCardShape)
+                                    .background(colors.card, QuickAddCardShape)
+                                    .shiftlyCardDepthOutline(QuickAddCardShape, ShiftlyOutlineVariant.INPUT)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Custom unpaid break",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = colors.textSecondary
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.cardElevated, CircleShape)
+                                            .shiftlyPressClickable(enabled = breakMinutes > 0, role = Role.Button) {
+                                                breakMinutes = (breakMinutes - 5).coerceAtLeast(0)
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = PhosphorIcons.Remove,
+                                            contentDescription = "Decrease meal break",
+                                            tint = if (breakMinutes > 0) colors.textPrimary else colors.disabledContent,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = if (breakMinutes == 0) "None" else "${breakMinutes}m",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 13.sp
+                                        ).tabular(),
+                                        color = colors.textPrimary
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.cardElevated, CircleShape)
+                                            .shiftlyPressClickable(enabled = breakMinutes < 180, role = Role.Button) {
+                                                breakMinutes = (breakMinutes + 5).coerceAtMost(180)
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = PhosphorIcons.Add,
+                                            contentDescription = "Increase meal break",
+                                            tint = if (breakMinutes < 180) colors.textPrimary else colors.disabledContent,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                QuickAddDetailDivider()
+                QuickAddDetailRow(
                     icon = PhosphorIcons.Edit,
                     label = "Note & workday cost",
                     value = when {
@@ -702,6 +735,7 @@ internal fun QuickShiftFormContent(
                     },
                     valueColor = if (hasOptionalData) colors.azureAccent else colors.textMuted,
                     trailingIcon = PhosphorIcons.ArrowDown,
+                    trailingIconRotation = extraFieldsChevronRotation,
                     onClick = { showExtraFields = !showExtraFields }
                 )
             }
@@ -738,49 +772,7 @@ internal fun QuickShiftFormContent(
             }
         }
 
-        if (isDateAlreadyLogged) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(QuickAddCardShape)
-                    .background(colors.coralContainer, QuickAddCardShape)
-                    .shiftlyCardDepthOutline(QuickAddCardShape, ShiftlyOutlineVariant.INPUT)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "A shift is already logged for ${formatQuickDateLabel(selectedDate, shortDateFormatter)}",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.coralInk,
-                    modifier = Modifier.weight(1f)
-                )
-                if (onSwitchToEdit != null) {
-                    Text(
-                        text = "Edit shift",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.coralInk,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button) {
-                                haptics.lightTick()
-                                onSwitchToEdit(selectedDate)
-                            }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-            }
-        }
-
-        // 5. Clearly labeled Estimated pay preview card (tap to view breakdown)
+        // 4. Clearly labeled Estimated pay preview card (tap to view breakdown)
         val payChevronRotationState = animateFloatAsState(
             targetValue = if (showPayDetails) 180f else 0f,
             animationSpec = if (reduceMotionShift) tween(0) else ShiftlyMotion.snappyControlSpring(),
@@ -869,25 +861,56 @@ internal fun QuickShiftFormContent(
             }
         }
 
-        ShiftlyBlueSaveButton(
-            text = saveLabel,
-            enabled = canSaveShift,
-            onClick = {
-                if (canSaveShift) {
-                    onSave(
-                        selectedDate,
-                        startHour,
-                        startMinute,
-                        endHour,
-                        endMinute,
-                        shiftNote.trim(),
-                        selectedDayType,
-                        (workdayCostText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
-                        breakMinutes
+        if (isDateAlreadyLogged && onSwitchToEdit != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(CircleShape)
+                    .background(colors.coralContainer, CircleShape)
+                    .border(
+                        width = 1.dp,
+                        color = colors.coralInk.copy(alpha = 0.28f),
+                        shape = CircleShape
                     )
-                }
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        onSwitchToEdit(selectedDate)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Shift already logged × Edit",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ),
+                    color = colors.coralInk,
+                    maxLines = 1
+                )
             }
-        )
+        } else {
+            ShiftlyBlueSaveButton(
+                text = if (isDateAlreadyLogged) "Shift already logged" else saveLabel,
+                enabled = canSaveShift,
+                onClick = {
+                    if (canSaveShift) {
+                        onSave(
+                            selectedDate,
+                            startHour,
+                            startMinute,
+                            endHour,
+                            endMinute,
+                            shiftNote.trim(),
+                            selectedDayType,
+                            (workdayCostText.toDoubleOrNull() ?: 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                            breakMinutes
+                        )
+                    }
+                }
+            )
+        }
     }
 
     if (showDatePicker) {
