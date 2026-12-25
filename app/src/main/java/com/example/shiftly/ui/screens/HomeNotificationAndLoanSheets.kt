@@ -343,7 +343,11 @@ fun NotificationInboxBottomSheet(
                         ) { index, item ->
                             Column(
                                 modifier = Modifier
-                                    .animateItem()
+                                    .animateItem(
+                                fadeInSpec = ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = ShiftlyMotion.listFadeOutSpec()
+                            )
                                     .fillMaxWidth()
                             ) {
                                 ShiftlySwipeActionRow(
@@ -522,12 +526,18 @@ fun NotificationHeadsUpBanner(
             enter = if (reduceMotion) {
                 fadeIn(tween(0))
             } else {
-                slideInVertically(tween(240, easing = FastOutSlowInEasing)) { -it } + fadeIn(tween(200))
+                slideInVertically(
+                    animationSpec = ShiftlyMotion.silkySpatialSpring(),
+                    initialOffsetY = { -it }
+                ) + fadeIn(tween(240, easing = ShiftlyMotion.EmphasizedDecelerate))
             },
             exit = if (reduceMotion) {
                 fadeOut(tween(0))
             } else {
-                slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { -it } + fadeOut(tween(150))
+                slideOutVertically(
+                    animationSpec = tween(200, easing = ShiftlyMotion.EmphasizedAccelerate),
+                    targetOffsetY = { -it }
+                ) + fadeOut(tween(160, easing = ShiftlyMotion.EmphasizedAccelerate))
             }
         ) {
             val item = displayedItem

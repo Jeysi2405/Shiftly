@@ -109,7 +109,7 @@ fun ToolsScreenContent(
     }
     val currency = state.currencySymbol
     val isHidden = state.balancesHidden
-    val maskedAmount = "$currency ••••"
+    val maskedAmount = "$currency ××××"
 
     val hasExpenses = state.currentMonthExpensesTotal > 0.004 || state.currentMonthExpensesCount > 0
     val hasPendingSplit = state.pendingSplitAmount > 0.004 || state.pendingSplitBillCount > 0
@@ -188,7 +188,7 @@ fun ToolsScreenContent(
             isActive = hasUnpaidUtang,
             priority = if (hasUnpaidUtang) 22 else 65,
             primaryText = "${state.unpaidUtangCount} open",
-            secondaryText = if (isHidden) "$currency •••• left" else "${formatHomeCurrency(currency, state.unpaidUtangTotal)} left",
+            secondaryText = if (isHidden) "$currency ×××× left" else "${formatHomeCurrency(currency, state.unpaidUtangTotal)} left",
             primaryColor = colors.textPrimary,
             secondaryColor = colors.textSecondaryStrong,
             emptyHint = "Lent & borrowed",

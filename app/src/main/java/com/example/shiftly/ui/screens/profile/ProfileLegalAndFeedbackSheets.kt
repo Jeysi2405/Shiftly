@@ -74,6 +74,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
@@ -86,6 +87,7 @@ import com.example.shiftly.ui.screens.SmokedSheetTopShape
 import com.example.shiftly.ui.screens.smokedGlassSheet
 import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
@@ -105,56 +107,78 @@ private data class LegalClause(
     val body: String
 )
 
+private const val LEGAL_LAST_UPDATED = "Last updated: December 2026"
+
 private fun termsClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Personal use (\"As is\")",
-        body = "Shifty is provided as a personal finance and work shift tracker on an \"as is\" basis without warranties of any kind. You may use it to log shifts, expenses, wallets, saved card details, split bills, utang records, and installment loans for personal organization."
+        body = "Shifty is a personal work shift and finance organizer provided \"as is\" without warranties of any kind. You may use it to log work shifts, cutoff pay, 13th month estimates, expenses, custom categories, recurring bills, wallets, saved bank cards, split bills, IOUs, installment loans, and home screen widgets for personal tracking."
     ),
     LegalClause(
         heading = "Accuracy and verification",
-        body = "You are responsible for reviewing and verifying your logged work hours, hourly rates, expense amounts, wallet balances, shared balances, and loan schedules before using them for payroll checks, reimbursements, or financial decisions."
+        body = "You are responsible for checking your logged shift times, unpaid meal breaks, hourly rates, day types, Philippine holiday selections, deductions, expense entries, wallet balances, split bills, IOU records, and loan schedules before using them for payroll checks, reimbursements, or payments."
     ),
     LegalClause(
-        heading = "Local data and backups",
-        body = "Shifty stores all records strictly on your device with no cloud sync, so you are responsible for exporting backups or CSV files before uninstalling the app, clearing app storage, or switching devices. For your safety, full card numbers and CVVs are excluded from plain JSON backups and should be re-entered manually if you restore on another device."
+        heading = "Local storage, PIN, and backups",
+        body = "Shifty stores all records strictly on your device with no accounts or cloud sync. You are responsible for exporting ZIP backups or CSV files before uninstalling the app, clearing app data, or switching devices. For your safety, full card numbers and CVVs are excluded from all backup files and must be re-entered if you restore on another phone. Because there is no server or account recovery, remember your App Lock and Card Vault PIN."
     ),
     LegalClause(
-        heading = "App updates",
-        body = "Optional updates downloaded inside Settings come from official signed Shifty releases on GitHub and may improve, adjust, or retire features over time."
+        heading = "App updates and changes",
+        body = "Optional updates downloaded in Settings come from official signed Shifty releases on GitHub. Features, calculations, and layouts may be added, adjusted, or retired over time."
+    ),
+    LegalClause(
+        heading = "Limitation of liability",
+        body = "The developer is not liable for financial losses, missed due dates, payroll discrepancies, or data loss resulting from reliance on app estimates, delayed device reminders, or unbacked-up device resets."
+    ),
+    LegalClause(
+        heading = "Feedback",
+        body = "Messages you send through the Feedback option open your own email app voluntarily. Suggestions and bug reports you choose to share may be used to improve Shifty."
     )
 )
 
 private fun privacyClauses(): List<LegalClause> = listOf(
     LegalClause(
-        heading = "Offline and local-first storage",
-        body = "Shifty works completely offline with no accounts, sign-in, or cloud tracking. All shifts, expenses, wallets, split bills, utang entries, and installment loans are stored privately on your device and are never sent to external servers. Sensitive bank card details are encrypted on your device using Android Keystore, and full card numbers and CVVs are excluded from plain JSON backups."
+        heading = "Offline and local-first by design",
+        body = "Shifty works completely offline with no accounts, sign-in, cloud sync, analytics, ads, or third-party tracking SDKs. All shifts, expenses, custom categories, recurring bills, wallets, bank cards, split bills, IOUs, and installment loans stay privately on your device."
     ),
     LegalClause(
-        heading = "Receipts and media",
-        body = "Receipt photos captured with your camera or chosen from your gallery are copied into Shifty's private app storage on your device. They stay on your phone unless you choose to export or share them."
+        heading = "Encryption, App Lock, and biometrics",
+        body = "Sensitive bank card numbers and CVVs are encrypted locally on your device using Android Keystore and are never included in backup exports. Your App Lock and Card Vault PIN is stored locally as a salted cryptographic hash. Biometric unlock is handled strictly by Android's built-in BiometricPrompt, and Shifty never accesses or stores your fingerprint or face data."
     ),
     LegalClause(
-        heading = "Notifications",
-        body = "When you turn on Notifications in Settings, shift and bill reminders are scheduled and displayed locally on your device without using remote push notification servers."
+        heading = "Camera, photos, and receipts",
+        body = "Camera and photo access is optional and only used when you attach a receipt. Receipt images are copied into Shifty's private app storage on your phone and remain there unless you choose to export a backup or share them."
     ),
     LegalClause(
-        heading = "Network access",
-        body = "Shifty only uses the internet when checking for or downloading official app updates from GitHub Releases, or when you tap Send feedback to open your own email app. No analytics or advertising trackers are included."
+        heading = "Local reminders and widgets",
+        body = "When Notifications are enabled in Settings, shift reminders and bill, loan, and IOU due alerts are scheduled and shown strictly on your device with no remote push servers. Home screen widgets read your local on-device data only and respect your Hide Balances setting."
+    ),
+    LegalClause(
+        heading = "Backups, exports, and network access",
+        body = "ZIP backups and CSV files are created locally on your phone and shared only with apps you choose. Shifty only accesses the internet when you check for or download official signed updates from GitHub Releases, or when you open your email app to send feedback."
+    ),
+    LegalClause(
+        heading = "Your data control",
+        body = "You can edit, export, or permanently delete any record inside Shifty at any time. Clearing app storage or uninstalling Shifty permanently removes all local data from your device."
     )
 )
 
 private fun disclaimerClauses(): List<LegalClause> = listOf(
     LegalClause(
         heading = "Personal reference only",
-        body = "All shift pay totals, regular hours, night differential, overtime, holiday multipliers, cash flow summaries, and installment loan computations in Shifty are estimates provided strictly for personal tracking and budgeting."
+        body = "All shift pay totals, regular hours, unpaid meal break deductions, night differential, overtime, Philippine holiday multipliers, cutoff summaries, 13th month pay projections, cash flow totals, and loan schedules in Shifty are estimates for personal tracking and budgeting only."
     ),
     LegalClause(
-        heading = "Not official payroll or financial advice",
-        body = "Shifty does not issue official employer payslips, bank or lender loan statements, accounting reports, or tax advice. Always rely on your employer's official payroll documents, lender contracts, and government contribution tables for formal records."
+        heading = "Philippine holidays and labor rules",
+        body = "Auto-detected Philippine Regular and Special Non-Working holidays follow standard statutory dates and movable holiday calculations. Official proclamations, local holidays, or company-specific pay rules may differ, so always confirm the day type on each shift."
     ),
     LegalClause(
-        heading = "User-entered figures",
-        body = "Displayed totals depend directly on the hourly rates, shift schedules, day types, expenses, interest rates, and payment dates you enter. Double-check entries whenever exact figures are required."
+        heading = "Not official payroll, tax, or financial advice",
+        body = "Shifty does not issue official employer payslips, DOLE, BIR, SSS, PhilHealth, or Pag-IBIG computations, bank or lender statements, or legal and tax advice. Always rely on your employer's official payroll records, lender contracts, and government contribution tables."
+    ),
+    LegalClause(
+        heading = "User-entered figures and alerts",
+        body = "All displayed amounts depend on the rates, schedules, breaks, categories, interest terms, and payment dates you enter. Android battery optimization may delay background notifications, so always double-check important payment due dates independently."
     )
 )
 
@@ -195,9 +219,9 @@ fun LegalInfoBottomSheet(
             val showTopFade by remember(legalScrollState) {
                 derivedStateOf { legalScrollState.value > 0 }
             }
-            val topFadeAlpha by animateFloatAsState(
+            val topFadeAlphaState = animateFloatAsState(
                 targetValue = if (showTopFade) 1f else 0f,
-                animationSpec = tween(durationMillis = 160),
+                animationSpec = tween(durationMillis = 220, easing = ShiftlyMotion.FluidEasing),
                 label = "legalTopFadeAlpha"
             )
             Box(
@@ -214,6 +238,19 @@ fun LegalInfoBottomSheet(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Text(
+                        text = LEGAL_LAST_UPDATED,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textMuted,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 600.dp)
+                            .padding(horizontal = 4.dp)
+                    )
                     clauses.forEach { clause ->
                         Column(
                             modifier = Modifier
@@ -256,7 +293,7 @@ fun LegalInfoBottomSheet(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .height(22.dp)
-                        .graphicsLayer { alpha = topFadeAlpha }
+                        .graphicsLayer { alpha = topFadeAlphaState.value }
                         .background(
                             brush = Brush.verticalGradient(
                                 colors = listOf(colors.background, Color.Transparent)
@@ -389,51 +426,17 @@ fun FeedbackBottomSheet(
                         ),
                         color = colors.textSecondary
                     )
-                    // Segmented toggle matching shared corner radius
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(colors.inputSurface, RoundedCornerShape(14.dp))
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        FEEDBACK_TYPE_OPTIONS.forEach { option ->
-                            val isSelected = selectedType == option
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        color = if (isSelected) colors.azurePrimary else Color.Transparent,
-                                        shape = RoundedCornerShape(10.dp)
-                                    )
-                                    .shiftlyPressClickable(role = Role.RadioButton) {
-                                        if (!isSelected) {
-                                            haptics.lightTick()
-                                            selectedType = option
-                                        }
-                                    }
-                                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                                    .semantics { selected = isSelected },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = option,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                        fontSize = 13.sp
-                                    ),
-                                    color = if (isSelected) colors.onAccent else colors.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
+                    // Silky sliding segmented toggle matching app-wide controls
+                    ShiftlySlidingSegmentedControl(
+                        options = FEEDBACK_TYPE_OPTIONS,
+                        selectedOption = selectedType,
+                        labelProvider = { it },
+                        onSelect = { selectedType = it },
+                        height = 46.dp,
+                        withOutline = false,
+                        fontSize = 13.sp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 FeedbackInsetTextField(

@@ -209,17 +209,15 @@ fun Modifier.oledFlatSurface(
 internal fun Modifier.iconTapScale(interactionSource: MutableInteractionSource): Modifier {
     val reduceMotion = rememberReduceMotionEnabled()
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    val scaleState = animateFloatAsState(
         targetValue = if (!reduceMotion && pressed) ShiftlyMotion.PRESS_SCALE else 1f,
-        animationSpec = spring(
-            dampingRatio = 0.72f,
-            stiffness = 620f
-        ),
+        animationSpec = ShiftlyMotion.tactilePressSpring(),
         label = "iconTapScale"
     )
     return this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+        val s = scaleState.value
+        scaleX = s
+        scaleY = s
     }
 }
 
@@ -461,7 +459,7 @@ fun HomeCashFlowHeroCard(
                     shape = CashFlowHeroShape,
                     backgroundColor = colors.card
                 )
-                .animateContentSize(tween(200, easing = FastOutSlowInEasing))
+                .animateContentSize(ShiftlyMotion.sizeSpring(rememberReduceMotionEnabled()))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -469,7 +467,7 @@ fun HomeCashFlowHeroCard(
                 if (!hasAnyMovement) {
                     ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
                         Text(
-                            text = if (hidden) "$currency •••••" else "${currency}0",
+                            text = if (hidden) "$currency ×××××" else "${currency}0",
                             style = MaterialTheme.typography.displayMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
@@ -498,7 +496,7 @@ fun HomeCashFlowHeroCard(
                 } else {
                     ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
                         Text(
-                            text = if (hidden) "$currency •••••" else formatHomeCurrency(currency, animatedNetCashFlow),
+                            text = if (hidden) "$currency ×××××" else formatHomeCurrency(currency, animatedNetCashFlow),
                             style = MaterialTheme.typography.displayMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
@@ -548,7 +546,7 @@ fun HomeCashFlowHeroCard(
                             Text(
                                 text = when {
                                     !hasGain -> "—"
-                                    hidden -> "$currency ••••"
+                                    hidden -> "$currency ××××"
                                     else -> formatHomeCurrency(
                                         symbol = currency,
                                         amount = animatedGain,
@@ -588,7 +586,7 @@ fun HomeCashFlowHeroCard(
                             Text(
                                 text = when {
                                     !hasLoss -> "—"
-                                    hidden -> "$currency ••••"
+                                    hidden -> "$currency ××××"
                                     else -> formatHomeCurrency(
                                         symbol = currency,
                                         amount = animatedLoss,
@@ -683,7 +681,7 @@ fun HomePayAndLoansRow(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = if (balancesHidden) {
-                        "$currencySymbol ••••"
+                        "$currencySymbol ××××"
                     } else {
                         formatHomeCurrency(currencySymbol, cutoffSummary.totalEarnings)
                     },
@@ -775,7 +773,7 @@ fun HomePayAndLoansRow(
                     )
                     Text(
                         text = if (balancesHidden) {
-                            "$currencySymbol •••/mo"
+                            "$currencySymbol ×××/mo"
                         } else {
                             "${formatHomeCurrency(currencySymbol, monthly)}/mo"
                         },
@@ -930,7 +928,7 @@ fun HomeRemindersCard(
                     ) {
                         Text(
                             text = if (balancesHidden) {
-                                "$currencySymbol •••"
+                                "$currencySymbol ×××"
                             } else {
                                 formatHomeCurrency(currencySymbol, dueSoonBill.amount)
                             },
@@ -1059,7 +1057,7 @@ fun HomeLiveActionStrip(
         )
         Text(
             text = if (balancesHidden) {
-                "$currencySymbol ••• · Pay"
+                "$currencySymbol ××× · Pay"
             } else {
                 "${formatHomeCurrency(currencySymbol, bill.amount)} · Pay"
             },
@@ -1111,7 +1109,7 @@ fun HomeAttentionStrip(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .animateContentSize(tween(200, easing = FastOutSlowInEasing))
+                .animateContentSize(ShiftlyMotion.sizeSpring(rememberReduceMotionEnabled()))
         ) {
             Row(
                 modifier = Modifier

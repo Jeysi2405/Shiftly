@@ -99,7 +99,11 @@ class RecurringBillsViewModel(
 
         val unpaid = items.filter { !it.isPaidThisMonth }.sortedBy { it.entity.dueDayOfMonth }
         val paid = items.filter { it.isPaidThisMonth }.sortedBy { it.entity.dueDayOfMonth }
+        val hiddenLower = ExpenseCategoryCatalog.sanitizeHiddenDefaultCategories(settings.hiddenDefaultExpenseCategories)
+            .map { it.lowercase() }
+            .toSet()
         val baseBillCategories = listOf("Bills", "Rent", "Utilities", "Subscriptions", "Internet", "Food", "Transport")
+            .filterNot { it.lowercase() in hiddenLower }
         val mergedCategories = (baseBillCategories + ExpenseCategoryCatalog.sanitizeCustomCategories(settings.customExpenseCategories))
             .distinctBy { it.lowercase() } + "Other"
 

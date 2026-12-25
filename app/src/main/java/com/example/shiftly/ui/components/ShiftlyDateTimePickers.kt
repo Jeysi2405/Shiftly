@@ -387,10 +387,16 @@ fun ShiftlyDatePickerDialog(
         AnimatedContent(
             targetState = pickerMode,
             transitionSpec = {
-                val enterMs = if (reduceMotion) 0 else 150
-                val exitMs = if (reduceMotion) 0 else 120
-                fadeIn(animationSpec = tween(durationMillis = enterMs)) togetherWith
-                    fadeOut(animationSpec = tween(durationMillis = exitMs))
+                if (reduceMotion) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                } else {
+                    (fadeIn(tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)) +
+                        androidx.compose.animation.scaleIn(
+                            initialScale = 0.975f,
+                            animationSpec = tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)
+                        )) togetherWith
+                        fadeOut(tween(150, easing = ShiftlyMotion.EmphasizedAccelerate))
+                }
             },
             label = "datePickerModeFade"
         ) { mode ->
@@ -1028,13 +1034,26 @@ fun ShiftlyManualTimeRangeDialog(
         AnimatedContent(
             targetState = isEndStep,
             transitionSpec = {
-                val dur = if (reduceMotion) 0 else 220
-                if (targetState) {
-                    (slideInHorizontally(animationSpec = tween(dur)) { it / 2 } + fadeIn(tween(dur)))
-                        .togetherWith(slideOutHorizontally(animationSpec = tween(dur)) { -it / 2 } + fadeOut(tween(dur / 2)))
+                if (reduceMotion) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                 } else {
-                    (slideInHorizontally(animationSpec = tween(dur)) { -it / 2 } + fadeIn(tween(dur)))
-                        .togetherWith(slideOutHorizontally(animationSpec = tween(dur)) { it / 2 } + fadeOut(tween(dur / 2)))
+                    val slideEnter = ShiftlyMotion.silkySpatialSpring(visibilityThreshold = IntOffset(1, 1))
+                    val slideExit = tween<IntOffset>(190, easing = ShiftlyMotion.EmphasizedAccelerate)
+                    if (targetState) {
+                        (slideInHorizontally(animationSpec = slideEnter) { it / 3 } +
+                            fadeIn(tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)))
+                            .togetherWith(
+                                slideOutHorizontally(animationSpec = slideExit) { -it / 4 } +
+                                    fadeOut(tween(150, easing = ShiftlyMotion.EmphasizedAccelerate))
+                            )
+                    } else {
+                        (slideInHorizontally(animationSpec = slideEnter) { -it / 3 } +
+                            fadeIn(tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)))
+                            .togetherWith(
+                                slideOutHorizontally(animationSpec = slideExit) { it / 4 } +
+                                    fadeOut(tween(150, easing = ShiftlyMotion.EmphasizedAccelerate))
+                            )
+                    }
                 }
             },
             label = "manualTimeRangeSlide"

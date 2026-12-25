@@ -293,11 +293,11 @@ internal fun UnifiedQuickActionBottomSheet(
 
     val walletOptions = remember(allWallets, allBankCards, allExpenses, allLoans, allTransfers) {
         val allPayments = allLoans.flatMap { it.payments }
-        fun netBalanceFor(key: String, startingBalance: Double): Double {
-            val expOut = allExpenses.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
-            val loanOut = allPayments.filter { it.walletName.equals(key, ignoreCase = true) }.sumOf { it.amountPaid.coerceAtLeast(0.0) }
-            val txIn = allTransfers.filter { it.toWallet.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
-            val txOut = allTransfers.filter { it.fromWallet.equals(key, ignoreCase = true) }.sumOf { it.amount.coerceAtLeast(0.0) }
+        fun netBalanceFor(key: String, startingBalance: Double, isCash: Boolean = false): Double {
+            val expOut = allExpenses.filter { WalletBalanceCalculator.matchesAccountKey(it.walletName, key, isCash) }.sumOf { it.amount.coerceAtLeast(0.0) }
+            val loanOut = allPayments.filter { WalletBalanceCalculator.matchesAccountKey(it.walletName, key, isCash) }.sumOf { it.amountPaid.coerceAtLeast(0.0) }
+            val txIn = allTransfers.filter { WalletBalanceCalculator.matchesAccountKey(it.toWallet, key, isCash) }.sumOf { it.amount.coerceAtLeast(0.0) }
+            val txOut = allTransfers.filter { WalletBalanceCalculator.matchesAccountKey(it.fromWallet, key, isCash) }.sumOf { it.amount.coerceAtLeast(0.0) }
             return startingBalance + txIn - expOut - loanOut - txOut
         }
 
@@ -310,7 +310,7 @@ internal fun UnifiedQuickActionBottomSheet(
                 QuickAddWalletOption(
                     key = fallbackName,
                     displayName = fallbackName,
-                    balance = netBalanceFor(fallbackName, 0.0),
+                    balance = netBalanceFor(fallbackName, 0.0, isCash = true),
                     isCard = false
                 )
             )
@@ -318,11 +318,12 @@ internal fun UnifiedQuickActionBottomSheet(
         } else {
             allWallets.forEach { w ->
                 val cleanName = w.name.trim().ifBlank { "Cash In Hand" }
+                val isCash = WalletBalanceCalculator.isCashInHandWallet(w)
                 list.add(
                     QuickAddWalletOption(
                         key = cleanName,
                         displayName = cleanName,
-                        balance = netBalanceFor(cleanName, w.initialBalance),
+                        balance = netBalanceFor(cleanName, w.initialBalance, isCash = isCash),
                         isCard = false
                     )
                 )
@@ -334,7 +335,7 @@ internal fun UnifiedQuickActionBottomSheet(
             val baseName = card.bankName.trim().ifBlank { "Bank Card" }
             val last4 = card.last4.trim().takeLast(4)
             val candidateKey = if (usedKeys.contains(baseName.lowercase(Locale.ROOT)) && last4.isNotEmpty()) {
-                "$baseName ••$last4"
+                "$baseName ××$last4"
             } else {
                 baseName
             }
@@ -382,9 +383,9 @@ internal fun UnifiedQuickActionBottomSheet(
             LaunchedEffect(selectedTab) {
                 hasChildPickerOpen = false
             }
-            val dragHandleAlpha by animateFloatAsState(
+            val dragHandleAlphaState = animateFloatAsState(
                 targetValue = if (hasChildPickerOpen) 0f else 1f,
-                animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
+                animationSpec = tween(durationMillis = 200, easing = ShiftlyMotion.FluidEasing),
                 label = "quickActionDragHandleAlpha"
             )
             Column(
@@ -404,8 +405,9 @@ internal fun UnifiedQuickActionBottomSheet(
                     Box(
                         modifier = Modifier
                             .size(width = 36.dp, height = 4.dp)
+                            .graphicsLayer { alpha = dragHandleAlphaState.value }
                             .clip(CircleShape)
-                            .background(colors.dragHandle.copy(alpha = colors.dragHandle.alpha * dragHandleAlpha))
+                            .background(colors.dragHandle)
                     )
                 }
 
@@ -418,10 +420,7 @@ internal fun UnifiedQuickActionBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .animateContentSize(
-                            animationSpec = tween(
-                                durationMillis = if (reduceMotion) 0 else 180,
-                                easing = FastOutSlowInEasing
-                            )
+                            animationSpec = ShiftlyMotion.sizeSpring(reduceMotion)
                         )
                         .verticalScroll(rememberScrollState())
                 ) {
@@ -433,19 +432,21 @@ internal fun UnifiedQuickActionBottomSheet(
                                     .using(SizeTransform(clip = false))
                             } else {
                                 val movingForward = targetState.ordinal >= initialState.ordinal
-                                val slideSpec = tween<IntOffset>(
-                                    durationMillis = ShiftlyMotion.TAB_SWITCH_DURATION_MS,
-                                    easing = FastOutSlowInEasing
-                                )
                                 val enter = fadeIn(
-                                    tween(ShiftlyMotion.TAB_SWITCH_DURATION_MS, easing = FastOutSlowInEasing)
-                                ) + slideInHorizontally(slideSpec) { fullWidth ->
-                                    if (movingForward) fullWidth / 14 else -fullWidth / 14
+                                    tween(ShiftlyMotion.TAB_SWITCH_DURATION_MS, easing = ShiftlyMotion.EmphasizedDecelerate)
+                                ) + slideInHorizontally(
+                                    animationSpec = ShiftlyMotion.silkySpatialSpring(
+                                        visibilityThreshold = IntOffset(1, 1)
+                                    )
+                                ) { fullWidth ->
+                                    if (movingForward) fullWidth / 12 else -fullWidth / 12
                                 }
                                 val exit = fadeOut(
-                                    tween(ShiftlyMotion.TAB_EXIT_DURATION_MS, easing = FastOutSlowInEasing)
-                                ) + slideOutHorizontally(slideSpec) { fullWidth ->
-                                    if (movingForward) -fullWidth / 18 else fullWidth / 18
+                                    tween(ShiftlyMotion.TAB_EXIT_DURATION_MS, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                ) + slideOutHorizontally(
+                                    animationSpec = tween(ShiftlyMotion.TAB_EXIT_DURATION_MS, easing = ShiftlyMotion.EmphasizedAccelerate)
+                                ) { fullWidth ->
+                                    if (movingForward) -fullWidth / 16 else fullWidth / 16
                                 }
                                 (enter togetherWith exit).using(SizeTransform(clip = false))
                             }
@@ -605,19 +606,22 @@ private fun QuickActionSegmentedSwitcher(
             .selectableGroup()
     ) {
         val slotWidth = maxWidth / tabs.size
-        val thumbOffsetX by animateDpAsState(
-            targetValue = slotWidth * selectedIndex,
-            animationSpec = tween(
-                durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
-                easing = FastOutSlowInEasing
-            ),
-            label = "quickSegmentedThumbOffset"
+        val density = LocalDensity.current
+        val targetOffsetPx = with(density) { (slotWidth * selectedIndex).toPx() }
+        val thumbOffsetPxState = animateFloatAsState(
+            targetValue = targetOffsetPx,
+            animationSpec = if (reduceMotion) {
+                tween(0)
+            } else {
+                ShiftlyMotion.snappyControlSpring()
+            },
+            label = "quickSegmentedThumbOffsetPx"
         )
 
-        // Sliding active thumb matching shared flat control corners
+        // GPU-translated silky spring thumb matching shared flat control corners
         Box(
             modifier = Modifier
-                .offset(x = thumbOffsetX)
+                .graphicsLayer { translationX = thumbOffsetPxState.value }
                 .width(slotWidth)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(9.dp))
@@ -633,10 +637,7 @@ private fun QuickActionSegmentedSwitcher(
                 val interactionSource = remember { MutableInteractionSource() }
                 val contentColor by animateColorAsState(
                     targetValue = if (isSelected) colors.onAccent else colors.textSecondary,
-                    animationSpec = tween(
-                        durationMillis = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS,
-                        easing = FastOutSlowInEasing
-                    ),
+                    animationSpec = ShiftlyMotion.colorTween(reduceMotion, ShiftlyMotion.TAB_SWITCH_DURATION_MS),
                     label = "quickSwitcherContent"
                 )
 
@@ -706,17 +707,17 @@ internal fun QuickAddSelectChip(
     val reduceMotion = rememberReduceMotionEnabled()
     val containerColor by animateColorAsState(
         targetValue = if (selected) colors.azurePrimary else colors.inputSurface,
-        animationSpec = tween(if (reduceMotion) 0 else 160),
+        animationSpec = ShiftlyMotion.colorTween(reduceMotion),
         label = "quickAddChipBg"
     )
     val contentColor by animateColorAsState(
         targetValue = if (selected) colors.onAccent else colors.textPrimary,
-        animationSpec = tween(if (reduceMotion) 0 else 160),
+        animationSpec = ShiftlyMotion.colorTween(reduceMotion),
         label = "quickAddChipText"
     )
     val iconColor by animateColorAsState(
         targetValue = if (selected) colors.onAccent else colors.textSecondary,
-        animationSpec = tween(if (reduceMotion) 0 else 160),
+        animationSpec = ShiftlyMotion.colorTween(reduceMotion),
         label = "quickAddChipIcon"
     )
     val subColor = if (selected) colors.onAccent.copy(alpha = 0.82f) else colors.textSecondary
@@ -1234,7 +1235,11 @@ private fun QuickExpenseFormContent(
                 }
             }
 
-            AnimatedVisibility(visible = showNewCategoryInput && onAddCustomCategory != null) {
+            AnimatedVisibility(
+                visible = showNewCategoryInput && onAddCustomCategory != null,
+                enter = ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
+                exit = ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
+            ) {
                 val cleanDraft = newCategoryDraft.trim().replace(Regex("\\s+"), " ").take(24)
                 val canAddCat = cleanDraft.isNotEmpty() &&
                     categoryOptions.none { it.equals(cleanDraft, ignoreCase = true) }
@@ -1396,8 +1401,8 @@ private fun QuickExpenseFormContent(
 
             AnimatedVisibility(
                 visible = showReceiptActions && receiptThumbRequest == null,
-                enter = fadeIn(tween(150)) + expandVertically(tween(180)),
-                exit = fadeOut(tween(120)) + shrinkVertically(tween(150))
+                enter = ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
+                exit = ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),

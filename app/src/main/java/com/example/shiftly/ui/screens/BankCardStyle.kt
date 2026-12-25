@@ -269,7 +269,7 @@ internal fun BankCardPreviewFace(
     val contentColor = style.contentColor()
     val secondaryColor = style.secondaryContentColor()
     val displayBank = bankName.trim().ifBlank { "Bank or wallet" }
-    val displayLast4 = last4.trim().takeLast(4).ifBlank { "••••" }
+    val displayLast4 = last4.trim().takeLast(4).ifBlank { "××××" }
 
     Box(
         modifier = modifier
@@ -339,7 +339,7 @@ internal fun BankCardPreviewFace(
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "•••• $displayLast4",
+                    text = "×××× $displayLast4",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,

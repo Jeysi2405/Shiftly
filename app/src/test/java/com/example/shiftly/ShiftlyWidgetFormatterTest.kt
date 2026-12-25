@@ -13,7 +13,7 @@ class ShiftlyWidgetFormatterTest {
         assertEquals("-₱350.25", ShiftlyWidgetFormatter.formatAmount("₱", -350.25, hidden = false, locale = Locale.US))
         assertEquals("₱0.00", ShiftlyWidgetFormatter.formatAmount("₱", -0.001, hidden = false, locale = Locale.US))
         assertEquals("$0.00", ShiftlyWidgetFormatter.formatAmount("$", Double.NaN, hidden = false, locale = Locale.US))
-        assertEquals("•••••", ShiftlyWidgetFormatter.formatAmount("₱", 9999.0, hidden = true, locale = Locale.US))
+        assertEquals("×××××", ShiftlyWidgetFormatter.formatAmount("₱", 9999.0, hidden = true, locale = Locale.US))
     }
 
     @Test
@@ -33,14 +33,14 @@ class ShiftlyWidgetFormatterTest {
             currencySymbol = "₱",
             totalBalance = 5200.0,
             accountCount = 3,
-            cutoffLabel = "1st Cutoff • Dec 1–15",
+            cutoffLabel = "1st Cutoff × Dec 1–15",
             cutoffEarnings = 8450.75,
             shiftDaysCount = 5,
             totalHours = 40.0,
             balancesHidden = false,
             locale = Locale.US
         )
-        assertEquals("1st Cutoff • Dec 1–15", visible.cutoffLabel)
+        assertEquals("1st Cutoff × Dec 1–15", visible.cutoffLabel)
         assertEquals("₱5,200.00", visible.balanceText)
         assertEquals("3 accounts", visible.balanceSubtitle)
         assertEquals("₱8,450.75", visible.cutoffPayText)
@@ -58,7 +58,7 @@ class ShiftlyWidgetFormatterTest {
             locale = Locale.US
         )
         assertEquals("Active cutoff", masked.cutoffLabel)
-        assertEquals("•••••", masked.balanceText)
-        assertEquals("•••••", masked.cutoffPayText)
+        assertEquals("×××××", masked.balanceText)
+        assertEquals("×××××", masked.cutoffPayText)
     }
 }

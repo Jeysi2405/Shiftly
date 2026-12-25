@@ -92,6 +92,6 @@ class WalletBalanceCalculatorTest {
             transfers = emptyList()
         )
 
-        assertEquals(listOf("BDO", "BDO ••1111", "BDO ••1111 #3"), summary.accounts.map { it.key })
+        assertEquals(listOf("BDO", "BDO ××1111", "BDO ××1111 #3"), summary.accounts.map { it.key })
     }
 }

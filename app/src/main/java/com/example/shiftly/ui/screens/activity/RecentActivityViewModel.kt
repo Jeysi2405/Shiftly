@@ -314,7 +314,10 @@ class RecentActivityViewModel(
             selectedMonth = selectedMonth,
             availableYears = availableYears,
             shiftTimePresets = settings.shiftTimePresets,
-            availableExpenseCategories = ExpenseCategoryCatalog.mergedCategories(settings.customExpenseCategories),
+            availableExpenseCategories = ExpenseCategoryCatalog.mergedCategories(
+                customCategories = settings.customExpenseCategories,
+                hiddenDefaultCategories = settings.hiddenDefaultExpenseCategories
+            ),
             loggedEpochDays = loggedDays,
             totalCount = items.size,
             groups = groups

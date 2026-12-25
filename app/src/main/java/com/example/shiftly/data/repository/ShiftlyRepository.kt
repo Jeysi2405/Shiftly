@@ -148,7 +148,8 @@ class ShiftlyRepository(context: Context) {
                         settings = settings,
                         hasLoggedShiftToday = hasLoggedToday,
                         isTimerRunning = false,
-                        hourOfDay = now.hour
+                        hourOfDay = now.hour,
+                        minuteOfHour = now.minute
                     )
                 ) {
                     val copy = ShiftlyNotificationHelper.formatShiftReminderCopy()
@@ -258,12 +259,21 @@ class ShiftlyRepository(context: Context) {
         notifyWidgets()
     }
 
+    suspend fun updateCustomCutoffDays(firstDay: Int, secondDay: Int) = withContext(Dispatchers.IO) {
+        prefs.setCustomCutoffDays(firstDay, secondDay)
+        notifyWidgets()
+    }
+
     suspend fun updateDefaultBreakMinutes(minutes: Int) = withContext(Dispatchers.IO) {
         prefs.setDefaultBreakMinutes(minutes)
     }
 
     suspend fun updateShiftReminderHour(hour24: Int) = withContext(Dispatchers.IO) {
         prefs.setShiftReminderHour(hour24)
+    }
+
+    suspend fun updateShiftReminderTime(hour24: Int, minute: Int) = withContext(Dispatchers.IO) {
+        prefs.setShiftReminderTime(hour24, minute)
     }
 
     suspend fun updateThirteenthMonthBasicPayOnly(basicOnly: Boolean) = withContext(Dispatchers.IO) {
@@ -289,12 +299,47 @@ class ShiftlyRepository(context: Context) {
         true
     }
 
+    suspend fun renameCustomExpenseCategory(oldName: String, newName: String): Boolean = withContext(Dispatchers.IO) {
+        val cleanNew = newName.trim().replace(Regex("\\s+"), " ").take(24)
+        val cleanOld = oldName.trim()
+        if (cleanNew.isEmpty() || cleanOld.isEmpty()) return@withContext false
+        if (com.example.shiftly.utils.ExpenseCategoryCatalog.isDefaultCategory(cleanNew)) return@withContext false
+        val current = settingsSnapshot.first().customExpenseCategories
+        val idx = current.indexOfFirst { it.equals(cleanOld, ignoreCase = true) }
+        if (idx < 0) return@withContext false
+        if (current.withIndex().any { (i, item) -> i != idx && item.equals(cleanNew, ignoreCase = true) }) {
+            return@withContext false
+        }
+        val updated = current.toMutableList().apply { this[idx] = cleanNew }
+        prefs.setCustomExpenseCategories(updated)
+        expenseDao.renameExpenseCategory(oldCategory = cleanOld, newCategory = cleanNew)
+        true
+    }
+
     suspend fun removeCustomExpenseCategory(name: String) = withContext(Dispatchers.IO) {
         val current = settingsSnapshot.first().customExpenseCategories
         val updated = current.filterNot { it.equals(name.trim(), ignoreCase = true) }
         if (updated.size != current.size) {
             prefs.setCustomExpenseCategories(updated)
         }
+    }
+
+    suspend fun toggleDefaultExpenseCategory(name: String) = withContext(Dispatchers.IO) {
+        val clean = name.trim()
+        if (clean.isEmpty() || clean.equals("Other", ignoreCase = true)) return@withContext
+        if (!com.example.shiftly.utils.ExpenseCategoryCatalog.isDefaultCategory(clean)) return@withContext
+        val currentHidden = settingsSnapshot.first().hiddenDefaultExpenseCategories
+        val alreadyHidden = currentHidden.any { it.equals(clean, ignoreCase = true) }
+        val updated = if (alreadyHidden) {
+            currentHidden.filterNot { it.equals(clean, ignoreCase = true) }
+        } else {
+            currentHidden + clean
+        }
+        prefs.setHiddenDefaultExpenseCategories(updated)
+    }
+
+    suspend fun resetDefaultExpenseCategories() = withContext(Dispatchers.IO) {
+        prefs.setHiddenDefaultExpenseCategories(emptyList())
     }
 
     suspend fun getLastDueAlertDay(): Long = withContext(Dispatchers.IO) {

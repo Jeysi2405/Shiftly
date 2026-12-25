@@ -294,8 +294,16 @@ fun ShiftlyBoldSelectorField(
                         AnimatedContent(
                             targetState = Triple(animateValueKey, value, subtitle),
                             transitionSpec = {
-                                (fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 3 }) togetherWith
-                                    (fadeOut(tween(120)) + slideOutVertically(tween(150)) { -it / 3 })
+                                (fadeIn(tween(240, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedDecelerate)) +
+                                    slideInVertically(
+                                        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.silkySpatialSpring(
+                                            visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1)
+                                        )
+                                    ) { it / 3 }) togetherWith
+                                    (fadeOut(tween(150, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedAccelerate)) +
+                                        slideOutVertically(
+                                            animationSpec = tween(170, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedAccelerate)
+                                        ) { -it / 3 })
                             },
                             label = "selectorFieldValueTransition"
                         ) { (_, curValue, curSubtitle) ->

@@ -133,12 +133,23 @@ object BackupCodec {
                         put("shiftTimePresets", JSONArray(PreferenceJsonCodec.encodeShiftTimePresets(s.shiftTimePresets)))
                         put("themeMode", s.themeMode.name)
                         put("cutoffSchedule", s.cutoffSchedule.key)
+                        val (safeFirst, safeSecond) = com.example.shiftly.utils.CutoffCalculator.normalizeCustomDays(
+                            s.customCutoffFirstDay,
+                            s.customCutoffSecondDay
+                        )
+                        put("customCutoffFirstDay", safeFirst)
+                        put("customCutoffSecondDay", safeSecond)
                         put("defaultBreakMinutes", s.defaultBreakMinutes.coerceIn(0, 180))
-                        put("shiftReminderHour", s.shiftReminderHour.coerceIn(6, 22))
+                        put("shiftReminderHour", s.shiftReminderHour.coerceIn(0, 23))
+                        put("shiftReminderMinute", s.shiftReminderMinute.coerceIn(0, 59))
                         put("thirteenthMonthBasicPayOnly", s.thirteenthMonthBasicPayOnly)
                         val customCats = ExpenseCategoryCatalog.sanitizeCustomCategories(s.customExpenseCategories)
                         if (customCats.isNotEmpty()) {
                             put("customExpenseCategories", JSONArray(PreferenceJsonCodec.encodeStringList(customCats)))
+                        }
+                        val hiddenCats = ExpenseCategoryCatalog.sanitizeHiddenDefaultCategories(s.hiddenDefaultExpenseCategories)
+                        if (hiddenCats.isNotEmpty()) {
+                            put("hiddenDefaultExpenseCategories", JSONArray(PreferenceJsonCodec.encodeStringList(hiddenCats)))
                         }
                     }
                 )
@@ -421,11 +432,23 @@ object BackupCodec {
                 ),
                 themeMode = AppThemeMode.fromStored(s.optString("themeMode", AppThemeMode.DARK.name)),
                 cutoffSchedule = CutoffSchedule.fromStored(s.optString("cutoffSchedule", CutoffSchedule.SEMI_MONTHLY_1_15.key)),
+                customCutoffFirstDay = com.example.shiftly.utils.CutoffCalculator.normalizeCustomDays(
+                    s.optInt("customCutoffFirstDay", 15),
+                    s.optInt("customCutoffSecondDay", 31)
+                ).first,
+                customCutoffSecondDay = com.example.shiftly.utils.CutoffCalculator.normalizeCustomDays(
+                    s.optInt("customCutoffFirstDay", 15),
+                    s.optInt("customCutoffSecondDay", 31)
+                ).second,
                 defaultBreakMinutes = s.optInt("defaultBreakMinutes", 0).coerceIn(0, 180),
-                shiftReminderHour = s.optInt("shiftReminderHour", 12).coerceIn(6, 22),
+                shiftReminderHour = s.optInt("shiftReminderHour", 12).coerceIn(0, 23),
+                shiftReminderMinute = s.optInt("shiftReminderMinute", 0).coerceIn(0, 59),
                 thirteenthMonthBasicPayOnly = s.optBoolean("thirteenthMonthBasicPayOnly", true),
                 customExpenseCategories = ExpenseCategoryCatalog.sanitizeCustomCategories(
                     PreferenceJsonCodec.decodeStringList(s.optJSONArray("customExpenseCategories")?.toString())
+                ),
+                hiddenDefaultExpenseCategories = ExpenseCategoryCatalog.sanitizeHiddenDefaultCategories(
+                    PreferenceJsonCodec.decodeStringList(s.optJSONArray("hiddenDefaultExpenseCategories")?.toString())
                 )
             )
         }

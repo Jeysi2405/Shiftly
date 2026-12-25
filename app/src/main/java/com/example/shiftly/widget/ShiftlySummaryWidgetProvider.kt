@@ -68,7 +68,9 @@ class ShiftlySummaryWidgetProvider : AppWidgetProvider() {
             shifts = shifts,
             referenceDate = LocalDate.now(),
             locale = Locale.getDefault(),
-            schedule = settings.cutoffSchedule
+            schedule = settings.cutoffSchedule,
+            customFirstDay = settings.customCutoffFirstDay,
+            customSecondDay = settings.customCutoffSecondDay
         )
 
         return ShiftlyWidgetFormatter.buildSnapshot(

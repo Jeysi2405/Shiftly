@@ -369,6 +369,7 @@ fun DutiesScreenContent(
     var isHistoryExpanded by rememberSaveable { mutableStateOf(false) }
     val historyChevronRotation by animateFloatAsState(
         targetValue = if (isHistoryExpanded) 180f else 0f,
+        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.snappyControlSpring(),
         label = "historyChevronRotation"
     )
 
@@ -527,7 +528,11 @@ fun DutiesScreenContent(
                     item(key = "sheet_empty", contentType = "sheet_empty") {
                         Box(
                             modifier = Modifier
-                                .animateItem()
+                                .animateItem(
+                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                            )
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
                         ) {
@@ -542,7 +547,11 @@ fun DutiesScreenContent(
                     ) { idx, shift ->
                         Box(
                             modifier = Modifier
-                                .animateItem()
+                                .animateItem(
+                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                            )
                                 .fillMaxWidth()
                                 .padding(
                                     start = 16.dp,

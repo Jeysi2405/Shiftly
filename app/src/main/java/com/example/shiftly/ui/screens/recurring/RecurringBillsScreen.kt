@@ -259,7 +259,15 @@ fun RecurringBillsScreenContent(
             } else {
                 if (state.unpaidBills.isNotEmpty()) {
                     item(key = "unpaid_section", contentType = "bill_group") {
-                        Box(modifier = Modifier.animateItem().fillMaxWidth()) {
+                        Box(
+    modifier = Modifier
+        .animateItem(
+            fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+            placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+            fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+        )
+        .fillMaxWidth()
+) {
                             RecurringBillsGroupSection(
                                 header = "Due this month",
                                 items = state.unpaidBills,
@@ -274,7 +282,15 @@ fun RecurringBillsScreenContent(
 
                 if (state.paidBills.isNotEmpty()) {
                     item(key = "paid_section", contentType = "bill_group") {
-                        Box(modifier = Modifier.animateItem().fillMaxWidth()) {
+                        Box(
+    modifier = Modifier
+        .animateItem(
+            fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+            placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+            fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+        )
+        .fillMaxWidth()
+) {
                             RecurringBillsGroupSection(
                                 header = "Paid this month",
                                 items = state.paidBills,

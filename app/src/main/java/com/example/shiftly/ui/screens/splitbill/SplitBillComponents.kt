@@ -166,7 +166,7 @@ fun SplitBillSummaryCard(
         ) {
             Text(
                 text = if (balancesHidden) {
-                    "$cleanSymbol ••••"
+                    "$cleanSymbol ××××"
                 } else {
                     formatHomeCurrency(cleanSymbol, totalPendingAmount)
                 },
@@ -207,7 +207,7 @@ fun formatSplitBillShareText(
                 p.personLabel
             }
             val status = if (p.hasPaid) "Paid" else "Unpaid"
-            appendLine("• $name: ${formatHomeCurrency(cleanSymbol, p.amountOwed)} ($status)")
+            appendLine("× $name: ${formatHomeCurrency(cleanSymbol, p.amountOwed)} ($status)")
         }
     }.trim()
 }
@@ -393,12 +393,12 @@ fun NewSplitBillSheetContent(
                     val chipShape = RoundedCornerShape(10.dp)
                     val chipBg by animateColorAsState(
                         targetValue = if (isMatched) colors.azurePrimary else flatFill,
-                        animationSpec = tween(if (reduceMotion) 0 else 160),
+                        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
                         label = "splitPresetBg"
                     )
                     val chipText by animateColorAsState(
                         targetValue = if (isMatched) colors.onAccent else colors.textPrimary,
-                        animationSpec = tween(if (reduceMotion) 0 else 160),
+                        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
                         label = "splitPresetText"
                     )
                     Box(
@@ -1042,7 +1042,7 @@ fun SplitBillLogItemCard(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
-    val maskedText = "$cleanSymbol ••••"
+    val maskedText = "$cleanSymbol ××××"
     val bill = item.bill
     val participants = item.participants
     val summary = remember(participants) {
@@ -1063,7 +1063,11 @@ fun SplitBillLogItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .shiftlyCard(shape = ShiftlyShapes.Card)
-            .animateContentSize(tween(200, easing = FastOutSlowInEasing))
+            .animateContentSize(
+                com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(
+                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                )
+            )
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

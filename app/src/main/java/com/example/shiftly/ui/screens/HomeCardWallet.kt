@@ -52,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -104,6 +105,7 @@ import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.utils.ShiftlyFormatters
@@ -139,7 +141,7 @@ enum class BankCardTheme(
 private val BankCardShape = ShiftlyShapes.Card
 private val CompactCardHeight = 128.dp
 private val StackPeekOffset = 9.dp
-private const val MASKED_BALANCE = "•••••"
+private const val MASKED_BALANCE = "×××××"
 
 private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
     is ComponentActivity -> this
@@ -482,9 +484,9 @@ fun HomeStackedCardWallet(
             val animatedReleaseOffsetY by animateFloatAsState(
                 targetValue = if (isDragging) dragOffsetY else 0f,
                 animationSpec = if (isDragging) {
-                    spring(dampingRatio = 1f, stiffness = 1800f)
+                    spring(dampingRatio = 1f, stiffness = 2000f)
                 } else {
-                    spring(dampingRatio = 0.78f, stiffness = 460f)
+                    ShiftlyMotion.silkySpatialSpring()
                 },
                 label = "cardSwipeOffsetY"
             )
@@ -544,13 +546,13 @@ fun HomeStackedCardWallet(
                         val targetBaseOffsetY = StackPeekOffset * (visibleCount - 1 - depth)
                         val animatedBaseOffsetY by animateDpAsState(
                             targetValue = targetBaseOffsetY,
-                            animationSpec = spring(dampingRatio = 0.8f, stiffness = 420f),
+                            animationSpec = ShiftlyMotion.silkySpatialSpring(),
                             label = "cardStackOffset"
                         )
                         val targetScale = 1f - (depth * 0.045f)
                         val animatedBaseScale by animateFloatAsState(
                             targetValue = targetScale,
-                            animationSpec = spring(dampingRatio = 0.8f, stiffness = 420f),
+                            animationSpec = ShiftlyMotion.silkySpatialSpring(),
                             label = "cardStackScale"
                         )
 
@@ -762,7 +764,7 @@ private fun FlippableBankCard(
     val density = LocalDensity.current.density
     val rotation by animateFloatAsState(
         targetValue = if (isFlipped) 180f else 0f,
-        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+        animationSpec = spring(dampingRatio = 0.88f, stiffness = 240f),
         label = "cardFlipRotation"
     )
     val showBack = rotation > 90f
@@ -858,7 +860,7 @@ private fun FlippableBankCard(
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "•••• ${card.last4.ifBlank { "****" }}",
+                        text = "×××× ${card.last4.ifBlank { "****" }}",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontWeight = FontWeight.Medium,
@@ -1338,7 +1340,7 @@ internal fun AddEditBankCardSheet(
                                     value = cardNumberDigits,
                                     onValueChange = { cardNumberDigits = CardCrypto.digitsOnly(it).take(19) },
                                     placeholder = if (existingCard != null && existingCard.last4.isNotBlank()) {
-                                        "Keep •••• ${existingCard.last4}"
+                                        "Keep ×××× ${existingCard.last4}"
                                     } else {
                                         "0000 0000 0000 0000"
                                     },
@@ -1391,9 +1393,9 @@ internal fun AddEditBankCardSheet(
                                         value = cvv,
                                         onValueChange = { cvv = CardCrypto.digitsOnly(it).take(4) },
                                         placeholder = if (existingCard != null && existingCard.encryptedCvv.isNotBlank()) {
-                                            "Keep •••"
+                                            "Keep ×××"
                                         } else {
-                                            "•••"
+                                            "×××"
                                         },
                                         tabularNumbers = true,
                                         visualTransformation = if (cvvVisible) {
@@ -1817,14 +1819,42 @@ internal fun CardVaultPinSheet(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            val pinShakeX = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(errorText) {
+                if (errorText != null) {
+                    pinShakeX.snapTo(0f)
+                    pinShakeX.animateTo(-14f, tween(55, easing = ShiftlyMotion.FluidEasing))
+                    pinShakeX.animateTo(12f, tween(60, easing = ShiftlyMotion.FluidEasing))
+                    pinShakeX.animateTo(-7f, tween(55, easing = ShiftlyMotion.FluidEasing))
+                    pinShakeX.animateTo(0f, ShiftlyMotion.fluidSpring())
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.graphicsLayer { translationX = pinShakeX.value }
+            ) {
                 repeat(4) { index ->
                     val filled = index < enteredPin.length
+                    val dotScaleState = animateFloatAsState(
+                        targetValue = if (filled) 1.18f else 1f,
+                        animationSpec = ShiftlyMotion.snappyControlSpring(),
+                        label = "pinDotScale_$index"
+                    )
+                    val dotColor by androidx.compose.animation.animateColorAsState(
+                        targetValue = if (filled) colors.azureAccent else colors.progressTrack,
+                        animationSpec = ShiftlyMotion.colorTween(),
+                        label = "pinDotColor_$index"
+                    )
                     Box(
                         modifier = Modifier
                             .size(14.dp)
+                            .graphicsLayer {
+                                val s = dotScaleState.value
+                                scaleX = s
+                                scaleY = s
+                            }
                             .clip(CircleShape)
-                            .background(if (filled) colors.azureAccent else colors.progressTrack)
+                            .background(dotColor)
                     )
                 }
             }

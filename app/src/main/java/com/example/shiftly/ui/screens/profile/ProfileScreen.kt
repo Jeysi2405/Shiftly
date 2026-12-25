@@ -74,6 +74,7 @@ import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.utils.BackupFreshnessHelper
+import com.example.shiftly.utils.CutoffCalculator
 import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.workers.ShiftlyDailyWorker
 import java.io.File
@@ -119,38 +120,11 @@ private val CURRENCY_OPTIONS = listOf(
     SettingsPickerOption("₩", "₩ · South Korean Won", "KRW")
 )
 
-private val DEFAULT_BREAK_OPTIONS = listOf(
-    SettingsPickerOption(0, "None", "No automatic meal break deduction"),
-    SettingsPickerOption(30, "30 min unpaid", "Deduct 30 minutes per shift"),
-    SettingsPickerOption(45, "45 min unpaid", "Deduct 45 minutes per shift"),
-    SettingsPickerOption(60, "60 min unpaid", "Deduct 1 hour per shift")
-)
-
-private val REMINDER_HOUR_OPTIONS = listOf(
-    SettingsPickerOption(8, "8:00 AM"),
-    SettingsPickerOption(10, "10:00 AM"),
-    SettingsPickerOption(12, "12:00 PM"),
-    SettingsPickerOption(14, "2:00 PM"),
-    SettingsPickerOption(17, "5:00 PM"),
-    SettingsPickerOption(19, "7:00 PM"),
-    SettingsPickerOption(20, "8:00 PM"),
-    SettingsPickerOption(21, "9:00 PM")
-)
-
-private fun formatReminderHour(hour24: Int): String {
-    val normalized = hour24.coerceIn(0, 23)
-    val amPm = if (normalized >= 12) "PM" else "AM"
-    val h12 = when {
-        normalized == 0 -> 12
-        normalized > 12 -> normalized - 12
-        else -> normalized
-    }
-    return "$h12:00 $amPm"
-}
-
-private fun formatBreakOption(minutes: Int): String = when {
-    minutes <= 0 -> "None"
-    else -> "$minutes min unpaid"
+private fun formatCategoriesSummary(customCount: Int, hiddenCount: Int): String = when {
+    customCount == 0 && hiddenCount == 0 -> "Default categories"
+    customCount > 0 && hiddenCount == 0 -> "$customCount custom added"
+    customCount == 0 && hiddenCount > 0 -> "$hiddenCount hidden"
+    else -> "$customCount custom · $hiddenCount hidden"
 }
 
 private fun formatCurrencyOption(symbol: String): String {
@@ -548,45 +522,46 @@ fun ProfileScreen(
         }
 
         ActiveSettingsSheet.CUTOFF_SCHEDULE -> {
-            SettingsOptionPickerSheet(
-                title = "Cutoff schedule",
-                options = CutoffSchedule.entries.map { schedule ->
-                    SettingsPickerOption(
-                        value = schedule,
-                        title = schedule.label,
-                        subtitle = schedule.subtitle
-                    )
-                },
-                selectedValue = state.cutoffSchedule,
-                onSelect = { schedule ->
+            SettingsCutoffScheduleSheet(
+                selectedSchedule = state.cutoffSchedule,
+                customFirstDay = state.customCutoffFirstDay,
+                customSecondDay = state.customCutoffSecondDay,
+                onSelectPreset = { schedule ->
                     viewModel.setCutoffSchedule(schedule)
                     onShowMessage("Cutoff schedule set to ${schedule.label}")
+                },
+                onSaveCustomDays = { firstDay, secondDay ->
+                    viewModel.setCustomCutoffDays(firstDay, secondDay)
+                    val summary = CutoffCalculator.formatScheduleSummary(
+                        CutoffSchedule.CUSTOM,
+                        firstDay,
+                        secondDay
+                    )
+                    onShowMessage("Cutoff schedule set to $summary")
                 },
                 onDismiss = { activeSheet = null }
             )
         }
 
         ActiveSettingsSheet.DEFAULT_BREAK -> {
-            SettingsOptionPickerSheet(
-                title = "Default meal break",
-                options = DEFAULT_BREAK_OPTIONS,
-                selectedValue = state.defaultBreakMinutes,
-                onSelect = { minutes ->
+            SettingsDefaultBreakSheet(
+                currentMinutes = state.defaultBreakMinutes,
+                onSave = { minutes ->
                     viewModel.setDefaultBreakMinutes(minutes)
-                    onShowMessage("Default meal break updated")
+                    onShowMessage("Default meal break set to ${formatBreakDurationLabel(minutes)}")
                 },
                 onDismiss = { activeSheet = null }
             )
         }
 
         ActiveSettingsSheet.SHIFT_REMINDER_TIME -> {
-            SettingsOptionPickerSheet(
-                title = "Shift reminder time",
-                options = REMINDER_HOUR_OPTIONS,
-                selectedValue = state.shiftReminderHour,
-                onSelect = { hour24 ->
-                    viewModel.setShiftReminderHour(hour24)
-                    onShowMessage("Shift reminder set to ${formatReminderHour(hour24)}")
+            SettingsShiftReminderTimeSheet(
+                currentHour24 = state.shiftReminderHour,
+                currentMinute = state.shiftReminderMinute,
+                notificationsEnabled = state.notificationsEnabled,
+                onSave = { hour24, minute ->
+                    viewModel.setShiftReminderTime(hour24, minute)
+                    onShowMessage("Shift reminder set to ${formatReminderTime(hour24, minute)}")
                 },
                 onDismiss = { activeSheet = null }
             )
@@ -595,14 +570,27 @@ fun ProfileScreen(
         ActiveSettingsSheet.CUSTOM_CATEGORIES -> {
             SettingsCustomCategoriesSheet(
                 customCategories = state.customExpenseCategories,
+                hiddenDefaultCategories = state.hiddenDefaultExpenseCategories,
                 onAddCategory = { name ->
                     viewModel.addCustomExpenseCategory(name) { added ->
                         if (added) onShowMessage("Added category \"$name\"")
                     }
                 },
+                onRenameCategory = { oldName, newName ->
+                    viewModel.renameCustomExpenseCategory(oldName, newName) { renamed ->
+                        if (renamed) onShowMessage("Renamed category to \"$newName\"")
+                    }
+                },
                 onRemoveCategory = { name ->
                     viewModel.removeCustomExpenseCategory(name)
                     onShowMessage("Removed category \"$name\"")
+                },
+                onToggleDefaultCategory = { name ->
+                    viewModel.toggleDefaultExpenseCategory(name)
+                },
+                onResetDefaultCategories = {
+                    viewModel.resetDefaultExpenseCategories()
+                    onShowMessage("All built-in categories shown")
                 },
                 onDismiss = { activeSheet = null }
             )
@@ -730,15 +718,17 @@ private fun SettingsScreenContent(
                                     onCheckedChange = onToggleAllNotifications,
                                     onRowClick = { onToggleAllNotifications(!state.notificationsEnabled) }
                                 )
-                                if (state.notificationsEnabled) {
-                                    SettingsGroupDivider()
-                                    ProfilePitchBlackRow(
-                                        icon = PhosphorIcons.AccessTime,
-                                        title = "Shift reminder time",
-                                        subtitle = formatReminderHour(state.shiftReminderHour),
-                                        onClick = { onOpenSheet(ActiveSettingsSheet.SHIFT_REMINDER_TIME) }
-                                    )
-                                }
+                                SettingsGroupDivider()
+                                ProfilePitchBlackRow(
+                                    icon = PhosphorIcons.AccessTime,
+                                    title = "Shift reminder time",
+                                    subtitle = if (state.notificationsEnabled) {
+                                        formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)
+                                    } else {
+                                        "${formatReminderTime(state.shiftReminderHour, state.shiftReminderMinute)} · Notifications off"
+                                    },
+                                    onClick = { onOpenSheet(ActiveSettingsSheet.SHIFT_REMINDER_TIME) }
+                                )
                                 SettingsGroupDivider()
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.AccountBalanceWallet,
@@ -750,11 +740,10 @@ private fun SettingsScreenContent(
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.ReceiptLong,
                                     title = "Expense categories",
-                                    subtitle = if (state.customExpenseCategories.isEmpty()) {
-                                        "Default categories"
-                                    } else {
-                                        "${state.customExpenseCategories.size} custom added"
-                                    },
+                                    subtitle = formatCategoriesSummary(
+                                        customCount = state.customExpenseCategories.size,
+                                        hiddenCount = state.hiddenDefaultExpenseCategories.size
+                                    ),
                                     onClick = { onOpenSheet(ActiveSettingsSheet.CUSTOM_CATEGORIES) }
                                 )
                             }
@@ -792,14 +781,18 @@ private fun SettingsScreenContent(
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.CalendarMonth,
                                     title = "Cutoff schedule",
-                                    subtitle = state.cutoffSchedule.label,
+                                    subtitle = CutoffCalculator.formatScheduleSummary(
+                                        schedule = state.cutoffSchedule,
+                                        customFirstDay = state.customCutoffFirstDay,
+                                        customSecondDay = state.customCutoffSecondDay
+                                    ),
                                     onClick = { onOpenSheet(ActiveSettingsSheet.CUTOFF_SCHEDULE) }
                                 )
                                 SettingsGroupDivider()
                                 ProfilePitchBlackRow(
                                     icon = PhosphorIcons.Restaurant,
                                     title = "Default meal break",
-                                    subtitle = formatBreakOption(state.defaultBreakMinutes),
+                                    subtitle = formatBreakDurationLabel(state.defaultBreakMinutes),
                                     onClick = { onOpenSheet(ActiveSettingsSheet.DEFAULT_BREAK) }
                                 )
                             }

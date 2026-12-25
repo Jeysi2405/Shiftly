@@ -56,6 +56,14 @@ class PhilippineHolidayAndUpgradesTest {
         assertEquals("Other", merged.last())
         assertEquals(1, merged.count { it.equals("Food", ignoreCase = true) })
         assertEquals(1, merged.count { it.equals("Coffee", ignoreCase = true) })
+
+        val withHidden = ExpenseCategoryCatalog.mergedCategories(
+            customCategories = listOf("Coffee"),
+            hiddenDefaultCategories = listOf("Supplies", "Other")
+        )
+        assertFalse(withHidden.contains("Supplies"))
+        assertTrue(withHidden.contains("Other"))
+        assertTrue(withHidden.contains("Coffee"))
     }
 
     @Test
@@ -105,11 +113,27 @@ class PhilippineHolidayAndUpgradesTest {
         assertEquals(dueEpoch, decoded[0].dueDateEpochDay)
 
         val payload = BackupPayload(
-            settings = ShiftlySettingsSnapshot(customExpenseCategories = listOf("Coffee", "Pets")),
+            settings = ShiftlySettingsSnapshot(
+                cutoffSchedule = com.example.shiftly.utils.CutoffSchedule.CUSTOM,
+                customCutoffFirstDay = 7,
+                customCutoffSecondDay = 22,
+                defaultBreakMinutes = 75,
+                shiftReminderHour = 18,
+                shiftReminderMinute = 45,
+                customExpenseCategories = listOf("Coffee", "Pets"),
+                hiddenDefaultExpenseCategories = listOf("Supplies")
+            ),
             iouEntries = listOf(partial)
         )
         val restored = BackupCodec.decodeJson(BackupCodec.encodeJson(payload))
+        assertEquals(com.example.shiftly.utils.CutoffSchedule.CUSTOM, restored.settings?.cutoffSchedule)
+        assertEquals(7, restored.settings?.customCutoffFirstDay)
+        assertEquals(22, restored.settings?.customCutoffSecondDay)
+        assertEquals(75, restored.settings?.defaultBreakMinutes)
+        assertEquals(18, restored.settings?.shiftReminderHour)
+        assertEquals(45, restored.settings?.shiftReminderMinute)
         assertEquals(listOf("Coffee", "Pets"), restored.settings?.customExpenseCategories)
+        assertEquals(listOf("Supplies"), restored.settings?.hiddenDefaultExpenseCategories)
         assertEquals(1, restored.iouEntries.size)
         assertEquals(750.0, restored.iouEntries[0].paidAmount, 0.01)
         assertEquals(dueEpoch, restored.iouEntries[0].dueDateEpochDay)

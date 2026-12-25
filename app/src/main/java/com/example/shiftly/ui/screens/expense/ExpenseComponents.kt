@@ -235,7 +235,7 @@ fun ExpenseSummaryCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateContentSize(tween(200, easing = FastOutSlowInEasing))
+                    .animateContentSize(com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(reduceMotion))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -247,7 +247,7 @@ fun ExpenseSummaryCard(
                 ShiftlyPrivacyContent(hidden = balancesHidden) { hidden ->
                     if (hidden) {
                         Text(
-                            text = "•••••",
+                            text = "×××××",
                             style = heroStyle,
                             color = amountColor
                         )
@@ -277,7 +277,7 @@ fun ExpenseSummaryCard(
                         if (item.fraction > 0f) {
                             val animatedWeight by animateFloatAsState(
                                 targetValue = item.fraction.coerceAtLeast(0.05f),
-                                animationSpec = tween(if (reduceMotion) 0 else 320, easing = FastOutSlowInEasing),
+                                animationSpec = if (reduceMotion) tween(0) else com.example.shiftly.ui.theme.ShiftlyMotion.gentleFloatSpring(),
                                 label = "expenseCategoryBarWeight"
                             )
                             Box(
@@ -302,15 +302,15 @@ fun ExpenseSummaryCard(
                         val pct = (item.fraction * 100f).roundToInt().coerceIn(0, 100)
                         val accentColor = categoryAccentColor(item.category, colors)
                         val isActive = selectedCategory.equals(item.category, ignoreCase = true)
-                        val amountText = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, item.totalAmount)
+                        val amountText = if (balancesHidden) "××××" else formatHomeCurrency(currencySymbol, item.totalAmount)
                         val pillBg by animateColorAsState(
                             targetValue = if (isActive) accentColor.copy(alpha = 0.16f) else colors.inputSurface,
-                            animationSpec = tween(if (reduceMotion) 0 else 160),
+                            animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
                             label = "expenseLegendBg"
                         )
                         val pillText by animateColorAsState(
                             targetValue = if (isActive) accentColor else colors.textSecondary,
-                            animationSpec = tween(if (reduceMotion) 0 else 160),
+                            animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
                             label = "expenseLegendText"
                         )
                         Box(
@@ -529,7 +529,7 @@ fun ExpenseDayGroupRow(
         }
 
         Text(
-            text = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
+            text = if (balancesHidden) "××××" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
             style = MaterialTheme.typography.titleMedium.copy(
                 fontFamily = GoogleSansFontFamily,
                 fontWeight = FontWeight.Bold,
@@ -666,7 +666,7 @@ fun ExpenseItemCard(
             }
 
             Text(
-                text = if (balancesHidden) "••••" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
+                text = if (balancesHidden) "××××" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontWeight = FontWeight.Bold,
@@ -1639,7 +1639,7 @@ fun ReceiptViewerDialog(
     var targetZoom by remember { mutableStateOf(1f) }
     val animatedZoom by animateFloatAsState(
         targetValue = targetZoom,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.fluidSpring(),
         label = "receiptZoom"
     )
     var panOffsetX by remember { mutableStateOf(0f) }

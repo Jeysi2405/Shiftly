@@ -18,7 +18,7 @@ class CutoffCalculatorTest {
         assertTrue(window.isFirstCutoff)
         assertEquals(LocalDate.of(2026, 5, 1), window.startDate)
         assertEquals(LocalDate.of(2026, 5, 15), window.endDate)
-        assertEquals("1st Cutoff • May 1–15", window.label)
+        assertEquals("1st Cutoff × May 1–15", window.label)
     }
 
     @Test
@@ -130,5 +130,30 @@ class CutoffCalculatorTest {
         assertEquals(LocalDate.of(2026, 5, 25), first.endDate)
         assertEquals(LocalDate.of(2026, 5, 26), second.startDate)
         assertEquals(LocalDate.of(2026, 6, 10), second.endDate)
+    }
+
+    @Test
+    fun resolveCutoffWindow_supportsCustomCutoffDaysAndEndOfMonth() {
+        val customEnd = CutoffCalculator.resolveCutoffWindow(
+            date = LocalDate.of(2026, 5, 14),
+            schedule = CutoffSchedule.CUSTOM,
+            customFirstDay = 12,
+            customSecondDay = CutoffCalculator.END_OF_MONTH_DAY
+        )
+        assertFalse(customEnd.isFirstCutoff)
+        assertEquals(LocalDate.of(2026, 5, 13), customEnd.startDate)
+        assertEquals(LocalDate.of(2026, 5, 31), customEnd.endDate)
+
+        val customSplit = CutoffCalculator.resolveCutoffWindow(
+            date = LocalDate.of(2026, 5, 25),
+            schedule = CutoffSchedule.CUSTOM,
+            customFirstDay = 7,
+            customSecondDay = 22
+        )
+        assertFalse(customSplit.isFirstCutoff)
+        assertEquals(LocalDate.of(2026, 5, 23), customSplit.startDate)
+        assertEquals(LocalDate.of(2026, 6, 7), customSplit.endDate)
+        assertEquals("Custom (7th & 22nd)", CutoffCalculator.formatScheduleSummary(CutoffSchedule.CUSTOM, 7, 22))
+        assertEquals("Custom (12th & End)", CutoffCalculator.formatScheduleSummary(CutoffSchedule.CUSTOM, 12, 31))
     }
 }

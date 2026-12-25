@@ -56,6 +56,7 @@ object WalletBalanceCalculator {
     fun matchesAccountKey(recordedName: String, accountKey: String, isCashInHand: Boolean): Boolean {
         val clean = recordedName.trim()
         if (clean.equals(accountKey, ignoreCase = true)) return true
+        if (clean.replace('•', '×').equals(accountKey.replace('•', '×'), ignoreCase = true)) return true
         return isCashInHand && isCashInHandName(clean)
     }
 
@@ -143,7 +144,7 @@ object WalletBalanceCalculator {
             val baseName = card.bankName.trim().ifBlank { "Bank Card" }
             val last4 = card.last4.trim().takeLast(4)
             val candidateKey = if (usedKeys.contains(baseName.lowercase(Locale.ROOT)) && last4.isNotEmpty()) {
-                "$baseName ••$last4"
+                "$baseName ××$last4"
             } else {
                 baseName
             }

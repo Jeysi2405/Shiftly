@@ -94,7 +94,7 @@ fun RecurringBillsSummaryCard(
 ) {
     val colors = ShiftlyColors.current
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
-    val maskedText = "$cleanSymbol ••••"
+    val maskedText = "$cleanSymbol ××××"
     val dividerColor = colors.divider
 
     Column(
@@ -297,7 +297,7 @@ fun RecurringBillRowItem(
         ) {
             Text(
                 text = if (balancesHidden) {
-                    "$cleanSymbol ••••"
+                    "$cleanSymbol ××××"
                 } else {
                     formatHomeCurrency(cleanSymbol, bill.amount)
                 },
@@ -791,8 +791,8 @@ fun AddEditRecurringBillSheet(
 
                 AnimatedVisibility(
                     visible = showNoteField,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
+                    enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
+                    exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
@@ -922,17 +922,17 @@ private fun RecurringSelectChip(
     val reduceMotion = rememberReduceMotionEnabled()
     val chipBg by animateColorAsState(
         targetValue = if (selected) colors.azurePrimary else colors.inputSurface,
-        animationSpec = tween(if (reduceMotion) 0 else 160),
+        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
         label = "recurringChipBg"
     )
     val chipText by animateColorAsState(
         targetValue = if (selected) colors.onAccent else colors.textPrimary,
-        animationSpec = tween(if (reduceMotion) 0 else 160),
+        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
         label = "recurringChipText"
     )
     val chipIcon by animateColorAsState(
         targetValue = if (selected) colors.onAccent else colors.iconNeutral,
-        animationSpec = tween(if (reduceMotion) 0 else 160),
+        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
         label = "recurringChipIcon"
     )
     Row(

@@ -160,7 +160,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
-internal const val LOAN_MASKED_AMOUNT = "•••••"
+internal const val LOAN_MASKED_AMOUNT = "×××××"
 
 internal fun formatLoanAmount(symbol: String, amount: Double, hidden: Boolean = false): String {
     return if (hidden) LOAN_MASKED_AMOUNT else formatHomeCurrency(symbol, amount)
@@ -307,7 +307,11 @@ internal fun InstallmentLoanSummaryCard(
         modifier = Modifier
             .fillMaxWidth()
             .shiftlyCard(ShiftlyShapes.Card)
-            .animateContentSize(tween(200, easing = FastOutSlowInEasing))
+            .animateContentSize(
+                com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(
+                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                )
+            )
     ) {
         Column(
             modifier = Modifier

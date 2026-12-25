@@ -475,7 +475,11 @@ fun ExpenseScreenContent(
                     item(key = "sheet_empty", contentType = "sheet_empty") {
                         Box(
                             modifier = Modifier
-                                .animateItem()
+                                .animateItem(
+                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                            )
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
                         ) {
@@ -497,7 +501,11 @@ fun ExpenseScreenContent(
                         }
                         Column(
                             modifier = Modifier
-                                .animateItem()
+                                .animateItem(
+                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                            )
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)

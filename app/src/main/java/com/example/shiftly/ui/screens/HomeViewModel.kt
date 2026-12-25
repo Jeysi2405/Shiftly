@@ -304,7 +304,9 @@ class HomeViewModel(
         val cutoffSummary = CutoffCalculator.summarizeCutoffShifts(
             shifts = shifts,
             referenceDate = today,
-            schedule = settings.cutoffSchedule
+            schedule = settings.cutoffSchedule,
+            customFirstDay = settings.customCutoffFirstDay,
+            customSecondDay = settings.customCutoffSecondDay
         )
 
         val formatters = formattersFor(Locale.getDefault())

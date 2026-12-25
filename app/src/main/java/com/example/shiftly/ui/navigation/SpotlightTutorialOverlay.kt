@@ -130,7 +130,7 @@ internal fun BottomNavSpotlightTutorialOverlay(
         Rect.Zero
     }
 
-    val animSpec = tween<Float>(durationMillis = 280, easing = FastOutSlowInEasing)
+    val animSpec = com.example.shiftly.ui.theme.ShiftlyMotion.silkySpatialSpring<Float>()
     val animLeft by animateFloatAsState(targetRect.left, animSpec, label = "spotLeft")
     val animTop by animateFloatAsState(targetRect.top, animSpec, label = "spotTop")
     val animRight by animateFloatAsState(targetRect.right, animSpec, label = "spotRight")

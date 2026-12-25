@@ -258,7 +258,7 @@ fun UtangScreen(
     }
 
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
-    val maskedText = "$cleanSymbol ••••"
+    val maskedText = "$cleanSymbol ××××"
     val dividerColor = colors.divider
 
     Box(
@@ -408,7 +408,11 @@ fun UtangScreen(
                 item(key = "iou_empty") {
                     Column(
                         modifier = Modifier
-                            .animateItem()
+                            .animateItem(
+                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                            )
                             .fillMaxWidth()
                             .shiftlyCard(ShiftlyShapes.Card)
                             .padding(vertical = 28.dp, horizontal = 20.dp),
@@ -442,10 +446,18 @@ fun UtangScreen(
                 item(key = "iou_list_group") {
                     Column(
                         modifier = Modifier
-                            .animateItem()
+                            .animateItem(
+                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                            )
                             .fillMaxWidth()
                             .shiftlyCard(ShiftlyShapes.Card)
-                            .animateContentSize(tween(200, easing = FastOutSlowInEasing))
+                            .animateContentSize(
+                com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(
+                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                )
+            )
                     ) {
                         filteredEntries.forEachIndexed { idx, entry ->
                             val isSettled = entry.isEffectivelySettled
@@ -1613,8 +1625,8 @@ private fun AddEditIouSheet(
 
                     AnimatedVisibility(
                         visible = showNoteField,
-                        enter = fadeIn(tween(150)) + expandVertically(tween(180)),
-                        exit = fadeOut(tween(120)) + shrinkVertically(tween(150))
+                        enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
+                        exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
                     ) {
                         IouFlatInput(
                             label = "Note",
@@ -1729,17 +1741,17 @@ private fun IouQuickChip(
     val shape = RoundedCornerShape(10.dp)
     val bgColor by animateColorAsState(
         targetValue = if (selected) colors.azurePrimary else colors.inputSurface,
-        animationSpec = tween(if (reduceMotion) 0 else 160),
+        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
         label = "iouChipBg"
     )
     val textColor by animateColorAsState(
         targetValue = if (selected) colors.onAccent else colors.textPrimary,
-        animationSpec = tween(if (reduceMotion) 0 else 160),
+        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
         label = "iouChipText"
     )
     val iconColor by animateColorAsState(
         targetValue = if (selected) colors.onAccent else colors.iconNeutral,
-        animationSpec = tween(if (reduceMotion) 0 else 160),
+        animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
         label = "iouChipIcon"
     )
     Row(

@@ -137,7 +137,9 @@ class DutiesViewModel(
 
         val (firstWindow, secondWindow) = CutoffCalculator.resolveDisplayedPair(
             month = month,
-            schedule = settings.cutoffSchedule
+            schedule = settings.cutoffSchedule,
+            customFirstDay = settings.customCutoffFirstDay,
+            customSecondDay = settings.customCutoffSecondDay
         )
         val firstCutoffSummary = CutoffCalculator.summarizeWindow(allShifts, firstWindow)
         val secondCutoffSummary = CutoffCalculator.summarizeWindow(allShifts, secondWindow)

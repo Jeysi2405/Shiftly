@@ -149,7 +149,7 @@ fun WalletsScreen(
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()) }
 
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
-    val maskedText = "$cleanSymbol ••••"
+    val maskedText = "$cleanSymbol ××××"
     val dividerColor = colors.divider
     val cashInHandAccount = remember(state.accounts) {
         state.accounts.firstOrNull { it.isCashInHand && it.wallet != null }
@@ -404,7 +404,7 @@ fun WalletsScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         val subtitle = when {
-                                            card != null && card.last4.isNotBlank() -> "•••• ${card.last4}"
+                                            card != null && card.last4.isNotBlank() -> "×××× ${card.last4}"
                                             card != null -> "Bank card"
                                             item.isCashInHand -> "Cash"
                                             else -> "Wallet"

@@ -92,8 +92,9 @@ class ExpenseViewModel(
         val selectedCategory = values[4] as String
         val selectedMonth = values[5] as YearMonth
         val customCategories = settings.customExpenseCategories
-        val mergedCategories = ExpenseCategoryCatalog.mergedCategories(customCategories)
-        val mergedFilters = ExpenseCategoryCatalog.mergedFilterCategories(customCategories)
+        val hiddenDefaultCategories = settings.hiddenDefaultExpenseCategories
+        val mergedCategories = ExpenseCategoryCatalog.mergedCategories(customCategories, hiddenDefaultCategories)
+        val mergedFilters = ExpenseCategoryCatalog.mergedFilterCategories(customCategories, hiddenDefaultCategories)
         val effectiveSelectedCategory = if (
             selectedCategory == "All" ||
             mergedCategories.any { it.equals(selectedCategory, ignoreCase = true) }

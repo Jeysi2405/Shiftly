@@ -12,7 +12,7 @@ data class ShiftlyWidgetSnapshot(
 )
 
 object ShiftlyWidgetFormatter {
-    private const val HIDDEN_MASK = "•••••"
+    private const val HIDDEN_MASK = "×××××"
 
     fun formatAmount(
         currencySymbol: String,

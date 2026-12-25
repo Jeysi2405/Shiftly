@@ -68,11 +68,15 @@ data class ProfileUiState(
     val currencySymbol: String = "₱",
     val defaultHourlyRate: Double = 0.0,
     val cutoffSchedule: CutoffSchedule = CutoffSchedule.SEMI_MONTHLY_1_15,
+    val customCutoffFirstDay: Int = 15,
+    val customCutoffSecondDay: Int = 31,
     val defaultBreakMinutes: Int = 0,
     val shiftReminderHour: Int = 12,
+    val shiftReminderMinute: Int = 0,
     val appLockEnabled: Boolean = false,
     val hasAppPin: Boolean = false,
     val customExpenseCategories: List<String> = emptyList(),
+    val hiddenDefaultExpenseCategories: List<String> = emptyList(),
     val totalRecordsCount: Int = 0
 )
 
@@ -99,11 +103,15 @@ class ProfileViewModel(
             currencySymbol = currency,
             defaultHourlyRate = hourlyRate,
             cutoffSchedule = settings.cutoffSchedule,
+            customCutoffFirstDay = settings.customCutoffFirstDay,
+            customCutoffSecondDay = settings.customCutoffSecondDay,
             defaultBreakMinutes = settings.defaultBreakMinutes,
             shiftReminderHour = settings.shiftReminderHour,
+            shiftReminderMinute = settings.shiftReminderMinute,
             appLockEnabled = settings.appLockEnabled,
             hasAppPin = hasPin,
             customExpenseCategories = settings.customExpenseCategories,
+            hiddenDefaultExpenseCategories = settings.hiddenDefaultExpenseCategories,
             totalRecordsCount = totalRecords
         )
     }
@@ -140,6 +148,12 @@ class ProfileViewModel(
         }
     }
 
+    fun setCustomCutoffDays(firstDay: Int, secondDay: Int) {
+        viewModelScope.launch {
+            repository.updateCustomCutoffDays(firstDay, secondDay)
+        }
+    }
+
     fun setDefaultBreakMinutes(minutes: Int) {
         viewModelScope.launch {
             repository.updateDefaultBreakMinutes(minutes)
@@ -149,6 +163,12 @@ class ProfileViewModel(
     fun setShiftReminderHour(hour24: Int) {
         viewModelScope.launch {
             repository.updateShiftReminderHour(hour24)
+        }
+    }
+
+    fun setShiftReminderTime(hour24: Int, minute: Int) {
+        viewModelScope.launch {
+            repository.updateShiftReminderTime(hour24, minute)
         }
     }
 
@@ -164,9 +184,27 @@ class ProfileViewModel(
         }
     }
 
+    fun renameCustomExpenseCategory(oldName: String, newName: String, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            onDone(repository.renameCustomExpenseCategory(oldName, newName))
+        }
+    }
+
     fun removeCustomExpenseCategory(name: String) {
         viewModelScope.launch {
             repository.removeCustomExpenseCategory(name)
+        }
+    }
+
+    fun toggleDefaultExpenseCategory(name: String) {
+        viewModelScope.launch {
+            repository.toggleDefaultExpenseCategory(name)
+        }
+    }
+
+    fun resetDefaultExpenseCategories() {
+        viewModelScope.launch {
+            repository.resetDefaultExpenseCategories()
         }
     }
 

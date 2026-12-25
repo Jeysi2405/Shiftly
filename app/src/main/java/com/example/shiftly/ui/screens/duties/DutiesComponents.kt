@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -198,7 +199,7 @@ fun TimeBreakdownCard(
                     ) { hidden ->
                         Text(
                             text = if (hidden) {
-                                AnnotatedString("$currencySymbol •••••")
+                                AnnotatedString("$currencySymbol ×××××")
                             } else {
                                 buildHeroCurrencyAnnotatedString(
                                     formattedAmount = formatHomeCurrency(currencySymbol, animatedDisplayedAmount),
@@ -230,19 +231,21 @@ fun TimeBreakdownCard(
                                     .padding(3.dp)
                             ) {
                                 val segmentWidth = maxWidth / 2
-                                val thumbOffsetX by animateDpAsState(
-                                    targetValue = if (showNetAfterDeductions) segmentWidth else 0.dp,
+                                val density = androidx.compose.ui.platform.LocalDensity.current
+                                val targetOffsetPx = with(density) { (if (showNetAfterDeductions) segmentWidth else 0.dp).toPx() }
+                                val thumbOffsetPxState = androidx.compose.animation.core.animateFloatAsState(
+                                    targetValue = targetOffsetPx,
                                     animationSpec = if (reduceMotion) {
                                         tween(0)
                                     } else {
-                                        spring(dampingRatio = 0.80f, stiffness = 540f)
+                                        com.example.shiftly.ui.theme.ShiftlyMotion.snappyControlSpring()
                                     },
-                                    label = "grossNetToggleThumb"
+                                    label = "grossNetToggleThumbPx"
                                 )
 
                                 Box(
                                     modifier = Modifier
-                                        .offset(x = thumbOffsetX)
+                                        .graphicsLayer { translationX = thumbOffsetPxState.value }
                                         .width(segmentWidth)
                                         .fillMaxHeight()
                                         .clip(CircleShape)
@@ -257,7 +260,7 @@ fun TimeBreakdownCard(
                                         val selected = showNetAfterDeductions == isNet
                                         val textColor by animateColorAsState(
                                             targetValue = if (selected) colors.onAccent else colors.textSecondary,
-                                            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 150),
+                                            animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
                                             label = "grossNetLabelColor"
                                         )
                                         Box(
@@ -345,7 +348,7 @@ fun TimeBreakdownCard(
                         ) {
                             Text(
                                 text = if (balancesHidden && hasRate) {
-                                    "${currencySymbol}••••/hr"
+                                    "${currencySymbol}××××/hr"
                                 } else if (hasRate) {
                                     "${formatHomeCurrency(currencySymbol, defaultHourlyRate)}/hr"
                                 } else {
@@ -649,7 +652,7 @@ private fun CutoffIncomeColumn(
 
         Text(
             text = if (balancesHidden) {
-                AnnotatedString("$currencySymbol •••••")
+                AnnotatedString("$currencySymbol ×××××")
             } else {
                 buildHeroCurrencyAnnotatedString(
                     formattedAmount = formatHomeCurrency(currencySymbol, amount),
@@ -986,7 +989,7 @@ fun ShiftCalendarCard(
                 targetState = displayedMonth,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateContentSize(tween(200, easing = FastOutSlowInEasing))
+                    .animateContentSize(com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(rememberReduceMotionEnabled()))
             ) { month ->
                 val monthLayout = remember(month) {
                     val firstDayOfMonth = month.atDay(1)
@@ -1270,7 +1273,7 @@ fun ShiftHistoryItemCard(
 
                     Text(
                         text = if (balancesHidden) {
-                            AnnotatedString("$currencySymbol •••••")
+                            AnnotatedString("$currencySymbol ×××××")
                         } else {
                             buildHeroCurrencyAnnotatedString(
                                 formattedAmount = formatHomeCurrency(currencySymbol, shift.totalEarned, showPlus = true),

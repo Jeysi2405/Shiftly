@@ -22,7 +22,9 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -716,7 +718,28 @@ private fun MainDashboardShell(
                     }
                 },
                 bottomBar = {
-                    if (!isSubScreen) {
+                    val reduceMotionBar = rememberReduceMotionEnabled()
+                    AnimatedVisibility(
+                        visible = !isSubScreen,
+                        enter = if (reduceMotionBar) {
+                            fadeIn(tween(0))
+                        } else {
+                            slideInVertically(
+                                animationSpec = ShiftlyMotion.silkySpatialSpring(
+                                    visibilityThreshold = IntOffset(1, 1)
+                                ),
+                                initialOffsetY = { it / 2 }
+                            ) + fadeIn(tween(240, easing = ShiftlyMotion.EmphasizedDecelerate))
+                        },
+                        exit = if (reduceMotionBar) {
+                            fadeOut(tween(0))
+                        } else {
+                            slideOutVertically(
+                                animationSpec = tween(190, easing = ShiftlyMotion.EmphasizedAccelerate),
+                                targetOffsetY = { it / 2 }
+                            ) + fadeOut(tween(150, easing = ShiftlyMotion.EmphasizedAccelerate))
+                        }
+                    ) {
                         FloatingPillBottomBar(
                             items = Screen.bottomNavItems,
                             isSelected = isNavItemSelected,
@@ -743,6 +766,14 @@ private fun MainDashboardShell(
                         .consumeWindowInsets(innerPadding)
                 ) {
                     val reduceMotionNav = rememberReduceMotionEnabled()
+                    val topLevelRoutes = remember {
+                        setOf(
+                            Screen.Home.route,
+                            Screen.Tools.route,
+                            Screen.RecentActivity.route,
+                            Screen.Profile.route
+                        )
+                    }
                     NavHost(
                         navController = navController,
                         startDestination = Screen.Home.route,
@@ -751,48 +782,120 @@ private fun MainDashboardShell(
                             if (reduceMotionNav) {
                                 EnterTransition.None
                             } else {
-                                fadeIn(tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)) +
-                                    scaleIn(
+                                val isTabSwitch = initialState.destination.route in topLevelRoutes &&
+                                    targetState.destination.route in topLevelRoutes
+                                if (isTabSwitch) {
+                                    fadeIn(
+                                        tween(
+                                            ShiftlyMotion.TAB_SWITCH_DURATION_MS,
+                                            easing = ShiftlyMotion.EmphasizedDecelerate
+                                        )
+                                    ) + scaleIn(
+                                        initialScale = 0.988f,
+                                        animationSpec = tween(
+                                            ShiftlyMotion.TAB_SWITCH_DURATION_MS,
+                                            easing = ShiftlyMotion.EmphasizedDecelerate
+                                        )
+                                    )
+                                } else {
+                                    fadeIn(
+                                        tween(
+                                            ShiftlyMotion.SCREEN_ENTER_MS,
+                                            easing = ShiftlyMotion.EmphasizedDecelerate
+                                        )
+                                    ) + scaleIn(
                                         initialScale = ShiftlyMotion.SCREEN_ENTER_SCALE,
-                                        animationSpec = tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)
-                                    ) +
-                                    slideInHorizontally(tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)) { it / 20 }
+                                        animationSpec = tween(
+                                            ShiftlyMotion.SCREEN_ENTER_MS,
+                                            easing = ShiftlyMotion.EmphasizedDecelerate
+                                        )
+                                    ) + slideInHorizontally(
+                                        animationSpec = tween(
+                                            ShiftlyMotion.SCREEN_ENTER_MS,
+                                            easing = ShiftlyMotion.EmphasizedDecelerate
+                                        )
+                                    ) { it / 12 }
+                                }
                             }
                         },
                         exitTransition = {
                             if (reduceMotionNav) {
                                 ExitTransition.None
                             } else {
-                                fadeOut(tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)) +
-                                    scaleOut(
+                                val isTabSwitch = initialState.destination.route in topLevelRoutes &&
+                                    targetState.destination.route in topLevelRoutes
+                                if (isTabSwitch) {
+                                    fadeOut(
+                                        tween(
+                                            ShiftlyMotion.TAB_EXIT_DURATION_MS,
+                                            easing = ShiftlyMotion.EmphasizedAccelerate
+                                        )
+                                    )
+                                } else {
+                                    fadeOut(
+                                        tween(
+                                            ShiftlyMotion.SCREEN_EXIT_MS,
+                                            easing = ShiftlyMotion.EmphasizedAccelerate
+                                        )
+                                    ) + scaleOut(
                                         targetScale = ShiftlyMotion.SCREEN_EXIT_SCALE,
-                                        animationSpec = tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)
-                                    ) +
-                                    slideOutHorizontally(tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)) { -it / 28 }
+                                        animationSpec = tween(
+                                            ShiftlyMotion.SCREEN_EXIT_MS,
+                                            easing = ShiftlyMotion.EmphasizedAccelerate
+                                        )
+                                    ) + slideOutHorizontally(
+                                        animationSpec = tween(
+                                            ShiftlyMotion.SCREEN_EXIT_MS,
+                                            easing = ShiftlyMotion.EmphasizedAccelerate
+                                        )
+                                    ) { -it / 18 }
+                                }
                             }
                         },
                         popEnterTransition = {
                             if (reduceMotionNav) {
                                 EnterTransition.None
                             } else {
-                                fadeIn(tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)) +
-                                    scaleIn(
-                                        initialScale = ShiftlyMotion.SCREEN_ENTER_SCALE,
-                                        animationSpec = tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)
-                                    ) +
-                                    slideInHorizontally(tween(ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)) { -it / 20 }
+                                fadeIn(
+                                    tween(
+                                        ShiftlyMotion.SCREEN_ENTER_MS,
+                                        easing = ShiftlyMotion.EmphasizedDecelerate
+                                    )
+                                ) + scaleIn(
+                                    initialScale = ShiftlyMotion.SCREEN_ENTER_SCALE,
+                                    animationSpec = tween(
+                                        ShiftlyMotion.SCREEN_ENTER_MS,
+                                        easing = ShiftlyMotion.EmphasizedDecelerate
+                                    )
+                                ) + slideInHorizontally(
+                                    animationSpec = tween(
+                                        ShiftlyMotion.SCREEN_ENTER_MS,
+                                        easing = ShiftlyMotion.EmphasizedDecelerate
+                                    )
+                                ) { -it / 12 }
                             }
                         },
                         popExitTransition = {
                             if (reduceMotionNav) {
                                 ExitTransition.None
                             } else {
-                                fadeOut(tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)) +
-                                    scaleOut(
-                                        targetScale = ShiftlyMotion.SCREEN_EXIT_SCALE,
-                                        animationSpec = tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)
-                                    ) +
-                                    slideOutHorizontally(tween(ShiftlyMotion.SCREEN_EXIT_MS, easing = FastOutSlowInEasing)) { it / 28 }
+                                fadeOut(
+                                    tween(
+                                        ShiftlyMotion.SCREEN_EXIT_MS,
+                                        easing = ShiftlyMotion.EmphasizedAccelerate
+                                    )
+                                ) + scaleOut(
+                                    targetScale = ShiftlyMotion.SCREEN_EXIT_SCALE,
+                                    animationSpec = tween(
+                                        ShiftlyMotion.SCREEN_EXIT_MS,
+                                        easing = ShiftlyMotion.EmphasizedAccelerate
+                                    )
+                                ) + slideOutHorizontally(
+                                    animationSpec = tween(
+                                        ShiftlyMotion.SCREEN_EXIT_MS,
+                                        easing = ShiftlyMotion.EmphasizedAccelerate
+                                    )
+                                ) { it / 18 }
                             }
                         }
                     ) {
@@ -1131,23 +1234,17 @@ fun FloatingPillBottomBar(
 
     val fabInteraction = remember { MutableInteractionSource() }
     val fabPressed by fabInteraction.collectIsPressedAsState()
-    val fabScale by animateFloatAsState(
+    val fabScaleState = animateFloatAsState(
         targetValue = if (!reduceMotion && fabPressed) ShiftlyMotion.PRESS_SCALE else 1f,
-        animationSpec = spring(
-            dampingRatio = 0.72f,
-            stiffness = 620f
-        ),
+        animationSpec = ShiftlyMotion.tactilePressSpring(),
         label = "centerFabScale"
     )
-    val fabRotation by animateFloatAsState(
+    val fabRotationState = animateFloatAsState(
         targetValue = if (isFabActive) 45f else 0f,
         animationSpec = if (reduceMotion) {
             tween(durationMillis = 0)
         } else {
-            spring(
-                dampingRatio = 0.72f,
-                stiffness = 520f
-            )
+            ShiftlyMotion.snappyControlSpring()
         },
         label = "centerFabRotate"
     )
@@ -1209,8 +1306,9 @@ fun FloatingPillBottomBar(
                                 .size(54.dp)
                                 .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
                                 .graphicsLayer {
-                                    scaleX = fabScale
-                                    scaleY = fabScale
+                                    val s = fabScaleState.value
+                                    scaleX = s
+                                    scaleY = s
                                 }
                                 .clip(CircleShape)
                                 .background(
@@ -1237,7 +1335,7 @@ fun FloatingPillBottomBar(
                                 animateOnMount = false,
                                 modifier = Modifier
                                     .size(25.dp)
-                                    .graphicsLayer { rotationZ = fabRotation }
+                                    .graphicsLayer { rotationZ = fabRotationState.value }
                             )
                         }
                     }
@@ -1271,24 +1369,25 @@ private fun BottomNavItemSlot(
     val reduceMotion = rememberReduceMotionEnabled()
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val slotScale by animateFloatAsState(
+    val slotScaleState = animateFloatAsState(
         targetValue = if (!reduceMotion && pressed) ShiftlyMotion.PRESS_SCALE else 1f,
-        animationSpec = spring(
-            dampingRatio = 0.72f,
-            stiffness = 620f
-        ),
+        animationSpec = ShiftlyMotion.tactilePressSpring(),
         label = "navItemSlotScale"
     )
-    val animDuration = if (reduceMotion) 0 else ShiftlyMotion.TAB_SWITCH_DURATION_MS
+    val iconScaleState = animateFloatAsState(
+        targetValue = if (!reduceMotion && selected) 1.06f else 1f,
+        animationSpec = ShiftlyMotion.snappyControlSpring(),
+        label = "navItemIconScale"
+    )
     val itemTint by animateColorAsState(
         targetValue = if (selected) colors.textPrimary else colors.textSecondary,
-        animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
+        animationSpec = ShiftlyMotion.colorTween(reduceMotion, ShiftlyMotion.TAB_SWITCH_DURATION_MS),
         label = "navItemContentTint"
     )
     val activePillFill = colors.navBarActivePill
     val containerColor by animateColorAsState(
         targetValue = if (selected) activePillFill else Color.Transparent,
-        animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
+        animationSpec = ShiftlyMotion.colorTween(reduceMotion, ShiftlyMotion.TAB_SWITCH_DURATION_MS),
         label = "navItemContainerColor"
     )
     val displayIcon = if (selected) screen.activeIcon else screen.icon
@@ -1316,8 +1415,9 @@ private fun BottomNavItemSlot(
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp)
                 .graphicsLayer {
-                    scaleX = slotScale
-                    scaleY = slotScale
+                    val s = slotScaleState.value
+                    scaleX = s
+                    scaleY = s
                 }
                 .clip(NavActiveItemShape)
                 .background(containerColor, NavActiveItemShape)
@@ -1336,7 +1436,13 @@ private fun BottomNavItemSlot(
                 imageVector = displayIcon,
                 contentDescription = null,
                 tint = itemTint,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier
+                    .size(22.dp)
+                    .graphicsLayer {
+                        val s = iconScaleState.value
+                        scaleX = s
+                        scaleY = s
+                    }
             )
             Spacer(modifier = Modifier.height(3.dp))
             Text(

@@ -458,7 +458,7 @@ fun ShiftlySwipeActionRow(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                .graphicsLayer { translationX = offsetX.value }
                 .pointerInput(startToEndAction != null, endToStartAction != null) {
                     detectHorizontalDragGestures(
                         onDragStart = { crossedThreshold = false },
@@ -480,7 +480,10 @@ fun ShiftlySwipeActionRow(
                         onDragEnd = {
                             val finalOffset = offsetX.value
                             scope.launch {
-                                offsetX.snapTo(0f)
+                                offsetX.animateTo(
+                                    targetValue = 0f,
+                                    animationSpec = ShiftlyMotion.fluidSpring()
+                                )
                             }
                             val startAction = currentStartAction
                             val endAction = currentEndAction
@@ -492,7 +495,10 @@ fun ShiftlySwipeActionRow(
                         },
                         onDragCancel = {
                             scope.launch {
-                                offsetX.snapTo(0f)
+                                offsetX.animateTo(
+                                    targetValue = 0f,
+                                    animationSpec = ShiftlyMotion.fluidSpring()
+                                )
                             }
                         }
                     )

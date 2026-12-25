@@ -169,11 +169,15 @@ data class ShiftlySettingsSnapshot(
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val lastBackupMillis: Long = 0L,
     val cutoffSchedule: CutoffSchedule = CutoffSchedule.SEMI_MONTHLY_1_15,
+    val customCutoffFirstDay: Int = 15,
+    val customCutoffSecondDay: Int = 31,
     val defaultBreakMinutes: Int = 0,
     val shiftReminderHour: Int = 12,
+    val shiftReminderMinute: Int = 0,
     val thirteenthMonthBasicPayOnly: Boolean = true,
     val appLockEnabled: Boolean = false,
-    val customExpenseCategories: List<String> = emptyList()
+    val customExpenseCategories: List<String> = emptyList(),
+    val hiddenDefaultExpenseCategories: List<String> = emptyList()
 ) {
     companion object {
         val DEFAULT_SHIFT_TIME_PRESETS: List<ShiftTimePreset> = emptyList()
@@ -485,12 +489,16 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_CARD_LOCK_PIN_SALT = stringPreferencesKey("card_lock_pin_salt")
         private val KEY_LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
         private val KEY_CUTOFF_SCHEDULE = stringPreferencesKey("cutoff_schedule")
+        private val KEY_CUSTOM_CUTOFF_FIRST_DAY = intPreferencesKey("custom_cutoff_first_day")
+        private val KEY_CUSTOM_CUTOFF_SECOND_DAY = intPreferencesKey("custom_cutoff_second_day")
         private val KEY_DEFAULT_BREAK_MINUTES = intPreferencesKey("default_break_minutes")
         private val KEY_SHIFT_REMINDER_HOUR = intPreferencesKey("shift_reminder_hour")
+        private val KEY_SHIFT_REMINDER_MINUTE = intPreferencesKey("shift_reminder_minute")
         private val KEY_THIRTEENTH_BASIC_ONLY = booleanPreferencesKey("thirteenth_month_basic_only")
         private val KEY_APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
         private val KEY_LAST_DUE_ALERT_DAY = longPreferencesKey("last_due_alert_notified_day")
         private val KEY_CUSTOM_EXPENSE_CATEGORIES = stringPreferencesKey("custom_expense_categories_serialized")
+        private val KEY_HIDDEN_DEFAULT_EXPENSE_CATEGORIES = stringPreferencesKey("hidden_default_expense_categories_serialized")
     }
 
     private val safeData: Flow<Preferences> = context.dataStore.data.catch { exception ->
@@ -580,18 +588,28 @@ class UserPreferencesManager(private val context: Context) {
     }.distinctUntilChanged()
 
     val settingsSnapshot: Flow<ShiftlySettingsSnapshot> = safeData.map { prefs ->
+        val (safeFirstCutoff, safeSecondCutoff) = com.example.shiftly.utils.CutoffCalculator.normalizeCustomDays(
+            firstEndDay = prefs[KEY_CUSTOM_CUTOFF_FIRST_DAY] ?: 15,
+            secondEndDay = prefs[KEY_CUSTOM_CUTOFF_SECOND_DAY] ?: 31
+        )
         ShiftlySettingsSnapshot(
             notificationsEnabled = prefs[KEY_NOTIFICATIONS_ENABLED] ?: true,
             shiftTimePresets = PreferenceJsonCodec.decodeShiftTimePresets(prefs[KEY_SHIFT_TIME_PRESETS]),
             themeMode = AppThemeMode.fromStored(prefs[KEY_THEME_MODE]),
             lastBackupMillis = prefs[KEY_LAST_BACKUP_MILLIS] ?: 0L,
             cutoffSchedule = CutoffSchedule.fromStored(prefs[KEY_CUTOFF_SCHEDULE]),
+            customCutoffFirstDay = safeFirstCutoff,
+            customCutoffSecondDay = safeSecondCutoff,
             defaultBreakMinutes = (prefs[KEY_DEFAULT_BREAK_MINUTES] ?: 0).coerceIn(0, 180),
-            shiftReminderHour = (prefs[KEY_SHIFT_REMINDER_HOUR] ?: 12).coerceIn(6, 22),
+            shiftReminderHour = (prefs[KEY_SHIFT_REMINDER_HOUR] ?: 12).coerceIn(0, 23),
+            shiftReminderMinute = (prefs[KEY_SHIFT_REMINDER_MINUTE] ?: 0).coerceIn(0, 59),
             thirteenthMonthBasicPayOnly = prefs[KEY_THIRTEENTH_BASIC_ONLY] ?: true,
             appLockEnabled = prefs[KEY_APP_LOCK_ENABLED] ?: false,
             customExpenseCategories = ExpenseCategoryCatalog.sanitizeCustomCategories(
                 PreferenceJsonCodec.decodeStringList(prefs[KEY_CUSTOM_EXPENSE_CATEGORIES])
+            ),
+            hiddenDefaultExpenseCategories = ExpenseCategoryCatalog.sanitizeHiddenDefaultCategories(
+                PreferenceJsonCodec.decodeStringList(prefs[KEY_HIDDEN_DEFAULT_EXPENSE_CATEGORIES])
             )
         )
     }.distinctUntilChanged()
@@ -748,6 +766,15 @@ class UserPreferencesManager(private val context: Context) {
         }
     }
 
+    suspend fun setCustomCutoffDays(firstDay: Int, secondDay: Int) {
+        val (safeFirst, safeSecond) = com.example.shiftly.utils.CutoffCalculator.normalizeCustomDays(firstDay, secondDay)
+        context.dataStore.edit { prefs ->
+            prefs[KEY_CUTOFF_SCHEDULE] = CutoffSchedule.CUSTOM.key
+            prefs[KEY_CUSTOM_CUTOFF_FIRST_DAY] = safeFirst
+            prefs[KEY_CUSTOM_CUTOFF_SECOND_DAY] = safeSecond
+        }
+    }
+
     suspend fun setDefaultBreakMinutes(minutes: Int) {
         context.dataStore.edit { prefs ->
             prefs[KEY_DEFAULT_BREAK_MINUTES] = minutes.coerceIn(0, 180)
@@ -755,8 +782,13 @@ class UserPreferencesManager(private val context: Context) {
     }
 
     suspend fun setShiftReminderHour(hour24: Int) {
+        setShiftReminderTime(hour24, 0)
+    }
+
+    suspend fun setShiftReminderTime(hour24: Int, minute: Int) {
         context.dataStore.edit { prefs ->
-            prefs[KEY_SHIFT_REMINDER_HOUR] = hour24.coerceIn(6, 22)
+            prefs[KEY_SHIFT_REMINDER_HOUR] = hour24.coerceIn(0, 23)
+            prefs[KEY_SHIFT_REMINDER_MINUTE] = minute.coerceIn(0, 59)
         }
     }
 
@@ -776,6 +808,13 @@ class UserPreferencesManager(private val context: Context) {
         val sanitized = ExpenseCategoryCatalog.sanitizeCustomCategories(categories)
         context.dataStore.edit { prefs ->
             prefs[KEY_CUSTOM_EXPENSE_CATEGORIES] = PreferenceJsonCodec.encodeStringList(sanitized)
+        }
+    }
+
+    suspend fun setHiddenDefaultExpenseCategories(categories: List<String>) {
+        val sanitized = ExpenseCategoryCatalog.sanitizeHiddenDefaultCategories(categories)
+        context.dataStore.edit { prefs ->
+            prefs[KEY_HIDDEN_DEFAULT_EXPENSE_CATEGORIES] = PreferenceJsonCodec.encodeStringList(sanitized)
         }
     }
 
@@ -860,8 +899,15 @@ class UserPreferencesManager(private val context: Context) {
                 prefs[KEY_SHIFT_TIME_PRESETS] = PreferenceJsonCodec.encodeShiftTimePresets(settings.shiftTimePresets)
                 prefs[KEY_THEME_MODE] = settings.themeMode.name
                 prefs[KEY_CUTOFF_SCHEDULE] = settings.cutoffSchedule.key
+                val (safeFirst, safeSecond) = com.example.shiftly.utils.CutoffCalculator.normalizeCustomDays(
+                    settings.customCutoffFirstDay,
+                    settings.customCutoffSecondDay
+                )
+                prefs[KEY_CUSTOM_CUTOFF_FIRST_DAY] = safeFirst
+                prefs[KEY_CUSTOM_CUTOFF_SECOND_DAY] = safeSecond
                 prefs[KEY_DEFAULT_BREAK_MINUTES] = settings.defaultBreakMinutes.coerceIn(0, 180)
-                prefs[KEY_SHIFT_REMINDER_HOUR] = settings.shiftReminderHour.coerceIn(6, 22)
+                prefs[KEY_SHIFT_REMINDER_HOUR] = settings.shiftReminderHour.coerceIn(0, 23)
+                prefs[KEY_SHIFT_REMINDER_MINUTE] = settings.shiftReminderMinute.coerceIn(0, 59)
                 prefs[KEY_THIRTEENTH_BASIC_ONLY] = settings.thirteenthMonthBasicPayOnly
                 val sanitizedCustom = ExpenseCategoryCatalog.sanitizeCustomCategories(settings.customExpenseCategories)
                 if (sanitizedCustom.isNotEmpty()) {
@@ -869,6 +915,8 @@ class UserPreferencesManager(private val context: Context) {
                     val merged = ExpenseCategoryCatalog.sanitizeCustomCategories(existing + sanitizedCustom)
                     prefs[KEY_CUSTOM_EXPENSE_CATEGORIES] = PreferenceJsonCodec.encodeStringList(merged)
                 }
+                val sanitizedHidden = ExpenseCategoryCatalog.sanitizeHiddenDefaultCategories(settings.hiddenDefaultExpenseCategories)
+                prefs[KEY_HIDDEN_DEFAULT_EXPENSE_CATEGORIES] = PreferenceJsonCodec.encodeStringList(sanitizedHidden)
             }
             if (iouEntries != null) {
                 prefs[KEY_IOU_ENTRIES] = PreferenceJsonCodec.encodeIouEntries(iouEntries)

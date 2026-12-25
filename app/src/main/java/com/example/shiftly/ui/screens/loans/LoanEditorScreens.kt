@@ -842,8 +842,12 @@ private fun LoanEditorFormContent(
             // Live Summary Card (auto-appears when pricing & terms are valid)
             AnimatedVisibility(
                 visible = parsedTotalPrice > parsedDownpayment && parsedMonthlyInstallment > 0.0 && parsedTerms > 0,
-                enter = fadeIn(tween(150)) + expandVertically(tween(180)),
-                exit = fadeOut(tween(120)) + shrinkVertically(tween(150))
+                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(
+                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                ),
+                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(
+                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                )
             ) {
                 val hasInterest = totalInterest > 0.005
                 val showRemainingBalance = editingLoan != null || parsedDownpayment > 0.0
@@ -1016,8 +1020,12 @@ private fun LoanEditorFormContent(
 
             AnimatedVisibility(
                 visible = showNoteField,
-                enter = fadeIn(tween(150)) + expandVertically(tween(180)),
-                exit = fadeOut(tween(120)) + shrinkVertically(tween(150))
+                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(
+                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                ),
+                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(
+                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                )
             ) {
                 LoanMultilineNoteField(
                     label = "Note",

@@ -376,7 +376,7 @@ internal fun CashInHandSheet(
                     color = colors.textSecondary
                 )
                 Text(
-                    text = if (balancesHidden) "$currencySymbol ••••" else formatHomeCurrency(currencySymbol, currentBalance),
+                    text = if (balancesHidden) "$currencySymbol ××××" else formatHomeCurrency(currencySymbol, currentBalance),
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
@@ -398,18 +398,20 @@ internal fun CashInHandSheet(
                     .selectableGroup()
             ) {
                 val segmentWidth = maxWidth / 2
-                val thumbOffsetX by animateDpAsState(
-                    targetValue = if (isSetMode) segmentWidth else 0.dp,
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val targetOffsetPx = with(density) { (if (isSetMode) segmentWidth else 0.dp).toPx() }
+                val thumbOffsetPxState = animateFloatAsState(
+                    targetValue = targetOffsetPx,
                     animationSpec = if (reduceMotion) {
                         tween(0)
                     } else {
-                        spring(dampingRatio = 0.80f, stiffness = 540f)
+                        com.example.shiftly.ui.theme.ShiftlyMotion.snappyControlSpring()
                     },
-                    label = "cashModeThumb"
+                    label = "cashModeThumbPx"
                 )
                 Box(
                     modifier = Modifier
-                        .offset(x = thumbOffsetX)
+                        .graphicsLayer { translationX = thumbOffsetPxState.value }
                         .width(segmentWidth)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(9.dp))
@@ -423,7 +425,7 @@ internal fun CashInHandSheet(
                         val selected = isSetMode == setMode
                         val labelColor by animateColorAsState(
                             targetValue = if (selected) colors.onAccent else colors.textSecondary,
-                            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 150),
+                            animationSpec = com.example.shiftly.ui.theme.ShiftlyMotion.colorTween(reduceMotion),
                             label = "cashModeLabelColor"
                         )
                         Box(

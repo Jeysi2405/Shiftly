@@ -94,7 +94,7 @@ import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
-private const val PAYROLL_MASKED_AMOUNT = "•••••"
+private const val PAYROLL_MASKED_AMOUNT = "×××××"
 
 private fun formatPayrollAmount(symbol: String, amount: Double, hidden: Boolean): String {
     return if (hidden) PAYROLL_MASKED_AMOUNT else formatHomeCurrency(symbol, amount)
@@ -669,7 +669,11 @@ fun PayrollTrackerScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .shiftlyCard(ShiftlyShapes.Card)
-                                    .animateContentSize(tween(220, easing = FastOutSlowInEasing))
+                                    .animateContentSize(
+                com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(
+                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                )
+            )
                             ) {
                                 visibleMonths.forEachIndexed { idx, item ->
                                     Row(

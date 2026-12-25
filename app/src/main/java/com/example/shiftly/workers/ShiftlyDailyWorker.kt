@@ -58,13 +58,14 @@ class ShiftlyDailyWorker(
         val lastShiftDay = repository.getLastShiftNotifiedDay()
         val shifts = repository.allShifts.first()
         val hasLoggedToday = shifts.any { it.dateEpochDay == todayEpoch }
-        val hour = LocalTime.now().hour
+        val nowTime = LocalTime.now()
 
         if (lastShiftDay < todayEpoch &&
             RecurringEngine.shouldSendShiftReminder(
                 settings = settings,
                 hasLoggedShiftToday = hasLoggedToday,
-                hourOfDay = hour
+                hourOfDay = nowTime.hour,
+                minuteOfHour = nowTime.minute
             )
         ) {
             if (ShiftlyNotificationHelper.showShiftReminder(applicationContext)) {

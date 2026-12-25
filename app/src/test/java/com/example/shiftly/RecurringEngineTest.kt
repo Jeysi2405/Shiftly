@@ -24,4 +24,23 @@ class RecurringEngineTest {
         assertTrue(RecurringEngine.shouldSendShiftReminder(evening, hasLoggedShiftToday = false, hourOfDay = 19))
         assertTrue(RecurringEngine.shouldSendShiftReminder(evening, hasLoggedShiftToday = false, hourOfDay = 21))
     }
+
+    @Test
+    fun shouldSendShiftReminder_respectsCustomReminderMinuteAndEarlyHours() {
+        val halfPastSix = ShiftlySettingsSnapshot(
+            notificationsEnabled = true,
+            shiftReminderHour = 18,
+            shiftReminderMinute = 30
+        )
+        assertFalse(RecurringEngine.shouldSendShiftReminder(halfPastSix, hasLoggedShiftToday = false, hourOfDay = 18, minuteOfHour = 15))
+        assertTrue(RecurringEngine.shouldSendShiftReminder(halfPastSix, hasLoggedShiftToday = false, hourOfDay = 18, minuteOfHour = 30))
+
+        val nightShift = ShiftlySettingsSnapshot(
+            notificationsEnabled = true,
+            shiftReminderHour = 2,
+            shiftReminderMinute = 15
+        )
+        assertFalse(RecurringEngine.shouldSendShiftReminder(nightShift, hasLoggedShiftToday = false, hourOfDay = 2, minuteOfHour = 0))
+        assertTrue(RecurringEngine.shouldSendShiftReminder(nightShift, hasLoggedShiftToday = false, hourOfDay = 2, minuteOfHour = 15))
+    }
 }

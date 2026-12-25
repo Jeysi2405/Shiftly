@@ -2,8 +2,6 @@ package com.example.shiftly.ui.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -23,9 +21,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,24 +38,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 
 /**
- * Flat segmented switcher with a smooth spring-sliding active pill.
+ * Flat segmented switcher with a zero-relayout GPU-translated spring active pill.
  * Respects Android's system Reduce Motion setting.
  */
 @Composable
@@ -81,6 +81,7 @@ fun <T> ShiftlySlidingSegmentedControl(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val reduceMotion = rememberReduceMotionEnabled()
+    val density = LocalDensity.current
     val selectedIndex = options.indexOf(selectedOption).coerceAtLeast(0)
 
     BoxWithConstraints(
@@ -99,19 +100,20 @@ fun <T> ShiftlySlidingSegmentedControl(
             .selectableGroup()
     ) {
         val slotWidth = maxWidth / options.size
-        val thumbOffsetX by animateDpAsState(
-            targetValue = slotWidth * selectedIndex,
+        val targetOffsetPx = with(density) { (slotWidth * selectedIndex).toPx() }
+        val thumbOffsetPxState = animateFloatAsState(
+            targetValue = targetOffsetPx,
             animationSpec = if (reduceMotion) {
                 tween(0)
             } else {
-                spring(dampingRatio = 0.82f, stiffness = 520f)
+                ShiftlyMotion.snappyControlSpring()
             },
-            label = "shiftlySegmentedThumb"
+            label = "shiftlySegmentedThumbPx"
         )
 
         Box(
             modifier = Modifier
-                .offset(x = thumbOffsetX)
+                .graphicsLayer { translationX = thumbOffsetPxState.value }
                 .width(slotWidth)
                 .fillMaxHeight()
                 .clip(thumbShape)
@@ -126,7 +128,7 @@ fun <T> ShiftlySlidingSegmentedControl(
                 val isSelected = option == selectedOption
                 val contentColor by animateColorAsState(
                     targetValue = if (isSelected) colors.onAccent else colors.textSecondary,
-                    animationSpec = tween(durationMillis = if (reduceMotion) 0 else 160),
+                    animationSpec = ShiftlyMotion.colorTween(reduceMotion),
                     label = "shiftlySegmentedTextColor"
                 )
                 val icon = iconProvider?.invoke(option, isSelected)
@@ -178,19 +180,22 @@ fun <T> ShiftlySlidingSegmentedControl(
 }
 
 /**
- * Smoothly animates hero monetary amounts when values or active periods change.
+ * Silky interruptible spring animation for hero monetary amounts when values or active periods change.
  */
 @Composable
 fun rememberAnimatedCurrencyAmount(
     targetAmount: Double,
-    durationMs: Int = 320
+    durationMs: Int = 360
 ): Double {
     val reduceMotion = rememberReduceMotionEnabled()
     val safeTarget = if (targetAmount.isFinite()) targetAmount else 0.0
     if (reduceMotion) return safeTarget
     val animated by animateFloatAsState(
         targetValue = safeTarget.toFloat(),
-        animationSpec = tween(durationMillis = durationMs, easing = FastOutSlowInEasing),
+        animationSpec = spring(
+            dampingRatio = 0.96f,
+            stiffness = if (durationMs <= 280) 240f else 190f
+        ),
         label = "shiftlyAnimatedAmount"
     )
     return if (kotlin.math.abs(animated.toDouble() - safeTarget) < 0.005) {
@@ -201,7 +206,7 @@ fun rememberAnimatedCurrencyAmount(
 }
 
 /**
- * Smooth crossfade + subtle scale when toggling balance privacy (`••••`).
+ * Silky crossfade + subtle scale when toggling balance privacy (`××××`).
  */
 @Composable
 fun ShiftlyPrivacyContent(
@@ -217,10 +222,16 @@ fun ShiftlyPrivacyContent(
             if (reduceMotion) {
                 fadeIn(tween(0)) togetherWith fadeOut(tween(0))
             } else {
-                (fadeIn(tween(170, easing = FastOutSlowInEasing)) +
-                    scaleIn(initialScale = 0.96f, animationSpec = tween(170))) togetherWith
-                    (fadeOut(tween(120)) +
-                        scaleOut(targetScale = 0.96f, animationSpec = tween(120)))
+                (fadeIn(tween(260, easing = ShiftlyMotion.EmphasizedDecelerate)) +
+                    scaleIn(
+                        initialScale = 0.97f,
+                        animationSpec = tween(260, easing = ShiftlyMotion.EmphasizedDecelerate)
+                    )) togetherWith
+                    (fadeOut(tween(160, easing = ShiftlyMotion.EmphasizedAccelerate)) +
+                        scaleOut(
+                            targetScale = 0.97f,
+                            animationSpec = tween(160, easing = ShiftlyMotion.EmphasizedAccelerate)
+                        ))
             }
         },
         contentAlignment = contentAlignment,
@@ -232,7 +243,7 @@ fun ShiftlyPrivacyContent(
 }
 
 /**
- * Smooth horizontal directional slide + fade for switching months/years.
+ * Silky spring horizontal directional glide + fade for switching months/years.
  */
 @Composable
 fun <T : Comparable<T>> ShiftlyDirectionalSlideContent(
@@ -248,12 +259,20 @@ fun <T : Comparable<T>> ShiftlyDirectionalSlideContent(
                 fadeIn(tween(0)) togetherWith fadeOut(tween(0))
             } else {
                 val forward = targetState >= initialState
-                val enterOffset: (Int) -> Int = { if (forward) it / 8 else -it / 8 }
-                val exitOffset: (Int) -> Int = { if (forward) -it / 10 else it / 10 }
-                (fadeIn(tween(190, easing = FastOutSlowInEasing)) +
-                    slideInHorizontally(tween(210, easing = FastOutSlowInEasing), enterOffset)) togetherWith
-                    (fadeOut(tween(130)) +
-                        slideOutHorizontally(tween(150), exitOffset))
+                val enterOffset: (Int) -> Int = { if (forward) it / 10 else -it / 10 }
+                val exitOffset: (Int) -> Int = { if (forward) -it / 14 else it / 14 }
+                (fadeIn(tween(260, easing = ShiftlyMotion.EmphasizedDecelerate)) +
+                    slideInHorizontally(
+                        animationSpec = ShiftlyMotion.silkySpatialSpring(
+                            visibilityThreshold = IntOffset(1, 1)
+                        ),
+                        initialOffsetX = enterOffset
+                    )) togetherWith
+                    (fadeOut(tween(170, easing = ShiftlyMotion.EmphasizedAccelerate)) +
+                        slideOutHorizontally(
+                            animationSpec = tween(200, easing = ShiftlyMotion.EmphasizedAccelerate),
+                            targetOffsetX = exitOffset
+                        ))
             }
         },
         modifier = modifier,

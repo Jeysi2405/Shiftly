@@ -223,7 +223,7 @@ fun HomeScreenContent(
                     HomeAttentionItem(
                         id = "pending_splits",
                         title = if (state.balancesHidden) {
-                            "${currency}•••• owed to you"
+                            "${currency}×××× owed to you"
                         } else {
                             "${formatHomeCurrency(currency, state.pendingSplitsOwed)} owed to you"
                         },
@@ -391,7 +391,7 @@ private fun sampleHomePreviewState(
                 startDate = LocalDate.of(2026, 12, 1),
                 endDate = LocalDate.of(2026, 12, 15),
                 isFirstCutoff = true,
-                label = "1st Cutoff • Dec 1 to 15"
+                label = "1st Cutoff × Dec 1 to 15"
             ),
             totalEarnings = 3072.0,
             shiftDaysCount = 8,

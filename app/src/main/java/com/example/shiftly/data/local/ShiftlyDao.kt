@@ -61,6 +61,9 @@ interface ExpenseDao {
 
     @Query("UPDATE expenses SET linkedSplitBillId = NULL WHERE linkedSplitBillId = :billId")
     suspend fun unlinkExpensesBySplitBillId(billId: Long)
+
+    @Query("UPDATE expenses SET category = :newCategory WHERE LOWER(category) = LOWER(:oldCategory)")
+    suspend fun renameExpenseCategory(oldCategory: String, newCategory: String)
 }
 
 @Dao

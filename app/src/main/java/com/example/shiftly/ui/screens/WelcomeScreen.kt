@@ -253,14 +253,23 @@ fun FirstLaunchFlowScreen(
                 targetState = currentStep,
                 transitionSpec = {
                     val forward = targetState.index >= initialState.index
+                    val slideEnter = com.example.shiftly.ui.theme.ShiftlyMotion.silkySpatialSpring(
+                        visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1)
+                    )
+                    val slideExit = tween<androidx.compose.ui.unit.IntOffset>(
+                        200,
+                        easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedAccelerate
+                    )
                     if (forward) {
-                        (fadeIn(tween(180, easing = FastOutSlowInEasing)) +
-                            slideInHorizontally(tween(200, easing = FastOutSlowInEasing)) { it / 6 }) togetherWith
-                            (fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { -it / 8 })
+                        (fadeIn(tween(280, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedDecelerate)) +
+                            slideInHorizontally(slideEnter) { it / 8 }) togetherWith
+                            (fadeOut(tween(170, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedAccelerate)) +
+                                slideOutHorizontally(slideExit) { -it / 10 })
                     } else {
-                        (fadeIn(tween(180, easing = FastOutSlowInEasing)) +
-                            slideInHorizontally(tween(200, easing = FastOutSlowInEasing)) { -it / 6 }) togetherWith
-                            (fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { it / 8 })
+                        (fadeIn(tween(280, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedDecelerate)) +
+                            slideInHorizontally(slideEnter) { -it / 8 }) togetherWith
+                            (fadeOut(tween(170, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedAccelerate)) +
+                                slideOutHorizontally(slideExit) { it / 10 })
                     }
                 },
                 label = "onboardingStep"

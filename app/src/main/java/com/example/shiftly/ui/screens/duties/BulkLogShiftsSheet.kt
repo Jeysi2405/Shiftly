@@ -256,20 +256,118 @@ fun BulkLogShiftsBottomSheet(
                 ),
                 color = colors.textSecondary
             )
+            val bulkBreakOptions = remember(defaultBreakMinutes, lastLoggedShift) {
+                val base = mutableListOf(0 to "None", 30 to "30m", 45 to "45m", 60 to "60m")
+                val seed = (lastLoggedShift?.breakMinutes ?: defaultBreakMinutes).coerceIn(0, 180)
+                if (seed > 0 && base.none { it.first == seed }) {
+                    base.add(seed to "${seed}m")
+                }
+                base
+            }
+            var showCustomBulkBreak by remember { mutableStateOf(false) }
+            val isCustomBulkBreak = bulkBreakOptions.none { it.first == breakMinutes }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf(0 to "None", 30 to "30m", 45 to "45m", 60 to "60m").forEach { (mins, label) ->
+                bulkBreakOptions.forEach { (mins, label) ->
                     BulkSelectPill(
                         label = label,
-                        selected = breakMinutes == mins,
+                        selected = breakMinutes == mins && !showCustomBulkBreak,
                         onClick = {
                             haptics.lightTick()
                             breakMinutes = mins
-                        },
-                        modifier = Modifier.weight(1f)
+                            showCustomBulkBreak = false
+                        }
                     )
+                }
+                BulkSelectPill(
+                    label = if (isCustomBulkBreak) "${breakMinutes}m" else "Custom",
+                    selected = showCustomBulkBreak || isCustomBulkBreak,
+                    onClick = {
+                        haptics.lightTick()
+                        showCustomBulkBreak = !showCustomBulkBreak
+                    }
+                )
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showCustomBulkBreak,
+                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(
+                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                ),
+                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(
+                    com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.inputSurface, RoundedCornerShape(12.dp))
+                        .shiftlyCardDepthOutline(RoundedCornerShape(12.dp), ShiftlyOutlineVariant.INPUT)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Unpaid break",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textSecondary
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.cardElevated, RoundedCornerShape(8.dp))
+                                .shiftlyPressClickable(enabled = breakMinutes > 0, role = Role.Button) {
+                                    breakMinutes = (breakMinutes - 5).coerceAtLeast(0)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Remove,
+                                contentDescription = "Decrease meal break",
+                                tint = if (breakMinutes > 0) colors.textPrimary else colors.disabledContent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Text(
+                            text = if (breakMinutes == 0) "None" else "${breakMinutes}m",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            ).tabular(),
+                            color = colors.textPrimary
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.cardElevated, RoundedCornerShape(8.dp))
+                                .shiftlyPressClickable(enabled = breakMinutes < 180, role = Role.Button) {
+                                    breakMinutes = (breakMinutes + 5).coerceAtMost(180)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Add,
+                                contentDescription = "Increase meal break",
+                                tint = if (breakMinutes < 180) colors.textPrimary else colors.disabledContent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 }
             }
         }

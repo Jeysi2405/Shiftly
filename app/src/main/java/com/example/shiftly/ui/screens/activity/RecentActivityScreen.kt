@@ -318,7 +318,7 @@ fun RecentActivityScreen(
             is RecentActivityItem.LoanPayment -> "Loan payment"
         }
         val deleteAmountText = if (state.balancesHidden) {
-            "${state.currencySymbol} ••••"
+            "${state.currencySymbol} ××××"
         } else {
             formatHomeCurrency(state.currencySymbol, itemToDelete.amount)
         }
@@ -550,7 +550,11 @@ fun RecentActivityScreenContent(
                 item(key = "empty_state", contentType = "empty_state") {
                     Box(
                         modifier = Modifier
-                            .animateItem()
+                            .animateItem(
+                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                            )
                             .padding(horizontal = 16.dp, vertical = 4.dp)
                     ) {
                         if (state.totalCount == 0) {
@@ -580,7 +584,11 @@ fun RecentActivityScreenContent(
                 ) { group ->
                     Column(
                         modifier = Modifier
-                            .animateItem()
+                            .animateItem(
+                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                            )
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -749,7 +757,7 @@ private fun RecentActivityRow(
     }
     val formattedAmount = remember(currencySymbol, item.amount, item.isInflow, isZero, balancesHidden) {
         if (balancesHidden) {
-            "$currencySymbol ••••"
+            "$currencySymbol ××××"
         } else {
             formatHomeCurrency(
                 symbol = currencySymbol,
@@ -926,7 +934,7 @@ private fun RecentActivityDetailBottomSheet(
     }
     val formattedAmount = remember(currencySymbol, item.amount, item.isInflow, isZero, balancesHidden) {
         if (balancesHidden) {
-            "$currencySymbol •••••"
+            "$currencySymbol ×××××"
         } else {
             formatHomeCurrency(
                 symbol = currencySymbol,
@@ -996,7 +1004,7 @@ private fun RecentActivityDetailBottomSheet(
                     add("Day type" to item.dayTypeLabel)
                     add(
                         "Hourly rate" to if (balancesHidden) {
-                            "$currencySymbol ••••"
+                            "$currencySymbol ××××"
                         } else {
                             formatHomeCurrency(currencySymbol, item.entity.lockedHourlyRate)
                         }

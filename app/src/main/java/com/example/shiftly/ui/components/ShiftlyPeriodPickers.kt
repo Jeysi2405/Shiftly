@@ -338,10 +338,16 @@ fun ShiftlyMonthYearPickerSheet(
         AnimatedContent(
             targetState = step,
             transitionSpec = {
-                val enterMs = if (reduceMotion) 0 else 150
-                val exitMs = if (reduceMotion) 0 else 120
-                fadeIn(animationSpec = tween(durationMillis = enterMs)) togetherWith
-                    fadeOut(animationSpec = tween(durationMillis = exitMs))
+                if (reduceMotion) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                } else {
+                    (fadeIn(tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)) +
+                        androidx.compose.animation.scaleIn(
+                            initialScale = 0.975f,
+                            animationSpec = tween(240, easing = ShiftlyMotion.EmphasizedDecelerate)
+                        )) togetherWith
+                        fadeOut(tween(150, easing = ShiftlyMotion.EmphasizedAccelerate))
+                }
             },
             label = "monthYearStepFade"
         ) { activeStep ->

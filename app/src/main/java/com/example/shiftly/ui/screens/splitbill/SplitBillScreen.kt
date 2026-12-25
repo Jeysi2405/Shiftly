@@ -417,7 +417,15 @@ fun SplitBillScreenContent(
 
             if (groupedByDay.isEmpty()) {
                 item(key = "sheet_empty", contentType = "sheet_empty") {
-                    Box(modifier = Modifier.animateItem().fillMaxWidth()) {
+                    Box(
+    modifier = Modifier
+        .animateItem(
+            fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+            placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+            fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+        )
+        .fillMaxWidth()
+) {
                         SplitBillEmptyCard(onAddSplit = onOpenNewSplit)
                     }
                 }
@@ -432,7 +440,11 @@ fun SplitBillScreenContent(
                     }
                     Column(
                         modifier = Modifier
-                            .animateItem()
+                            .animateItem(
+                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                            )
                             .fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {

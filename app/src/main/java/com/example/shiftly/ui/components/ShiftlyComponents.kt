@@ -241,9 +241,9 @@ fun ShiftlyTabScreenHeader(
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
-    val topFadeAlpha by animateFloatAsState(
+    val topFadeAlphaState = animateFloatAsState(
         targetValue = if (showTopFade) 1f else 0f,
-        animationSpec = tween(durationMillis = 160),
+        animationSpec = tween(durationMillis = 220, easing = ShiftlyMotion.FluidEasing),
         label = "tabTopFadeAlpha"
     )
     Column(modifier = modifier.fillMaxWidth()) {
@@ -278,7 +278,7 @@ fun ShiftlyTabScreenHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(20.dp)
-                .graphicsLayer { alpha = topFadeAlpha }
+                .graphicsLayer { alpha = topFadeAlphaState.value }
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
@@ -420,8 +420,8 @@ fun ShiftlyModalBottomSheet(
 }
 
 /**
- * Tactile spring press micro-interaction: subtle 0.97x scale bounce and opacity feedback
- * respecting system Reduce Motion settings.
+ * Zero-recomposition tactile spring press micro-interaction: deferred graphicsLayer state reads
+ * with silky press-and-release physics, respecting system Reduce Motion settings.
  */
 @Composable
 fun Modifier.shiftlyPressEffect(
@@ -430,37 +430,38 @@ fun Modifier.shiftlyPressEffect(
 ): Modifier {
     val reduceMotion = rememberReduceMotionEnabled()
     val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    val scaleState = animateFloatAsState(
         targetValue = if (!reduceMotion && enabled && isPressed) ShiftlyMotion.PRESS_SCALE else 1f,
-        animationSpec = spring(
-            dampingRatio = 0.72f,
-            stiffness = 620f
-        ),
+        animationSpec = ShiftlyMotion.tactilePressSpring(),
         label = "shiftlyPressScale"
     )
-    val alpha by animateFloatAsState(
-        targetValue = if (enabled && isPressed) 0.92f else 1f,
-        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 80, easing = FastOutSlowInEasing),
+    val alphaState = animateFloatAsState(
+        targetValue = if (enabled && isPressed) 0.91f else 1f,
+        animationSpec = tween(
+            durationMillis = if (reduceMotion) 0 else 130,
+            easing = ShiftlyMotion.FluidEasing
+        ),
         label = "shiftlyPressAlpha"
     )
     return this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-        this.alpha = alpha
+        val s = scaleState.value
+        scaleX = s
+        scaleY = s
+        alpha = alphaState.value
     }
 }
 
 /**
- * Crisp spring entrance modifier for modal bottom sheet content, bypassed when Reduce Motion is enabled.
+ * Silky spring entrance modifier for modal bottom sheet content, bypassed when Reduce Motion is enabled.
  */
 @Composable
 fun Modifier.shiftlySheetEntrance(): Modifier {
     val reduceMotion = rememberReduceMotionEnabled()
     val density = LocalDensity.current
-    val initialOffsetPx = remember(density) { with(density) { 28.dp.toPx() } }
+    val initialOffsetPx = remember(density) { with(density) { 14.dp.toPx() } }
     val offsetY = remember { Animatable(if (reduceMotion) 0f else initialOffsetPx) }
     val scale = remember { Animatable(if (reduceMotion) 1f else ShiftlyMotion.SHEET_ENTER_SCALE) }
-    val alpha = remember { Animatable(if (reduceMotion) 1f else 0.82f) }
+    val alpha = remember { Animatable(if (reduceMotion) 1f else 0.90f) }
 
     LaunchedEffect(reduceMotion) {
         if (reduceMotion) {
@@ -471,19 +472,22 @@ fun Modifier.shiftlySheetEntrance(): Modifier {
             launch {
                 offsetY.animateTo(
                     targetValue = 0f,
-                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 580f)
+                    animationSpec = ShiftlyMotion.silkySpatialSpring()
                 )
             }
             launch {
                 scale.animateTo(
                     targetValue = 1f,
-                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 600f)
+                    animationSpec = ShiftlyMotion.silkySpatialSpring()
                 )
             }
             launch {
                 alpha.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = ShiftlyMotion.SHEET_ENTER_ALPHA_MS, easing = FastOutSlowInEasing)
+                    animationSpec = tween(
+                        durationMillis = ShiftlyMotion.SHEET_ENTER_ALPHA_MS,
+                        easing = ShiftlyMotion.EmphasizedDecelerate
+                    )
                 )
             }
         }
@@ -498,7 +502,7 @@ fun Modifier.shiftlySheetEntrance(): Modifier {
 }
 
 /**
- * Crisp spring pop-in modifier for dialogs, menus, and popups, bypassed when Reduce Motion is enabled.
+ * Silky spring pop-in modifier for dialogs, menus, and popups, bypassed when Reduce Motion is enabled.
  */
 @Composable
 fun Modifier.shiftlyDialogEntrance(): Modifier {
@@ -518,19 +522,22 @@ fun Modifier.shiftlyDialogEntrance(): Modifier {
             launch {
                 offsetY.animateTo(
                     targetValue = 0f,
-                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 620f)
+                    animationSpec = ShiftlyMotion.silkySpatialSpring()
                 )
             }
             launch {
                 scale.animateTo(
                     targetValue = 1f,
-                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 620f)
+                    animationSpec = ShiftlyMotion.fluidSpring()
                 )
             }
             launch {
                 alpha.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = ShiftlyMotion.DIALOG_ENTER_ALPHA_MS, easing = FastOutSlowInEasing)
+                    animationSpec = tween(
+                        durationMillis = ShiftlyMotion.DIALOG_ENTER_ALPHA_MS,
+                        easing = ShiftlyMotion.EmphasizedDecelerate
+                    )
                 )
             }
         }
@@ -545,7 +552,7 @@ fun Modifier.shiftlyDialogEntrance(): Modifier {
 }
 
 /**
- * Subtle crisp entrance modifier for full-screen dialog routes (Legal, Changelog), bypassed when Reduce Motion is enabled.
+ * Silky entrance modifier for full-screen dialog routes (Legal, Changelog, Add Card), bypassed when Reduce Motion is enabled.
  */
 @Composable
 fun Modifier.shiftlyScreenEntrance(): Modifier {
@@ -565,19 +572,22 @@ fun Modifier.shiftlyScreenEntrance(): Modifier {
             launch {
                 offsetY.animateTo(
                     targetValue = 0f,
-                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 560f)
+                    animationSpec = ShiftlyMotion.silkySpatialSpring()
                 )
             }
             launch {
                 scale.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)
+                    animationSpec = ShiftlyMotion.silkySpatialSpring()
                 )
             }
             launch {
                 alpha.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = ShiftlyMotion.SCREEN_ENTER_MS, easing = FastOutSlowInEasing)
+                    animationSpec = tween(
+                        durationMillis = ShiftlyMotion.SCREEN_ENTER_MS,
+                        easing = ShiftlyMotion.EmphasizedDecelerate
+                    )
                 )
             }
         }
@@ -1047,10 +1057,7 @@ fun ShiftlyProgressBar(
         animationSpec = if (reduceMotion) {
             tween(0)
         } else {
-            spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = Spring.StiffnessLow
-            )
+            ShiftlyMotion.gentleFloatSpring()
         },
         label = "shiftlyProgress"
     )

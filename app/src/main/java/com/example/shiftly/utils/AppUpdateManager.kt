@@ -111,8 +111,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.7.22",
+            versionName = "4.7.23",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Made cutoff schedules, shift reminder times, expense categories, and default meal breaks fully customizable",
+                "Replaced all bullet dots with × across balances, cards, and labels",
+                "Updated Terms, Privacy Policy, and Disclaimer to match all current features",
+                "Upgraded app animations with smoother springs, transitions, and swipe physics"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.7.22",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Cleaned up dark and light color layers so inputs, segmented toggles, cards, outlines, and dividers each have clear contrast and can be customized from one place"
             )

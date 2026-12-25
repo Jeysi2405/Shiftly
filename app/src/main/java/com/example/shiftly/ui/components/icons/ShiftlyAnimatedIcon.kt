@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import com.example.shiftly.ui.components.icons.PhosphorIcons
+import com.example.shiftly.ui.theme.ShiftlyMotion
 
 internal fun isSystemAnimationEnabled(context: Context): Boolean = runCatching {
     Settings.Global.getFloat(
@@ -84,25 +85,19 @@ fun ShiftlyAnimatedIcon(
         when (motion) {
             IconMicroMotion.RING -> {
                 val scaleJob = launch {
-                    scale.snapTo(0.88f)
+                    scale.snapTo(0.90f)
                     scale.animateTo(
                         targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = 0.72f,
-                            stiffness = 620f
-                        )
+                        animationSpec = ShiftlyMotion.snappyControlSpring()
                     )
                 }
                 val rotJob = launch {
-                    rotation.animateTo(13f, tween(65, easing = FastOutSlowInEasing))
-                    rotation.animateTo(-10f, tween(70, easing = FastOutSlowInEasing))
-                    rotation.animateTo(5f, tween(60, easing = FastOutSlowInEasing))
+                    rotation.animateTo(11f, tween(85, easing = ShiftlyMotion.FluidEasing))
+                    rotation.animateTo(-8f, tween(90, easing = ShiftlyMotion.FluidEasing))
+                    rotation.animateTo(4f, tween(75, easing = ShiftlyMotion.FluidEasing))
                     rotation.animateTo(
                         targetValue = 0f,
-                        animationSpec = spring(
-                            dampingRatio = 0.74f,
-                            stiffness = 600f
-                        )
+                        animationSpec = ShiftlyMotion.fluidSpring()
                     )
                 }
                 scaleJob.join()
@@ -111,23 +106,17 @@ fun ShiftlyAnimatedIcon(
 
             IconMicroMotion.SPIN -> {
                 val scaleJob = launch {
-                    scale.snapTo(0.88f)
+                    scale.snapTo(0.91f)
                     scale.animateTo(
                         targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = 0.74f,
-                            stiffness = 620f
-                        )
+                        animationSpec = ShiftlyMotion.snappyControlSpring()
                     )
                 }
                 val rotJob = launch {
-                    rotation.snapTo(-40f)
+                    rotation.snapTo(-36f)
                     rotation.animateTo(
                         targetValue = 0f,
-                        animationSpec = spring(
-                            dampingRatio = 0.76f,
-                            stiffness = 500f
-                        )
+                        animationSpec = ShiftlyMotion.silkySpatialSpring()
                     )
                 }
                 scaleJob.join()
@@ -136,24 +125,18 @@ fun ShiftlyAnimatedIcon(
 
             IconMicroMotion.NUDGE -> {
                 val scaleJob = launch {
-                    scale.snapTo(0.90f)
+                    scale.snapTo(0.92f)
                     scale.animateTo(
                         targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = 0.76f,
-                            stiffness = 640f
-                        )
+                        animationSpec = ShiftlyMotion.snappyControlSpring()
                     )
                 }
                 val nudgeJob = launch {
-                    val startOffset = if (imageVector == PhosphorIcons.ChevronRight) -6f else 6f
+                    val startOffset = if (imageVector == PhosphorIcons.ChevronRight) -5f else 5f
                     offsetX.snapTo(startOffset)
                     offsetX.animateTo(
                         targetValue = 0f,
-                        animationSpec = spring(
-                            dampingRatio = 0.76f,
-                            stiffness = 640f
-                        )
+                        animationSpec = ShiftlyMotion.fluidSpring()
                     )
                 }
                 scaleJob.join()
@@ -161,13 +144,10 @@ fun ShiftlyAnimatedIcon(
             }
 
             IconMicroMotion.POP -> {
-                scale.snapTo(0.84f)
+                scale.snapTo(0.88f)
                 scale.animateTo(
                     targetValue = 1f,
-                    animationSpec = spring(
-                        dampingRatio = 0.72f,
-                        stiffness = 620f
-                    )
+                    animationSpec = ShiftlyMotion.snappyControlSpring()
                 )
             }
         }
