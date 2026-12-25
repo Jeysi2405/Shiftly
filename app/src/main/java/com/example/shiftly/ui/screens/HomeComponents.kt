@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -64,7 +65,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -77,6 +77,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -91,6 +92,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.shiftly.R
 import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.data.local.LoanDueStatus
@@ -278,6 +280,48 @@ fun formatHomeCurrency(
 }
 
 @Composable
+fun ShiftlyBrandMark(
+    size: Dp = 28.dp,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    val cornerRadius = (size.value * 0.30f).dp
+    val tileShape = RoundedCornerShape(cornerRadius)
+    Box(
+        modifier = modifier
+            .size(size)
+            .then(
+                if (!colors.isDark) {
+                    Modifier.shadow(
+                        elevation = 4.dp,
+                        shape = tileShape,
+                        clip = false,
+                        ambientColor = colors.accentGradientEnd.copy(alpha = 0.30f),
+                        spotColor = colors.accentGradientStart.copy(alpha = 0.45f)
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clip(tileShape)
+            .background(brush = colors.accentBrush(), shape = tileShape)
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.22f),
+                shape = tileShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.material3.Icon(
+            painter = painterResource(id = R.drawable.ic_launcher_monochrome),
+            contentDescription = null,
+            tint = Color.Unspecified,
+            modifier = Modifier.requiredSize(size * 1.60f)
+        )
+    }
+}
+
+@Composable
 fun HomeAppBarHeader(
     unreadCount: Int = 0,
     isInboxOpen: Boolean = false,
@@ -304,14 +348,20 @@ fun HomeAppBarHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = "Shifty",
-            style = MaterialTheme.typography.headlineMedium,
-            color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading() }
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            ShiftlyBrandMark(size = 28.dp)
+            Text(
+                text = "Shifty",
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
+        }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (onToggleBalancesHidden != null) {

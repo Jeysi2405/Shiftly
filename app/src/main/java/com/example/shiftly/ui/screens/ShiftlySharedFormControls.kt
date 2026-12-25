@@ -145,7 +145,7 @@ fun ShiftlyBlueSaveButton(
         interactionSource = interaction,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.azurePrimary,
+            containerColor = Color.Transparent,
             contentColor = colors.onAccent,
             disabledContainerColor = colors.inputSurface,
             disabledContentColor = colors.disabledContent
@@ -162,6 +162,20 @@ fun ShiftlyBlueSaveButton(
             .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
             .height(52.dp)
             .shiftlyPressEffect(interaction, enabled = enabled)
+            .clip(CircleShape)
+            .then(
+                if (enabled) {
+                    Modifier
+                        .background(brush = colors.accentBrush(), shape = CircleShape)
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = 0.18f),
+                            shape = CircleShape
+                        )
+                } else {
+                    Modifier
+                }
+            )
     ) {
         Text(
             text = text,

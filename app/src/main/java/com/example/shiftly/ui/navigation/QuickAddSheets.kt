@@ -626,7 +626,7 @@ private fun QuickActionSegmentedSwitcher(
                 .width(slotWidth)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(9.dp))
-                .background(colors.azurePrimary, RoundedCornerShape(9.dp))
+                .background(brush = colors.accentBrush(), shape = RoundedCornerShape(9.dp))
         )
 
         Row(

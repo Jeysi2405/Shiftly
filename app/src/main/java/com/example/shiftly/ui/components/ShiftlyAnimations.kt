@@ -118,7 +118,7 @@ fun <T> ShiftlySlidingSegmentedControl(
                 .width(slotWidth)
                 .fillMaxHeight()
                 .clip(thumbShape)
-                .background(colors.azurePrimary, thumbShape)
+                .background(brush = colors.accentBrush(), shape = thumbShape)
         )
 
         Row(

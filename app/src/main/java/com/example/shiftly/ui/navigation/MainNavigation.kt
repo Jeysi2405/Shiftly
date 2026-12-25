@@ -90,6 +90,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -1310,9 +1311,21 @@ fun FloatingPillBottomBar(
                                     scaleX = s
                                     scaleY = s
                                 }
+                                .shadow(
+                                    elevation = if (colors.isDark) 6.dp else 8.dp,
+                                    shape = CircleShape,
+                                    clip = false,
+                                    ambientColor = colors.accentGradientEnd.copy(alpha = 0.40f),
+                                    spotColor = colors.accentGradientStart.copy(alpha = 0.55f)
+                                )
                                 .clip(CircleShape)
                                 .background(
-                                    color = colors.azurePrimary,
+                                    brush = colors.accentBrush(),
+                                    shape = CircleShape
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = Color.White.copy(alpha = 0.22f),
                                     shape = CircleShape
                                 )
                                 .clickable(
@@ -1380,7 +1393,7 @@ private fun BottomNavItemSlot(
         label = "navItemIconScale"
     )
     val itemTint by animateColorAsState(
-        targetValue = if (selected) colors.textPrimary else colors.textSecondary,
+        targetValue = if (selected) colors.azureAccent else colors.textSecondary,
         animationSpec = ShiftlyMotion.colorTween(reduceMotion, ShiftlyMotion.TAB_SWITCH_DURATION_MS),
         label = "navItemContentTint"
     )
@@ -1423,7 +1436,11 @@ private fun BottomNavItemSlot(
                 .background(containerColor, NavActiveItemShape)
                 .then(
                     if (selected) {
-                        Modifier.shiftlyCardDepthOutline(NavActiveItemShape, ShiftlyOutlineVariant.INPUT)
+                        Modifier.border(
+                            width = 1.dp,
+                            color = colors.azureAccent.copy(alpha = if (colors.isDark) 0.30f else 0.22f),
+                            shape = NavActiveItemShape
+                        )
                     } else {
                         Modifier
                     }

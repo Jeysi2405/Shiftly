@@ -327,7 +327,17 @@ fun ShiftlyTopBarActionPill(
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
             .background(containerColor, CircleShape)
-            .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
+            .then(
+                if (isAccent) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = colors.azureAccent.copy(alpha = if (colors.isDark) 0.28f else 0.20f),
+                        shape = CircleShape
+                    )
+                } else {
+                    Modifier.shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
+                }
+            )
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -340,7 +350,7 @@ fun ShiftlyTopBarActionPill(
             ShiftlyAnimatedIcon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                tint = colors.iconNeutral,
+                tint = contentColor,
                 animateOnMount = true,
                 modifier = Modifier.size(16.dp)
             )
@@ -359,7 +369,7 @@ fun ShiftlyTopBarActionPill(
             ShiftlyAnimatedIcon(
                 imageVector = trailingIcon,
                 contentDescription = null,
-                tint = colors.iconNeutral,
+                tint = contentColor,
                 animateOnMount = true,
                 modifier = Modifier.size(16.dp)
             )
@@ -1071,6 +1081,7 @@ fun ShiftlyProgressBar(
     trackColor: Color = ShiftlyColors.current.progressTrack,
     height: Dp = 5.dp
 ) {
+    val colors = ShiftlyColors.current
     val clampedTarget = progress.coerceIn(0f, 1f)
     val reduceMotion = rememberReduceMotionEnabled()
     val animatedProgress by animateFloatAsState(
@@ -1082,18 +1093,40 @@ fun ShiftlyProgressBar(
         },
         label = "shiftlyProgress"
     )
-    LinearProgressIndicator(
-        progress = { animatedProgress },
-        color = color,
-        trackColor = trackColor,
-        strokeCap = StrokeCap.Round,
-        gapSize = 0.dp,
-        drawStopIndicator = {},
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .clip(RoundedCornerShape(4.dp))
-    )
+    val useBrandGradient = color == colors.azureAccent || color == colors.azurePrimary
+    if (useBrandGradient) {
+        val barShape = RoundedCornerShape(50)
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(height)
+                .clip(barShape)
+                .background(trackColor, barShape)
+        ) {
+            if (animatedProgress > 0.002f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(animatedProgress)
+                        .height(height)
+                        .clip(barShape)
+                        .background(brush = colors.accentHorizontalBrush(), shape = barShape)
+                )
+            }
+        }
+    } else {
+        LinearProgressIndicator(
+            progress = { animatedProgress },
+            color = color,
+            trackColor = trackColor,
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+            modifier = modifier
+                .fillMaxWidth()
+                .height(height)
+                .clip(RoundedCornerShape(50))
+        )
+    }
 }
 
 /**

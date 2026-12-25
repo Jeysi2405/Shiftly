@@ -4,10 +4,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 // Invariant white for text/icons placed directly on solid colored accents (buttons, FAB, badges)
 val PureWhite = Color(0xFFFFFFFF)
+
+// =============================================================================
+// Brand Accent Palette — Sampled directly from the Shifty Azure Tiles App Logo
+// Diagonal electric azure (#1767FE) -> royal cobalt (#0347CD) + frosted tile (#D2DEF8)
+// =============================================================================
+val LogoAzureBright = Color(0xFF1767FE)
+val LogoAzureMid = Color(0xFF1461F5)
+val LogoCobaltDeep = Color(0xFF0347CD)
+val LogoFrostTile = Color(0xFFD2DEF8)
 
 // =============================================================================
 // Dark Mode — Pitch-Black OLED Flat Palette (layered surfaces from darkest -> lightest)
@@ -30,9 +40,9 @@ internal val DarkSwitchOffTrack = Color(0xFF2E2E38)
 internal val DarkTextPrimary = Color(0xFFF3F4F6)
 internal val DarkTextSecondary = Color(0xFF8A8A93)
 internal val DarkTextSecondaryStrong = Color(0xFFA8ABB5)
-internal val DarkPrimaryBlue = Color(0xFF0057E7)
-internal val DarkSoftBlue = Color(0xFF5A8DF0)
-internal val DarkAzureContainer = Color(0xFF0F1B30)
+internal val DarkPrimaryBlue = LogoAzureMid
+internal val DarkSoftBlue = Color(0xFF5B93FF)
+internal val DarkAzureContainer = Color(0xFF0C1A36)
 internal val DarkPositiveGreen = Color(0xFF1F9D68)
 internal val DarkMintContainer = Color(0xFF0C2119)
 internal val DarkNightDiffPurple = Color(0xFF7C58C9)
@@ -65,9 +75,9 @@ internal val LightSwitchOffTrack = Color(0xFFC5CCD9)
 internal val LightTextPrimary = Color(0xFF1A1F2B)
 internal val LightTextSecondary = Color(0xFF5A6374)
 internal val LightTextSecondaryStrong = Color(0xFF424B5C)
-internal val LightPrimaryBlue = Color(0xFF0057E7)
-internal val LightSoftBlue = Color(0xFF1B52C6)
-internal val LightAzureContainer = Color(0xFFE6EEFC)
+internal val LightPrimaryBlue = LogoAzureMid
+internal val LightSoftBlue = Color(0xFF0E53DB)
+internal val LightAzureContainer = Color(0xFFE3ECFD)
 internal val LightPositiveGreen = Color(0xFF137A50)
 internal val LightMintContainer = Color(0xFFE4F5EC)
 internal val LightNightDiffPurple = Color(0xFF643FB5)
@@ -104,6 +114,9 @@ data class ShiftlyColors(
     val azureAccent: Color,
     val azureInk: Color,
     val azureContainer: Color,
+    val accentGradientStart: Color,
+    val accentGradientEnd: Color,
+    val accentFrost: Color,
     val navActivePillFill: Color,
     val navBarActivePill: Color,
     val mintBright: Color,
@@ -128,6 +141,16 @@ data class ShiftlyColors(
     val shadowAmbient: Color,
     val shadowSpot: Color
 ) {
+    /** Signature diagonal Azure-to-Cobalt logo gradient (top-left #1767FE -> bottom-right #0347CD). */
+    fun accentBrush(): Brush = Brush.linearGradient(
+        colors = listOf(accentGradientStart, accentGradientEnd)
+    )
+
+    /** Horizontal logo gradient for linear bars and active fills. */
+    fun accentHorizontalBrush(): Brush = Brush.horizontalGradient(
+        colors = listOf(accentGradientEnd, accentGradientStart)
+    )
+
     companion object {
         val current: ShiftlyColors
             @Composable
@@ -160,8 +183,11 @@ val DarkShiftlyColors = ShiftlyColors(
     azureAccent = DarkSoftBlue,
     azureInk = DarkSoftBlue,
     azureContainer = DarkAzureContainer,
-    navActivePillFill = DarkSoftBlue.copy(alpha = 0.14f),
-    navBarActivePill = Color(0xFF222228),
+    accentGradientStart = LogoAzureBright,
+    accentGradientEnd = LogoCobaltDeep,
+    accentFrost = Color(0xFF8AB4FF),
+    navActivePillFill = LogoAzureBright.copy(alpha = 0.16f),
+    navBarActivePill = Color(0xFF0E1D3B),
     mintBright = DarkPositiveGreen,
     mintInk = DarkPositiveGreen,
     mintTextOnSurface = DarkPositiveGreen,
@@ -209,8 +235,11 @@ val LightShiftlyColors = ShiftlyColors(
     azureAccent = LightSoftBlue,
     azureInk = LightSoftBlue,
     azureContainer = LightAzureContainer,
-    navActivePillFill = LightSoftBlue.copy(alpha = 0.12f),
-    navBarActivePill = Color(0xFFECEEF3),
+    accentGradientStart = LogoAzureBright,
+    accentGradientEnd = LogoCobaltDeep,
+    accentFrost = LogoFrostTile,
+    navActivePillFill = LogoFrostTile.copy(alpha = 0.65f),
+    navBarActivePill = LogoFrostTile.copy(alpha = 0.55f),
     mintBright = LightPositiveGreen,
     mintInk = LightPositiveGreen,
     mintTextOnSurface = LightPositiveGreen,

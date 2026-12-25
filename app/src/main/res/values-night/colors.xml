@@ -6,7 +6,7 @@
     <color name="widget_stat_border">#1AFFFFFF</color>
     <color name="widget_text_primary">#FFF8FAFC</color>
     <color name="widget_text_secondary">#FF9BA5B7</color>
-    <color name="widget_accent">#FF2B73FF</color>
+    <color name="widget_accent">#FF4B8BFF</color>
     <color name="widget_mint">#FF34D399</color>
     <color name="widget_on_accent">#FFFFFFFF</color>
 </resources>
