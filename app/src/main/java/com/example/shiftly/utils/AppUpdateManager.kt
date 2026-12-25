@@ -111,8 +111,15 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.8.2",
+            versionName = "4.8.5",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed the outline around bank and e-wallet logos across Home cards, Wallets, and wallet pickers"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.8.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed the arrow icons beside Pay and Loans and removed the outline around the app logo on the Home screen",
                 "Added updated bank and e-wallet logos fetched live from the internet across Wallets, bank cards, and wallet pickers",
@@ -121,7 +128,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.7.33",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Moved shift note and workday cost inside the Details card and unified Estimated pay and its breakdown into a single card",
                 "Simplified meal break to three clear options (None, 30 min, 1 hr)",

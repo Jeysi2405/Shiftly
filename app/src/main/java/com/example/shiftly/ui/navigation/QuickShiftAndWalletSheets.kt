@@ -1110,8 +1110,7 @@ internal fun QuickAddWalletPickerSheet(
                                         com.example.shiftly.ui.screens.BankBrandLogo(
                                             bankName = option.displayName,
                                             size = 28.dp,
-                                            cornerRadius = 7.dp,
-                                            borderColor = if (isSelected) Color.White.copy(alpha = 0.35f) else colors.inputOutline
+                                            cornerRadius = 7.dp
                                         )
                                     }
                                     Column(

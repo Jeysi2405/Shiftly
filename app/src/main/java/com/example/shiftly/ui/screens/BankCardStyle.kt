@@ -311,12 +311,7 @@ internal fun BankCardPreviewFace(
                         BankBrandLogo(
                             bankName = bankName,
                             size = 26.dp,
-                            cornerRadius = 7.dp,
-                            borderColor = if (style.useDarkText()) {
-                                Color(0xFF0E1015).copy(alpha = 0.16f)
-                            } else {
-                                Color.White.copy(alpha = 0.28f)
-                            }
+                            cornerRadius = 7.dp
                         )
                     }
                     Text(

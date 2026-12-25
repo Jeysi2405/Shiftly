@@ -670,7 +670,6 @@ fun BankBrandLogo(
     size: Dp,
     modifier: Modifier = Modifier,
     cornerRadius: Dp = (size.value * 0.28f).dp,
-    borderColor: Color = Color.Transparent,
     fallbackIcon: ImageVector = PhosphorIcons.AccountBalance,
     fallbackIconTint: Color = Color.White,
     fallbackContainerColor: Color? = null
@@ -691,13 +690,6 @@ fun BankBrandLogo(
     val boxModifier = modifier
         .size(size)
         .clip(shape)
-        .then(
-            if (borderColor != Color.Transparent) {
-                Modifier.border(width = 1.dp, color = borderColor, shape = shape)
-            } else {
-                Modifier
-            }
-        )
 
     if (logoUrl == null) {
         Box(

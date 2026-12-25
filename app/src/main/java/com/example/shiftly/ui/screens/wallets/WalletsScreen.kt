@@ -362,8 +362,7 @@ fun WalletsScreen(
                                         BankBrandLogo(
                                             bankName = item.displayName,
                                             size = 36.dp,
-                                            cornerRadius = 10.dp,
-                                            borderColor = colors.inputOutline
+                                            cornerRadius = 10.dp
                                         )
                                     } else if (card != null) {
                                         val style = remember(card) { BankCardStyleSpec.fromCard(card) }
