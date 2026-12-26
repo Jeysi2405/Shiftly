@@ -1,21 +1,26 @@
 package com.example.shiftly.ui.screens.duties
 
+import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -23,12 +28,14 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,10 +43,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -61,14 +74,17 @@ import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.shiftlyCard
+import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
+import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
-import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
 import com.example.shiftly.ui.navigation.QuickLogShiftBottomSheet
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.formatHomeCurrency
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.tabular
@@ -102,7 +118,7 @@ fun DutiesScreen(
     var previewingDateEpochDay by remember { mutableStateOf<Long?>(null) }
     var editingShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var pendingDeleteShift by remember { mutableStateOf<ShiftEntity?>(null) }
-    var pendingDeposit by remember { mutableStateOf<Pair<Double, String>?>(null) }
+    var pendingDeposit by remember { mutableStateOf<PendingPaydayDeposit?>(null) }
     var pendingUndoDeposit by remember { mutableStateOf<com.example.shiftly.data.local.WalletTransferEntity?>(null) }
 
     DutiesScreenContent(
@@ -115,8 +131,8 @@ fun DutiesScreen(
         onOpenRepeatShifts = { showBulkLogSheet = true },
         onEditHourlyRate = { showEditHourlyRateSheet = true },
         onToggleNetDeductions = viewModel::toggleShowNetAfterDeductions,
-        onDepositCutoff = { amount, label ->
-            pendingDeposit = amount to label
+        onDepositCutoff = { deposit ->
+            pendingDeposit = deposit
         },
         onUndoDepositCutoff = { transfer ->
             pendingUndoDeposit = transfer
@@ -137,20 +153,15 @@ fun DutiesScreen(
         onDeleteShift = { pendingDeleteShift = it }
     )
 
-    pendingDeposit?.let { (depositAmount, depositLabel) ->
-        val defaultWalletKey = walletOptions.firstOrNull { it.isCard }?.key
-            ?: walletOptions.firstOrNull()?.key
-            ?: WalletBalanceCalculator.DEFAULT_CASH_WALLET_KEY
-        QuickAddWalletPickerSheet(
-            wallets = walletOptions,
-            selectedWalletKey = defaultWalletKey,
+    pendingDeposit?.let { deposit ->
+        PaydayDepositComparisonBottomSheet(
+            pendingDeposit = deposit,
             currencySymbol = state.currencySymbol,
-            enteredAmount = 0.0,
-            title = "Deposit to wallet",
-            onSelect = { chosen ->
-                viewModel.depositPaydayToWallet(chosen.key, depositAmount, depositLabel) { saved ->
+            wallets = walletOptions,
+            onConfirmDeposit = { walletKey, walletDisplayName, actualAmount ->
+                viewModel.depositPaydayToWallet(walletKey, actualAmount, deposit.depositNote) { saved ->
                     if (saved) {
-                        onShowMessage("Deposited ${formatHomeCurrency(state.currencySymbol, depositAmount)} to ${chosen.displayName}")
+                        onShowMessage("Deposited ${formatHomeCurrency(state.currencySymbol, actualAmount)} to $walletDisplayName")
                     } else {
                         onShowMessage("This cutoff is already deposited. Undo it first to deposit elsewhere.")
                     }
@@ -391,7 +402,7 @@ fun DutiesScreenContent(
     onOpenRepeatShifts: () -> Unit = {},
     onEditHourlyRate: () -> Unit = {},
     onToggleNetDeductions: (Boolean) -> Unit = {},
-    onDepositCutoff: ((amount: Double, label: String) -> Unit)? = null,
+    onDepositCutoff: ((PendingPaydayDeposit) -> Unit)? = null,
     onUndoDepositCutoff: ((com.example.shiftly.data.local.WalletTransferEntity) -> Unit)? = null,
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
@@ -410,46 +421,38 @@ fun DutiesScreenContent(
         label = "historyChevronRotation"
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-    ) {
-        ShiftlySubScreenTopBar(
-            title = "Work shift",
-            onBack = onBack,
-            trailing = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ShiftlyTopBarActionPill(
-                        label = "Repeat",
-                        leadingIcon = PhosphorIcons.Repeat,
-                        onClick = onOpenRepeatShifts
-                    )
-                    ShiftlyTopBarActionPill(
-                        label = "Log",
-                        leadingIcon = PhosphorIcons.Add,
-                        onClick = onOpenNewShift
-                    )
-                }
-            }
-        )
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val topBarTotalHeight = statusBarTop + 56.dp
+    val backdropLayer = rememberGraphicsLayer()
+    val isScrolled by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
+    val frostProgress by animateFloatAsState(
+        targetValue = if (isScrolled) 1f else 0f,
+        animationSpec = tween(durationMillis = 160, easing = ShiftlyMotion.FluidEasing),
+        label = "dutiesFrostProgress"
+    )
 
+    Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
                 .fillMaxSize()
-                .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.Top
+                .drawWithContent {
+                    backdropLayer.record {
+                        this@drawWithContent.drawContent()
+                    }
+                    drawLayer(backdropLayer)
+                }
         ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background)
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(top = topBarTotalHeight + 8.dp, bottom = 104.dp),
+                verticalArrangement = Arrangement.Top
+            ) {
             // 1. Monthly Pay & Hours Summary Card
             item(key = "time_breakdown", contentType = "summary") {
                 Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
@@ -502,7 +505,24 @@ fun DutiesScreenContent(
                 }
             }
 
-            // 4. Collapsible Monthly Shift History Header (outside card at top-left)
+            // 4. Positive & Negative Pay Comparison Card (Actual vs. Estimated)
+            item(key = "pay_variance_comparison", contentType = "pay_variance") {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                    PayComparisonVarianceCard(
+                        firstCutoff = state.firstCutoffIncome,
+                        secondCutoff = state.secondCutoffIncome,
+                        currencySymbol = state.currencySymbol,
+                        displayedMonth = state.displayedMonth,
+                        governmentDeductionsTotal = state.governmentDeductionsTotal,
+                        showNetAfterDeductions = state.showNetAfterDeductions,
+                        balancesHidden = state.balancesHidden,
+                        onDepositCutoff = onDepositCutoff,
+                        onUndoDepositCutoff = onUndoDepositCutoff
+                    )
+                }
+            }
+
+            // 5. Collapsible Monthly Shift History Header (outside card at top-left)
             item(key = "sheet_header", contentType = "sheet_header") {
                 Row(
                     modifier = Modifier
@@ -611,27 +631,143 @@ fun DutiesScreenContent(
                 }
             }
         }
-
-        val showTopFade by remember(listState) {
-            derivedStateOf { listState.canScrollBackward }
         }
-        val topFadeAlpha by animateFloatAsState(
-            targetValue = if (showTopFade) 1f else 0f,
-            animationSpec = tween(durationMillis = 160),
-            label = "dutiesTopFadeAlpha"
-        )
-        Box(
+
+        // Frosted glass top bar overlapping scrolling content
+        DutiesFrostedTopBar(
+            title = "Work shift",
+            backdropLayer = backdropLayer,
+            frostProgress = frostProgress,
+            onBack = onBack,
+            onOpenRepeatShifts = onOpenRepeatShifts,
+            onOpenNewShift = onOpenNewShift,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .height(22.dp)
-                .graphicsLayer { alpha = topFadeAlpha }
+                .height(topBarTotalHeight)
+        )
+    }
+}
+
+@Composable
+private fun DutiesFrostedTopBar(
+    title: String,
+    backdropLayer: androidx.compose.ui.graphics.layer.GraphicsLayer,
+    frostProgress: Float,
+    onBack: () -> Unit,
+    onOpenRepeatShifts: () -> Unit,
+    onOpenNewShift: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    val backInteraction = remember { MutableInteractionSource() }
+    var backTapCount by remember { mutableIntStateOf(0) }
+    val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val glassBase = if (colors.isDark) colors.sheetSurface else PureWhite
+    val tintAlpha = if (supportsBlur) {
+        if (colors.isDark) 0.56f + 0.14f * frostProgress else 0.64f + 0.12f * frostProgress
+    } else {
+        if (colors.isDark) 0.86f + 0.06f * frostProgress else 0.88f + 0.06f * frostProgress
+    }
+    val hairlineColor = (if (colors.isDark) Color.White else Color(0xFF1A2233)).copy(
+        alpha = (if (colors.isDark) 0.12f else 0.09f) * (0.35f + 0.65f * frostProgress)
+    )
+
+    Box(modifier = modifier.clipToBounds()) {
+        if (supportsBlur) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val blurPx = (14.dp + 10.dp * frostProgress).toPx()
+                        renderEffect = BlurEffect(blurPx, blurPx, TileMode.Clamp)
+                    }
+                    .drawWithContent {
+                        drawLayer(backdropLayer)
+                    }
+            )
+        }
+
+        // Translucent frosted tint + subtle vertical specular sheen
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(glassBase.copy(alpha = tintAlpha))
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(colors.background, Color.Transparent)
+                        colors = listOf(
+                            Color.White.copy(alpha = if (colors.isDark) 0.06f else 0.30f),
+                            Color.Transparent
+                        )
                     )
                 )
         )
+
+        // Crisp bottom glass hairline
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(hairlineColor)
+        )
+
+        // Foreground controls
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(56.dp)
+                .padding(start = 8.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = {
+                    backTapCount++
+                    onBack()
+                },
+                interactionSource = backInteraction,
+                modifier = Modifier
+                    .size(48.dp)
+                    .shiftlyPressEffect(backInteraction)
+            ) {
+                ShiftlyAnimatedIcon(
+                    imageVector = PhosphorIcons.ArrowBack,
+                    contentDescription = "Back",
+                    tint = colors.iconNeutral,
+                    triggerKey = backTapCount,
+                    animateOnMount = true,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() }
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ShiftlyTopBarActionPill(
+                    label = "Repeat",
+                    leadingIcon = PhosphorIcons.Repeat,
+                    onClick = onOpenRepeatShifts
+                )
+                ShiftlyTopBarActionPill(
+                    label = "Log",
+                    leadingIcon = PhosphorIcons.Add,
+                    onClick = onOpenNewShift
+                )
+            }
         }
     }
 }

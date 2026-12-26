@@ -1347,11 +1347,6 @@ fun FloatingPillBottomBar(
                                     brush = colors.accentBrush(),
                                     shape = CircleShape
                                 )
-                                .border(
-                                    width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.22f),
-                                    shape = CircleShape
-                                )
                                 .clickable(
                                     interactionSource = fabInteraction,
                                     indication = null,

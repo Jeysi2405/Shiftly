@@ -92,9 +92,13 @@ import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
+import com.example.shiftly.utils.CutoffPayComparison
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.PayVarianceCalculator
+import com.example.shiftly.utils.PayVarianceStatus
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
+import kotlin.math.abs
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -430,7 +434,7 @@ fun CutoffSalaryIncomeCard(
     governmentDeductionsTotal: Double = 0.0,
     showNetAfterDeductions: Boolean = false,
     balancesHidden: Boolean = false,
-    onDepositCutoff: ((amount: Double, label: String) -> Unit)? = null,
+    onDepositCutoff: ((PendingPaydayDeposit) -> Unit)? = null,
     onUndoDepositCutoff: ((com.example.shiftly.data.local.WalletTransferEntity) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
@@ -447,18 +451,18 @@ fun CutoffSalaryIncomeCard(
     val firstRange = firstCutoff.dateRange.ifBlank { "$monthShort 1–15" }
     val secondRange = secondCutoff.dateRange.ifBlank { "$monthShort 16–$endDay" }
 
-    val firstAmount = if (showNetAfterDeductions) {
-        val govShare = if (firstCutoff.earnings > 0.004) halfGovDeductions else 0.0
-        (firstCutoff.earnings - firstCutoff.workdayCost - govShare).coerceAtLeast(0.0)
-    } else {
-        firstCutoff.earnings
-    }
-    val secondAmount = if (showNetAfterDeductions) {
-        val govShare = if (secondCutoff.earnings > 0.004) halfGovDeductions else 0.0
-        (secondCutoff.earnings - secondCutoff.workdayCost - govShare).coerceAtLeast(0.0)
-    } else {
-        secondCutoff.earnings
-    }
+    val firstAmount = PayVarianceCalculator.cutoffEstimatedPay(
+        earnings = firstCutoff.earnings,
+        workdayCost = firstCutoff.workdayCost,
+        halfGovernmentDeductions = halfGovDeductions,
+        showNetAfterDeductions = showNetAfterDeductions
+    )
+    val secondAmount = PayVarianceCalculator.cutoffEstimatedPay(
+        earnings = secondCutoff.earnings,
+        workdayCost = secondCutoff.workdayCost,
+        halfGovernmentDeductions = halfGovDeductions,
+        showNetAfterDeductions = showNetAfterDeductions
+    )
     val dividerColor = colors.divider
 
     Column(
@@ -596,7 +600,15 @@ fun CutoffSalaryIncomeCard(
                                     .defaultMinSize(minHeight = 44.dp)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
-                                        onDepositCutoff(firstAmount, firstNote)
+                                        onDepositCutoff(
+                                            PendingPaydayDeposit(
+                                                title = firstTitle,
+                                                dateRange = firstRange,
+                                                estimatedAmount = firstAmount,
+                                                depositNote = firstNote,
+                                                isNetAfterDeductions = showNetAfterDeductions
+                                            )
+                                        )
                                     }
                                     .padding(horizontal = 12.dp, vertical = 11.dp),
                                 contentAlignment = Alignment.Center
@@ -672,7 +684,15 @@ fun CutoffSalaryIncomeCard(
                                     .defaultMinSize(minHeight = 44.dp)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
-                                        onDepositCutoff(secondAmount, secondNote)
+                                        onDepositCutoff(
+                                            PendingPaydayDeposit(
+                                                title = secondTitle,
+                                                dateRange = secondRange,
+                                                estimatedAmount = secondAmount,
+                                                depositNote = secondNote,
+                                                isNetAfterDeductions = showNetAfterDeductions
+                                            )
+                                        )
                                     }
                                     .padding(horizontal = 12.dp, vertical = 11.dp),
                                 contentAlignment = Alignment.Center
@@ -768,6 +788,443 @@ private fun CutoffIncomeColumn(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+@Composable
+fun PayComparisonVarianceCard(
+    firstCutoff: DutiesCutoffIncome,
+    secondCutoff: DutiesCutoffIncome,
+    currencySymbol: String,
+    displayedMonth: YearMonth = YearMonth.now(),
+    governmentDeductionsTotal: Double = 0.0,
+    showNetAfterDeductions: Boolean = false,
+    balancesHidden: Boolean = false,
+    onDepositCutoff: ((PendingPaydayDeposit) -> Unit)? = null,
+    onUndoDepositCutoff: ((com.example.shiftly.data.local.WalletTransferEntity) -> Unit)? = null
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val locale = LocalConfiguration.current.locales[0]
+    val monthShort = remember(displayedMonth, locale) {
+        displayedMonth.month.getDisplayName(TextStyle.SHORT, locale)
+    }
+    val endDay = displayedMonth.lengthOfMonth()
+    val halfGovDeductions = governmentDeductionsTotal / 2.0
+
+    val firstTitle = firstCutoff.title.ifBlank { "1st cutoff" }
+    val secondTitle = secondCutoff.title.ifBlank { "2nd cutoff" }
+    val firstRange = firstCutoff.dateRange.ifBlank { "$monthShort 1–15" }
+    val secondRange = secondCutoff.dateRange.ifBlank { "$monthShort 16–$endDay" }
+    val firstNote = firstCutoff.depositNote.ifBlank { "$firstTitle · $firstRange" }
+    val secondNote = secondCutoff.depositNote.ifBlank { "$secondTitle · $secondRange" }
+
+    val firstEst = PayVarianceCalculator.cutoffEstimatedPay(
+        earnings = firstCutoff.earnings,
+        workdayCost = firstCutoff.workdayCost,
+        halfGovernmentDeductions = halfGovDeductions,
+        showNetAfterDeductions = showNetAfterDeductions
+    )
+    val secondEst = PayVarianceCalculator.cutoffEstimatedPay(
+        earnings = secondCutoff.earnings,
+        workdayCost = secondCutoff.workdayCost,
+        halfGovernmentDeductions = halfGovDeductions,
+        showNetAfterDeductions = showNetAfterDeductions
+    )
+    val firstDepositTx = firstCutoff.depositedTransfer
+    val secondDepositTx = secondCutoff.depositedTransfer
+
+    val summary = remember(firstEst, firstDepositTx?.amount, secondEst, secondDepositTx?.amount) {
+        PayVarianceCalculator.summarizeMonth(
+            firstEstimated = firstEst,
+            firstActual = firstDepositTx?.amount,
+            secondEstimated = secondEst,
+            secondActual = secondDepositTx?.amount
+        )
+    }
+
+    val masked = "$currencySymbol ××××"
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Actual vs. estimated",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                ),
+                color = colors.textSecondary,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (summary.depositedCount > 0) {
+                val (pillBg, pillFg, pillText) = when (summary.overallStatus) {
+                    PayVarianceStatus.POSITIVE -> Triple(
+                        colors.mintContainer,
+                        colors.mintTextOnSurface,
+                        if (balancesHidden) "+$currencySymbol ××××" else "+${formatHomeCurrency(currencySymbol, summary.totalVariance ?: 0.0)}"
+                    )
+                    PayVarianceStatus.NEGATIVE -> Triple(
+                        colors.coralContainer,
+                        colors.coralTextOnSurface,
+                        if (balancesHidden) "-$currencySymbol ××××" else "-${formatHomeCurrency(currencySymbol, abs(summary.totalVariance ?: 0.0))}"
+                    )
+                    else -> Triple(
+                        colors.inputSurface,
+                        colors.textSecondary,
+                        "Exact"
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(pillBg, CircleShape)
+                        .padding(horizontal = 9.dp, vertical = 3.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = pillText,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.5.sp
+                        ).tabular(),
+                        color = pillFg,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlyCard(ShiftlyShapes.Card)
+        ) {
+            // Summary strip
+            if (summary.depositedCount > 0) {
+                val totalVariance = summary.totalVariance ?: 0.0
+                val varianceColor = when (summary.overallStatus) {
+                    PayVarianceStatus.POSITIVE -> colors.mintTextOnSurface
+                    PayVarianceStatus.NEGATIVE -> colors.coralTextOnSurface
+                    else -> colors.textPrimary
+                }
+                val varianceText = when {
+                    balancesHidden -> masked
+                    summary.overallStatus == PayVarianceStatus.POSITIVE ->
+                        "+${formatHomeCurrency(currencySymbol, totalVariance)}"
+                    summary.overallStatus == PayVarianceStatus.NEGATIVE ->
+                        "-${formatHomeCurrency(currencySymbol, abs(totalVariance))}"
+                    else -> "${currencySymbol}0"
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Total difference",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ),
+                            color = colors.textSecondary
+                        )
+                        Text(
+                            text = varianceText,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 22.sp
+                            ).tabular(),
+                            color = varianceColor,
+                            maxLines = 1
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = "Est. ${if (balancesHidden) masked else formatHomeCurrency(currencySymbol, summary.totalEstimatedDeposited)}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ).tabular(),
+                            color = colors.textMuted,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "Act. ${if (balancesHidden) masked else formatHomeCurrency(currencySymbol, summary.totalActualDeposited)}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            ).tabular(),
+                            color = colors.textPrimary,
+                            maxLines = 1
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "No deposits yet",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        ),
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        text = "Deposit a cutoff to compare actual vs. estimated pay",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 12.sp
+                        ),
+                        color = colors.textMuted
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.divider)
+            )
+
+            PayVarianceCutoffRow(
+                title = firstTitle,
+                dateRange = firstRange,
+                comparison = summary.first,
+                currencySymbol = currencySymbol,
+                balancesHidden = balancesHidden,
+                depositedTransfer = firstDepositTx,
+                onCompareClick = if (onDepositCutoff != null && firstEst > 0.004 && firstDepositTx == null) {
+                    {
+                        haptics.lightTick()
+                        onDepositCutoff(
+                            PendingPaydayDeposit(
+                                title = firstTitle,
+                                dateRange = firstRange,
+                                estimatedAmount = firstEst,
+                                depositNote = firstNote,
+                                isNetAfterDeductions = showNetAfterDeductions
+                            )
+                        )
+                    }
+                } else {
+                    null
+                },
+                onUndoClick = firstDepositTx?.let { tx ->
+                    if (onUndoDepositCutoff != null) {
+                        {
+                            haptics.lightTick()
+                            onUndoDepositCutoff(tx)
+                        }
+                    } else {
+                        null
+                    }
+                }
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(1.dp)
+                    .background(colors.divider)
+            )
+
+            PayVarianceCutoffRow(
+                title = secondTitle,
+                dateRange = secondRange,
+                comparison = summary.second,
+                currencySymbol = currencySymbol,
+                balancesHidden = balancesHidden,
+                depositedTransfer = secondDepositTx,
+                onCompareClick = if (onDepositCutoff != null && secondEst > 0.004 && secondDepositTx == null) {
+                    {
+                        haptics.lightTick()
+                        onDepositCutoff(
+                            PendingPaydayDeposit(
+                                title = secondTitle,
+                                dateRange = secondRange,
+                                estimatedAmount = secondEst,
+                                depositNote = secondNote,
+                                isNetAfterDeductions = showNetAfterDeductions
+                            )
+                        )
+                    }
+                } else {
+                    null
+                },
+                onUndoClick = secondDepositTx?.let { tx ->
+                    if (onUndoDepositCutoff != null) {
+                        {
+                            haptics.lightTick()
+                            onUndoDepositCutoff(tx)
+                        }
+                    } else {
+                        null
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun PayVarianceCutoffRow(
+    title: String,
+    dateRange: String,
+    comparison: CutoffPayComparison,
+    currencySymbol: String,
+    balancesHidden: Boolean,
+    depositedTransfer: com.example.shiftly.data.local.WalletTransferEntity?,
+    onCompareClick: (() -> Unit)?,
+    onUndoClick: (() -> Unit)?
+) {
+    val colors = ShiftlyColors.current
+    val masked = "$currencySymbol ××××"
+    val estText = if (balancesHidden) masked else formatHomeCurrency(currencySymbol, comparison.estimatedPay)
+    val subText = if (comparison.actualPay != null) {
+        val actText = if (balancesHidden) masked else formatHomeCurrency(currencySymbol, comparison.actualPay)
+        "Est. $estText × Act. $actText"
+    } else {
+        "Est. $estText × Not deposited"
+    }
+    val rowClick = if (depositedTransfer != null) onUndoClick else onCompareClick
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 58.dp)
+            .then(
+                if (rowClick != null) {
+                    Modifier.shiftlyPressClickable(role = Role.Button, onClick = rowClick)
+                } else {
+                    Modifier
+                }
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = "$title × $dateRange",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subText,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontSize = 12.sp
+                ).tabular(),
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        when {
+            comparison.actualPay != null -> {
+                val diff = comparison.variance ?: 0.0
+                val (bg, fg, label) = when (comparison.status) {
+                    PayVarianceStatus.POSITIVE -> Triple(
+                        colors.mintContainer,
+                        colors.mintTextOnSurface,
+                        if (balancesHidden) "+$masked" else "+${formatHomeCurrency(currencySymbol, diff)}"
+                    )
+                    PayVarianceStatus.NEGATIVE -> Triple(
+                        colors.coralContainer,
+                        colors.coralTextOnSurface,
+                        if (balancesHidden) "-$masked" else "-${formatHomeCurrency(currencySymbol, abs(diff))}"
+                    )
+                    else -> Triple(
+                        colors.inputSurface,
+                        colors.textSecondary,
+                        "Match"
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(bg, CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = fg,
+                        maxLines = 1
+                    )
+                }
+            }
+            comparison.estimatedPay > 0.004 && onCompareClick != null -> {
+                Text(
+                    text = "Compare",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp
+                    ),
+                    color = colors.azureAccent,
+                    maxLines = 1
+                )
+            }
+            else -> {
+                Text(
+                    text = "—",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 13.sp
+                    ),
+                    color = colors.textMuted
+                )
+            }
+        }
     }
 }
 
