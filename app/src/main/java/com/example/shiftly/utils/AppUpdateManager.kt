@@ -111,8 +111,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.9.1",
+            versionName = "4.10.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added an automatic earnings-based Philippine deductions option (SSS, PhilHealth, Pag-IBIG, and tax) alongside fixed deductions, with per-cutoff split or 2nd cutoff only and a tax-exempt toggle",
+                "Changed the Home screen Pay and Loans cards from two columns into a single stacked column",
+                "Removed outlines from buttons, action pills, chips, and segmented toggles across the app",
+                "Updated amount and rate inputs and displays to accept up to three digits after the decimal point"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.9.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added an Estimated vs. Actual pay comparison sheet before depositing payday to a wallet so you can enter your exact pay received",
                 "Added a positive and negative pay variance card below the Work Shift calendar to compare actual and estimated pay",
@@ -122,7 +132,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.8.5",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Removed the outline around bank and e-wallet logos across Home cards, Wallets, and wallet pickers"
             )

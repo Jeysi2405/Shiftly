@@ -426,7 +426,6 @@ fun LoanDetailScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
-                                .shiftlyCardDepthOutline(CircleShape)
                         ) {
                             Text(
                                 text = "Payoff simulator",
@@ -1107,7 +1106,7 @@ private fun LoanPayoffSimulatorSheet(
                     label = "Extra monthly",
                     currencySymbol = cleanSymbol,
                     value = extraMonthlyText,
-                    onValueChange = { extraMonthlyText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) }
+                    onValueChange = { extraMonthlyText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
                 )
 
                 Row(
@@ -1122,7 +1121,6 @@ private fun LoanPayoffSimulatorSheet(
                                 .heightIn(min = 38.dp)
                                 .clip(ShiftlyShapes.Chip)
                                 .background(colors.card, ShiftlyShapes.Chip)
-                                .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     val next = (extraMonthly + delta).coerceAtLeast(0.0)
@@ -1202,7 +1200,7 @@ private fun LoanPayoffSimulatorSheet(
                     label = "One-time payment",
                     currencySymbol = cleanSymbol,
                     value = lumpSumText,
-                    onValueChange = { lumpSumText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) }
+                    onValueChange = { lumpSumText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
                 )
 
                 if (remaining > 0.004) {
@@ -1220,13 +1218,6 @@ private fun LoanPayoffSimulatorSheet(
                                     .background(
                                         if (isSelected) colors.azurePrimary else colors.card,
                                         ShiftlyShapes.Chip
-                                    )
-                                    .then(
-                                        if (!isSelected) {
-                                            Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
-                                        } else {
-                                            Modifier
-                                        }
                                     )
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()

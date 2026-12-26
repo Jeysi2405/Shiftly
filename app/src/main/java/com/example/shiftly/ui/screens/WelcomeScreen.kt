@@ -326,12 +326,6 @@ fun FirstLaunchFlowScreen(
                                                     if (selected) colors.azurePrimary else colors.inputSurface,
                                                     chipShape
                                                 )
-                                                .then(
-                                                    if (selected) Modifier else Modifier.shiftlyCardDepthOutline(
-                                                        chipShape,
-                                                        ShiftlyOutlineVariant.INPUT
-                                                    )
-                                                )
                                                 .shiftlyPressClickable(role = Role.RadioButton) {
                                                     haptics.lightTick()
                                                     currencySymbol = option.symbol
@@ -415,7 +409,7 @@ fun FirstLaunchFlowScreen(
                                         BasicTextField(
                                             value = rateInput,
                                             onValueChange = {
-                                                rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
+                                                rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
                                             },
                                             singleLine = true,
                                             textStyle = heroStyle,
@@ -504,12 +498,6 @@ fun FirstLaunchFlowScreen(
                                             .background(
                                                 if (selected) colors.azurePrimary else colors.inputSurface,
                                                 chipShape
-                                            )
-                                            .then(
-                                                if (selected) Modifier else Modifier.shiftlyCardDepthOutline(
-                                                    chipShape,
-                                                    ShiftlyOutlineVariant.INPUT
-                                                )
                                             )
                                             .shiftlyPressClickable(role = Role.RadioButton) {
                                                 haptics.lightTick()
@@ -692,7 +680,6 @@ fun FirstLaunchFlowScreen(
                             .height(52.dp)
                             .clip(CircleShape)
                             .background(colors.inputSurface, CircleShape)
-                            .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 currentStep = OnboardingStep.RATE_AND_CURRENCY

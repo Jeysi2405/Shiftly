@@ -551,10 +551,6 @@ private fun BulkSelectPill(
             .defaultMinSize(minHeight = 36.dp)
             .clip(ShiftlyShapes.Chip)
             .background(if (selected) colors.azurePrimary else colors.inputSurface, ShiftlyShapes.Chip)
-            .then(
-                if (!selected) Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
-                else Modifier
-            )
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center

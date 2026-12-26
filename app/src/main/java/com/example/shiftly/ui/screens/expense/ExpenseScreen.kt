@@ -441,13 +441,6 @@ fun ExpenseScreenContent(
                                         color = if (isSelected) colors.azurePrimary else colors.card,
                                         shape = ShiftlyShapes.Chip
                                     )
-                                    .then(
-                                        if (!isSelected) {
-                                            Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
                                     .shiftlyPressClickable(role = Role.RadioButton) {
                                         haptics.lightTick()
                                         onSelectCategory(category)

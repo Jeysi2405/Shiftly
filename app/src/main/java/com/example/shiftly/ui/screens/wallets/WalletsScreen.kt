@@ -124,7 +124,7 @@ import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 internal fun formatWalletEditableAmount(value: Double): String {
     if (!value.isFinite() || value == 0.0) return ""
-    val truncated = BigDecimal.valueOf(value).setScale(2, RoundingMode.DOWN)
+    val truncated = BigDecimal.valueOf(value).setScale(3, RoundingMode.DOWN)
     if (truncated.compareTo(BigDecimal.ZERO) == 0) return ""
     val stripped = truncated.stripTrailingZeros()
     return if (stripped.scale() <= 0) stripped.toBigInteger().toString() else stripped.toPlainString()
@@ -132,7 +132,7 @@ internal fun formatWalletEditableAmount(value: Double): String {
 
 internal fun truncate2(value: Double): Double {
     if (!value.isFinite()) return 0.0
-    return BigDecimal.valueOf(value).setScale(2, RoundingMode.DOWN).toDouble()
+    return BigDecimal.valueOf(value).setScale(3, RoundingMode.DOWN).toDouble()
 }
 
 @Composable

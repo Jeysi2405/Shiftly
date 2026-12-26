@@ -784,7 +784,7 @@ fun HomeLoanPaymentFormContent(
             label = "Payment amount",
             value = amountText,
             onValueChange = { input ->
-                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
+                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 3)
             },
             currencySymbol = currencySymbol,
             placeholder = "0",

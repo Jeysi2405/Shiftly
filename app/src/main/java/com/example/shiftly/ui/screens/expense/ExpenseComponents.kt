@@ -722,7 +722,7 @@ fun AddExpenseBottomSheet(
 
     val initialAmount = remember(editingExpense?.id) {
         editingExpense?.let {
-            java.math.BigDecimal.valueOf(it.amount).setScale(2, java.math.RoundingMode.DOWN).stripTrailingZeros().toPlainString()
+            java.math.BigDecimal.valueOf(it.amount).setScale(3, java.math.RoundingMode.DOWN).stripTrailingZeros().toPlainString()
         }.orEmpty()
     }
     val initialDate = remember(editingExpense?.id) {
@@ -1019,7 +1019,7 @@ fun AddExpenseSheetContent(
         ShiftlyHeroAmountField(
             label = "Amount",
             value = amountText,
-            onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+            onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
             currencySymbol = currencySymbol,
             placeholder = "0"
         )
@@ -1040,7 +1040,7 @@ fun AddExpenseSheetContent(
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             val updated = (parsedAmount.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0) + delta
                             amountText = java.math.BigDecimal.valueOf(updated)
-                                .setScale(2, java.math.RoundingMode.DOWN)
+                                .setScale(3, java.math.RoundingMode.DOWN)
                                 .stripTrailingZeros()
                                 .toPlainString()
                         },
@@ -1484,13 +1484,6 @@ fun CategoryPromptSheet(
                                         .background(
                                             color = if (isSelected) colors.azurePrimary else colors.inputSurface,
                                             shape = RoundedCornerShape(18.dp)
-                                        )
-                                        .then(
-                                            if (!isSelected) {
-                                                Modifier.shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
-                                            } else {
-                                                Modifier
-                                            }
                                         )
                                         .shiftlyPressClickable(role = Role.RadioButton) {
                                             haptics.lightTick()

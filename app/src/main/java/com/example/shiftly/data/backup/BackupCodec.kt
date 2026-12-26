@@ -1,6 +1,8 @@
 package com.example.shiftly.data.backup
 
 import com.example.shiftly.data.local.AppThemeMode
+import com.example.shiftly.data.local.DeductionCalculationMode
+import com.example.shiftly.data.local.DeductionCutoffSplit
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.local.InstallmentLoanEntity
@@ -180,6 +182,12 @@ object BackupCodec {
                         put("withholdingTax", g.withholdingTax.coerceAtLeast(0.0))
                         put("customLabel", g.customLabel.trim().ifBlank { "Custom" })
                         put("customAmount", g.customAmount.coerceAtLeast(0.0))
+                        put("mode", g.mode.name)
+                        put("cutoffSplit", g.cutoffSplit.name)
+                        put("isMinimumWageEarner", g.isMinimumWageEarner)
+                        put("includeSss", g.includeSss)
+                        put("includePhilHealth", g.includePhilHealth)
+                        put("includePagIbig", g.includePagIbig)
                     }
                 )
             }
@@ -476,7 +484,13 @@ object BackupCodec {
                 pagIbig = g.optDouble("pagIbig", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
                 withholdingTax = g.optDouble("withholdingTax", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
                 customLabel = g.optString("customLabel", "Custom").trim().ifBlank { "Custom" },
-                customAmount = g.optDouble("customAmount", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                customAmount = g.optDouble("customAmount", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                mode = DeductionCalculationMode.fromStored(g.optString("mode", "")),
+                cutoffSplit = DeductionCutoffSplit.fromStored(g.optString("cutoffSplit", "")),
+                isMinimumWageEarner = g.optBoolean("isMinimumWageEarner", true),
+                includeSss = g.optBoolean("includeSss", true),
+                includePhilHealth = g.optBoolean("includePhilHealth", true),
+                includePagIbig = g.optBoolean("includePagIbig", true)
             )
         }
 

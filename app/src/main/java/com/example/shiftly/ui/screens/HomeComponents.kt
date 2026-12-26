@@ -238,34 +238,20 @@ internal fun Modifier.iconTapScale(interactionSource: MutableInteractionSource):
 }
 
 /**
- * Formats Home currency amounts without rounding up: truncates to at most 2 decimal places,
- * drops `.00` on whole numbers, and strips trailing zeros.
+ * Formats Home currency amounts without rounding up: truncates to at most 3 decimal places,
+ * drops `.000` on whole numbers, and strips trailing zeros.
  */
 fun formatHomeCurrency(
     symbol: String,
     amount: Double,
     showPlus: Boolean = false,
     showMinus: Boolean = false
-): String {
-    val cleanSymbol = symbol.trim()
-    val safe = if (amount.isFinite()) amount else 0.0
-    val truncated = BigDecimal.valueOf(safe).setScale(2, RoundingMode.DOWN)
-    val absTruncated = truncated.abs()
-    val prefix = when {
-        truncated.compareTo(BigDecimal.ZERO) < 0 -> "-"
-        showMinus && absTruncated.compareTo(BigDecimal.ZERO) > 0 -> "-"
-        showPlus && absTruncated.compareTo(BigDecimal.ZERO) > 0 -> "+"
-        else -> ""
-    }
-    val stripped = absTruncated.stripTrailingZeros()
-    val pattern = when {
-        stripped.scale() <= 0 -> "#,##0"
-        stripped.scale() == 1 -> "#,##0.0"
-        else -> "#,##0.00"
-    }
-    val formatted = DecimalFormat(pattern, DecimalFormatSymbols(Locale.US)).format(stripped)
-    return "$prefix$cleanSymbol$formatted"
-}
+): String = ShiftlyFormatters.formatCurrency(
+    symbol = symbol,
+    amount = amount,
+    showPlus = showPlus,
+    showMinus = showMinus
+)
 
 @Composable
 fun ShiftlyBrandMark(
@@ -454,7 +440,6 @@ private fun HomeTopBarUpdatePill(
             .padding(end = 2.dp)
             .clip(CircleShape)
             .background(badge.bg, CircleShape)
-            .border(width = 1.dp, color = badge.fg.copy(alpha = 0.25f), shape = CircleShape)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -770,7 +755,7 @@ fun HomeCashFlowHeroCard(
 }
 
 /**
- * Clean 2-column Pay and Loans cards with outside top-left section labels and expand-zoom bounds capture.
+ * Single-column stacked Pay and Loans cards with outside top-left section labels and expand-zoom bounds capture.
  */
 @Composable
 fun HomePayAndLoansRow(
@@ -795,18 +780,15 @@ fun HomePayAndLoansRow(
     var payCardBounds by remember { mutableStateOf<Rect?>(null) }
     var loansCardBounds by remember { mutableStateOf<Rect?>(null) }
 
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Pay card with outside top-left label
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
@@ -824,10 +806,9 @@ fun HomePayAndLoansRow(
                     .semantics { heading() }
             )
 
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
                     .onGloballyPositioned { payCardBounds = it.boundsInRoot() }
                     .homeFlatSurface(
                         shape = HomeFlatCardShape,
@@ -842,49 +823,47 @@ fun HomePayAndLoansRow(
                         }
                     }
                     .padding(16.dp),
-                verticalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = if (balancesHidden) {
-                            "$currencySymbol ××××"
-                        } else {
-                            formatHomeCurrency(currencySymbol, cutoffSummary.totalEarnings)
-                        },
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 24.sp,
-                            letterSpacing = (-0.3).sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = if (hasCutoffShifts) colors.textPrimary else colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = payMeta,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = if (balancesHidden) {
+                        "$currencySymbol ××××"
+                    } else {
+                        formatHomeCurrency(currencySymbol, cutoffSummary.totalEarnings)
+                    },
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp,
+                        lineHeight = 26.sp,
+                        letterSpacing = (-0.3).sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = if (hasCutoffShifts) colors.textPrimary else colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 12.dp)
+                )
+                Text(
+                    text = payMeta,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
 
         // Loans card with outside top-left label
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
@@ -905,7 +884,6 @@ fun HomePayAndLoansRow(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
                     .onGloballyPositioned { loansCardBounds = it.boundsInRoot() }
                     .homeFlatSurface(
                         shape = HomeFlatCardShape,
@@ -919,8 +897,7 @@ fun HomePayAndLoansRow(
                             onLoansClick()
                         }
                     }
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.Center
+                    .padding(16.dp)
             ) {
                 if (topLoan != null) {
                     val monthly = if (topLoan.monthlyInstallment > 0.0) {
@@ -929,19 +906,24 @@ fun HomePayAndLoansRow(
                         topLoan.suggestedPayment
                     }
                     val isOverdue = topLoan.dueStatus == LoanDueStatus.OVERDUE
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = topLoan.name,
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
+                                fontSize = 17.sp,
                                 lineHeight = 22.sp,
                                 letterSpacing = (-0.2).sp
                             ),
                             color = colors.textPrimary,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(end = 12.dp)
                         )
                         Text(
                             text = if (balancesHidden) {
@@ -952,40 +934,44 @@ fun HomePayAndLoansRow(
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Normal,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
                                 fontFeatureSettings = "tnum"
                             ),
                             color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(colors.progressTrack)
+                    ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .fillMaxWidth(fraction = topLoan.progressFraction.coerceIn(0f, 1f))
                                 .height(3.dp)
                                 .clip(CircleShape)
-                                .background(colors.progressTrack)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(fraction = topLoan.progressFraction.coerceIn(0f, 1f))
-                                    .height(3.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isOverdue) colors.coralBright else colors.azurePrimary)
-                            )
-                        }
+                                .background(if (isOverdue) colors.coralBright else colors.azurePrimary)
+                        )
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = "None",
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                lineHeight = 24.sp,
+                                fontSize = 18.sp,
+                                lineHeight = 22.sp,
                                 letterSpacing = (-0.3).sp
                             ),
                             color = colors.textMuted,
@@ -996,8 +982,8 @@ fun HomePayAndLoansRow(
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Normal,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
                             ),
                             color = colors.textSecondary,
                             maxLines = 1

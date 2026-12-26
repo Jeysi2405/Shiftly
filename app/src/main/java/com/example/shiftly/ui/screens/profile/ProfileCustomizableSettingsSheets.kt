@@ -160,13 +160,6 @@ private fun SettingsSelectableChip(
             .heightIn(min = 42.dp)
             .clip(ShiftlyShapes.Control)
             .background(bgColor, ShiftlyShapes.Control)
-            .then(
-                if (!selected) {
-                    Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
-                } else {
-                    Modifier
-                }
-            )
             .shiftlyPressClickable(role = Role.RadioButton) {
                 haptics.lightTick()
                 onClick()
@@ -206,7 +199,6 @@ private fun SettingsStepperIconButton(
                 color = if (enabled) colors.cardElevated else colors.inputSurface,
                 shape = ShiftlyShapes.Control
             )
-            .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
             .shiftlyPressClickable(enabled = enabled, role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -856,7 +848,6 @@ fun SettingsDefaultBreakSheet(
                                 color = if (canMinus) colors.card else colors.inputSurface,
                                 shape = ShiftlyShapes.Control
                             )
-                            .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
                             .shiftlyPressClickable(enabled = canMinus, role = Role.Button) {
                                 haptics.lightTick()
                                 applyMinutes(minutes - 5)
@@ -930,7 +921,6 @@ fun SettingsDefaultBreakSheet(
                                 color = if (canPlus) colors.card else colors.inputSurface,
                                 shape = ShiftlyShapes.Control
                             )
-                            .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
                             .shiftlyPressClickable(enabled = canPlus, role = Role.Button) {
                                 haptics.lightTick()
                                 applyMinutes(minutes + 5)
@@ -1223,10 +1213,6 @@ fun SettingsCustomCategoriesSheet(
                                                     modifier = Modifier
                                                         .clip(CircleShape)
                                                         .background(colors.inputSurface, CircleShape)
-                                                        .shiftlyCardDepthOutline(
-                                                            CircleShape,
-                                                            ShiftlyOutlineVariant.INPUT
-                                                        )
                                                         .shiftlyPressClickable(role = Role.Button) {
                                                             haptics.lightTick()
                                                             onAddCategory(suggestion)

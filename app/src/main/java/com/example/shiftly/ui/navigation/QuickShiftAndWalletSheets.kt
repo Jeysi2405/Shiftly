@@ -668,7 +668,7 @@ internal fun QuickShiftFormContent(
                         ShiftlyFormTextField(
                             label = "Workday cost",
                             value = workdayCostText,
-                            onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                            onValueChange = { workdayCostText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                             placeholder = "0",
                             leadingPrefix = currencySymbol,
                             keyboardType = KeyboardType.Decimal,
@@ -795,11 +795,6 @@ internal fun QuickShiftFormContent(
                     .height(52.dp)
                     .clip(CircleShape)
                     .background(colors.coralContainer, CircleShape)
-                    .border(
-                        width = 1.dp,
-                        color = colors.coralInk.copy(alpha = 0.28f),
-                        shape = CircleShape
-                    )
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         onSwitchToEdit(selectedDate)

@@ -1579,10 +1579,10 @@ fun SettingsHourlyRateSheet(
         com.example.shiftly.ui.components.ShiftlyFormTextField(
             value = rateText,
             onValueChange = { raw ->
-                val cleaned = raw.filter { it.isDigit() || it == '.' }
-                if (cleaned.count { it == '.' } <= 1) {
-                    rateText = cleaned
-                }
+                rateText = com.example.shiftly.utils.ShiftlyFormatters.filterDecimalInput(
+                    raw,
+                    maxDecimalPlaces = 3
+                )
             },
             label = "Hourly rate",
             placeholder = "e.g. 96.38",

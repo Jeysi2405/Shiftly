@@ -746,13 +746,6 @@ fun ScheduledTimePickerBottomSheet(
                                                 if (isSelected) colors.azurePrimary else colors.inputSurface,
                                                 tileShape
                                             )
-                                            .then(
-                                                if (!isSelected) {
-                                                    Modifier.shiftlyCardDepthOutline(tileShape, ShiftlyOutlineVariant.INPUT)
-                                                } else {
-                                                    Modifier
-                                                }
-                                            )
                                             .combinedClickable(
                                                 onClick = {
                                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1603,7 +1596,7 @@ fun PaydayDepositComparisonBottomSheet(
                         label = "Amount",
                         value = actualPayText,
                         onValueChange = { raw ->
-                            actualPayText = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 2)
+                            actualPayText = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 3)
                         },
                         placeholder = "0",
                         leadingPrefix = currencySymbol,

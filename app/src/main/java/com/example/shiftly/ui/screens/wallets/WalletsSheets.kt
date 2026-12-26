@@ -395,7 +395,6 @@ internal fun CashInHandSheet(
                     .height(42.dp)
                     .clip(ShiftlyShapes.Control)
                     .background(colors.inputSurface, ShiftlyShapes.Control)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
                     .padding(3.dp)
                     .selectableGroup()
             ) {
@@ -474,7 +473,7 @@ internal fun CashInHandSheet(
                 currencySymbol = currencySymbol,
                 value = activeValue,
                 onValueChange = { raw ->
-                    val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 2)
+                    val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 3)
                     if (isSetMode) balanceText = filtered else addAmountText = filtered
                 }
             )
@@ -493,7 +492,6 @@ internal fun CashInHandSheet(
                                 .heightIn(min = 40.dp)
                                 .clip(ShiftlyShapes.Chip)
                                 .background(colors.inputSurface, ShiftlyShapes.Chip)
-                                .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     addAmountText = formatWalletEditableAmount(parsedAddAmount + delta)
@@ -645,13 +643,6 @@ internal fun AddEditWalletSheet(
                                     if (isSelected) colors.azurePrimary else colors.inputSurface,
                                     ShiftlyShapes.Chip
                                 )
-                                .then(
-                                    if (!isSelected) {
-                                        Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     nameText = preset
@@ -714,7 +705,7 @@ internal fun AddEditWalletSheet(
                     label = "Starting balance",
                     currencySymbol = currencySymbol,
                     value = balanceText,
-                    onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) }
+                    onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
                 )
             }
 
@@ -859,7 +850,7 @@ internal fun WalletTransferSheet(
                     label = "Amount",
                     currencySymbol = currencySymbol,
                     value = amountText,
-                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) }
+                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
                 )
 
                 Box(

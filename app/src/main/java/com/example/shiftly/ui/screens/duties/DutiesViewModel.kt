@@ -14,6 +14,7 @@ import com.example.shiftly.utils.CutoffCalculator
 import com.example.shiftly.utils.CutoffDepositTracker
 import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.PhDeductionsCalculator
 import com.example.shiftly.utils.PhilippineHolidayCalendar
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
@@ -45,6 +46,7 @@ data class DutiesCutoffIncome(
     val workdayCost: Double = 0.0,
     val shiftDaysCount: Int = 0,
     val totalHours: Double = 0.0,
+    val governmentDeduction: Double = 0.0,
     val depositNote: String = "",
     val depositedTransfer: WalletTransferEntity? = null
 )
@@ -154,12 +156,23 @@ class DutiesViewModel(
         val firstEndEpoch = firstWindow.endDate.toEpochDay()
         val secondStartEpoch = secondWindow.startDate.toEpochDay()
         val secondEndEpoch = secondWindow.endDate.toEpochDay()
-        val firstCutoffWorkdayCost = allShifts
-            .filter { it.dateEpochDay in firstStartEpoch..firstEndEpoch }
-            .sumOf { it.workdayCost.coerceAtLeast(0.0) }
-        val secondCutoffWorkdayCost = allShifts
-            .filter { it.dateEpochDay in secondStartEpoch..secondEndEpoch }
-            .sumOf { it.workdayCost.coerceAtLeast(0.0) }
+        val firstCutoffShifts = allShifts.filter { it.dateEpochDay in firstStartEpoch..firstEndEpoch }
+        val secondCutoffShifts = allShifts.filter { it.dateEpochDay in secondStartEpoch..secondEndEpoch }
+        val firstCutoffWorkdayCost = firstCutoffShifts.sumOf { it.workdayCost.coerceAtLeast(0.0) }
+        val secondCutoffWorkdayCost = secondCutoffShifts.sumOf { it.workdayCost.coerceAtLeast(0.0) }
+        val firstCutoffBasic = firstCutoffShifts.sumOf {
+            WageCalculator.computeBasicPayForShift(it.durationMinutes, it.lockedHourlyRate)
+        }
+        val secondCutoffBasic = secondCutoffShifts.sumOf {
+            WageCalculator.computeBasicPayForShift(it.durationMinutes, it.lockedHourlyRate)
+        }
+        val resolvedDeductions = PhDeductionsCalculator.resolveMonthDeductions(
+            config = govDeductions,
+            firstCutoffGross = firstCutoffSummary.totalEarnings,
+            firstCutoffBasic = firstCutoffBasic,
+            secondCutoffGross = secondCutoffSummary.totalEarnings,
+            secondCutoffBasic = secondCutoffBasic
+        )
 
         val monthlyTimeBreakdown = TimeBreakdown(
             regularHours = monthRegMins / 60.0,
@@ -190,7 +203,7 @@ class DutiesViewModel(
             monthlyTotalEarnings = monthTotalEarned,
             monthlyWorkdayCost = monthWorkdayCost,
             monthlyNetProfit = monthTotalEarned - monthWorkdayCost,
-            governmentDeductionsTotal = govDeductions.totalDeductions,
+            governmentDeductionsTotal = resolvedDeductions.totalMonthly,
             showNetAfterDeductions = showNet,
             balancesHidden = balancesHidden,
             monthlyTimeBreakdown = monthlyTimeBreakdown,
@@ -201,6 +214,7 @@ class DutiesViewModel(
                 workdayCost = firstCutoffWorkdayCost,
                 shiftDaysCount = firstCutoffSummary.shiftDaysCount,
                 totalHours = firstCutoffSummary.totalHours,
+                governmentDeduction = resolvedDeductions.firstCutoffDeduction,
                 depositNote = firstDepositNote,
                 depositedTransfer = firstDepositedTransfer
             ),
@@ -211,6 +225,7 @@ class DutiesViewModel(
                 workdayCost = secondCutoffWorkdayCost,
                 shiftDaysCount = secondCutoffSummary.shiftDaysCount,
                 totalHours = secondCutoffSummary.totalHours,
+                governmentDeduction = resolvedDeductions.secondCutoffDeduction,
                 depositNote = secondDepositNote,
                 depositedTransfer = secondDepositedTransfer
             ),

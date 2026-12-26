@@ -301,7 +301,6 @@ private fun ShiftlyFlatConfirmPrompt(
                                 .heightIn(min = 46.dp)
                                 .clip(ShiftlyShapes.Control)
                                 .background(colors.inputSurface, ShiftlyShapes.Control)
-                                .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.lightTick()
                                     onDismiss()

@@ -718,13 +718,6 @@ internal fun QuickAddSelectChip(
             .heightIn(min = 40.dp)
             .clip(QuickAddChipShape)
             .background(containerColor, QuickAddChipShape)
-            .then(
-                if (!selected) {
-                    Modifier.shiftlyCardDepthOutline(QuickAddChipShape, ShiftlyOutlineVariant.INPUT)
-                } else {
-                    Modifier
-                }
-            )
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -958,7 +951,6 @@ internal fun QuickAddMetaPill(
             .heightIn(min = 42.dp)
             .clip(QuickAddChipShape)
             .background(colors.inputSurface, QuickAddChipShape)
-            .shiftlyCardDepthOutline(QuickAddChipShape, ShiftlyOutlineVariant.INPUT)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -1296,7 +1288,7 @@ private fun QuickExpenseFormContent(
         QuickAddHeroAmountCard(
             value = amountText,
             onValueChange = { input ->
-                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
+                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 3)
             },
             currencySymbol = currencySymbol,
             topLabel = "Amount",
@@ -1823,7 +1815,7 @@ private fun QuickLoanFormContent(
                 QuickAddHeroAmountCard(
                     value = amountText,
                     onValueChange = { input ->
-                        amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 2)
+                        amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 3)
                     },
                     currencySymbol = currencySymbol,
                     topLabel = if (activeLoans.size == 1) "${loanItem.name} payment" else "Payment amount",

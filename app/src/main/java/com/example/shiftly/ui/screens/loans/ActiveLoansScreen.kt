@@ -168,18 +168,19 @@ internal fun formatLoanAmount(symbol: String, amount: Double, hidden: Boolean = 
 
 internal fun formatLoanPercent(value: Double): String {
     val safe = if (value.isFinite() && value >= 0.0) value else 0.0
-    val truncated = BigDecimal.valueOf(safe).setScale(2, RoundingMode.DOWN).stripTrailingZeros()
+    val truncated = BigDecimal.valueOf(safe).setScale(3, RoundingMode.DOWN).stripTrailingZeros()
     val pattern = when {
         truncated.scale() <= 0 -> "#,##0"
         truncated.scale() == 1 -> "#,##0.0"
-        else -> "#,##0.00"
+        truncated.scale() == 2 -> "#,##0.00"
+        else -> "#,##0.000"
     }
     return DecimalFormat(pattern, DecimalFormatSymbols(Locale.US)).format(truncated)
 }
 
 internal fun formatLoanEditable(value: Double): String {
     if (!value.isFinite() || value <= 0.0) return ""
-    val truncated = BigDecimal.valueOf(value).setScale(2, RoundingMode.DOWN).stripTrailingZeros()
+    val truncated = BigDecimal.valueOf(value).setScale(3, RoundingMode.DOWN).stripTrailingZeros()
     return truncated.toPlainString()
 }
 

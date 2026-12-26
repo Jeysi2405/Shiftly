@@ -1,5 +1,6 @@
 package com.example.shiftly
 
+import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.utils.ShiftlyFormatters
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -90,5 +91,12 @@ class ShiftlyFormattersTest {
         assertEquals("9 AM to 5 PM", ShiftlyFormatters.sanitizePresetLabel("9 AM — 5 PM"))
 
         assertEquals(listOf(2027, 2026, 2025, 2024, 2023, 2022, 2021), ShiftlyFormatters.defaultSelectableYears(2026))
+    }
+
+    @Test
+    fun formatHomeCurrency_preservesUpToThreeDecimalsWithoutRoundingUp() {
+        assertEquals("₱12.345", formatHomeCurrency("₱", 12.345))
+        assertEquals("₱96.385", formatHomeCurrency("₱", 96.3859))
+        assertEquals("₱100", formatHomeCurrency("₱", 100.0))
     }
 }

@@ -313,17 +313,6 @@ fun ShiftlyTopBarActionPill(
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
             .background(containerColor, CircleShape)
-            .then(
-                if (isAccent) {
-                    Modifier.border(
-                        width = 1.dp,
-                        color = colors.azureAccent.copy(alpha = if (colors.isDark) 0.28f else 0.20f),
-                        shape = CircleShape
-                    )
-                } else {
-                    Modifier.shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
-                }
-            )
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()

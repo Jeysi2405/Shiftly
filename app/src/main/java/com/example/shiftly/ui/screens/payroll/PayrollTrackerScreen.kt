@@ -56,9 +56,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.shiftly.data.local.DeductionCalculationMode
+import com.example.shiftly.data.local.DeductionCutoffSplit
 import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
@@ -75,12 +78,16 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
+import com.example.shiftly.utils.CutoffCalculator
+import com.example.shiftly.utils.PhDeductionsCalculator
+import com.example.shiftly.utils.ResolvedMonthDeductions
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.Month
+import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -102,7 +109,7 @@ private fun formatPayrollAmount(symbol: String, amount: Double, hidden: Boolean)
 
 private fun formatPayrollEditable(value: Double): String {
     if (!value.isFinite() || value <= 0.0) return ""
-    return BigDecimal.valueOf(value).setScale(2, RoundingMode.DOWN).stripTrailingZeros().toPlainString()
+    return BigDecimal.valueOf(value).setScale(3, RoundingMode.DOWN).stripTrailingZeros().toPlainString()
 }
 
 @Immutable
@@ -123,7 +130,10 @@ data class PayrollTrackerUiState(
     val projectedYearEndPayout: Double = 0.0,
     val useBasicPayOnly: Boolean = true,
     val monthlyBreakdown: List<MonthlyThirteenthItem> = emptyList(),
-    val deductions: GovernmentDeductionsConfig = GovernmentDeductionsConfig()
+    val deductions: GovernmentDeductionsConfig = GovernmentDeductionsConfig(),
+    val currentMonthDeductions: ResolvedMonthDeductions = ResolvedMonthDeductions(),
+    val currentMonthGross: Double = 0.0,
+    val currentMonthBasic: Double = 0.0
 )
 
 class PayrollTrackerViewModel(
@@ -179,6 +189,35 @@ class PayrollTrackerViewModel(
             .distinct()
             .sortedDescending()
 
+        val currentMonth = YearMonth.now()
+        val (firstWindow, secondWindow) = CutoffCalculator.resolveDisplayedPair(
+            month = currentMonth,
+            schedule = settings.cutoffSchedule,
+            customFirstDay = settings.customCutoffFirstDay,
+            customSecondDay = settings.customCutoffSecondDay
+        )
+        val firstStartEpoch = firstWindow.startDate.toEpochDay()
+        val firstEndEpoch = firstWindow.endDate.toEpochDay()
+        val secondStartEpoch = secondWindow.startDate.toEpochDay()
+        val secondEndEpoch = secondWindow.endDate.toEpochDay()
+        val firstShifts = shifts.filter { it.dateEpochDay in firstStartEpoch..firstEndEpoch }
+        val secondShifts = shifts.filter { it.dateEpochDay in secondStartEpoch..secondEndEpoch }
+        val firstGross = firstShifts.sumOf { it.totalEarned.coerceAtLeast(0.0) }
+        val secondGross = secondShifts.sumOf { it.totalEarned.coerceAtLeast(0.0) }
+        val firstBasic = firstShifts.sumOf {
+            WageCalculator.computeBasicPayForShift(it.durationMinutes, it.lockedHourlyRate)
+        }
+        val secondBasic = secondShifts.sumOf {
+            WageCalculator.computeBasicPayForShift(it.durationMinutes, it.lockedHourlyRate)
+        }
+        val resolvedCurrentMonth = PhDeductionsCalculator.resolveMonthDeductions(
+            config = deductions,
+            firstCutoffGross = firstGross,
+            firstCutoffBasic = firstBasic,
+            secondCutoffGross = secondGross,
+            secondCutoffBasic = secondBasic
+        )
+
         PayrollTrackerUiState(
             currencySymbol = currency,
             selectedYear = year,
@@ -188,7 +227,10 @@ class PayrollTrackerViewModel(
             projectedYearEndPayout = projected,
             useBasicPayOnly = basicOnly,
             monthlyBreakdown = breakdown,
-            deductions = deductions
+            deductions = deductions,
+            currentMonthDeductions = resolvedCurrentMonth,
+            currentMonthGross = firstGross + secondGross,
+            currentMonthBasic = firstBasic + secondBasic
         )
     }
         .flowOn(Dispatchers.IO)
@@ -239,23 +281,47 @@ fun PayrollTrackerScreen(
     var showAllMonths by remember { mutableStateOf(false) }
     var showEditDeductionsSheet by remember { mutableStateOf(false) }
 
-    val deductionRows = remember(state.deductions) {
+    val isAutoMode = state.deductions.mode == DeductionCalculationMode.AUTO_EARNINGS
+    val splitLabel = if (state.deductions.cutoffSplit == DeductionCutoffSplit.SECOND_CUTOFF_ONLY) {
+        "2nd cutoff only"
+    } else {
+        "Split per cutoff"
+    }
+    val modeSubtitle = if (isAutoMode) {
+        buildString {
+            append("Auto (PH) × $splitLabel")
+            if (state.deductions.isMinimumWageEarner) append(" × Tax-exempt")
+        }
+    } else if (state.deductions.cutoffSplit == DeductionCutoffSplit.SECOND_CUTOFF_ONLY) {
+        splitLabel
+    } else {
+        ""
+    }
+    val deductionRows = remember(state.deductions, state.currentMonthDeductions) {
+        val active = if (isAutoMode) {
+            state.currentMonthDeductions
+        } else {
+            ResolvedMonthDeductions(
+                sss = state.deductions.sss,
+                philHealth = state.deductions.philHealth,
+                pagIbig = state.deductions.pagIbig,
+                withholdingTax = state.deductions.withholdingTax,
+                customAmount = state.deductions.customAmount,
+                totalMonthly = state.deductions.totalDeductions
+            )
+        }
         buildList {
-            if (state.deductions.sss > 0.004) add("SSS" to state.deductions.sss)
-            if (state.deductions.philHealth > 0.004) add("PhilHealth" to state.deductions.philHealth)
-            if (state.deductions.pagIbig > 0.004) add("Pag-IBIG" to state.deductions.pagIbig)
-            if (state.deductions.withholdingTax > 0.004) add("Withholding tax" to state.deductions.withholdingTax)
-            if (state.deductions.customAmount > 0.004) {
-                add(state.deductions.customLabel.trim().ifBlank { "Custom" } to state.deductions.customAmount)
+            if (active.sss > 0.004) add("SSS" to active.sss)
+            if (active.philHealth > 0.004) add("PhilHealth" to active.philHealth)
+            if (active.pagIbig > 0.004) add("Pag-IBIG" to active.pagIbig)
+            if (active.withholdingTax > 0.004) add("Withholding tax" to active.withholdingTax)
+            if (active.customAmount > 0.004) {
+                add(state.deductions.customLabel.trim().ifBlank { "Custom" } to active.customAmount)
             }
         }
     }
-    val savedDeductionsTotal = remember(state.deductions) {
-        state.deductions.sss.coerceAtLeast(0.0) +
-            state.deductions.philHealth.coerceAtLeast(0.0) +
-            state.deductions.pagIbig.coerceAtLeast(0.0) +
-            state.deductions.withholdingTax.coerceAtLeast(0.0) +
-            state.deductions.customAmount.coerceAtLeast(0.0)
+    val savedDeductionsTotal = remember(isAutoMode, state.deductions, state.currentMonthDeductions) {
+        if (isAutoMode) state.currentMonthDeductions.totalMonthly else state.deductions.totalDeductions
     }
 
     val activeMonths = remember(state.monthlyBreakdown) {
@@ -321,7 +387,7 @@ fun PayrollTrackerScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Accrued 13th month · ${state.selectedYear}",
+                                text = "Accrued 13th month × ${state.selectedYear}",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
@@ -501,6 +567,27 @@ fun PayrollTrackerScreen(
                                     showEditDeductionsSheet = true
                                 }
                         ) {
+                            if (modeSubtitle.isNotEmpty() && deductionRows.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = modeSubtitle,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = colors.azureAccent,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                             if (deductionRows.isEmpty()) {
                                 Row(
                                     modifier = Modifier
@@ -514,7 +601,7 @@ fun PayrollTrackerScreen(
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Text(
-                                            text = "No deductions saved",
+                                            text = if (isAutoMode) "Auto (PH) active" else "No deductions saved",
                                             style = MaterialTheme.typography.titleSmall.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
@@ -523,7 +610,11 @@ fun PayrollTrackerScreen(
                                             color = colors.textPrimary
                                         )
                                         Text(
-                                            text = "Tap to add SSS, PhilHealth, Pag-IBIG, or tax",
+                                            text = if (isAutoMode) {
+                                                "Log shifts this month to auto-compute"
+                                            } else {
+                                                "Tap to add SSS, PhilHealth, Pag-IBIG, or tax"
+                                            },
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontSize = 12.sp
@@ -585,7 +676,7 @@ fun PayrollTrackerScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Total per month",
+                                        text = if (isAutoMode) "Est. this month" else "Total per month",
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
@@ -750,6 +841,8 @@ fun PayrollTrackerScreen(
         EditDeductionsBottomSheet(
             currencySymbol = state.currencySymbol,
             initialConfig = state.deductions,
+            currentMonthGross = state.currentMonthGross,
+            currentMonthBasic = state.currentMonthBasic,
             onDismiss = { showEditDeductionsSheet = false },
             onSave = { updated ->
                 viewModel.saveDeductions(updated)
@@ -777,12 +870,21 @@ fun PayrollTrackerScreen(
 private fun EditDeductionsBottomSheet(
     currencySymbol: String,
     initialConfig: GovernmentDeductionsConfig,
+    currentMonthGross: Double,
+    currentMonthBasic: Double,
     onDismiss: () -> Unit,
     onSave: (GovernmentDeductionsConfig) -> Unit
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var selectedMode by remember(initialConfig) { mutableStateOf(initialConfig.mode) }
+    var selectedSplit by remember(initialConfig) { mutableStateOf(initialConfig.cutoffSplit) }
+    var includeSss by remember(initialConfig) { mutableStateOf(initialConfig.includeSss) }
+    var includePhilHealth by remember(initialConfig) { mutableStateOf(initialConfig.includePhilHealth) }
+    var includePagIbig by remember(initialConfig) { mutableStateOf(initialConfig.includePagIbig) }
+    var isMinimumWageEarner by remember(initialConfig) { mutableStateOf(initialConfig.isMinimumWageEarner) }
 
     var sssText by remember(initialConfig) { mutableStateOf(formatPayrollEditable(initialConfig.sss)) }
     var philHealthText by remember(initialConfig) { mutableStateOf(formatPayrollEditable(initialConfig.philHealth)) }
@@ -791,12 +893,50 @@ private fun EditDeductionsBottomSheet(
     var customLabelText by remember(initialConfig) { mutableStateOf(initialConfig.customLabel) }
     var customAmountText by remember(initialConfig) { mutableStateOf(formatPayrollEditable(initialConfig.customAmount)) }
 
-    val liveTotal = remember(sssText, philHealthText, pagIbigText, taxText, customAmountText) {
-        (sssText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0) +
-            (philHealthText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0) +
-            (pagIbigText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0) +
-            (taxText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0) +
-            (customAmountText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0)
+    val draftConfig = remember(
+        selectedMode,
+        selectedSplit,
+        includeSss,
+        includePhilHealth,
+        includePagIbig,
+        isMinimumWageEarner,
+        sssText,
+        philHealthText,
+        pagIbigText,
+        taxText,
+        customLabelText,
+        customAmountText
+    ) {
+        GovernmentDeductionsConfig(
+            sss = sssText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
+            philHealth = philHealthText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
+            pagIbig = pagIbigText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
+            withholdingTax = taxText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
+            customLabel = customLabelText.trim().ifBlank { "Custom" },
+            customAmount = customAmountText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
+            mode = selectedMode,
+            cutoffSplit = selectedSplit,
+            isMinimumWageEarner = isMinimumWageEarner,
+            includeSss = includeSss,
+            includePhilHealth = includePhilHealth,
+            includePagIbig = includePagIbig
+        )
+    }
+
+    val usingSample = currentMonthGross <= 0.004
+    val previewGross = if (usingSample) 18_000.0 else currentMonthGross
+    val previewBasic = if (usingSample) 18_000.0 else currentMonthBasic.coerceAtLeast(0.0)
+    val autoPreview = remember(draftConfig, previewGross, previewBasic) {
+        PhDeductionsCalculator.estimateForMonthlyEarnings(
+            config = draftConfig,
+            monthlyGross = previewGross,
+            monthlyBasic = previewBasic
+        )
+    }
+    val liveTotal = if (selectedMode == DeductionCalculationMode.AUTO_EARNINGS) {
+        autoPreview.totalMonthly
+    } else {
+        draftConfig.totalDeductions
     }
 
     ShiftlyModalBottomSheet(
@@ -823,13 +963,23 @@ private fun EditDeductionsBottomSheet(
                     color = colors.textPrimary
                 )
                 Text(
-                    text = "Total ${formatHomeCurrency(currencySymbol, liveTotal)}/mo",
+                    text = if (selectedMode == DeductionCalculationMode.AUTO_EARNINGS) {
+                        if (usingSample) {
+                            "Sample ${formatHomeCurrency(currencySymbol, liveTotal)}/mo at ${formatHomeCurrency(currencySymbol, 18_000.0)}/mo"
+                        } else {
+                            "Est. ${formatHomeCurrency(currencySymbol, liveTotal)}/mo"
+                        }
+                    } else {
+                        "Total ${formatHomeCurrency(currencySymbol, liveTotal)}/mo"
+                    },
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp
                     ).tabular(),
-                    color = if (liveTotal > 0.004) colors.azureAccent else colors.textMuted
+                    color = if (liveTotal > 0.004) colors.azureAccent else colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             IconButton(
@@ -848,56 +998,186 @@ private fun EditDeductionsBottomSheet(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            ShiftlyFormTextField(
-                label = "SSS",
-                value = sssText,
-                onValueChange = { sssText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                placeholder = "0",
-                leadingPrefix = currencySymbol,
-                keyboardType = KeyboardType.Decimal,
-                isTabular = true,
-                modifier = Modifier.weight(1f)
-            )
-            ShiftlyFormTextField(
-                label = "PhilHealth",
-                value = philHealthText,
-                onValueChange = { philHealthText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                placeholder = "0",
-                leadingPrefix = currencySymbol,
-                keyboardType = KeyboardType.Decimal,
-                isTabular = true,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        ShiftlySlidingSegmentedControl(
+            options = listOf(DeductionCalculationMode.FIXED, DeductionCalculationMode.AUTO_EARNINGS),
+            selectedOption = selectedMode,
+            labelProvider = { mode ->
+                if (mode == DeductionCalculationMode.FIXED) "Fixed" else "Auto (PH)"
+            },
+            onSelect = { selectedMode = it },
+            height = 42.dp,
+            fontSize = 13.sp,
+            modifier = Modifier.fillMaxWidth()
+        )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            ShiftlyFormTextField(
-                label = "Pag-IBIG",
-                value = pagIbigText,
-                onValueChange = { pagIbigText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                placeholder = "0",
-                leadingPrefix = currencySymbol,
-                keyboardType = KeyboardType.Decimal,
-                isTabular = true,
-                modifier = Modifier.weight(1f)
-            )
-            ShiftlyFormTextField(
-                label = "Withholding tax",
-                value = taxText,
-                onValueChange = { taxText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
-                placeholder = "0",
-                leadingPrefix = currencySymbol,
-                keyboardType = KeyboardType.Decimal,
-                isTabular = true,
-                modifier = Modifier.weight(1f)
-            )
+        ShiftlySlidingSegmentedControl(
+            options = listOf(DeductionCutoffSplit.SPLIT_BOTH_CUTOFFS, DeductionCutoffSplit.SECOND_CUTOFF_ONLY),
+            selectedOption = selectedSplit,
+            labelProvider = { split ->
+                if (split == DeductionCutoffSplit.SPLIT_BOTH_CUTOFFS) "Split per cutoff" else "2nd cutoff only"
+            },
+            onSelect = { selectedSplit = it },
+            height = 40.dp,
+            fontSize = 12.sp,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        if (selectedMode == DeductionCalculationMode.FIXED) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ShiftlyFormTextField(
+                    label = "SSS",
+                    value = sssText,
+                    onValueChange = { sssText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                    placeholder = "0",
+                    leadingPrefix = currencySymbol,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true,
+                    modifier = Modifier.weight(1f)
+                )
+                ShiftlyFormTextField(
+                    label = "PhilHealth",
+                    value = philHealthText,
+                    onValueChange = { philHealthText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                    placeholder = "0",
+                    leadingPrefix = currencySymbol,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ShiftlyFormTextField(
+                    label = "Pag-IBIG",
+                    value = pagIbigText,
+                    onValueChange = { pagIbigText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                    placeholder = "0",
+                    leadingPrefix = currencySymbol,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true,
+                    modifier = Modifier.weight(1f)
+                )
+                ShiftlyFormTextField(
+                    label = "Withholding tax",
+                    value = taxText,
+                    onValueChange = { taxText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
+                    placeholder = "0",
+                    leadingPrefix = currencySymbol,
+                    keyboardType = KeyboardType.Decimal,
+                    isTabular = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
+            ) {
+                DeductionToggleRow(
+                    title = "SSS",
+                    subtitle = "5% employee share, ₱250–₱1,750",
+                    checked = includeSss,
+                    onCheckedChange = { includeSss = it }
+                )
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
+                DeductionToggleRow(
+                    title = "PhilHealth",
+                    subtitle = "2.5% basic pay, ₱250–₱2,500",
+                    checked = includePhilHealth,
+                    onCheckedChange = { includePhilHealth = it }
+                )
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
+                DeductionToggleRow(
+                    title = "Pag-IBIG",
+                    subtitle = "2% capped at ₱200/mo",
+                    checked = includePagIbig,
+                    onCheckedChange = { includePagIbig = it }
+                )
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
+                DeductionToggleRow(
+                    title = "Minimum wage / Tax-exempt",
+                    subtitle = "Exempt from BIR withholding tax",
+                    checked = isMinimumWageEarner,
+                    onCheckedChange = { isMinimumWageEarner = it }
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = if (usingSample) {
+                        "Sample at ${formatHomeCurrency(currencySymbol, 18_000.0)}/mo"
+                    } else {
+                        "This month preview (${formatHomeCurrency(currencySymbol, currentMonthGross)})"
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = colors.textSecondary
+                )
+                val previewParts = buildList {
+                    if (autoPreview.sss > 0.004) add("SSS ${formatHomeCurrency(currencySymbol, autoPreview.sss)}")
+                    if (autoPreview.philHealth > 0.004) add("PhilHealth ${formatHomeCurrency(currencySymbol, autoPreview.philHealth)}")
+                    if (autoPreview.pagIbig > 0.004) add("Pag-IBIG ${formatHomeCurrency(currencySymbol, autoPreview.pagIbig)}")
+                    if (autoPreview.withholdingTax > 0.004) add("Tax ${formatHomeCurrency(currencySymbol, autoPreview.withholdingTax)}")
+                    if (autoPreview.customAmount > 0.004) add("${draftConfig.customLabel} ${formatHomeCurrency(currencySymbol, autoPreview.customAmount)}")
+                }
+                if (previewParts.isNotEmpty()) {
+                    Text(
+                        text = previewParts.joinToString(" × "),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = colors.textMuted
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (selectedSplit == DeductionCutoffSplit.SECOND_CUTOFF_ONLY) {
+                            "2nd cutoff: ${formatHomeCurrency(currencySymbol, autoPreview.secondCutoffDeduction)}"
+                        } else {
+                            "Per cutoff: ${formatHomeCurrency(currencySymbol, autoPreview.firstCutoffDeduction)}"
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = colors.textSecondary
+                    )
+                    Text(
+                        text = "${formatHomeCurrency(currencySymbol, autoPreview.totalMonthly)}/mo",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        ).tabular(),
+                        color = colors.azureAccent
+                    )
+                }
+            }
         }
 
         Row(
@@ -914,7 +1194,7 @@ private fun EditDeductionsBottomSheet(
             ShiftlyFormTextField(
                 label = "Custom amount",
                 value = customAmountText,
-                onValueChange = { customAmountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                onValueChange = { customAmountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                 placeholder = "0",
                 leadingPrefix = currencySymbol,
                 keyboardType = KeyboardType.Decimal,
@@ -927,16 +1207,65 @@ private fun EditDeductionsBottomSheet(
             text = "Save deductions",
             onClick = {
                 haptics.confirm()
-                onSave(
-                    GovernmentDeductionsConfig(
-                        sss = sssText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
-                        philHealth = philHealthText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
-                        pagIbig = pagIbigText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
-                        withholdingTax = taxText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
-                        customLabel = customLabelText.trim().ifBlank { "Custom" },
-                        customAmount = customAmountText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-                    )
-                )
+                onSave(draftConfig)
+            }
+        )
+    }
+}
+
+@Composable
+private fun DeductionToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shiftlyPressClickable(role = Role.Switch) {
+                haptics.lightTick()
+                onCheckedChange(!checked)
+            }
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontSize = 11.sp
+                ),
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        ShiftlyIosSwitch(
+            checked = checked,
+            onCheckedChange = {
+                haptics.lightTick()
+                onCheckedChange(it)
             }
         )
     }

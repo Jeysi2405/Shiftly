@@ -329,7 +329,7 @@ internal fun LoanPaymentEditorBottomSheet(
                 Spacer(modifier = Modifier.width(3.dp))
                 BasicTextField(
                     value = amountText,
-                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                    onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                     singleLine = true,
                     textStyle = heroStyle,
                     cursorBrush = SolidColor(colors.azureAccent),
@@ -623,13 +623,6 @@ internal fun LoanQuickPill(
             .background(
                 if (selected) colors.azurePrimary else colors.inputSurface,
                 ShiftlyShapes.Chip
-            )
-            .then(
-                if (!selected) {
-                    Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
-                } else {
-                    Modifier
-                }
             )
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),

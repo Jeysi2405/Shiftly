@@ -246,7 +246,7 @@ private val ExpiryVisualTransformation = VisualTransformation { text ->
 
 private fun formatEditableBalance2(value: Double): String {
     if (!value.isFinite() || value == 0.0) return ""
-    val truncated = BigDecimal.valueOf(value).setScale(2, RoundingMode.DOWN)
+    val truncated = BigDecimal.valueOf(value).setScale(3, RoundingMode.DOWN)
     if (truncated.compareTo(BigDecimal.ZERO) == 0) return ""
     val stripped = truncated.stripTrailingZeros()
     return if (stripped.scale() <= 0) {
@@ -1403,15 +1403,6 @@ internal fun AddEditBankCardSheet(
                                             if (isPicked) colors.navActivePillFill else colors.card,
                                             ShiftlyShapes.Chip
                                         )
-                                        .border(
-                                            width = 1.dp,
-                                            color = if (isPicked) {
-                                                colors.azureAccent.copy(alpha = 0.45f)
-                                            } else {
-                                                colors.inputOutline
-                                            },
-                                            shape = ShiftlyShapes.Chip
-                                        )
                                         .shiftlyPressClickable(role = Role.Button) {
                                             haptics.lightTick()
                                             bankName = brand.displayName
@@ -1489,7 +1480,7 @@ internal fun AddEditBankCardSheet(
                                 currencySymbol = cleanSymbol,
                                 value = balanceText,
                                 onValueChange = {
-                                    balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
+                                    balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
                                 }
                             )
                         }
@@ -1683,7 +1674,7 @@ internal fun AddEditBankCardSheet(
                                     ""
                                 }
                                 val parsedBalance = balanceText.toDoubleOrNull()?.let {
-                                    BigDecimal.valueOf(it).setScale(2, RoundingMode.DOWN).toDouble()
+                                    BigDecimal.valueOf(it).setScale(3, RoundingMode.DOWN).toDouble()
                                 } ?: 0.0
 
                                 onSave(

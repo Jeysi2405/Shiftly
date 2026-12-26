@@ -381,7 +381,6 @@ fun SettingsInlineUpdateSection(
                         modifier = Modifier
                             .clip(ShiftlyShapes.Chip)
                             .background(colors.inputSurface, ShiftlyShapes.Chip)
-                            .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onCheckUpdates()

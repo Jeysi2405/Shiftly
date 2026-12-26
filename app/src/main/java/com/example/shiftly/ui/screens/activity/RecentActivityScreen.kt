@@ -455,7 +455,6 @@ fun RecentActivityScreenContent(
                                 .size(36.dp)
                                 .clip(CircleShape)
                                 .background(colors.card, CircleShape)
-                                .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                                 .shiftlyPressClickable(role = Role.Button) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onClearMonthFilter()
@@ -518,13 +517,6 @@ fun RecentActivityScreenContent(
                                     .background(
                                         if (selected) colors.azurePrimary else colors.card,
                                         ShiftlyShapes.Chip
-                                    )
-                                    .then(
-                                        if (!selected) {
-                                            Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
-                                        } else {
-                                            Modifier
-                                        }
                                     )
                                     .shiftlyPressClickable(role = Role.Tab) {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -767,7 +759,7 @@ private fun RecentActivityRow(
 ) {
     val colors = ShiftlyColors.current
     val truncatedAmount = remember(item.amount) {
-        BigDecimal.valueOf(item.amount).setScale(2, RoundingMode.DOWN)
+        BigDecimal.valueOf(item.amount).setScale(3, RoundingMode.DOWN)
     }
     val isZero = truncatedAmount.compareTo(BigDecimal.ZERO) == 0
     val amountColor = when {
@@ -950,7 +942,7 @@ private fun RecentActivityDetailBottomSheet(
         is RecentActivityItem.LoanPayment -> "Loan payment"
     }
     val truncatedAmount = remember(item.amount) {
-        BigDecimal.valueOf(item.amount).setScale(2, RoundingMode.DOWN)
+        BigDecimal.valueOf(item.amount).setScale(3, RoundingMode.DOWN)
     }
     val isZero = truncatedAmount.compareTo(BigDecimal.ZERO) == 0
     val amountColor = when {
@@ -1084,7 +1076,6 @@ private fun RecentActivityDetailBottomSheet(
                     .heightIn(min = 50.dp)
                     .clip(ShiftlyShapes.Button)
                     .background(colors.inputSurface, ShiftlyShapes.Button)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Button, ShiftlyOutlineVariant.INPUT)
                     .shiftlyPressClickable(role = Role.Button, onClick = onRequestDelete)
                     .padding(horizontal = 16.dp, vertical = 13.dp),
                 contentAlignment = Alignment.Center

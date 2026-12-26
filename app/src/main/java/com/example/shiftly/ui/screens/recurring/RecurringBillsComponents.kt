@@ -82,7 +82,7 @@ import java.math.RoundingMode
 
 private fun formatBillEditableAmount(value: Double): String {
     if (!value.isFinite() || value == 0.0) return ""
-    val truncated = BigDecimal.valueOf(value).setScale(2, RoundingMode.DOWN)
+    val truncated = BigDecimal.valueOf(value).setScale(3, RoundingMode.DOWN)
     if (truncated.compareTo(BigDecimal.ZERO) == 0) return ""
     val stripped = truncated.stripTrailingZeros()
     return if (stripped.scale() <= 0) stripped.toBigInteger().toString() else stripped.toPlainString()
@@ -414,7 +414,7 @@ fun AddEditRecurringBillSheet(
 
     val parsedAmount = remember(amountText) {
         amountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let {
-            BigDecimal.valueOf(it).setScale(2, RoundingMode.DOWN).toDouble()
+            BigDecimal.valueOf(it).setScale(3, RoundingMode.DOWN).toDouble()
         } ?: 0.0
     }
     val isValid = titleText.trim().isNotEmpty() && parsedAmount > 0.0
@@ -580,7 +580,7 @@ fun AddEditRecurringBillSheet(
                             BasicTextField(
                                 value = amountText,
                                 onValueChange = {
-                                    amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
+                                    amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
                                 },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -942,13 +942,6 @@ private fun RecurringSelectChip(
             .defaultMinSize(minHeight = 38.dp)
             .clip(ShiftlyShapes.Chip)
             .background(color = chipBg, shape = ShiftlyShapes.Chip)
-            .then(
-                if (!selected) {
-                    Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
-                } else {
-                    Modifier
-                }
-            )
             .shiftlyPressClickable(role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),

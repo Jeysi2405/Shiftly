@@ -540,7 +540,7 @@ private fun LoanEditorFormContent(
                         label = "Total price",
                         value = totalPriceText,
                         onValueChange = {
-                            totalPriceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
+                            totalPriceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
                         },
                         placeholder = "0",
                         prefix = cleanSymbol,
@@ -561,7 +561,7 @@ private fun LoanEditorFormContent(
                         label = "Down payment",
                         value = downpaymentText,
                         onValueChange = {
-                            downpaymentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
+                            downpaymentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
                         },
                         placeholder = "0",
                         prefix = cleanSymbol,
@@ -618,7 +618,6 @@ private fun LoanEditorFormContent(
                                 modifier = Modifier
                                     .clip(CircleShape)
                                     .background(colors.navActivePillFill, CircleShape)
-                                    .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
                                         monthlyInstallmentText = formatLoanEditable(zeroInterestMonthly)
@@ -626,7 +625,7 @@ private fun LoanEditorFormContent(
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(
-                                    text = "0% · ${formatHomeCurrency(cleanSymbol, zeroInterestMonthly)}",
+                                    text = "0% × ${formatHomeCurrency(cleanSymbol, zeroInterestMonthly)}",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontWeight = FontWeight.SemiBold,
@@ -653,7 +652,7 @@ private fun LoanEditorFormContent(
                         BasicTextField(
                             value = monthlyInstallmentText,
                             onValueChange = {
-                                monthlyInstallmentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
+                                monthlyInstallmentText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
                             },
                             singleLine = true,
                             textStyle = heroMonthlyStyle,
@@ -774,13 +773,6 @@ private fun LoanEditorFormContent(
                                     .background(
                                         if (isSelected) colors.azurePrimary else colors.inputSurface,
                                         ShiftlyShapes.Chip
-                                    )
-                                    .then(
-                                        if (!isSelected) {
-                                            Modifier.shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
-                                        } else {
-                                            Modifier
-                                        }
                                     )
                                     .shiftlyPressClickable(role = Role.RadioButton) {
                                         haptics.lightTick()
@@ -984,7 +976,6 @@ private fun LoanEditorFormContent(
                     .fillMaxWidth()
                     .clip(ShiftlyShapes.Control)
                     .background(colors.card, ShiftlyShapes.Control)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
                         showNoteField = !showNoteField

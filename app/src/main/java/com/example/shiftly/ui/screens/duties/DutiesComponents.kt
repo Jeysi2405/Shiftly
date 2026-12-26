@@ -444,7 +444,9 @@ fun CutoffSalaryIncomeCard(
         displayedMonth.month.getDisplayName(TextStyle.SHORT, locale)
     }
     val endDay = displayedMonth.lengthOfMonth()
-    val halfGovDeductions = governmentDeductionsTotal / 2.0
+    val hasPerCutoff = firstCutoff.governmentDeduction > 0.0005 || secondCutoff.governmentDeduction > 0.0005
+    val firstGovDeduction = if (hasPerCutoff) firstCutoff.governmentDeduction else governmentDeductionsTotal / 2.0
+    val secondGovDeduction = if (hasPerCutoff) secondCutoff.governmentDeduction else governmentDeductionsTotal / 2.0
 
     val firstTitle = firstCutoff.title.ifBlank { "1st cutoff" }
     val secondTitle = secondCutoff.title.ifBlank { "2nd cutoff" }
@@ -454,13 +456,13 @@ fun CutoffSalaryIncomeCard(
     val firstAmount = PayVarianceCalculator.cutoffEstimatedPay(
         earnings = firstCutoff.earnings,
         workdayCost = firstCutoff.workdayCost,
-        halfGovernmentDeductions = halfGovDeductions,
+        halfGovernmentDeductions = firstGovDeduction,
         showNetAfterDeductions = showNetAfterDeductions
     )
     val secondAmount = PayVarianceCalculator.cutoffEstimatedPay(
         earnings = secondCutoff.earnings,
         workdayCost = secondCutoff.workdayCost,
-        halfGovernmentDeductions = halfGovDeductions,
+        halfGovernmentDeductions = secondGovDeduction,
         showNetAfterDeductions = showNetAfterDeductions
     )
     val dividerColor = colors.divider
@@ -810,7 +812,9 @@ fun PayComparisonVarianceCard(
         displayedMonth.month.getDisplayName(TextStyle.SHORT, locale)
     }
     val endDay = displayedMonth.lengthOfMonth()
-    val halfGovDeductions = governmentDeductionsTotal / 2.0
+    val hasPerCutoff = firstCutoff.governmentDeduction > 0.0005 || secondCutoff.governmentDeduction > 0.0005
+    val firstGovDeduction = if (hasPerCutoff) firstCutoff.governmentDeduction else governmentDeductionsTotal / 2.0
+    val secondGovDeduction = if (hasPerCutoff) secondCutoff.governmentDeduction else governmentDeductionsTotal / 2.0
 
     val firstTitle = firstCutoff.title.ifBlank { "1st cutoff" }
     val secondTitle = secondCutoff.title.ifBlank { "2nd cutoff" }
@@ -822,13 +826,13 @@ fun PayComparisonVarianceCard(
     val firstEst = PayVarianceCalculator.cutoffEstimatedPay(
         earnings = firstCutoff.earnings,
         workdayCost = firstCutoff.workdayCost,
-        halfGovernmentDeductions = halfGovDeductions,
+        halfGovernmentDeductions = firstGovDeduction,
         showNetAfterDeductions = showNetAfterDeductions
     )
     val secondEst = PayVarianceCalculator.cutoffEstimatedPay(
         earnings = secondCutoff.earnings,
         workdayCost = secondCutoff.workdayCost,
-        halfGovernmentDeductions = halfGovDeductions,
+        halfGovernmentDeductions = secondGovDeduction,
         showNetAfterDeductions = showNetAfterDeductions
     )
     val firstDepositTx = firstCutoff.depositedTransfer
@@ -1305,7 +1309,7 @@ fun EditHourlyRateBottomSheet(
                 ShiftlyFormTextField(
                     label = "Hourly rate",
                     value = rateInput,
-                    onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+                    onValueChange = { rateInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
                     placeholder = "0",
                     leadingPrefix = currencySymbol,
                     trailingSuffix = "/hour",

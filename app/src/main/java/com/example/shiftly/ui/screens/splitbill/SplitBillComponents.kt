@@ -301,7 +301,7 @@ fun NewSplitBillSheetContent(
         (0 until personCount).map { idx ->
             customAmounts.getOrNull(idx)?.toDoubleOrNull()
                 ?.takeIf { it.isFinite() && it > 0.0 }
-                ?.let { BigDecimal.valueOf(it).setScale(2, RoundingMode.DOWN).toDouble() }
+                ?.let { BigDecimal.valueOf(it).setScale(3, RoundingMode.DOWN).toDouble() }
                 ?: 0.0
         }
     }
@@ -309,7 +309,7 @@ fun NewSplitBillSheetContent(
 
     val equalTotalAmount = remember(amountInput) {
         amountInput.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let {
-            BigDecimal.valueOf(it).setScale(2, RoundingMode.DOWN).toDouble()
+            BigDecimal.valueOf(it).setScale(3, RoundingMode.DOWN).toDouble()
         } ?: 0.0
     }
     val totalAmount = if (isCustomMode) customSum else equalTotalAmount
@@ -408,9 +408,6 @@ fun NewSplitBillSheetContent(
                             .heightIn(min = 34.dp)
                             .clip(chipShape)
                             .background(chipBg, chipShape)
-                            .then(
-                                if (isMatched) Modifier else Modifier.shiftlyCardDepthOutline(chipShape, ShiftlyOutlineVariant.INPUT)
-                            )
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 titleInput = preset
@@ -517,7 +514,7 @@ fun NewSplitBillSheetContent(
                                 BasicTextField(
                                     value = amountInput,
                                     onValueChange = {
-                                        amountInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
+                                        amountInput = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
                                     },
                                     singleLine = true,
                                     textStyle = heroAmountStyle,
@@ -654,7 +651,6 @@ fun NewSplitBillSheetContent(
                                     .size(40.dp)
                                     .clip(CircleShape)
                                     .background(colors.sheetSurface, CircleShape)
-                                    .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                                     .shiftlyPressClickable(
                                         enabled = personCount > 2,
                                         role = Role.Button
@@ -692,7 +688,6 @@ fun NewSplitBillSheetContent(
                                     .size(40.dp)
                                     .clip(CircleShape)
                                     .background(colors.sheetSurface, CircleShape)
-                                    .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                                     .shiftlyPressClickable(
                                         enabled = personCount < 20,
                                         role = Role.Button
@@ -792,7 +787,6 @@ fun NewSplitBillSheetContent(
                                     .size(34.dp)
                                     .clip(CircleShape)
                                     .background(flatFill, CircleShape)
-                                    .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                                     .shiftlyPressClickable(enabled = personCount > 2, role = Role.Button) {
                                         if (personCount > 2) {
                                             haptics.lightTick()
@@ -822,7 +816,6 @@ fun NewSplitBillSheetContent(
                                     .size(34.dp)
                                     .clip(CircleShape)
                                     .background(flatFill, CircleShape)
-                                    .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                                     .shiftlyPressClickable(enabled = personCount < 20, role = Role.Button) {
                                         if (personCount < 20) {
                                             haptics.lightTick()
@@ -916,7 +909,7 @@ fun NewSplitBillSheetContent(
                                     BasicTextField(
                                         value = amtVal,
                                         onValueChange = { raw ->
-                                            val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 2)
+                                            val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 3)
                                             customAmounts = customAmounts.toMutableList().also { list ->
                                                 while (list.size <= idx) list.add("")
                                                 list[idx] = filtered

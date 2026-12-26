@@ -336,7 +336,6 @@ fun ShiftlyMonthYearPickerSheet(
                         .size(38.dp)
                         .clip(CircleShape)
                         .background(colors.inputSurface, CircleShape)
-                        .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                         .shiftlyPressClickable(enabled = pickedYear > minYear, role = Role.Button) {
                             haptics.lightTick()
                             pickedYear = (pickedYear - 1).coerceAtLeast(minYear)
@@ -359,7 +358,6 @@ fun ShiftlyMonthYearPickerSheet(
                             color = if (step == MonthYearStep.YEAR) colors.navActivePillFill else colors.inputSurface,
                             shape = CircleShape
                         )
-                        .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             step = if (step == MonthYearStep.YEAR) MonthYearStep.MONTH else MonthYearStep.YEAR
@@ -390,7 +388,6 @@ fun ShiftlyMonthYearPickerSheet(
                         .size(38.dp)
                         .clip(CircleShape)
                         .background(colors.inputSurface, CircleShape)
-                        .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                         .shiftlyPressClickable(enabled = pickedYear < maxYear, role = Role.Button) {
                             haptics.lightTick()
                             pickedYear = (pickedYear + 1).coerceAtMost(maxYear)
@@ -416,7 +413,6 @@ fun ShiftlyMonthYearPickerSheet(
                             .heightIn(min = 36.dp)
                             .clip(CircleShape)
                             .background(colors.inputSurface, CircleShape)
-                            .shiftlyCardDepthOutline(CircleShape, ShiftlyOutlineVariant.INPUT)
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onClearFilter()
@@ -501,17 +497,9 @@ fun ShiftlyMonthYearPickerSheet(
                                                     Modifier.background(brush = colors.accentBrush(), shape = ControlBoxShape)
                                                 } else {
                                                     Modifier
-                                                        .background(colors.inputSurface, ControlBoxShape)
-                                                        .then(
-                                                            if (isCurrentYear) {
-                                                                Modifier.border(
-                                                                    width = 1.dp,
-                                                                    color = colors.azureAccent.copy(alpha = 0.45f),
-                                                                    shape = ControlBoxShape
-                                                                )
-                                                            } else {
-                                                                Modifier
-                                                            }
+                                                        .background(
+                                                            if (isCurrentYear) colors.navActivePillFill else colors.inputSurface,
+                                                            ControlBoxShape
                                                         )
                                                 }
                                             )
@@ -572,17 +560,9 @@ fun ShiftlyMonthYearPickerSheet(
                                                     Modifier.background(brush = colors.accentBrush(), shape = ControlBoxShape)
                                                 } else {
                                                     Modifier
-                                                        .background(colors.inputSurface, ControlBoxShape)
-                                                        .then(
-                                                            if (isCurrentMonth) {
-                                                                Modifier.border(
-                                                                    width = 1.dp,
-                                                                    color = colors.azureAccent.copy(alpha = 0.45f),
-                                                                    shape = ControlBoxShape
-                                                                )
-                                                            } else {
-                                                                Modifier
-                                                            }
+                                                        .background(
+                                                            if (isCurrentMonth) colors.navActivePillFill else colors.inputSurface,
+                                                            ControlBoxShape
                                                         )
                                                 }
                                             )
@@ -726,17 +706,9 @@ fun ShiftlyYearPickerSheet(
                                         Modifier.background(brush = colors.accentBrush(), shape = ControlBoxShape)
                                     } else {
                                         Modifier
-                                            .background(colors.inputSurface, ControlBoxShape)
-                                            .then(
-                                                if (isCurrent) {
-                                                    Modifier.border(
-                                                        width = 1.dp,
-                                                        color = colors.azureAccent.copy(alpha = 0.45f),
-                                                        shape = ControlBoxShape
-                                                    )
-                                                } else {
-                                                    Modifier
-                                                }
+                                            .background(
+                                                if (isCurrent) colors.navActivePillFill else colors.inputSurface,
+                                                ControlBoxShape
                                             )
                                     }
                                 )
@@ -962,7 +934,6 @@ private fun ShiftlyFilterDropdownPill(
         modifier = modifier
             .heightIn(min = 48.dp)
             .clip(ControlBoxShape)
-            .shiftlyCardDepthOutline(ControlBoxShape, ShiftlyOutlineVariant.INPUT)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription }
     ) {

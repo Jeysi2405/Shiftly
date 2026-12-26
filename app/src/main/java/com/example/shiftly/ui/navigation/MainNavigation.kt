@@ -431,7 +431,6 @@ private fun AppLockOverlay(
                         .heightIn(min = 48.dp)
                         .clip(ShiftlyShapes.Button)
                         .background(colors.card, ShiftlyShapes.Button)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Button, ShiftlyOutlineVariant.INPUT)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             showPinSheet = true

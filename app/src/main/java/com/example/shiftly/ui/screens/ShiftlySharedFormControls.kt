@@ -167,11 +167,6 @@ fun ShiftlyBlueSaveButton(
                 if (enabled) {
                     Modifier
                         .background(brush = colors.accentBrush(), shape = CircleShape)
-                        .border(
-                            width = 1.dp,
-                            color = Color.White.copy(alpha = 0.18f),
-                            shape = CircleShape
-                        )
                 } else {
                     Modifier
                 }

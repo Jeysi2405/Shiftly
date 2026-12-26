@@ -75,7 +75,7 @@ fun <T> ShiftlySlidingSegmentedControl(
     containerColor: Color = ShiftlyColors.current.controlTrack,
     containerShape: Shape = ShiftlyShapes.Control,
     thumbShape: Shape = RoundedCornerShape(14.dp),
-    withOutline: Boolean = true,
+    withOutline: Boolean = false,
     fontSize: TextUnit = 13.sp
 ) {
     if (options.isEmpty()) return
@@ -90,13 +90,6 @@ fun <T> ShiftlySlidingSegmentedControl(
             .height(height)
             .clip(containerShape)
             .background(containerColor, containerShape)
-            .then(
-                if (withOutline) {
-                    Modifier.shiftlyCardDepthOutline(containerShape, ShiftlyOutlineVariant.INPUT)
-                } else {
-                    Modifier
-                }
-            )
             .padding(3.dp)
             .selectableGroup()
     ) {

@@ -131,6 +131,26 @@ data class InstallmentLoan(
     }
 }
 
+enum class DeductionCalculationMode {
+    FIXED,
+    AUTO_EARNINGS;
+
+    companion object {
+        fun fromStored(raw: String?): DeductionCalculationMode =
+            if (raw?.trim()?.uppercase() == "AUTO_EARNINGS") AUTO_EARNINGS else FIXED
+    }
+}
+
+enum class DeductionCutoffSplit {
+    SPLIT_BOTH_CUTOFFS,
+    SECOND_CUTOFF_ONLY;
+
+    companion object {
+        fun fromStored(raw: String?): DeductionCutoffSplit =
+            if (raw?.trim()?.uppercase() == "SECOND_CUTOFF_ONLY") SECOND_CUTOFF_ONLY else SPLIT_BOTH_CUTOFFS
+    }
+}
+
 @Immutable
 data class GovernmentDeductionsConfig(
     val sss: Double = 0.0,
@@ -138,7 +158,13 @@ data class GovernmentDeductionsConfig(
     val pagIbig: Double = 0.0,
     val withholdingTax: Double = 0.0,
     val customLabel: String = "Custom",
-    val customAmount: Double = 0.0
+    val customAmount: Double = 0.0,
+    val mode: DeductionCalculationMode = DeductionCalculationMode.FIXED,
+    val cutoffSplit: DeductionCutoffSplit = DeductionCutoffSplit.SPLIT_BOTH_CUTOFFS,
+    val isMinimumWageEarner: Boolean = true,
+    val includeSss: Boolean = true,
+    val includePhilHealth: Boolean = true,
+    val includePagIbig: Boolean = true
 ) {
     val totalDeductions: Double
         get() = (sss.coerceAtLeast(0.0) +
@@ -530,7 +556,13 @@ class UserPreferencesManager(private val context: Context) {
                     pagIbig = obj.optDouble("pagIbig", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
                     withholdingTax = obj.optDouble("withholdingTax", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
                     customLabel = obj.optString("customLabel", "Custom").ifBlank { "Custom" },
-                    customAmount = obj.optDouble("customAmount", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                    customAmount = obj.optDouble("customAmount", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0,
+                    mode = DeductionCalculationMode.fromStored(obj.optString("mode", "")),
+                    cutoffSplit = DeductionCutoffSplit.fromStored(obj.optString("cutoffSplit", "")),
+                    isMinimumWageEarner = obj.optBoolean("isMinimumWageEarner", true),
+                    includeSss = obj.optBoolean("includeSss", true),
+                    includePhilHealth = obj.optBoolean("includePhilHealth", true),
+                    includePagIbig = obj.optBoolean("includePagIbig", true)
                 )
             }.getOrDefault(GovernmentDeductionsConfig())
         }
@@ -544,6 +576,12 @@ class UserPreferencesManager(private val context: Context) {
             put("withholdingTax", config.withholdingTax.coerceAtLeast(0.0))
             put("customLabel", config.customLabel.trim().ifBlank { "Custom" })
             put("customAmount", config.customAmount.coerceAtLeast(0.0))
+            put("mode", config.mode.name)
+            put("cutoffSplit", config.cutoffSplit.name)
+            put("isMinimumWageEarner", config.isMinimumWageEarner)
+            put("includeSss", config.includeSss)
+            put("includePhilHealth", config.includePhilHealth)
+            put("includePagIbig", config.includePagIbig)
         }.toString()
         context.dataStore.edit { prefs ->
             prefs[KEY_GOV_DEDUCTIONS] = json
@@ -929,6 +967,12 @@ class UserPreferencesManager(private val context: Context) {
                     put("withholdingTax", governmentDeductions.withholdingTax.coerceAtLeast(0.0))
                     put("customLabel", governmentDeductions.customLabel.trim().ifBlank { "Custom" })
                     put("customAmount", governmentDeductions.customAmount.coerceAtLeast(0.0))
+                    put("mode", governmentDeductions.mode.name)
+                    put("cutoffSplit", governmentDeductions.cutoffSplit.name)
+                    put("isMinimumWageEarner", governmentDeductions.isMinimumWageEarner)
+                    put("includeSss", governmentDeductions.includeSss)
+                    put("includePhilHealth", governmentDeductions.includePhilHealth)
+                    put("includePagIbig", governmentDeductions.includePagIbig)
                 }.toString()
             }
         }

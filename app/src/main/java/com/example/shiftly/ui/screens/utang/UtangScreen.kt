@@ -201,7 +201,7 @@ class UtangViewModel(
 
 private fun formatIouEditableAmount(value: Double): String {
     if (!value.isFinite() || value == 0.0) return ""
-    val truncated = BigDecimal.valueOf(value).setScale(2, RoundingMode.DOWN)
+    val truncated = BigDecimal.valueOf(value).setScale(3, RoundingMode.DOWN)
     if (truncated.compareTo(BigDecimal.ZERO) == 0) return ""
     val stripped = truncated.stripTrailingZeros()
     return if (stripped.scale() <= 0) stripped.toBigInteger().toString() else stripped.toPlainString()
@@ -649,7 +649,6 @@ fun UtangScreen(
                                                     modifier = Modifier
                                                         .clip(ShiftlyShapes.Chip)
                                                         .background(colors.inputSurface, ShiftlyShapes.Chip)
-                                                        .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
                                                         .shiftlyPressClickable(role = Role.Button) {
                                                             haptics.lightTick()
                                                             payingEntry = entry
@@ -914,7 +913,7 @@ private fun RecordIouPaymentSheet(
     }
     val parsedAmount = remember(amountText, remaining) {
         amountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
-            ?.let { BigDecimal.valueOf(it).setScale(2, RoundingMode.DOWN).toDouble() }
+            ?.let { BigDecimal.valueOf(it).setScale(3, RoundingMode.DOWN).toDouble() }
             ?.coerceAtMost(remaining)
             ?: 0.0
     }
@@ -962,7 +961,7 @@ private fun RecordIouPaymentSheet(
         IouFlatInput(
             label = "Payment amount",
             value = amountText,
-            onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2) },
+            onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
             placeholder = "0",
             prefix = currencySymbol,
             fillColor = flatFill,
@@ -981,7 +980,6 @@ private fun RecordIouPaymentSheet(
                         .heightIn(min = 38.dp)
                         .clip(ShiftlyShapes.Chip)
                         .background(flatFill, ShiftlyShapes.Chip)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Chip, ShiftlyOutlineVariant.INPUT)
                         .shiftlyPressClickable(role = Role.Button) {
                             haptics.lightTick()
                             val amt = ShiftlyFormatters.round2(remaining * fraction)
@@ -1177,7 +1175,7 @@ private fun AddEditIouSheet(
 
     val parsedAmount = remember(amountText) {
         amountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let {
-            BigDecimal.valueOf(it).setScale(2, RoundingMode.DOWN).toDouble()
+            BigDecimal.valueOf(it).setScale(3, RoundingMode.DOWN).toDouble()
         } ?: 0.0
     }
     val isValid = parsedAmount > 0.0 && personName.trim().isNotEmpty()
@@ -1347,7 +1345,7 @@ private fun AddEditIouSheet(
                                 BasicTextField(
                                     value = amountText,
                                     onValueChange = {
-                                        amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 2)
+                                        amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
                                     },
                                     singleLine = true,
                                     textStyle = heroAmountStyle,
@@ -1779,9 +1777,6 @@ private fun IouQuickChip(
             .heightIn(min = 38.dp)
             .clip(shape)
             .background(bgColor, shape)
-            .then(
-                if (selected) Modifier else Modifier.shiftlyCardDepthOutline(shape, ShiftlyOutlineVariant.INPUT)
-            )
             .shiftlyPressClickable(role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
