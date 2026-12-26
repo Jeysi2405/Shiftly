@@ -770,11 +770,21 @@ fun WalletsScreen(
         } else {
             AddEditWalletSheet(
                 currencySymbol = cleanSymbol,
+                balancesHidden = state.balancesHidden,
                 editingWallet = target,
                 currentBalanceOverride = targetBalanceItem?.currentBalance,
                 onDismiss = {
                     showAddWalletSheet = false
                     editingWallet = null
+                },
+                onAddAmount = target?.let { wallet ->
+                    { amountToAdd ->
+                        haptics.lightTick()
+                        viewModel.addWalletAmount(wallet, amountToAdd)
+                        showAddWalletSheet = false
+                        editingWallet = null
+                        onShowMessage("Added ${formatHomeCurrency(cleanSymbol, amountToAdd)} to ${wallet.name}")
+                    }
                 },
                 onSave = { name, enteredBalance ->
                     haptics.lightTick()

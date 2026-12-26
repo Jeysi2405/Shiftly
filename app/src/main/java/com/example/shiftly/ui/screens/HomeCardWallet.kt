@@ -101,6 +101,7 @@ import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.data.local.CardCrypto
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
@@ -1090,6 +1091,9 @@ internal fun AddEditBankCardSheet(
     val scrollState = rememberScrollState()
     val showTopFade by remember { derivedStateOf { scrollState.value > 4 } }
 
+    val baseLiveBalance = currentBalanceOverride ?: existingCard?.balance ?: 0.0
+    var isSetBalanceMode by remember(existingCard) { mutableStateOf(existingCard == null) }
+    var addAmountText by remember(existingCard) { mutableStateOf("") }
     var bankName by remember(existingCard) { mutableStateOf(existingCard?.bankName.orEmpty()) }
     var balanceText by remember(existingCard, currentBalanceOverride) {
         val seedBalance = currentBalanceOverride ?: existingCard?.balance
@@ -1097,6 +1101,9 @@ internal fun AddEditBankCardSheet(
             seedBalance?.let { formatEditableBalance2(it) }.orEmpty()
         )
     }
+    val parsedAddAmount = addAmountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let {
+        BigDecimal.valueOf(it).setScale(3, RoundingMode.DOWN).toDouble()
+    } ?: 0.0
     var cardholder by remember(existingCard) { mutableStateOf(existingCard?.cardholderName.orEmpty()) }
     var cardNumberDigits by remember(existingCard) { mutableStateOf("") }
     var validThruDigits by remember(existingCard) { mutableStateOf("") }
@@ -1146,8 +1153,10 @@ internal fun AddEditBankCardSheet(
     val canCustomizeColor = matchedBrand == null || matchedBrand.allowsColorCustomization
 
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
-    val previewBalanceDisplay = remember(cleanSymbol, balanceText) {
-        if (balanceText.isBlank()) {
+    val previewBalanceDisplay = remember(cleanSymbol, balanceText, existingCard, isSetBalanceMode, baseLiveBalance, parsedAddAmount) {
+        if (existingCard != null && !isSetBalanceMode) {
+            formatHomeCurrency(cleanSymbol, baseLiveBalance + parsedAddAmount)
+        } else if (balanceText.isBlank()) {
             "${cleanSymbol}0"
         } else {
             val parsed = balanceText.toDoubleOrNull() ?: 0.0
@@ -1475,12 +1484,40 @@ internal fun AddEditBankCardSheet(
                                     .background(dividerColor)
                             )
 
+                            if (existingCard != null) {
+                                ShiftlySlidingSegmentedControl(
+                                    options = listOf(false, true),
+                                    selectedOption = isSetBalanceMode,
+                                    labelProvider = { setMode -> if (setMode) "Set balance" else "Add amount" },
+                                    onSelect = { isSetBalanceMode = it },
+                                    height = 38.dp,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                                )
+                            }
+
                             FlatCardBalanceRow(
-                                label = "Balance",
+                                label = if (existingCard != null && !isSetBalanceMode) "Amount to add" else "Balance",
+                                trailingHint = if (existingCard != null && !isSetBalanceMode) {
+                                    if (parsedAddAmount > 0.0) {
+                                        "New total × ${formatHomeCurrency(cleanSymbol, baseLiveBalance + parsedAddAmount)}"
+                                    } else {
+                                        "Current × ${formatHomeCurrency(cleanSymbol, baseLiveBalance)}"
+                                    }
+                                } else {
+                                    null
+                                },
                                 currencySymbol = cleanSymbol,
-                                value = balanceText,
-                                onValueChange = {
-                                    balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3)
+                                value = if (existingCard != null && !isSetBalanceMode) addAmountText else balanceText,
+                                onValueChange = { raw ->
+                                    val filtered = ShiftlyFormatters.filterDecimalInput(raw, maxDecimalPlaces = 3)
+                                    if (existingCard != null && !isSetBalanceMode) {
+                                        addAmountText = filtered
+                                    } else {
+                                        balanceText = filtered
+                                    }
                                 }
                             )
                         }
@@ -1488,7 +1525,7 @@ internal fun AddEditBankCardSheet(
                         // Group 2: Optional Card Details
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "Card details · optional",
+                                text = "Card details × optional",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
@@ -1652,7 +1689,11 @@ internal fun AddEditBankCardSheet(
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
                         ShiftlyBlueSaveButton(
-                            text = if (existingCard == null) "Save card" else "Save changes",
+                            text = when {
+                                existingCard == null -> "Save card"
+                                !isSetBalanceMode && parsedAddAmount > 0.0 -> "Add ${formatHomeCurrency(cleanSymbol, parsedAddAmount)}"
+                                else -> "Save changes"
+                            },
                             onClick = {
                                 if (validThruDigits.isNotEmpty()) {
                                     if (validThruDigits.length < 4) {
@@ -1673,9 +1714,15 @@ internal fun AddEditBankCardSheet(
                                 } else {
                                     ""
                                 }
-                                val parsedBalance = balanceText.toDoubleOrNull()?.let {
-                                    BigDecimal.valueOf(it).setScale(3, RoundingMode.DOWN).toDouble()
-                                } ?: 0.0
+                                val parsedBalance = if (existingCard != null && !isSetBalanceMode) {
+                                    BigDecimal.valueOf(baseLiveBalance + parsedAddAmount)
+                                        .setScale(3, RoundingMode.DOWN)
+                                        .toDouble()
+                                } else {
+                                    balanceText.toDoubleOrNull()?.let {
+                                        BigDecimal.valueOf(it).setScale(3, RoundingMode.DOWN).toDouble()
+                                    } ?: 0.0
+                                }
 
                                 onSave(
                                     bankName.trim().ifBlank { "Bank Card" },
@@ -1807,7 +1854,8 @@ private fun FlatCardBalanceRow(
     label: String,
     currencySymbol: String,
     value: String,
-    onValueChange: (String) -> Unit
+    onValueChange: (String) -> Unit,
+    trailingHint: String? = null
 ) {
     val colors = ShiftlyColors.current
     val balanceStyle = MaterialTheme.typography.headlineSmall.copy(
@@ -1827,15 +1875,35 @@ private fun FlatCardBalanceRow(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp
-            ),
-            color = colors.textSecondary
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ),
+                color = colors.textSecondary
+            )
+            if (trailingHint != null) {
+                Text(
+                    text = trailingHint,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = if (trailingHint.startsWith("New total")) colors.azureAccent else colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically

@@ -232,13 +232,17 @@ class WalletsViewModel(
         }
     }
 
-    fun addCashInHand(wallet: WalletEntity, amountToAdd: Double) {
+    fun addWalletAmount(wallet: WalletEntity, amountToAdd: Double) {
         if (!amountToAdd.isFinite() || amountToAdd <= 0.0) return
         viewModelScope.launch {
             repository.upsertWallet(
                 wallet.copy(initialBalance = wallet.initialBalance + amountToAdd)
             )
         }
+    }
+
+    fun addCashInHand(wallet: WalletEntity, amountToAdd: Double) {
+        addWalletAmount(wallet, amountToAdd)
     }
 
     fun deleteWallet(wallet: WalletEntity) {

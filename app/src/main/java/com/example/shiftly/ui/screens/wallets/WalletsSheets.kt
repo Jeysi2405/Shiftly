@@ -83,6 +83,7 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
+import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
@@ -121,7 +122,6 @@ import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
 private val WALLET_NAME_SUGGESTIONS = listOf("GCash", "Maya", "MariBank", "GoTyme", "ShopeePay", "GrabPay", "Savings", "Emergency")
-private val CASH_QUICK_ADD_AMOUNTS = listOf(100, 500, 1000, 2000)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -312,8 +312,8 @@ internal fun CashInHandSheet(
 
     var isSetMode by remember(wallet.id) { mutableStateOf(false) }
     var addAmountText by remember(wallet.id) { mutableStateOf("") }
-    var balanceText by remember(wallet.id, wallet.initialBalance) {
-        mutableStateOf(formatWalletEditableAmount(wallet.initialBalance))
+    var balanceText by remember(wallet.id, currentBalance) {
+        mutableStateOf(formatWalletEditableAmount(currentBalance))
     }
 
     val parsedAddAmount = addAmountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let(::truncate2) ?: 0.0
@@ -466,7 +466,7 @@ internal fun CashInHandSheet(
             WalletHeroAmountCard(
                 label = if (isSetMode) "New balance" else "Amount to add",
                 trailingHint = if (!isSetMode && parsedAddAmount > 0.0 && !balancesHidden) {
-                    "New total · ${formatHomeCurrency(currencySymbol, projectedBalance)}"
+                    "New total × ${formatHomeCurrency(currencySymbol, projectedBalance)}"
                 } else {
                     null
                 },
@@ -477,42 +477,6 @@ internal fun CashInHandSheet(
                     if (isSetMode) balanceText = filtered else addAmountText = filtered
                 }
             )
-
-            // 1-tap quick-add chips in Add cash mode
-            if (!isSetMode) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    CASH_QUICK_ADD_AMOUNTS.forEach { delta ->
-                        val chipLabel = if (delta >= 1000) "+${delta / 1000},000" else "+$delta"
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 40.dp)
-                                .clip(ShiftlyShapes.Chip)
-                                .background(colors.inputSurface, ShiftlyShapes.Chip)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    addAmountText = formatWalletEditableAmount(parsedAddAmount + delta)
-                                }
-                                .padding(horizontal = 6.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = chipLabel,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.azureAccent,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
 
             Spacer(modifier = Modifier.height(2.dp))
 
@@ -548,6 +512,8 @@ internal fun AddEditWalletSheet(
     currencySymbol: String,
     editingWallet: WalletEntity?,
     currentBalanceOverride: Double? = null,
+    balancesHidden: Boolean = false,
+    onAddAmount: ((amountToAdd: Double) -> Unit)? = null,
     onDismiss: () -> Unit,
     onSave: (name: String, initialBalance: Double) -> Unit,
     onDelete: (() -> Unit)?
@@ -557,12 +523,18 @@ internal fun AddEditWalletSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val dividerColor = colors.divider
 
+    val isExistingWithAdd = editingWallet != null && onAddAmount != null
+    val currentBalance = currentBalanceOverride ?: editingWallet?.initialBalance ?: 0.0
+    var isSetMode by remember(editingWallet?.id) { mutableStateOf(false) }
+    var addAmountText by remember(editingWallet?.id) { mutableStateOf("") }
     var nameText by remember(editingWallet) { mutableStateOf(editingWallet?.name.orEmpty()) }
     var balanceText by remember(editingWallet, currentBalanceOverride) {
         val seedBalance = currentBalanceOverride ?: editingWallet?.initialBalance
         mutableStateOf(seedBalance?.let { formatWalletEditableAmount(it) }.orEmpty())
     }
+    val parsedAddAmount = addAmountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let(::truncate2) ?: 0.0
     val parsedBalance = balanceText.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(::truncate2) ?: 0.0
+    val projectedBalance = currentBalance + parsedAddAmount
     val isValid = nameText.trim().isNotEmpty()
 
     ShiftlyModalBottomSheet(
@@ -579,7 +551,11 @@ internal fun AddEditWalletSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (editingWallet == null) "Add wallet" else "Edit wallet",
+                    text = when {
+                        editingWallet == null -> "Add wallet"
+                        isExistingWithAdd -> editingWallet.name
+                        else -> "Edit wallet"
+                    },
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.Bold,
@@ -624,103 +600,211 @@ internal fun AddEditWalletSheet(
                 }
             }
 
-            // 1-tap quick wallet name presets when adding a new wallet
-            if (editingWallet == null) {
+            if (isExistingWithAdd) {
+                // Compact current balance strip
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    WALLET_NAME_SUGGESTIONS.forEach { preset ->
-                        val isSelected = nameText.trim().equals(preset, ignoreCase = true)
-                        val presetBrand = remember(preset) { BankBrandCatalog.match(preset) }
-                        Row(
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .clip(ShiftlyShapes.Chip)
-                                .background(
-                                    if (isSelected) colors.azurePrimary else colors.inputSurface,
-                                    ShiftlyShapes.Chip
-                                )
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    nameText = preset
+                    Text(
+                        text = "Current balance",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp
+                        ),
+                        color = colors.textSecondary
+                    )
+                    Text(
+                        text = if (balancesHidden) "$currencySymbol ××××" else formatHomeCurrency(currencySymbol, currentBalance),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp
+                        ).tabular(),
+                        color = if (currentBalance > 0.004) colors.mintTextOnSurface else colors.textPrimary
+                    )
+                }
+
+                ShiftlySlidingSegmentedControl(
+                    options = listOf(false, true),
+                    selectedOption = isSetMode,
+                    labelProvider = { setMode -> if (setMode) "Set balance" else "Add amount" },
+                    onSelect = { isSetMode = it },
+                    height = 42.dp,
+                    fontSize = 13.sp,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (!isSetMode) {
+                    WalletHeroAmountCard(
+                        label = "Amount to add",
+                        trailingHint = if (parsedAddAmount > 0.0 && !balancesHidden) {
+                            "New total × ${formatHomeCurrency(currencySymbol, projectedBalance)}"
+                        } else {
+                            null
+                        },
+                        currencySymbol = currencySymbol,
+                        value = addAmountText,
+                        onValueChange = { addAmountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
+                    )
+
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    ShiftlyBlueSaveButton(
+                        text = if (parsedAddAmount > 0.0) {
+                            "Add ${formatHomeCurrency(currencySymbol, parsedAddAmount)}"
+                        } else {
+                            "Add amount"
+                        },
+                        enabled = parsedAddAmount > 0.0,
+                        onClick = {
+                            if (parsedAddAmount > 0.0) {
+                                haptics.confirm()
+                                onAddAmount?.invoke(parsedAddAmount)
+                            }
+                        }
+                    )
+                } else {
+                    WalletHeroAmountCard(
+                        label = "New balance",
+                        trailingHint = null,
+                        currencySymbol = currencySymbol,
+                        value = balanceText,
+                        onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ShiftlyShapes.Card)
+                            .background(colors.inputSurface, ShiftlyShapes.Card)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
+                    ) {
+                        WalletGroupedTextRow(
+                            label = "Wallet name",
+                            value = nameText,
+                            onValueChange = { nameText = it },
+                            placeholder = "e.g. Savings, BPI, ShopeePay",
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    ShiftlyBlueSaveButton(
+                        text = "Update wallet",
+                        enabled = isValid,
+                        onClick = {
+                            if (isValid) {
+                                haptics.confirm()
+                                onSave(nameText.trim(), parsedBalance)
+                            }
+                        }
+                    )
+                }
+            } else {
+                // 1-tap quick wallet name presets when adding a new wallet
+                if (editingWallet == null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        WALLET_NAME_SUGGESTIONS.forEach { preset ->
+                            val isSelected = nameText.trim().equals(preset, ignoreCase = true)
+                            val presetBrand = remember(preset) { BankBrandCatalog.match(preset) }
+                            Row(
+                                modifier = Modifier
+                                    .heightIn(min = 36.dp)
+                                    .clip(ShiftlyShapes.Chip)
+                                    .background(
+                                        if (isSelected) colors.azurePrimary else colors.inputSurface,
+                                        ShiftlyShapes.Chip
+                                    )
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        nameText = preset
+                                    }
+                                    .padding(
+                                        start = if (presetBrand != null) 8.dp else 12.dp,
+                                        end = 12.dp,
+                                        top = 7.dp,
+                                        bottom = 7.dp
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (presetBrand != null) {
+                                    BankBrandLogo(
+                                        bankName = preset,
+                                        size = 18.dp,
+                                        cornerRadius = 5.dp
+                                    )
                                 }
-                                .padding(
-                                    start = if (presetBrand != null) 8.dp else 12.dp,
-                                    end = 12.dp,
-                                    top = 7.dp,
-                                    bottom = 7.dp
-                                ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (presetBrand != null) {
-                                BankBrandLogo(
-                                    bankName = preset,
-                                    size = 18.dp,
-                                    cornerRadius = 5.dp
+                                Text(
+                                    text = preset,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = if (isSelected) colors.onAccent else colors.textPrimary,
+                                    maxLines = 1
                                 )
                             }
-                            Text(
-                                text = preset,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    fontSize = 13.sp
-                                ),
-                                color = if (isSelected) colors.onAccent else colors.textPrimary,
-                                maxLines = 1
-                            )
                         }
                     }
                 }
-            }
 
-            // Clean grouped wallet name + starting balance card
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(ShiftlyShapes.Card)
-                    .background(colors.inputSurface, ShiftlyShapes.Card)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
-            ) {
-                WalletGroupedTextRow(
-                    label = "Wallet name",
-                    value = nameText,
-                    onValueChange = { nameText = it },
-                    placeholder = "e.g. Savings, BPI, ShopeePay",
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-                )
-
-                Box(
+                // Clean grouped wallet name + starting balance card
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(1.dp)
-                        .background(dividerColor)
-                )
+                        .clip(ShiftlyShapes.Card)
+                        .background(colors.inputSurface, ShiftlyShapes.Card)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
+                ) {
+                    WalletGroupedTextRow(
+                        label = "Wallet name",
+                        value = nameText,
+                        onValueChange = { nameText = it },
+                        placeholder = "e.g. Savings, BPI, ShopeePay",
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+                    )
 
-                WalletGroupedAmountRow(
-                    label = "Starting balance",
-                    currencySymbol = currencySymbol,
-                    value = balanceText,
-                    onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(dividerColor)
+                    )
+
+                    WalletGroupedAmountRow(
+                        label = "Starting balance",
+                        currencySymbol = currencySymbol,
+                        value = balanceText,
+                        onValueChange = { balanceText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                ShiftlyBlueSaveButton(
+                    text = if (editingWallet == null) "Save wallet" else "Save changes",
+                    enabled = isValid,
+                    onClick = {
+                        if (isValid) {
+                            haptics.confirm()
+                            onSave(nameText.trim(), parsedBalance)
+                        }
+                    }
                 )
             }
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            ShiftlyBlueSaveButton(
-                text = if (editingWallet == null) "Save wallet" else "Save changes",
-                enabled = isValid,
-                onClick = {
-                    if (isValid) {
-                        haptics.confirm()
-                        onSave(nameText.trim(), parsedBalance)
-                    }
-                }
-            )
         }
     }
 }
