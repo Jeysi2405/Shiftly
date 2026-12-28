@@ -150,13 +150,17 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyFrostedBackdropState
+import com.example.shiftly.ui.components.ShiftlyFrostedGlassSurface
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySheetHeader
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTimePickerDialog
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetEntrance
@@ -699,120 +703,16 @@ private fun MainDashboardShell(
         { navController.navigate(Screen.SplitBill.route) { launchSingleTop = true } }
     }
 
+    val navBackdropState = rememberShiftlyFrostedBackdropState()
+
     ShiftlyBlueGradientBackground {
         Box(modifier = Modifier.fillMaxSize()) {
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = Color.Transparent,
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                snackbarHost = {
-                    SnackbarHost(
-                        hostState = snackbarHostState,
-                        modifier = Modifier
-                            .then(if (isSubScreen) Modifier.navigationBarsPadding() else Modifier)
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) { data ->
-                        Surface(
-                            shape = ShiftlyShapes.Card,
-                            color = colors.cardElevated,
-                            shadowElevation = 0.dp,
-                            tonalElevation = 0.dp,
-                            modifier = Modifier
-                                .widthIn(max = 420.dp)
-                                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(
-                                    start = 14.dp,
-                                    end = if (data.visuals.actionLabel != null) 10.dp else 18.dp,
-                                    top = 11.dp,
-                                    bottom = 11.dp
-                                ),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.CheckCircle,
-                                    contentDescription = null,
-                                    tint = colors.azureAccent,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = data.visuals.message,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium
-                                    ),
-                                    color = colors.textPrimary,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                data.visuals.actionLabel?.let { actionLabel ->
-                                    val actionInteraction = remember { MutableInteractionSource() }
-                                    TextButton(
-                                        onClick = { data.performAction() },
-                                        interactionSource = actionInteraction,
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                        modifier = Modifier
-                                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                            .shiftlyPressEffect(actionInteraction)
-                                    ) {
-                                        Text(
-                                            text = actionLabel,
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.SemiBold
-                                            ),
-                                            color = colors.azureAccent
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                bottomBar = {
-                    val reduceMotionBar = rememberReduceMotionEnabled()
-                    AnimatedVisibility(
-                        visible = !isSubScreen,
-                        enter = if (reduceMotionBar) {
-                            fadeIn(tween(0))
-                        } else {
-                            fadeIn(tween(ShiftlyMotion.TAB_SWITCH_DURATION_MS, easing = ShiftlyMotion.FluidEasing))
-                        },
-                        exit = if (reduceMotionBar) {
-                            fadeOut(tween(0))
-                        } else {
-                            fadeOut(tween(ShiftlyMotion.TAB_EXIT_DURATION_MS, easing = ShiftlyMotion.EmphasizedAccelerate))
-                        }
-                    ) {
-                        FloatingPillBottomBar(
-                            items = Screen.bottomNavItems,
-                            isSelected = isNavItemSelected,
-                            onSelect = onBottomBarSelect,
-                            isFabActive = isQuickActionSheetOpen,
-                            onItemBoundsChanged = { screen, bounds ->
-                                when (screen) {
-                                    Screen.Home -> homeNavBounds = bounds
-                                    Screen.Tools -> toolsNavBounds = bounds
-                                    Screen.RecentActivity -> activityNavBounds = bounds
-                                    Screen.Profile -> settingsNavBounds = bounds
-                                    else -> Unit
-                                }
-                            },
-                            onFabBoundsChanged = { fabNavBounds = it },
-                            onFabClick = onFabClick
-                        )
-                    }
-                }
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .onSizeChanged { rootViewportSize = it }
-                        .consumeWindowInsets(innerPadding)
-                ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onSizeChanged { rootViewportSize = it }
+                    .shiftlyFrostedBackdropSource(navBackdropState, enabled = !isSubScreen)
+            ) {
                     val reduceMotionNav = rememberReduceMotionEnabled()
                     val topLevelRoutes = remember {
                         setOf(
@@ -1157,6 +1057,113 @@ private fun MainDashboardShell(
                     }
                 }
             }
+
+            // Frosted glass bottom navigation bar overlapping top-level tab content
+            val reduceMotionBar = rememberReduceMotionEnabled()
+            AnimatedVisibility(
+                visible = !isSubScreen,
+                enter = if (reduceMotionBar) {
+                    fadeIn(tween(0))
+                } else {
+                    fadeIn(tween(ShiftlyMotion.TAB_SWITCH_DURATION_MS, easing = ShiftlyMotion.FluidEasing))
+                },
+                exit = if (reduceMotionBar) {
+                    fadeOut(tween(0))
+                } else {
+                    fadeOut(tween(ShiftlyMotion.TAB_EXIT_DURATION_MS, easing = ShiftlyMotion.EmphasizedAccelerate))
+                },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                FloatingPillBottomBar(
+                    items = Screen.bottomNavItems,
+                    isSelected = isNavItemSelected,
+                    onSelect = onBottomBarSelect,
+                    backdropState = navBackdropState,
+                    isFabActive = isQuickActionSheetOpen,
+                    onItemBoundsChanged = { screen, bounds ->
+                        when (screen) {
+                            Screen.Home -> homeNavBounds = bounds
+                            Screen.Tools -> toolsNavBounds = bounds
+                            Screen.RecentActivity -> activityNavBounds = bounds
+                            Screen.Profile -> settingsNavBounds = bounds
+                            else -> Unit
+                        }
+                    },
+                    onFabBoundsChanged = { fabNavBounds = it },
+                    onFabClick = onFabClick
+                )
+            }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = if (isSubScreen) 92.dp else FloatingGlassNavBarHeight + 8.dp
+                    )
+            ) { data ->
+                Surface(
+                    shape = ShiftlyShapes.Card,
+                    color = colors.cardElevated,
+                    shadowElevation = 0.dp,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier
+                        .widthIn(max = 420.dp)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(
+                            start = 14.dp,
+                            end = if (data.visuals.actionLabel != null) 10.dp else 18.dp,
+                            top = 11.dp,
+                            bottom = 11.dp
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.CheckCircle,
+                            contentDescription = null,
+                            tint = colors.azureAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = data.visuals.message,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = colors.textPrimary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        data.visuals.actionLabel?.let { actionLabel ->
+                            val actionInteraction = remember { MutableInteractionSource() }
+                            TextButton(
+                                onClick = { data.performAction() },
+                                interactionSource = actionInteraction,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .shiftlyPressEffect(actionInteraction)
+                            ) {
+                                Text(
+                                    text = actionLabel,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = colors.azureAccent
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             if (showSpotlightTutorial && !isSubScreen) {
@@ -1244,6 +1251,7 @@ fun FloatingPillBottomBar(
     isSelected: (Screen) -> Boolean,
     onSelect: (Screen) -> Unit,
     modifier: Modifier = Modifier,
+    backdropState: ShiftlyFrostedBackdropState? = null,
     isFabActive: Boolean = false,
     onItemBoundsChanged: (Screen, Rect) -> Unit = { _, _ -> },
     onFabBoundsChanged: (Rect) -> Unit = {},
@@ -1273,115 +1281,103 @@ fun FloatingPillBottomBar(
         label = "centerFabRotate"
     )
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = if (colors.isDark) colors.sheetSurface else colors.card,
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp
+    ShiftlyFrostedGlassSurface(
+        backdropState = backdropState,
+        frostProgress = 1f,
+        showTopHairline = true,
+        showBottomHairline = false,
+        modifier = modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // Crisp uniform 1dp flat top outline matching the app-wide thin outline system
-            Box(
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
-                    .background(
-                        if (colors.isDark) Color.White.copy(alpha = 0.11f)
-                        else Color(0xFF1A2233).copy(alpha = 0.11f)
-                    )
-            )
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding(),
-                contentAlignment = Alignment.Center
+                    .widthIn(max = 520.dp)
+                    .height(FloatingGlassNavBarHeight)
+                    .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 10.dp)
+                    .selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 520.dp)
-                        .height(FloatingGlassNavBarHeight)
-                        .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 10.dp)
-                        .selectableGroup(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    leftItems.forEach { screen ->
-                        val onClick = remember(screen, onSelect) { { onSelect(screen) } }
-                        BottomNavItemSlot(
-                            screen = screen,
-                            selected = isSelected(screen),
-                            onClick = onClick,
-                            modifier = Modifier
-                                .weight(1f)
-                                .onGloballyPositioned { onItemBoundsChanged(screen, it.boundsInRoot()) }
-                        )
-                    }
-
-                    // Center solid circular Quick Add (+) button
-                    Box(
+                leftItems.forEach { screen ->
+                    val onClick = remember(screen, onSelect) { { onSelect(screen) } }
+                    BottomNavItemSlot(
+                        screen = screen,
+                        selected = isSelected(screen),
+                        onClick = onClick,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
+                            .onGloballyPositioned { onItemBoundsChanged(screen, it.boundsInRoot()) }
+                    )
+                }
+
+                // Center solid circular Quick Add (+) button
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
+                            .graphicsLayer {
+                                val s = fabScaleState.value
+                                scaleX = s
+                                scaleY = s
+                            }
+                            .shadow(
+                                elevation = if (colors.isDark) 6.dp else 8.dp,
+                                shape = CircleShape,
+                                clip = false,
+                                ambientColor = colors.accentGradientEnd.copy(alpha = 0.40f),
+                                spotColor = colors.accentGradientStart.copy(alpha = 0.55f)
+                            )
+                            .clip(CircleShape)
+                            .background(
+                                brush = colors.accentBrush(),
+                                shape = CircleShape
+                            )
+                            .clickable(
+                                interactionSource = fabInteraction,
+                                indication = null,
+                                role = Role.Button
+                            ) {
+                                haptics.lightTick()
+                                onFabClick()
+                            }
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = if (isFabActive) "Close quick actions" else "Open quick actions"
+                            },
                         contentAlignment = Alignment.Center
                     ) {
-                        Box(
+                        ShiftlyAnimatedIcon(
+                            imageVector = PhosphorIcons.Add,
+                            contentDescription = null,
+                            tint = Color.White,
+                            animateOnMount = false,
                             modifier = Modifier
-                                .size(54.dp)
-                                .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
-                                .graphicsLayer {
-                                    val s = fabScaleState.value
-                                    scaleX = s
-                                    scaleY = s
-                                }
-                                .shadow(
-                                    elevation = if (colors.isDark) 6.dp else 8.dp,
-                                    shape = CircleShape,
-                                    clip = false,
-                                    ambientColor = colors.accentGradientEnd.copy(alpha = 0.40f),
-                                    spotColor = colors.accentGradientStart.copy(alpha = 0.55f)
-                                )
-                                .clip(CircleShape)
-                                .background(
-                                    brush = colors.accentBrush(),
-                                    shape = CircleShape
-                                )
-                                .clickable(
-                                    interactionSource = fabInteraction,
-                                    indication = null,
-                                    role = Role.Button
-                                ) {
-                                    haptics.lightTick()
-                                    onFabClick()
-                                }
-                                .semantics(mergeDescendants = true) {
-                                    contentDescription = if (isFabActive) "Close quick actions" else "Open quick actions"
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ShiftlyAnimatedIcon(
-                                imageVector = PhosphorIcons.Add,
-                                contentDescription = null,
-                                tint = Color.White,
-                                animateOnMount = false,
-                                modifier = Modifier
-                                    .size(25.dp)
-                                    .graphicsLayer { rotationZ = fabRotationState.value }
-                            )
-                        }
-                    }
-
-                    rightItems.forEach { screen ->
-                        val onClick = remember(screen, onSelect) { { onSelect(screen) } }
-                        BottomNavItemSlot(
-                            screen = screen,
-                            selected = isSelected(screen),
-                            onClick = onClick,
-                            modifier = Modifier
-                                .weight(1f)
-                                .onGloballyPositioned { onItemBoundsChanged(screen, it.boundsInRoot()) }
+                                .size(25.dp)
+                                .graphicsLayer { rotationZ = fabRotationState.value }
                         )
                     }
+                }
+
+                rightItems.forEach { screen ->
+                    val onClick = remember(screen, onSelect) { { onSelect(screen) } }
+                    BottomNavItemSlot(
+                        screen = screen,
+                        selected = isSelected(screen),
+                        onClick = onClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .onGloballyPositioned { onItemBoundsChanged(screen, it.boundsInRoot()) }
+                    )
                 }
             }
         }

@@ -28,7 +28,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -81,16 +81,20 @@ import com.example.shiftly.data.local.WalletEntity
 import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFrostedFloatingAddBar
+import com.example.shiftly.ui.components.ShiftlyFrostedFloatingBarBottomClearance
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyPrivacyContent
-import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
-import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.AddEditBankCardSheet
 import com.example.shiftly.ui.screens.BankBrandCatalog
@@ -170,24 +174,35 @@ fun WalletsScreen(
         repository.ensureDefaultWallets()
     }
 
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val backdropState = rememberShiftlyFrostedBackdropState()
+    val isScrolled by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                top = 68.dp,
-                end = 16.dp,
-                bottom = navBarBottomPadding + 96.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .shiftlyFrostedBackdropSource(backdropState)
         ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
+                    end = 16.dp,
+                    bottom = navBarBottomPadding + ShiftlyFrostedFloatingBarBottomClearance
+                ),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
             // Total balance hero card with label outside top-left
             item(key = "total_balance_card") {
                 val heroStyle = MaterialTheme.typography.displaySmall.copy(
@@ -612,46 +627,24 @@ fun WalletsScreen(
                 }
             }
         }
-
-        // Sticky header with smooth scroll fade
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.TopCenter)
-        ) {
-            ShiftlySubScreenTopBar(
-                title = "Wallets",
-                onBack = onBack,
-                modifier = Modifier.statusBarsPadding(),
-                trailing = {
-                    ShiftlyTopBarActionPill(
-                        label = "Add",
-                        leadingIcon = PhosphorIcons.Add,
-                        onClick = { showNewChoiceSheet = true }
-                    )
-                }
-            )
-
-            val showTopFade by remember(listState) {
-                derivedStateOf { listState.canScrollBackward }
-            }
-            val topFadeAlpha by animateFloatAsState(
-                targetValue = if (showTopFade) 1f else 0f,
-                animationSpec = tween(durationMillis = 160),
-                label = "walletsTopFade"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(20.dp)
-                    .graphicsLayer { alpha = topFadeAlpha }
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(colors.background, colors.background.copy(alpha = 0.7f), Color.Transparent)
-                        )
-                    )
-            )
         }
+
+        // Frosted glass top bar
+        ShiftlyFrostedSubScreenTopBar(
+            title = "Wallets",
+            backdropState = backdropState,
+            isScrolled = isScrolled,
+            onBack = onBack,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+
+        // Borderless frosted glass floating bottom nav bar for + Add Wallet
+        ShiftlyFrostedFloatingAddBar(
+            label = "Add Wallet",
+            onClick = { showNewChoiceSheet = true },
+            backdropState = backdropState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 
     // "+ Add" choice sheet: Bank card, New wallet, or Cash on hand

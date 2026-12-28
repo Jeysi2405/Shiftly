@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,8 +32,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.ui.components.ShiftlyFrostedTabScreenHeader
+import com.example.shiftly.ui.components.ShiftlyFrostedTabTopBarHeight
 import com.example.shiftly.ui.components.ShiftlySectionHeader
-import com.example.shiftly.ui.components.ShiftlyTabScreenHeader
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.theme.PureWhite
@@ -265,51 +268,63 @@ fun ToolsScreenContent(
         )
     )
 
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val backdropState = rememberShiftlyFrostedBackdropState()
+    val isScrolled by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(
-                start = ShiftlySpacing.ScreenHorizontal,
-                top = 74.dp,
-                end = ShiftlySpacing.ScreenHorizontal,
-                bottom = navBarBottomPadding + 108.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(ShiftlySpacing.SectionGap)
+                .shiftlyFrostedBackdropSource(backdropState)
         ) {
-            toolGroups.forEach { (groupLabel, groupItems) ->
-                item(key = "group_$groupLabel", contentType = "tool_group") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ShiftlySectionHeader(
-                            text = groupLabel,
-                            fontSize = 13.sp,
-                            color = colors.textSecondary
-                        )
-                        ToolGroupCard {
-                            groupItems.forEachIndexed { idx, spec ->
-                                ToolGroupRow(
-                                    title = spec.title,
-                                    icon = spec.icon,
-                                    isActive = spec.isActive,
-                                    primaryText = spec.primaryText,
-                                    secondaryText = spec.secondaryText,
-                                    emptyHint = spec.emptyHint,
-                                    primaryColor = spec.primaryColor,
-                                    secondaryColor = spec.secondaryColor,
-                                    onClick = spec.onClick,
-                                    onClickWithBounds = { bounds ->
-                                        onToolFocusBounds(bounds)
-                                        spec.onClick()
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background),
+                contentPadding = PaddingValues(
+                    start = ShiftlySpacing.ScreenHorizontal,
+                    top = statusBarTop + ShiftlyFrostedTabTopBarHeight + 10.dp,
+                    end = ShiftlySpacing.ScreenHorizontal,
+                    bottom = navBarBottomPadding + 108.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(ShiftlySpacing.SectionGap)
+            ) {
+                toolGroups.forEach { (groupLabel, groupItems) ->
+                    item(key = "group_$groupLabel", contentType = "tool_group") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ShiftlySectionHeader(
+                                text = groupLabel,
+                                fontSize = 13.sp,
+                                color = colors.textSecondary
+                            )
+                            ToolGroupCard {
+                                groupItems.forEachIndexed { idx, spec ->
+                                    ToolGroupRow(
+                                        title = spec.title,
+                                        icon = spec.icon,
+                                        isActive = spec.isActive,
+                                        primaryText = spec.primaryText,
+                                        secondaryText = spec.secondaryText,
+                                        emptyHint = spec.emptyHint,
+                                        primaryColor = spec.primaryColor,
+                                        secondaryColor = spec.secondaryColor,
+                                        onClick = spec.onClick,
+                                        onClickWithBounds = { bounds ->
+                                            onToolFocusBounds(bounds)
+                                            spec.onClick()
+                                        }
+                                    )
+                                    if (idx < groupItems.lastIndex) {
+                                        ToolGroupDivider()
                                     }
-                                )
-                                if (idx < groupItems.lastIndex) {
-                                    ToolGroupDivider()
                                 }
                             }
                         }
@@ -318,12 +333,10 @@ fun ToolsScreenContent(
             }
         }
 
-        val showTopFade by remember(listState) {
-            derivedStateOf { listState.canScrollBackward }
-        }
-        ShiftlyTabScreenHeader(
+        ShiftlyFrostedTabScreenHeader(
             title = "Tools",
-            showTopFade = showTopFade,
+            backdropState = backdropState,
+            isScrolled = isScrolled,
             modifier = Modifier.align(Alignment.TopCenter)
         )
     }

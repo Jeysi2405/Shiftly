@@ -111,8 +111,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.10.8",
+            versionName = "4.11.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Moved all Tools + add buttons into borderless frosted-glass floating bottom bars positioned higher for easier one-hand reach",
+                "Updated Expenses so logging a new expense uses the Quick Add expense sheet with the Save expense button pinned above the keyboard",
+                "Applied the Work Shift frosted glass effect across all Tools top bars and the main bottom navigation bar"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.10.8",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Pinned the Save expense button directly above the keyboard in Quick Add and Add Expense",
                 "Added a dedicated floating navigation bar with + Add Bill in Recurring Bills for easier access"
@@ -120,7 +129,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.10.6",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Added an Add amount option to all wallets and bank cards, matching Cash on hand",
                 "Removed the quick-add amount pills from Cash on hand"

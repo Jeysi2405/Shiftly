@@ -16,15 +16,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -114,6 +118,8 @@ import com.example.shiftly.data.local.totalInterest
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyProgressBar
@@ -125,8 +131,10 @@ import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
@@ -203,70 +211,34 @@ fun LoanDetailScreen(
     val remaining = entry.actualRemainingBalance
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
 
-    Column(
+    val detailScrollState = rememberScrollState()
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val backdropState = rememberShiftlyFrostedBackdropState()
+    val isScrolled by remember(detailScrollState) {
+        derivedStateOf { detailScrollState.value > 0 }
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .statusBarsPadding()
     ) {
-        ShiftlySubScreenTopBar(
-            title = loan.gadgetName,
-            onBack = onBack,
-            trailing = {
-                Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onEditLoan(loan)
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.Edit,
-                            contentDescription = "Edit loan",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            loanToDelete = loan
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.Delete,
-                            contentDescription = "Delete loan",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        )
-
-        val detailScrollState = rememberScrollState()
-        val showTopFade by remember(detailScrollState) {
-            derivedStateOf { detailScrollState.value > 0 }
-        }
-        val topFadeAlpha by animateFloatAsState(
-            targetValue = if (showTopFade) 1f else 0f,
-            animationSpec = tween(durationMillis = 160),
-            label = "loanDetailTopFadeAlpha"
-        )
         Box(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .shiftlyFrostedBackdropSource(backdropState)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .navigationBarsPadding()
+                    .background(colors.background)
                     .verticalScroll(detailScrollState)
                     .padding(horizontal = 16.dp)
-                    .padding(top = 12.dp, bottom = 36.dp),
+                    .padding(
+                        top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
+                        bottom = navBarBottomPadding + 36.dp
+                    ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Hero card (Remaining + Next due + Progress bar)
@@ -590,21 +562,48 @@ fun LoanDetailScreen(
                     }
                 }
             }
-
-            // Sticky header black fade (only visible when scrolled)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(22.dp)
-                    .graphicsLayer { alpha = topFadeAlpha }
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(colors.background, Color.Transparent)
-                        )
-                    )
-            )
         }
+
+        // Frosted glass top bar
+        ShiftlyFrostedSubScreenTopBar(
+            title = loan.gadgetName,
+            backdropState = backdropState,
+            isScrolled = isScrolled,
+            onBack = onBack,
+            trailing = {
+                Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            onEditLoan(loan)
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        ShiftlyAnimatedIcon(
+                            imageVector = PhosphorIcons.Edit,
+                            contentDescription = "Edit loan",
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            loanToDelete = loan
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        ShiftlyAnimatedIcon(
+                            imageVector = PhosphorIcons.Delete,
+                            contentDescription = "Delete loan",
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            },
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 
     if (showPayLoanSheet) {

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -70,10 +71,16 @@ import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFrostedFloatingAddBar
+import com.example.shiftly.ui.components.ShiftlyFrostedFloatingBarBottomClearance
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlySheetDragHandle
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.components.shiftlyPressEffect
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
@@ -422,35 +429,28 @@ fun DutiesScreenContent(
     )
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val topBarTotalHeight = statusBarTop + 56.dp
-    val backdropLayer = rememberGraphicsLayer()
+    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val topBarTotalHeight = statusBarTop + ShiftlyFrostedSubTopBarHeight
+    val backdropState = rememberShiftlyFrostedBackdropState()
     val isScrolled by remember(listState) {
         derivedStateOf { listState.canScrollBackward }
     }
-    val frostProgress by animateFloatAsState(
-        targetValue = if (isScrolled) 1f else 0f,
-        animationSpec = tween(durationMillis = 160, easing = ShiftlyMotion.FluidEasing),
-        label = "dutiesFrostProgress"
-    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .drawWithContent {
-                    backdropLayer.record {
-                        this@drawWithContent.drawContent()
-                    }
-                    drawLayer(backdropLayer)
-                }
+                .shiftlyFrostedBackdropSource(backdropState)
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(colors.background)
-                    .navigationBarsPadding(),
-                contentPadding = PaddingValues(top = topBarTotalHeight + 8.dp, bottom = 104.dp),
+                    .background(colors.background),
+                contentPadding = PaddingValues(
+                    top = topBarTotalHeight + 8.dp,
+                    bottom = navBarBottomPadding + ShiftlyFrostedFloatingBarBottomClearance
+                ),
                 verticalArrangement = Arrangement.Top
             ) {
             // 1. Monthly Pay & Hours Summary Card
@@ -634,141 +634,28 @@ fun DutiesScreenContent(
         }
 
         // Frosted glass top bar overlapping scrolling content
-        DutiesFrostedTopBar(
+        ShiftlyFrostedSubScreenTopBar(
             title = "Work shift",
-            backdropLayer = backdropLayer,
-            frostProgress = frostProgress,
+            backdropState = backdropState,
+            isScrolled = isScrolled,
             onBack = onBack,
-            onOpenRepeatShifts = onOpenRepeatShifts,
-            onOpenNewShift = onOpenNewShift,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(topBarTotalHeight)
-        )
-    }
-}
-
-@Composable
-private fun DutiesFrostedTopBar(
-    title: String,
-    backdropLayer: androidx.compose.ui.graphics.layer.GraphicsLayer,
-    frostProgress: Float,
-    onBack: () -> Unit,
-    onOpenRepeatShifts: () -> Unit,
-    onOpenNewShift: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = ShiftlyColors.current
-    val backInteraction = remember { MutableInteractionSource() }
-    var backTapCount by remember { mutableIntStateOf(0) }
-    val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val glassBase = if (colors.isDark) colors.sheetSurface else PureWhite
-    val tintAlpha = if (supportsBlur) {
-        if (colors.isDark) 0.56f + 0.14f * frostProgress else 0.64f + 0.12f * frostProgress
-    } else {
-        if (colors.isDark) 0.86f + 0.06f * frostProgress else 0.88f + 0.06f * frostProgress
-    }
-    val hairlineColor = (if (colors.isDark) Color.White else Color(0xFF1A2233)).copy(
-        alpha = (if (colors.isDark) 0.12f else 0.09f) * (0.35f + 0.65f * frostProgress)
-    )
-
-    Box(modifier = modifier.clipToBounds()) {
-        if (supportsBlur) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val blurPx = (14.dp + 10.dp * frostProgress).toPx()
-                        renderEffect = BlurEffect(blurPx, blurPx, TileMode.Clamp)
-                    }
-                    .drawWithContent {
-                        drawLayer(backdropLayer)
-                    }
-            )
-        }
-
-        // Translucent frosted tint + subtle vertical specular sheen
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(glassBase.copy(alpha = tintAlpha))
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (colors.isDark) 0.06f else 0.30f),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
-
-        // Crisp bottom glass hairline
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(hairlineColor)
-        )
-
-        // Foreground controls
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .height(56.dp)
-                .padding(start = 8.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = {
-                    backTapCount++
-                    onBack()
-                },
-                interactionSource = backInteraction,
-                modifier = Modifier
-                    .size(48.dp)
-                    .shiftlyPressEffect(backInteraction)
-            ) {
-                ShiftlyAnimatedIcon(
-                    imageVector = PhosphorIcons.ArrowBack,
-                    contentDescription = "Back",
-                    tint = colors.iconNeutral,
-                    triggerKey = backTapCount,
-                    animateOnMount = true,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() }
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            trailing = {
                 ShiftlyTopBarActionPill(
                     label = "Repeat",
                     leadingIcon = PhosphorIcons.Repeat,
                     onClick = onOpenRepeatShifts
                 )
-                ShiftlyTopBarActionPill(
-                    label = "Log",
-                    leadingIcon = PhosphorIcons.Add,
-                    onClick = onOpenNewShift
-                )
-            }
-        }
+            },
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+
+        // Borderless frosted glass floating bottom nav bar for + Log Shift
+        ShiftlyFrostedFloatingAddBar(
+            label = "Log Shift",
+            onClick = onOpenNewShift,
+            backdropState = backdropState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 

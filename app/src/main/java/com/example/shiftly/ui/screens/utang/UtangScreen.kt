@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -84,19 +84,24 @@ import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFrostedFloatingAddBar
+import com.example.shiftly.ui.components.ShiftlyFrostedFloatingBarBottomClearance
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyProgressBar
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
-import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.icons.PhosphorIcons
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.QuickAddWalletOption
 import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
@@ -261,24 +266,35 @@ fun UtangScreen(
     val maskedText = "$cleanSymbol ××××"
     val dividerColor = colors.divider
 
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val backdropState = rememberShiftlyFrostedBackdropState()
+    val isScrolled by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                top = 74.dp,
-                end = 16.dp,
-                bottom = navBarBottomPadding + 96.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .shiftlyFrostedBackdropSource(backdropState)
         ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
+                    end = 16.dp,
+                    bottom = navBarBottomPadding + ShiftlyFrostedFloatingBarBottomClearance
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             // Summary card with outside top-left label
             item(key = "iou_summary") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -697,46 +713,24 @@ fun UtangScreen(
                 }
             }
         }
-
-        // Sticky header with smooth scroll fade
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.TopCenter)
-        ) {
-            ShiftlySubScreenTopBar(
-                title = "IOU tracker",
-                onBack = onBack,
-                modifier = Modifier.statusBarsPadding(),
-                trailing = {
-                    ShiftlyTopBarActionPill(
-                        label = "Add",
-                        leadingIcon = PhosphorIcons.Add,
-                        onClick = { showAddSheet = true }
-                    )
-                }
-            )
-
-            val showTopFade by remember(listState) {
-                derivedStateOf { listState.canScrollBackward }
-            }
-            val topFadeAlpha by animateFloatAsState(
-                targetValue = if (showTopFade) 1f else 0f,
-                animationSpec = tween(durationMillis = 160),
-                label = "iouTopFade"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(22.dp)
-                    .graphicsLayer { alpha = topFadeAlpha }
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(colors.background, colors.background.copy(alpha = 0.7f), Color.Transparent)
-                        )
-                    )
-            )
         }
+
+        // Frosted glass top bar
+        ShiftlyFrostedSubScreenTopBar(
+            title = "IOU tracker",
+            backdropState = backdropState,
+            isScrolled = isScrolled,
+            onBack = onBack,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+
+        // Borderless frosted glass floating bottom nav bar for + Add IOU
+        ShiftlyFrostedFloatingAddBar(
+            label = "Add IOU",
+            onClick = { showAddSheet = true },
+            backdropState = backdropState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 
     payingEntry?.let { entry ->

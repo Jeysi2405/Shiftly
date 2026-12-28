@@ -10,14 +10,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,15 +65,18 @@ import com.example.shiftly.data.local.DeductionCutoffSplit
 import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyIosSwitch
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyPrivacyContent
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
-import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.rememberAnimatedCurrencyAmount
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.screens.ShiftlyBlueSaveButton
 import com.example.shiftly.ui.screens.ShiftlyBoldOptionPickerSheet
@@ -329,50 +336,35 @@ fun PayrollTrackerScreen(
     }
     val visibleMonths = if (showAllMonths) state.monthlyBreakdown else activeMonths
 
-    val showTopFade by remember(listState) {
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val backdropState = rememberShiftlyFrostedBackdropState()
+    val isScrolled by remember(listState) {
         derivedStateOf { listState.canScrollBackward }
     }
-    val topFadeAlpha by animateFloatAsState(
-        targetValue = if (showTopFade) 1f else 0f,
-        animationSpec = tween(durationMillis = 160),
-        label = "payrollTopFadeAlpha"
-    )
 
     val dividerColor = colors.divider
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
     ) {
-        ShiftlySubScreenTopBar(
-            title = "13th month & deductions",
-            onBack = onBack,
-            trailing = {
-                ShiftlyTopBarActionPill(
-                    label = state.selectedYear.toString(),
-                    trailingIcon = PhosphorIcons.ArrowDown,
-                    isAccent = false,
-                    onClick = { showYearPicker = true }
-                )
-            }
-        )
-
         Box(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .shiftlyFrostedBackdropSource(backdropState)
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = 12.dp,
-                    bottom = 28.dp
+                    top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
+                    bottom = navBarBottomPadding + 28.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -820,21 +812,24 @@ fun PayrollTrackerScreen(
                     }
                 }
             }
-
-            // Scroll-aware top black fade
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(22.dp)
-                    .graphicsLayer { alpha = topFadeAlpha }
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(colors.background, Color.Transparent)
-                        )
-                    )
-            )
         }
+
+        // Frosted glass top bar
+        ShiftlyFrostedSubScreenTopBar(
+            title = "13th month & deductions",
+            backdropState = backdropState,
+            isScrolled = isScrolled,
+            onBack = onBack,
+            trailing = {
+                ShiftlyTopBarActionPill(
+                    label = state.selectedYear.toString(),
+                    trailingIcon = PhosphorIcons.ArrowDown,
+                    isAccent = false,
+                    onClick = { showYearPicker = true }
+                )
+            },
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 
     if (showEditDeductionsSheet) {

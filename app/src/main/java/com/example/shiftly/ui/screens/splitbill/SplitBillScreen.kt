@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -64,13 +64,17 @@ import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.utils.WalletBalanceCalculator
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFrostedFloatingAddBar
+import com.example.shiftly.ui.components.ShiftlyFrostedFloatingBarBottomClearance
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
-import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
-import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.icons.PhosphorIcons
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyDialogEntrance
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlySheetScrimColor
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
@@ -385,24 +389,35 @@ fun SplitBillScreenContent(
             .sortedByDescending { it.key }
     }
 
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val backdropState = rememberShiftlyFrostedBackdropState()
+    val isScrolled by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                top = 74.dp,
-                end = 16.dp,
-                bottom = navBarBottomPadding + 96.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .shiftlyFrostedBackdropSource(backdropState)
         ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
+                    end = 16.dp,
+                    bottom = navBarBottomPadding + ShiftlyFrostedFloatingBarBottomClearance
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             // Flat Pending hero card
             item(key = "split_summary", contentType = "summary") {
                 SplitBillSummaryCard(
@@ -504,60 +519,40 @@ fun SplitBillScreenContent(
                 }
             }
         }
+        }
 
-        // Sticky header with black scroll fade
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.TopCenter)
-        ) {
-            ShiftlySubScreenTopBar(
-                title = "Split bill",
-                onBack = onBack,
-                modifier = Modifier.statusBarsPadding(),
-                trailing = {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            showMonthYearPicker = true
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.CalendarToday,
-                            contentDescription = "Select month and year",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    ShiftlyTopBarActionPill(
-                        label = "Add",
-                        leadingIcon = PhosphorIcons.Add,
-                        onClick = onOpenNewSplit
+        // Frosted glass top bar
+        ShiftlyFrostedSubScreenTopBar(
+            title = "Split bill",
+            backdropState = backdropState,
+            isScrolled = isScrolled,
+            onBack = onBack,
+            trailing = {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        showMonthYearPicker = true
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.CalendarToday,
+                        contentDescription = "Select month and year",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-            )
+            },
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
 
-            val showTopFade by remember(listState) {
-                derivedStateOf { listState.canScrollBackward }
-            }
-            val topFadeAlpha by animateFloatAsState(
-                targetValue = if (showTopFade) 1f else 0f,
-                animationSpec = tween(durationMillis = 160),
-                label = "splitTopFade"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(22.dp)
-                    .graphicsLayer { alpha = topFadeAlpha }
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(colors.background, colors.background.copy(alpha = 0.7f), Color.Transparent)
-                        )
-                    )
-            )
-        }
+        // Borderless frosted glass floating bottom nav bar for + Split Bill
+        ShiftlyFrostedFloatingAddBar(
+            label = "Split Bill",
+            onClick = onOpenNewSplit,
+            backdropState = backdropState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 
     if (showMonthYearPicker) {

@@ -1167,7 +1167,107 @@ internal fun QuickAddHeroAmountCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuickExpenseFormContent(
+internal fun QuickAddExpenseBottomSheet(
+    currencySymbol: String,
+    availableCategories: List<String>,
+    walletOptions: List<QuickAddWalletOption>,
+    onAddWallet: () -> Unit,
+    onAddCustomCategory: ((String) -> Unit)? = null,
+    onDismiss: () -> Unit,
+    onSave: (title: String, amount: Double, category: String, date: LocalDate, timestampMillis: Long, receiptPath: String?, walletName: String) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var hasChildPickerOpen by remember { mutableStateOf(false) }
+    val dragHandleAlphaState = animateFloatAsState(
+        targetValue = if (hasChildPickerOpen) 0f else 1f,
+        animationSpec = tween(durationMillis = 140, easing = ShiftlyMotion.FluidEasing),
+        label = "quickExpenseDragHandleAlpha"
+    )
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = shiftlySheetScrimColor(),
+        tonalElevation = 0.dp,
+        shape = QuickActionSheetShape,
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shiftlySheetEntrance()
+                .smokedGlassSheet(shape = QuickActionSheetShape)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                    .padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .graphicsLayer { alpha = dragHandleAlphaState.value }
+                            .clip(CircleShape)
+                            .background(colors.dragHandle)
+                    )
+                }
+
+                ShiftlySheetHeader(
+                    title = "Add expense",
+                    modifier = Modifier.padding(start = 20.dp, end = 8.dp),
+                    trailingContent = {
+                        IconButton(
+                            onClick = {
+                                haptics.lightTick()
+                                onDismiss()
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Close,
+                                contentDescription = "Close",
+                                tint = colors.iconNeutral,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                )
+
+                QuickExpenseFormContent(
+                    currencySymbol = currencySymbol,
+                    availableCategories = availableCategories,
+                    walletOptions = walletOptions,
+                    onAddWallet = {
+                        onDismiss()
+                        onAddWallet()
+                    },
+                    onAddCustomCategory = onAddCustomCategory,
+                    onChildPickerVisibleChange = { hasChildPickerOpen = it },
+                    onSave = { title, amount, category, date, timestampMillis, receiptPath, walletName ->
+                        onSave(title, amount, category, date, timestampMillis, receiptPath, walletName)
+                        onDismiss()
+                    }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun QuickExpenseFormContent(
     currencySymbol: String,
     availableCategories: List<String>,
     walletOptions: List<QuickAddWalletOption>,

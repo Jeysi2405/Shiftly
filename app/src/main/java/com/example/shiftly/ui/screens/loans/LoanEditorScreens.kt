@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -114,6 +117,8 @@ import com.example.shiftly.data.local.totalInterest
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlyProgressBar
@@ -125,8 +130,10 @@ import com.example.shiftly.ui.components.ShiftlySwipeActionRow
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
 import com.example.shiftly.ui.components.icons.ShiftlyAnimatedIcon
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.components.shiftlySheetEntrance
@@ -197,55 +204,43 @@ fun AddEditInstallmentLoanSheet(
             }
         }
 
+        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val backdropState = rememberShiftlyFrostedBackdropState()
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.background)
                 .shiftlyScreenEntrance()
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
                     .navigationBarsPadding()
                     .imePadding()
+                    .shiftlyFrostedBackdropSource(backdropState)
             ) {
-                ShiftlySubScreenTopBar(
-                    title = if (editingLoan == null) "Add loan" else "Edit loan",
-                    onBack = {
-                        haptics.lightTick()
-                        onDismiss()
-                    }
+                LoanEditorFormContent(
+                    currencySymbol = currencySymbol,
+                    editingLoan = editingLoan,
+                    editingLoanPayments = editingLoanPayments,
+                    saveButtonText = if (editingLoan == null) "Add loan" else "Save changes",
+                    onSave = onSave,
+                    scrollState = scrollState,
+                    topContentPadding = statusBarTop + ShiftlyFrostedSubTopBarHeight + 8.dp
                 )
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                ) {
-                    LoanEditorFormContent(
-                        currencySymbol = currencySymbol,
-                        editingLoan = editingLoan,
-                        editingLoanPayments = editingLoanPayments,
-                        saveButtonText = if (editingLoan == null) "Add loan" else "Save changes",
-                        onSave = onSave,
-                        scrollState = scrollState
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .fillMaxWidth()
-                            .height(20.dp)
-                            .graphicsLayer { alpha = topFadeAlpha }
-                            .background(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(colors.background, Color.Transparent)
-                                )
-                            )
-                    )
-                }
             }
+
+            ShiftlyFrostedSubScreenTopBar(
+                title = if (editingLoan == null) "Add loan" else "Edit loan",
+                backdropState = backdropState,
+                isScrolled = showTopFade,
+                onBack = {
+                    haptics.lightTick()
+                    onDismiss()
+                },
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
     }
 }
@@ -263,41 +258,33 @@ fun EditLoanScreen(
     val scope = rememberCoroutineScope()
     val colors = ShiftlyColors.current
 
-    Column(
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val backdropState = rememberShiftlyFrostedBackdropState()
+    val editScrollState = rememberScrollState()
+    val isScrolled by remember(editScrollState) {
+        derivedStateOf { editScrollState.value > 0 }
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
     ) {
-        ShiftlySubScreenTopBar(
-            title = "Edit loan",
-            onBack = onBack
-        )
-
-        if (entry == null) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Loan not found", color = colors.textSecondary)
-            }
-        } else {
-            val editScrollState = rememberScrollState()
-            val showTopFade by remember(editScrollState) {
-                derivedStateOf { editScrollState.value > 0 }
-            }
-            val topFadeAlpha by animateFloatAsState(
-                targetValue = if (showTopFade) 1f else 0f,
-                animationSpec = tween(durationMillis = 160),
-                label = "editLoanTopFadeAlpha"
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+                .imePadding()
+                .shiftlyFrostedBackdropSource(backdropState)
+        ) {
+            if (entry == null) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Loan not found", color = colors.textSecondary)
+                }
+            } else {
                 LoanEditorFormContent(
                     currencySymbol = currencySymbol,
                     editingLoan = entry.loan,
@@ -310,23 +297,19 @@ fun EditLoanScreen(
                         onShowMessage("Loan contract updated")
                         onBack()
                     },
-                    scrollState = editScrollState
-                )
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(20.dp)
-                        .graphicsLayer { alpha = topFadeAlpha }
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(colors.background, Color.Transparent)
-                            )
-                        )
+                    scrollState = editScrollState,
+                    topContentPadding = statusBarTop + ShiftlyFrostedSubTopBarHeight + 8.dp
                 )
             }
         }
+
+        ShiftlyFrostedSubScreenTopBar(
+            title = "Edit loan",
+            backdropState = backdropState,
+            isScrolled = isScrolled,
+            onBack = onBack,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 }
 
@@ -339,7 +322,8 @@ private fun LoanEditorFormContent(
     editingLoanPayments: List<LoanPaymentEntity>,
     saveButtonText: String,
     onSave: (InstallmentLoanEntity) -> Unit,
-    scrollState: ScrollState = rememberScrollState()
+    scrollState: ScrollState = rememberScrollState(),
+    topContentPadding: androidx.compose.ui.unit.Dp = 12.dp
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -488,7 +472,7 @@ private fun LoanEditorFormContent(
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 20.dp),
+                .padding(top = topContentPadding, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Group 1: Loan item + Total price & Down payment

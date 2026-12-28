@@ -10,14 +10,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -60,16 +62,21 @@ import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFrostedFloatingAddBar
+import com.example.shiftly.ui.components.ShiftlyFrostedFloatingBarBottomClearance
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
-import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
-import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.ShiftlySwipeAction
 import com.example.shiftly.ui.components.ShiftlySwipeActionRow
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
+import com.example.shiftly.ui.navigation.QuickAddExpenseBottomSheet
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -134,7 +141,7 @@ fun ExpenseScreen(
     )
 
     if (showAddExpenseSheet) {
-        AddExpenseBottomSheet(
+        QuickAddExpenseBottomSheet(
             currencySymbol = state.currencySymbol,
             availableCategories = state.availableCategories,
             walletOptions = walletOptions,
@@ -144,28 +151,19 @@ fun ExpenseScreen(
                     if (added) onShowMessage("Added category \"$name\"")
                 }
             },
-            onDeleteCustomCategory = { name ->
-                viewModel.removeCustomCategory(name)
-                onShowMessage("Removed category \"$name\"")
-            },
-            editingExpense = null,
             onDismiss = { showAddExpenseSheet = false },
-            onSaveExpense = { title, amount, category, date, time, receiptPath, walletName ->
+            onSave = { title, amount, category, date, timestampMillis, receiptPath, walletName ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                val createdMillis = date.atTime(time)
-                    .atZone(ZoneId.systemDefault())
-                    .toInstant()
-                    .toEpochMilli()
                 viewModel.addExpense(
                     title = title,
                     amount = amount,
                     category = category,
                     date = date,
                     receiptImagePath = receiptPath,
-                    createdAtMillis = createdMillis,
+                    createdAtMillis = timestampMillis,
                     walletName = walletName
                 )
-                onShowMessage("Expense logged")
+                onShowMessage("Expense saved")
             }
         )
     }
@@ -286,58 +284,32 @@ fun ExpenseScreenContent(
 
     val dividerColor = colors.divider
 
-    val showTopFade by remember(listState) {
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val backdropState = rememberShiftlyFrostedBackdropState()
+    val isScrolled by remember(listState) {
         derivedStateOf { listState.canScrollBackward }
     }
-    val topFadeAlpha by animateFloatAsState(
-        targetValue = if (showTopFade) 1f else 0f,
-        animationSpec = tween(durationMillis = 160),
-        label = "expenseTopFadeAlpha"
-    )
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .statusBarsPadding()
     ) {
-        ShiftlySubScreenTopBar(
-            title = "Expenses",
-            onBack = onBack,
-            trailing = {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        showMonthYearPicker = true
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.CalendarToday,
-                        contentDescription = "Select month and year",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                ShiftlyTopBarActionPill(
-                    label = "Add",
-                    leadingIcon = PhosphorIcons.Add,
-                    onClick = onOpenAddExpense
-                )
-            }
-        )
-
         Box(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .shiftlyFrostedBackdropSource(backdropState)
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .navigationBarsPadding(),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 124.dp),
+                    .background(colors.background),
+                contentPadding = PaddingValues(
+                    top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
+                    bottom = navBarBottomPadding + ShiftlyFrostedFloatingBarBottomClearance
+                ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // 1. Dec 2026 summary card at the very top
@@ -578,21 +550,40 @@ fun ExpenseScreenContent(
                     }
                 }
             }
-
-            // Scroll-aware top black fade
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(22.dp)
-                    .graphicsLayer { alpha = topFadeAlpha }
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(colors.background, Color.Transparent)
-                        )
-                    )
-            )
         }
+
+        // Frosted glass top bar
+        ShiftlyFrostedSubScreenTopBar(
+            title = "Expenses",
+            backdropState = backdropState,
+            isScrolled = isScrolled,
+            onBack = onBack,
+            trailing = {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        showMonthYearPicker = true
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.CalendarToday,
+                        contentDescription = "Select month and year",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            },
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+
+        // Borderless frosted glass floating bottom nav bar for + Add Expense
+        ShiftlyFrostedFloatingAddBar(
+            label = "Add Expense",
+            onClick = onOpenAddExpense,
+            backdropState = backdropState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 
     if (showMonthYearPicker) {
