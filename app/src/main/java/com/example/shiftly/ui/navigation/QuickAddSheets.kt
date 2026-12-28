@@ -45,13 +45,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -371,7 +375,8 @@ internal fun UnifiedQuickActionBottomSheet(
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         shape = QuickActionSheetShape,
-        dragHandle = null
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
         Box(
             modifier = Modifier
@@ -388,18 +393,19 @@ internal fun UnifiedQuickActionBottomSheet(
                 animationSpec = tween(durationMillis = 140, easing = ShiftlyMotion.FluidEasing),
                 label = "quickActionDragHandleAlpha"
             )
+            val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
+                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                    .padding(top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Anchored fixed header (drag handle + tab toggle never jump)
                 Box(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
@@ -413,16 +419,17 @@ internal fun UnifiedQuickActionBottomSheet(
 
                 QuickActionSegmentedSwitcher(
                     selectedTab = selectedTab,
-                    onSelect = onSelectTab
+                    onSelect = onSelectTab,
+                    modifier = Modifier.padding(horizontal = 20.dp)
                 )
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .weight(1f, fill = false)
                         .animateContentSize(
                             animationSpec = ShiftlyMotion.sizeSpring(reduceMotion)
                         )
-                        .verticalScroll(rememberScrollState())
                 ) {
                     AnimatedContent(
                         targetState = selectedTab,
@@ -483,85 +490,101 @@ internal fun UnifiedQuickActionBottomSheet(
                             }
 
                             QuickActionTab.SHIFT -> {
-                                QuickShiftFormContent(
-                                    defaultDate = dutiesState.selectedDutyDate,
-                                    hourlyRate = dutiesState.defaultHourlyRate,
-                                    currencySymbol = dutiesState.currencySymbol,
-                                    savedPresets = dutiesState.shiftTimePresets,
-                                    defaultBreakMinutes = dutiesState.defaultBreakMinutes,
-                                    blockedEpochDays = dutiesState.loggedEpochDays,
-                                    onChildPickerVisibleChange = { hasChildPickerOpen = it },
-                                    onSavePreset = { startH, startM, endH, endM ->
-                                        dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM)
-                                        onShowMessage("Scheduled time saved")
-                                    },
-                                    onDeletePreset = { presetId ->
-                                        dutiesViewModel.deleteShiftTimePreset(presetId)
-                                        onShowMessage("Scheduled time deleted")
-                                    },
-                                    onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType, workdayCost, breakMins ->
-                                        dutiesViewModel.logManualShift(
-                                            date = date,
-                                            startHour = startHour,
-                                            startMinute = startMinute,
-                                            endHour = endHour,
-                                            endMinute = endMinute,
-                                            overtimeNote = note,
-                                            dayType = dayType,
-                                            workdayCost = workdayCost,
-                                            breakMinutes = breakMins,
-                                            onResult = { saved ->
-                                                if (saved) {
-                                                    onDismiss()
-                                                    onShowUndoMessage(
-                                                        "Shift logged",
-                                                        {
-                                                            scope.launch {
-                                                                val match = repository.allShifts.first()
-                                                                    .firstOrNull { it.dateEpochDay == date.toEpochDay() }
-                                                                if (match != null) {
-                                                                    repository.deleteShift(match)
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 20.dp)
+                                        .padding(bottom = if (imeVisible) 12.dp else 24.dp)
+                                ) {
+                                    QuickShiftFormContent(
+                                        defaultDate = dutiesState.selectedDutyDate,
+                                        hourlyRate = dutiesState.defaultHourlyRate,
+                                        currencySymbol = dutiesState.currencySymbol,
+                                        savedPresets = dutiesState.shiftTimePresets,
+                                        defaultBreakMinutes = dutiesState.defaultBreakMinutes,
+                                        blockedEpochDays = dutiesState.loggedEpochDays,
+                                        onChildPickerVisibleChange = { hasChildPickerOpen = it },
+                                        onSavePreset = { startH, startM, endH, endM ->
+                                            dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM)
+                                            onShowMessage("Scheduled time saved")
+                                        },
+                                        onDeletePreset = { presetId ->
+                                            dutiesViewModel.deleteShiftTimePreset(presetId)
+                                            onShowMessage("Scheduled time deleted")
+                                        },
+                                        onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType, workdayCost, breakMins ->
+                                            dutiesViewModel.logManualShift(
+                                                date = date,
+                                                startHour = startHour,
+                                                startMinute = startMinute,
+                                                endHour = endHour,
+                                                endMinute = endMinute,
+                                                overtimeNote = note,
+                                                dayType = dayType,
+                                                workdayCost = workdayCost,
+                                                breakMinutes = breakMins,
+                                                onResult = { saved ->
+                                                    if (saved) {
+                                                        onDismiss()
+                                                        onShowUndoMessage(
+                                                            "Shift logged",
+                                                            {
+                                                                scope.launch {
+                                                                    val match = repository.allShifts.first()
+                                                                        .firstOrNull { it.dateEpochDay == date.toEpochDay() }
+                                                                    if (match != null) {
+                                                                        repository.deleteShift(match)
+                                                                    }
                                                                 }
-                                                            }
-                                                        },
-                                                        {}
-                                                    )
-                                                } else {
-                                                    onShowMessage("A shift is already logged for this date")
+                                                            },
+                                                            {}
+                                                        )
+                                                    } else {
+                                                        onShowMessage("A shift is already logged for this date")
+                                                    }
                                                 }
-                                            }
-                                        )
-                                    }
-                                )
+                                            )
+                                        }
+                                    )
+                                }
                             }
 
                             QuickActionTab.LOAN -> {
-                                QuickLoanFormContent(
-                                    repository = repository,
-                                    allLoans = allLoans,
-                                    currencySymbol = currencySymbol,
-                                    walletOptions = walletOptions,
-                                    onAddWallet = onOpenWallets,
-                                    onOpenAddLoan = onOpenAddLoan,
-                                    onChildPickerVisibleChange = { hasChildPickerOpen = it },
-                                    onPaid = { loanId, loanName, amountPaid ->
-                                        onDismiss()
-                                        onShowUndoMessage(
-                                            "Paid ${formatHomeCurrency(currencySymbol, amountPaid)} for $loanName",
-                                            {
-                                                scope.launch {
-                                                    val entry = repository.allInstallmentLoans.first()
-                                                        .firstOrNull { it.loan.id == loanId }
-                                                    val latestPayment = entry?.payments?.maxByOrNull { it.id }
-                                                    if (entry != null && latestPayment != null) {
-                                                        repository.deleteLoanPayment(entry.loan, latestPayment)
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 20.dp)
+                                        .padding(bottom = if (imeVisible) 12.dp else 24.dp)
+                                ) {
+                                    QuickLoanFormContent(
+                                        repository = repository,
+                                        allLoans = allLoans,
+                                        currencySymbol = currencySymbol,
+                                        walletOptions = walletOptions,
+                                        onAddWallet = onOpenWallets,
+                                        onOpenAddLoan = onOpenAddLoan,
+                                        onChildPickerVisibleChange = { hasChildPickerOpen = it },
+                                        onPaid = { loanId, loanName, amountPaid ->
+                                            onDismiss()
+                                            onShowUndoMessage(
+                                                "Paid ${formatHomeCurrency(currencySymbol, amountPaid)} for $loanName",
+                                                {
+                                                    scope.launch {
+                                                        val entry = repository.allInstallmentLoans.first()
+                                                            .firstOrNull { it.loan.id == loanId }
+                                                        val latestPayment = entry?.payments?.maxByOrNull { it.id }
+                                                        if (entry != null && latestPayment != null) {
+                                                            repository.deleteLoanPayment(entry.loan, latestPayment)
+                                                        }
                                                     }
-                                                }
-                                            },
-                                            {}
-                                        )
-                                    }
-                                )
+                                                },
+                                                {}
+                                            )
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -1280,11 +1303,21 @@ private fun QuickExpenseFormContent(
         "Save expense"
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        // 1. Hero Amount + clear optional note card
+    val formScrollState = rememberScrollState()
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val showFooterDivider = imeVisible || formScrollState.canScrollForward
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(formScrollState)
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // 1. Hero Amount + clear optional note card
         QuickAddHeroAmountCard(
             value = amountText,
             onValueChange = { input ->
@@ -1603,28 +1636,54 @@ private fun QuickExpenseFormContent(
                 }
             }
         }
+        }
 
-        ShiftlyBlueSaveButton(
-            text = saveLabel,
-            enabled = canSubmit,
-            onClick = {
-                if (canSubmit) {
-                    val finalTitle = description.trim().ifBlank { categoryDisplayLabel(selectedCategory) }
-                    val timestampMillis = ZonedDateTime.of(selectedDate, selectedTime, zone)
-                        .toInstant()
-                        .toEpochMilli()
-                    onSave(
-                        finalTitle,
-                        parsedAmount,
-                        selectedCategory,
-                        selectedDate,
-                        timestampMillis,
-                        savedReceiptPath,
-                        selectedWalletOption?.key ?: selectedWalletKey
-                    )
-                }
+        // Pinned Save Expense footer always displayed directly above the keyboard
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.sheetSurface)
+        ) {
+            if (showFooterDivider) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.divider)
+                )
             }
-        )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(
+                        top = if (showFooterDivider) 10.dp else 4.dp,
+                        bottom = if (imeVisible) 10.dp else 24.dp
+                    )
+            ) {
+                ShiftlyBlueSaveButton(
+                    text = saveLabel,
+                    enabled = canSubmit,
+                    onClick = {
+                        if (canSubmit) {
+                            val finalTitle = description.trim().ifBlank { categoryDisplayLabel(selectedCategory) }
+                            val timestampMillis = ZonedDateTime.of(selectedDate, selectedTime, zone)
+                                .toInstant()
+                                .toEpochMilli()
+                            onSave(
+                                finalTitle,
+                                parsedAmount,
+                                selectedCategory,
+                                selectedDate,
+                                timestampMillis,
+                                savedReceiptPath,
+                                selectedWalletOption?.key ?: selectedWalletKey
+                            )
+                        }
+                    }
+                )
+            }
+        }
     }
 
     if (showWalletPrompt) {

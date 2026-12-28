@@ -7,19 +7,26 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -29,9 +36,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -44,12 +54,14 @@ import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
-import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.shiftlyCard
+import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.QuickAddWalletPickerSheet
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.utils.WalletBalanceCalculator
+import com.example.shiftly.ui.theme.PureWhite
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
@@ -215,7 +227,7 @@ fun RecurringBillsScreenContent(
                 start = 16.dp,
                 top = 74.dp,
                 end = 16.dp,
-                bottom = navBarBottomPadding + 96.dp
+                bottom = navBarBottomPadding + 112.dp
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -249,10 +261,14 @@ fun RecurringBillsScreenContent(
                             color = colors.textPrimary,
                             textAlign = TextAlign.Center
                         )
-                        ShiftlyTopBarActionPill(
-                            label = "Add bill",
-                            leadingIcon = PhosphorIcons.Add,
-                            onClick = onAddBillClick
+                        Text(
+                            text = "Tap + Add Bill below to track monthly bills",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textMuted,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -331,14 +347,7 @@ fun RecurringBillsScreenContent(
             ShiftlySubScreenTopBar(
                 title = "Recurring bills",
                 onBack = onBack,
-                modifier = Modifier.statusBarsPadding(),
-                trailing = {
-                    ShiftlyTopBarActionPill(
-                        label = "Add",
-                        leadingIcon = PhosphorIcons.Add,
-                        onClick = onAddBillClick
-                    )
-                }
+                modifier = Modifier.statusBarsPadding()
             )
 
             val showTopFade by remember(listState) {
@@ -360,6 +369,96 @@ fun RecurringBillsScreenContent(
                         )
                     )
             )
+        }
+
+        // Dedicated floating bottom nav bar with "+ Add Bill" for easy thumb access
+        RecurringBillsFloatingNavBar(
+            onAddBillClick = onAddBillClick,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+}
+
+@Composable
+private fun RecurringBillsFloatingNavBar(
+    onAddBillClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        // Soft fade behind floating bar so scrolled bills glide cleanly underneath
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(92.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Transparent,
+                            colors.background.copy(alpha = 0.82f),
+                            colors.background
+                        )
+                    )
+                )
+        )
+
+        Surface(
+            shape = CircleShape,
+            color = if (colors.isDark) colors.sheetSurface else colors.card,
+            shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 14.dp)
+                .shadow(
+                    elevation = if (colors.isDark) 10.dp else 12.dp,
+                    shape = CircleShape,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.45f else 0.14f),
+                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.18f)
+                )
+                .clip(CircleShape)
+                .shiftlyCardDepthOutline(CircleShape)
+        ) {
+            Box(modifier = Modifier.padding(6.dp)) {
+                Row(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .height(48.dp)
+                        .clip(CircleShape)
+                        .background(brush = colors.accentBrush(), shape = CircleShape)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            haptics.lightTick()
+                            onAddBillClick()
+                        }
+                        .padding(horizontal = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Add,
+                        contentDescription = null,
+                        tint = PureWhite,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Add Bill",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp
+                        ),
+                        color = PureWhite,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }

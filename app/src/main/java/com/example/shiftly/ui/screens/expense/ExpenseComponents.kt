@@ -19,16 +19,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -752,7 +757,8 @@ fun AddExpenseBottomSheet(
         scrimColor = shiftlySheetScrimColor(),
         tonalElevation = 0.dp,
         shape = SmokedSheetTopShape,
-        dragHandle = null
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
         Box(
             modifier = Modifier
@@ -943,80 +949,96 @@ fun AddExpenseSheetContent(
         label = "expenseDragHandleAlpha"
     )
 
+    val formScrollState = rememberScrollState()
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val showFooterDivider = imeVisible || formScrollState.canScrollForward
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
-                modifier = Modifier
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(colors.dragHandle.copy(alpha = colors.dragHandle.alpha * dragHandleAlpha))
-            )
-        }
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(colors.dragHandle.copy(alpha = colors.dragHandle.alpha * dragHandleAlpha))
+                )
+            }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = if (isEditing) "Edit expense" else "Add expense",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
-                ),
-                color = colors.textPrimary,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() }
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isEditing && onDelete != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (isEditing) "Edit expense" else "Add expense",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    ),
+                    color = colors.textPrimary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() }
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isEditing && onDelete != null) {
+                        IconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onDelete()
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Delete,
+                                contentDescription = "Delete expense",
+                                tint = colors.iconNeutral,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onDelete()
+                            onDismiss()
                         },
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = PhosphorIcons.Delete,
-                            contentDescription = "Delete expense",
+                            imageVector = PhosphorIcons.Close,
+                            contentDescription = "Close",
                             tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
-                IconButton(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
             }
         }
 
-        ShiftlyHeroAmountField(
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(formScrollState)
+                .padding(horizontal = 20.dp)
+                .padding(top = 6.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ShiftlyHeroAmountField(
             label = "Amount",
             value = amountText,
             onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) },
@@ -1278,43 +1300,76 @@ fun AddExpenseSheetContent(
                 }
             }
         }
+        }
 
-        if (!canSubmit && !isProcessingCameraPhoto) {
-            val clue = when {
-                parsedAmount <= 0.0 -> "Enter an amount above ${currencySymbol}0"
-                title.trim().isBlank() -> "Add a short description"
-                else -> ""
+        // Pinned Save Expense footer always displayed directly above the keyboard
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.sheetSurface)
+        ) {
+            if (showFooterDivider) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.divider)
+                )
             }
-            if (clue.isNotEmpty()) {
-                Text(
-                    text = clue,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(
+                        top = if (showFooterDivider) 10.dp else 4.dp,
+                        bottom = if (imeVisible) 10.dp else 24.dp
                     ),
-                    color = colors.textMuted,
-                    modifier = Modifier.padding(horizontal = 2.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (!canSubmit && !isProcessingCameraPhoto && !imeVisible) {
+                    val clue = when {
+                        parsedAmount <= 0.0 -> "Enter an amount above ${currencySymbol}0"
+                        title.trim().isBlank() -> "Add a short description"
+                        else -> ""
+                    }
+                    if (clue.isNotEmpty()) {
+                        Text(
+                            text = clue,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontSize = 12.sp
+                            ),
+                            color = colors.textMuted,
+                            modifier = Modifier.padding(horizontal = 2.dp)
+                        )
+                    }
+                }
+
+                val saveLabel = when {
+                    isEditing -> "Save changes"
+                    canSubmit -> "Save expense × ${formatHomeCurrency(currencySymbol, parsedAmount)}"
+                    else -> "Save expense"
+                }
+
+                ShiftlyBlueSaveButton(
+                    text = saveLabel,
+                    enabled = canSubmit,
+                    onClick = {
+                        if (canSubmit) {
+                            onSaveExpense(
+                                title.trim(),
+                                parsedAmount,
+                                selectedCategory,
+                                selectedDate,
+                                selectedTime,
+                                savedReceiptPath,
+                                selectedWalletOption?.key ?: selectedWalletKey
+                            )
+                        }
+                    }
                 )
             }
         }
-
-        ShiftlyBlueSaveButton(
-            text = if (isEditing) "Save changes" else "Save",
-            enabled = canSubmit,
-            onClick = {
-                if (canSubmit) {
-                    onSaveExpense(
-                        title.trim(),
-                        parsedAmount,
-                        selectedCategory,
-                        selectedDate,
-                        selectedTime,
-                        savedReceiptPath,
-                        selectedWalletOption?.key ?: selectedWalletKey
-                    )
-                }
-            }
-        )
     }
 
     if (showCategoryPrompt) {

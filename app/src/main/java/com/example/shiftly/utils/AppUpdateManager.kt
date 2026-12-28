@@ -111,8 +111,16 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.10.6",
+            versionName = "4.10.8",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Pinned the Save expense button directly above the keyboard in Quick Add and Add Expense",
+                "Added a dedicated floating navigation bar with + Add Bill in Recurring Bills for easier access"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.10.6",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added an Add amount option to all wallets and bank cards, matching Cash on hand",
                 "Removed the quick-add amount pills from Cash on hand"
@@ -120,7 +128,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.10.3",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Added an automatic earnings-based Philippine deductions option (SSS, PhilHealth, Pag-IBIG, and tax) alongside fixed deductions, with per-cutoff split or 2nd cutoff only and a tax-exempt toggle",
                 "Changed the Home screen Pay and Loans cards from two columns into a single stacked column",
