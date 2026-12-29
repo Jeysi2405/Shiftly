@@ -323,19 +323,16 @@ fun ExpenseSummaryCard(
 @Composable
 fun ExpenseEmptyCard(
     selectedCategory: String,
-    selectedMonth: YearMonth = YearMonth.now(),
+    selectedMonth: YearMonth? = null,
+    isCompletelyEmpty: Boolean = false,
+    onClearFilters: (() -> Unit)? = null,
     onAddExpense: () -> Unit = {}
 ) {
     val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    val locale = LocalConfiguration.current.locales[0]
-    val monthLabel = remember(selectedMonth, locale) {
-        selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
-    }
-    val emptyTitle = if (selectedCategory != "All") {
-        "No ${categoryDisplayLabel(selectedCategory).lowercase()} expenses in $monthLabel"
+    val emptyTitle = if (isCompletelyEmpty) {
+        "No expenses yet"
     } else {
-        "No expenses in $monthLabel"
+        "No matching expenses"
     }
 
     Surface(
@@ -346,12 +343,11 @@ fun ExpenseEmptyCard(
             .fillMaxWidth()
             .shiftlyLightCardElevation(ShiftlyShapes.Card)
             .clip(ShiftlyShapes.Card)
-            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 24.dp),
+                .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -363,14 +359,19 @@ fun ExpenseEmptyCard(
             )
             Text(
                 text = emptyTitle,
-                style = MaterialTheme.typography.titleSmall.copy(
+                style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                ).tabular(),
+                    fontWeight = FontWeight.Bold
+                ),
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
+            if (!isCompletelyEmpty && onClearFilters != null) {
+                com.example.shiftly.ui.components.ShiftlySecondaryTextButton(
+                    text = "Clear filters",
+                    onClick = onClearFilters
+                )
+            }
         }
     }
 }
@@ -385,106 +386,133 @@ fun ExpenseDayGroupRow(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
+    val locale = LocalConfiguration.current.locales[0]
+    val currentYear = remember { LocalDate.now().year }
+    val shortDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
+    val fullDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
+    val dateLabel = remember(expense.dateEpochDay, currentYear, shortDateFormatter, fullDateFormatter) {
+        val localDate = LocalDate.ofEpochDay(expense.dateEpochDay)
+        localDate.format(if (localDate.year == currentYear) shortDateFormatter else fullDateFormatter)
+    }
     val hasReceipt by produceState(initialValue = false, expense.receiptImagePath) {
         value = withContext(Dispatchers.IO) {
             val path = expense.receiptImagePath
             !path.isNullOrBlank() && File(path).exists()
         }
     }
-    val walletLabel = expense.walletName.trim().ifBlank { "Cash In Hand" }
+    val iconShape = RoundedCornerShape(11.dp)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.card)
-            .defaultMinSize(minHeight = 60.dp)
-            .shiftlyPressClickable(onClickLabel = "Edit ${expense.title}") {
+            .shiftlyPressClickable(role = Role.Button, onClickLabel = "Edit ${expense.title}") {
                 haptics.lightTick()
                 onClick()
             }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = categoryMaterialIcon(expense.category),
-            contentDescription = expense.category,
-            tint = colors.iconNeutral,
-            modifier = Modifier.size(20.dp)
-        )
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(iconShape)
+                    .background(colors.coralContainer, iconShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = categoryMaterialIcon(expense.category),
+                    contentDescription = expense.category,
+                    tint = colors.coralTextOnSurface,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
 
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = expense.title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "${categoryDisplayLabel(expense.category)} · $walletLabel",
-                    style = MaterialTheme.typography.labelSmall.copy(
+                    text = expense.title,
+                    style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.textMuted,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ),
+                    color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
                 if (hasReceipt) {
-                    Row(
+                    Box(
                         modifier = Modifier
+                            .size(26.dp)
                             .clip(CircleShape)
                             .background(colors.azureAccent.copy(alpha = 0.12f), CircleShape)
                             .shiftlyPressClickable(onClickLabel = "View receipt for ${expense.title}") {
                                 haptics.lightTick()
                                 onViewReceipt(expense)
-                            }
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = "View receipt for ${expense.title}"
                             },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = PhosphorIcons.AttachFile,
-                            contentDescription = null,
+                            contentDescription = "View receipt",
                             tint = colors.azureAccent,
-                            modifier = Modifier.size(11.dp)
-                        )
-                        Text(
-                            text = "Receipt",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp
-                            ),
-                            color = colors.azureAccent
+                            modifier = Modifier.size(13.dp)
                         )
                     }
                 }
             }
         }
 
-        Text(
-            text = if (balancesHidden) "××××" else formatHomeCurrency(currencySymbol, expense.amount, showMinus = true),
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            ).tabular(),
-            color = colors.coralTextOnSurface
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = dateLabel,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = colors.textMuted,
+                maxLines = 1
+            )
+            Text(
+                text = if (balancesHidden) {
+                    "$currencySymbol ××××"
+                } else {
+                    formatHomeCurrency(currencySymbol, expense.amount, showMinus = true)
+                },
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = if (balancesHidden) colors.textMuted else colors.coralTextOnSurface,
+                maxLines = 1
+            )
+            Icon(
+                imageVector = PhosphorIcons.ChevronRight,
+                contentDescription = null,
+                tint = colors.textMuted,
+                modifier = Modifier.size(14.dp)
+            )
+        }
     }
 }
 

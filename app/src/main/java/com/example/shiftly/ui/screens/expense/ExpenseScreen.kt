@@ -1,7 +1,11 @@
 package com.example.shiftly.ui.screens.expense
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +92,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
 
@@ -123,6 +129,11 @@ fun ExpenseScreen(
         onOpenAddExpense = { showAddExpenseSheet = true },
         onEditExpense = { expense -> editingExpense = expense },
         onSelectMonthYear = { year, month -> viewModel.selectMonthYear(year, month) },
+        onClearMonthFilter = { viewModel.clearMonthFilter() },
+        onClearFilters = {
+            searchQuery = ""
+            viewModel.clearFilters()
+        },
         onSelectCategory = { viewModel.selectCategory(it) },
         onViewReceipt = { viewingReceiptExpense = it },
         onDeleteExpense = { pendingDeleteExpense = it },
@@ -251,6 +262,8 @@ fun ExpenseScreenContent(
     onOpenAddExpense: () -> Unit = {},
     onBack: () -> Unit = {},
     onSelectMonthYear: (Int, Int) -> Unit = { _, _ -> },
+    onClearMonthFilter: () -> Unit = {},
+    onClearFilters: () -> Unit = {},
     onSwipeDeleteExpense: (ExpenseEntity) -> Unit = onDeleteExpense,
     balancesHidden: Boolean = false,
     searchQuery: String = "",
@@ -260,27 +273,37 @@ fun ExpenseScreenContent(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val locale = LocalConfiguration.current.locales[0]
-    val dayHeaderFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM d, yyyy", locale) }
     var showMonthYearPicker by remember { mutableStateOf(false) }
 
-    val displayedExpenses = remember(state.filteredExpenses, searchQuery) {
+    val displayedGroups = remember(state.monthGroups, state.filteredExpenses, searchQuery, locale) {
         val q = searchQuery.trim()
         if (q.isEmpty()) {
-            state.filteredExpenses
+            state.monthGroups
         } else {
-            state.filteredExpenses.filter { e ->
+            val matching = state.filteredExpenses.filter { e ->
                 e.title.contains(q, ignoreCase = true) ||
                     e.category.contains(q, ignoreCase = true) ||
                     e.walletName.contains(q, ignoreCase = true)
             }
+            val monthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+            val groupedEntries = matching
+                .groupBy { YearMonth.from(LocalDate.ofEpochDay(it.dateEpochDay)) }
+                .entries
+                .sortedByDescending { it.key }
+            val hasMultipleYears = groupedEntries.map { it.key.year }.distinct().size > 1
+            groupedEntries.map { (monthKey, monthItems) ->
+                val header = if (hasMultipleYears) {
+                    monthKey.format(monthYearFormatter)
+                } else {
+                    monthKey.month.getDisplayName(TextStyle.FULL, locale)
+                }
+                ExpenseMonthGroup(
+                    monthKey = monthKey,
+                    headerLabel = header,
+                    items = monthItems
+                )
+            }
         }
-    }
-
-    val groupedByDay = remember(displayedExpenses) {
-        displayedExpenses
-            .groupBy { LocalDate.ofEpochDay(it.dateEpochDay) }
-            .entries
-            .sortedByDescending { it.key }
     }
 
     val dividerColor = colors.divider
@@ -308,224 +331,201 @@ fun ExpenseScreenContent(
                     .fillMaxSize()
                     .background(colors.background),
                 contentPadding = PaddingValues(
-                    top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 12.dp,
+                    top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 10.dp,
                     bottom = navBarBottomPadding + ShiftlyFrostedFloatingBarBottomClearance
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // 1. Clean search bar
-                item(key = "expense_search", contentType = "search") {
-                    Row(
+                // 1. Search bar + category filter chips (matching Activity screen)
+                item(key = "search_and_filters", contentType = "search_and_filters") {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .heightIn(min = 46.dp)
-                            .shiftlyLightCardElevation(ShiftlyShapes.Control)
-                            .clip(ShiftlyShapes.Control)
-                            .background(colors.card, ShiftlyShapes.Control)
-                            .padding(start = 14.dp, end = if (searchQuery.isNotEmpty()) 4.dp else 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Search,
-                            contentDescription = null,
-                            tint = colors.textMuted,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (searchQuery.isEmpty()) {
-                                Text(
-                                    text = "Search expenses...",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 14.sp
-                                    ),
-                                    color = colors.textMuted,
-                                    maxLines = 1
-                                )
-                            }
-                            BasicTextField(
-                                value = searchQuery,
-                                onValueChange = onSearchQueryChange,
-                                singleLine = true,
-                                cursorBrush = SolidColor(colors.azureAccent),
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontSize = 14.sp,
-                                    color = colors.textPrimary
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(
-                                onClick = {
-                                    haptics.lightTick()
-                                    onSearchQueryChange("")
-                                },
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Close,
-                                    contentDescription = "Clear search",
-                                    tint = colors.iconNeutral,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 3. Category filter chips
-                item(key = "category_buttons", contentType = "category_buttons") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        state.filterCategories.forEach { category ->
-                            val isSelected = state.selectedCategory.equals(category, ignoreCase = true)
-                            Box(
-                                modifier = Modifier
-                                    .heightIn(min = 38.dp)
-                                    .clip(ShiftlyShapes.Chip)
-                                    .background(
-                                        color = if (isSelected) colors.azurePrimary else colors.card,
-                                        shape = ShiftlyShapes.Chip
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 46.dp)
+                                .shiftlyLightCardElevation(ShiftlyShapes.Control)
+                                .clip(ShiftlyShapes.Control)
+                                .background(colors.card, ShiftlyShapes.Control)
+                                .padding(start = 14.dp, end = if (searchQuery.isNotEmpty()) 4.dp else 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Search,
+                                contentDescription = null,
+                                tint = colors.textMuted,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Box(modifier = Modifier.weight(1f)) {
+                                if (searchQuery.isEmpty()) {
+                                    Text(
+                                        text = "Search expenses...",
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontSize = 14.sp
+                                        ),
+                                        color = colors.textMuted,
+                                        maxLines = 1
                                     )
-                                    .shiftlyPressClickable(role = Role.RadioButton) {
-                                        haptics.lightTick()
-                                        onSelectCategory(category)
-                                    }
-                                    .semantics(mergeDescendants = true) { selected = isSelected }
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = categoryDisplayLabel(category),
-                                    style = MaterialTheme.typography.labelMedium.copy(
+                                }
+                                BasicTextField(
+                                    value = searchQuery,
+                                    onValueChange = onSearchQueryChange,
+                                    singleLine = true,
+                                    cursorBrush = SolidColor(colors.azureAccent),
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                        fontSize = 13.sp
+                                        fontSize = 14.sp,
+                                        color = colors.textPrimary
                                     ),
-                                    color = if (isSelected) colors.onAccent else colors.textSecondary,
-                                    maxLines = 1
+                                    modifier = Modifier.fillMaxWidth()
                                 )
+                            }
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(
+                                    onClick = {
+                                        haptics.lightTick()
+                                        onSearchQueryChange("")
+                                    },
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Close,
+                                        contentDescription = "Clear search",
+                                        tint = colors.iconNeutral,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            state.filterCategories.forEach { category ->
+                                val isSelected = state.selectedCategory.equals(category, ignoreCase = true)
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = 38.dp)
+                                        .clip(ShiftlyShapes.Chip)
+                                        .background(
+                                            color = if (isSelected) colors.azurePrimary else colors.card,
+                                            shape = ShiftlyShapes.Chip
+                                        )
+                                        .shiftlyPressClickable(role = Role.Tab) {
+                                            haptics.lightTick()
+                                            onSelectCategory(category)
+                                        }
+                                        .semantics(mergeDescendants = true) { selected = isSelected }
+                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = categoryDisplayLabel(category),
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                            fontSize = 13.sp
+                                        ),
+                                        color = if (isSelected) colors.onAccent else colors.textSecondary,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
-                if (groupedByDay.isEmpty()) {
+                if (displayedGroups.isEmpty()) {
                     item(key = "sheet_empty", contentType = "sheet_empty") {
                         Box(
                             modifier = Modifier
                                 .animateItem(
-                                fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
-                                placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
-                                fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
-                            )
+                                    fadeInSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeInSpec(),
+                                    placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
+                                    fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
+                                )
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
                         ) {
                             ExpenseEmptyCard(
                                 selectedCategory = state.selectedCategory,
                                 selectedMonth = state.selectedMonth,
+                                isCompletelyEmpty = state.totalExpenseCount == 0,
+                                onClearFilters = onClearFilters,
                                 onAddExpense = onOpenAddExpense
                             )
                         }
                     }
                 } else {
-                    item(key = "expense_history_toggle", contentType = "section_toggle") {
-                        var isExpenseHistoryExpanded by androidx.compose.runtime.saveable.rememberSaveable {
+                    items(
+                        items = displayedGroups,
+                        key = { group -> "month_${group.monthKey}" },
+                        contentType = { "expense_month_group" }
+                    ) { group ->
+                        val reduceMotionExp = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                        var isMonthExpanded by androidx.compose.runtime.saveable.rememberSaveable(group.monthKey.toString()) {
                             mutableStateOf(true)
                         }
-                        val totalEntries = state.filteredExpenses.size
-                        val reduceMotionExp = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                                title = "Expense history",
-                                countLabel = if (totalEntries == 1) "1 entry" else "$totalEntries entries",
-                                expanded = isExpenseHistoryExpanded,
-                                onToggle = { isExpenseHistoryExpanded = !isExpenseHistoryExpanded },
-                                modifier = Modifier.padding(horizontal = 16.dp)
+                                title = group.headerLabel,
+                                countLabel = "${group.items.size}",
+                                countAtEnd = true,
+                                expanded = isMonthExpanded,
+                                onToggle = { isMonthExpanded = !isMonthExpanded }
                             )
+
                             androidx.compose.animation.AnimatedVisibility(
-                                visible = isExpenseHistoryExpanded,
+                                visible = isMonthExpanded,
                                 enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionExp),
                                 exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionExp)
                             ) {
                                 Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .shiftlyCard(ShiftlyShapes.Card, withOutline = false)
                                 ) {
-                                    groupedByDay.forEach { (date, dayExpenses) ->
-                                        val dayHeaderLabel = remember(date, dayHeaderFormatter) {
-                                            date.format(dayHeaderFormatter)
-                                        }
-                                        var isDayExpanded by androidx.compose.runtime.saveable.rememberSaveable(date.toEpochDay()) {
-                                            mutableStateOf(true)
-                                        }
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                                                title = dayHeaderLabel,
-                                                countLabel = "${dayExpenses.size}",
-                                                expanded = isDayExpanded,
-                                                onToggle = { isDayExpanded = !isDayExpanded }
+                                    group.items.forEachIndexed { idx, expense ->
+                                        ShiftlySwipeActionRow(
+                                            shape = ShiftlyShapes.Control,
+                                            endToStartAction = ShiftlySwipeAction(
+                                                imageVector = PhosphorIcons.Delete,
+                                                label = "Delete",
+                                                backgroundColor = colors.coralBright,
+                                                onTrigger = { onSwipeDeleteExpense(expense) }
                                             )
-
-                                            androidx.compose.animation.AnimatedVisibility(
-                                                visible = isDayExpanded,
-                                                enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionExp),
-                                                exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionExp)
-                                            ) {
-                                                Column(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .shiftlyCard(shape = ShiftlyShapes.Card)
-                                                ) {
-                                                    dayExpenses.forEachIndexed { idx, expense ->
-                                                        ShiftlySwipeActionRow(
-                                                            shape = ShiftlyShapes.Control,
-                                                            endToStartAction = ShiftlySwipeAction(
-                                                                imageVector = PhosphorIcons.Delete,
-                                                                label = "Delete",
-                                                                backgroundColor = colors.coralBright,
-                                                                onTrigger = { onSwipeDeleteExpense(expense) }
-                                                            )
-                                                        ) {
-                                                            ExpenseDayGroupRow(
-                                                                expense = expense,
-                                                                currencySymbol = state.currencySymbol,
-                                                                onViewReceipt = onViewReceipt,
-                                                                onClick = { onEditExpense(expense) },
-                                                                balancesHidden = balancesHidden
-                                                            )
-                                                        }
-                                                        if (idx < dayExpenses.lastIndex) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .fillMaxWidth()
-                                                                    .padding(horizontal = 16.dp)
-                                                                    .height(1.dp)
-                                                                    .background(dividerColor)
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
+                                        ) {
+                                            ExpenseDayGroupRow(
+                                                expense = expense,
+                                                currencySymbol = state.currencySymbol,
+                                                onViewReceipt = onViewReceipt,
+                                                onClick = { onEditExpense(expense) },
+                                                balancesHidden = balancesHidden
+                                            )
+                                        }
+                                        if (idx < group.items.lastIndex) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 16.dp)
+                                                    .height(1.dp)
+                                                    .background(dividerColor)
+                                            )
                                         }
                                     }
                                 }
@@ -536,26 +536,95 @@ fun ExpenseScreenContent(
             }
         }
 
-        // Frosted glass top bar
+        // Frosted glass top bar matching Activity screen
         ShiftlyFrostedSubScreenTopBar(
             title = "Expenses",
             backdropState = backdropState,
             isScrolled = isScrolled,
             onBack = onBack,
             trailing = {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        showMonthYearPicker = true
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.CalendarToday,
-                        contentDescription = "Select month and year",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(22.dp)
-                    )
+                val selectedMonth = state.selectedMonth
+                if (selectedMonth == null) {
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            showMonthYearPicker = true
+                        },
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.CalendarToday,
+                            contentDescription = "Filter by month",
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                } else {
+                    val monthChipLabel = remember(selectedMonth, locale) {
+                        selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .heightIn(min = 36.dp)
+                                .clip(CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    showMonthYearPicker = true
+                                }
+                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.CalendarToday,
+                                contentDescription = "Select month",
+                                tint = colors.azureAccent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            AnimatedContent(
+                                targetState = monthChipLabel,
+                                transitionSpec = {
+                                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                                },
+                                label = "expensesMonthFade"
+                            ) { labelText ->
+                                Text(
+                                    text = labelText,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = colors.azureAccent,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(colors.card, CircleShape)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    onClearMonthFilter()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Close,
+                                contentDescription = "Clear month filter",
+                                tint = colors.iconNeutral,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
                 }
             },
             modifier = Modifier.align(Alignment.TopCenter)
@@ -572,11 +641,16 @@ fun ExpenseScreenContent(
 
     if (showMonthYearPicker) {
         ShiftlyMonthYearPickerSheet(
-            selectedMonth = state.selectedMonth,
+            selectedMonth = state.selectedMonth ?: YearMonth.now(),
             availableYears = state.availableYears,
             onSelectMonthYear = { year, month ->
                 onSelectMonthYear(year, month)
                 showMonthYearPicker = false
+            },
+            onClearFilter = if (state.selectedMonth != null) {
+                onClearMonthFilter
+            } else {
+                null
             },
             onDismiss = { showMonthYearPicker = false }
         )

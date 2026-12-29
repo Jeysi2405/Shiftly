@@ -11,6 +11,9 @@ import com.example.shiftly.utils.ExpenseCategoryCatalog
 import com.example.shiftly.utils.ShiftlyFormatters
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,9 +31,16 @@ data class CategorySpendSummary(
 )
 
 @Immutable
+data class ExpenseMonthGroup(
+    val monthKey: YearMonth,
+    val headerLabel: String,
+    val items: List<ExpenseEntity>
+)
+
+@Immutable
 data class ExpenseUiState(
     val currencySymbol: String = "₱",
-    val selectedMonth: YearMonth = YearMonth.now(),
+    val selectedMonth: YearMonth? = null,
     val availableYears: List<Int> = ShiftlyFormatters.defaultSelectableYears(),
     val selectedCategory: String = "All",
     val availableCategories: List<String> = ExpenseViewModel.EXPENSE_CATEGORIES,
@@ -39,6 +49,8 @@ data class ExpenseUiState(
     val monthlyTotal: Double = 0.0,
     val categoryBreakdown: List<CategorySpendSummary> = emptyList(),
     val filteredExpenses: List<ExpenseEntity> = emptyList(),
+    val totalExpenseCount: Int = 0,
+    val monthGroups: List<ExpenseMonthGroup> = emptyList(),
     val totalReceiptCount: Int = 0,
     val availableWallets: List<String> = listOf("Cash", "GCash", "Maya", "Bank")
 )
@@ -71,7 +83,7 @@ class ExpenseViewModel(
     }
 
     private val _selectedCategory = MutableStateFlow("All")
-    private val _selectedMonth = MutableStateFlow(YearMonth.now())
+    private val _selectedMonth = MutableStateFlow<YearMonth?>(null)
 
     val uiState: StateFlow<ExpenseUiState> = combine(
         repository.currencySymbol,
@@ -90,7 +102,7 @@ class ExpenseViewModel(
             .ifEmpty { listOf("Cash", "GCash", "Maya", "Bank") }
         val settings = values[3] as ShiftlySettingsSnapshot
         val selectedCategory = values[4] as String
-        val selectedMonth = values[5] as YearMonth
+        val selectedMonth = values[5] as YearMonth?
         val customCategories = settings.customExpenseCategories
         val hiddenDefaultCategories = settings.hiddenDefaultExpenseCategories
         val mergedCategories = ExpenseCategoryCatalog.mergedCategories(customCategories, hiddenDefaultCategories)
@@ -107,7 +119,7 @@ class ExpenseViewModel(
         val periodExpenses = filterExpensesByMonth(allExpenses, selectedMonth)
         val periodTotal = periodExpenses.sumOf { it.amount }
         val dataYears = allExpenses.map { LocalDate.ofEpochDay(it.dateEpochDay).year }
-        val years = (ShiftlyFormatters.defaultSelectableYears() + dataYears + selectedMonth.year)
+        val years = (ShiftlyFormatters.defaultSelectableYears() + dataYears + listOfNotNull(selectedMonth?.year))
             .distinct()
             .sortedDescending()
 
@@ -124,10 +136,34 @@ class ExpenseViewModel(
             }
             .sortedByDescending { it.totalAmount }
 
-        val filtered = if (effectiveSelectedCategory == "All") {
+        val filtered = (if (effectiveSelectedCategory == "All") {
             periodExpenses
         } else {
             periodExpenses.filter { it.category.equals(effectiveSelectedCategory, ignoreCase = true) }
+        }).sortedWith(
+            compareByDescending<ExpenseEntity> { it.dateEpochDay }
+                .thenByDescending { it.createdAtMillis }
+                .thenByDescending { it.id }
+        )
+
+        val locale = Locale.getDefault()
+        val monthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+        val groupedEntries = filtered
+            .groupBy { YearMonth.from(LocalDate.ofEpochDay(it.dateEpochDay)) }
+            .entries
+            .sortedByDescending { it.key }
+        val hasMultipleYears = groupedEntries.map { it.key.year }.distinct().size > 1
+        val monthGroups = groupedEntries.map { (monthKey, monthItems) ->
+            val header = if (hasMultipleYears) {
+                monthKey.format(monthYearFormatter)
+            } else {
+                monthKey.month.getDisplayName(TextStyle.FULL, locale)
+            }
+            ExpenseMonthGroup(
+                monthKey = monthKey,
+                headerLabel = header,
+                items = monthItems
+            )
         }
 
         val receiptCount = periodExpenses.count { !it.receiptImagePath.isNullOrBlank() }
@@ -143,6 +179,8 @@ class ExpenseViewModel(
             monthlyTotal = periodTotal,
             categoryBreakdown = categoryBreakdown,
             filteredExpenses = filtered,
+            totalExpenseCount = allExpenses.size,
+            monthGroups = monthGroups,
             totalReceiptCount = receiptCount,
             availableWallets = wallets
         )
@@ -171,17 +209,26 @@ class ExpenseViewModel(
     }
 
     fun selectMonth(monthValue: Int) {
-        val current = _selectedMonth.value
+        val current = _selectedMonth.value ?: YearMonth.now()
         _selectedMonth.value = YearMonth.of(current.year, monthValue.coerceIn(1, 12))
     }
 
     fun selectYear(year: Int) {
-        val current = _selectedMonth.value
+        val current = _selectedMonth.value ?: YearMonth.now()
         _selectedMonth.value = YearMonth.of(year, current.monthValue)
     }
 
     fun selectMonthYear(year: Int, monthValue: Int) {
         _selectedMonth.value = YearMonth.of(year, monthValue.coerceIn(1, 12))
+    }
+
+    fun clearMonthFilter() {
+        _selectedMonth.value = null
+    }
+
+    fun clearFilters() {
+        _selectedCategory.value = "All"
+        _selectedMonth.value = null
     }
 
     fun addExpense(

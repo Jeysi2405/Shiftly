@@ -852,15 +852,6 @@ fun ActiveLoansScreen(
                             color = colors.textPrimary,
                             textAlign = TextAlign.Center
                         )
-                        Text(
-                            text = "Add a loan to track monthly due dates.",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary,
-                            textAlign = TextAlign.Center
-                        )
                     }
                 } else {
                     if (activeLoans.isNotEmpty()) {

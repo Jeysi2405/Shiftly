@@ -417,6 +417,11 @@ internal fun UnifiedQuickActionBottomSheet(
                     )
                 }
 
+                ShiftlySheetHeader(
+                    title = "Quick add",
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+
                 QuickActionSegmentedSwitcher(
                     selectedTab = selectedTab,
                     onSelect = onSelectTab,

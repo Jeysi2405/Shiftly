@@ -126,8 +126,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.17.6",
+            versionName = "4.18.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed hint text across Repeat shifts, Deposit payday, Edit card, Active loans, Recurring bills, Work shift, Expense categories, Default meal break, and Send feedback",
+                "Removed the pay comparison card below the calendar on the Work shift screen",
+                "Applied the frosted glass effect to the Edit card top bar and bottom bar",
+                "Added the Quick add title label to the Quick add bottom sheet",
+                "Updated the Expenses screen to match the Activity screen with collapsible monthly sections, category icon badges, and dates beside amounts"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.17.6",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Unified the month and year selector across the app to match Quick Add's month and year picker",
                 "Removed the background fill behind the year and month text on month and year selectors",
@@ -138,7 +149,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.16.9",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Replaced Light mode card and nav bar shadows with a crisp thin outline (Light mode only)",
                 "Added Cash flow label in the top right corner of the Home Cash Flow card",

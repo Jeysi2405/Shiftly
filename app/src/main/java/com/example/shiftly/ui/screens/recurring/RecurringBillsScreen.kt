@@ -259,15 +259,6 @@ fun RecurringBillsScreenContent(
                             color = colors.textPrimary,
                             textAlign = TextAlign.Center
                         )
-                        Text(
-                            text = "Tap + Add Bill below to track monthly bills",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textMuted,
-                            textAlign = TextAlign.Center
-                        )
                     }
                 }
             } else {

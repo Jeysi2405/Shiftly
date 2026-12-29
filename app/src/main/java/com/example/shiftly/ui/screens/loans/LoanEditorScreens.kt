@@ -485,7 +485,7 @@ private fun LoanEditorFormContent(
                     label = "Item or loan name",
                     value = gadgetName,
                     onValueChange = { gadgetName = it },
-                    placeholder = "e.g. Laptop, Phone, Appliance",
+                    placeholder = "Loan name",
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     trailingContent = if (gadgetName.isNotEmpty()) {
                         {
@@ -974,7 +974,7 @@ private fun LoanEditorFormContent(
                     } else if (noteText.isNotBlank()) {
                         "Note added"
                     } else {
-                        "+ Add note (optional)"
+                        "+ Add note"
                     },
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = GoogleSansFontFamily,

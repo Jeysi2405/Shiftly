@@ -23,16 +23,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -100,11 +104,16 @@ import androidx.core.view.WindowCompat
 import com.example.shiftly.data.local.BankCardEntity
 import com.example.shiftly.data.local.CardCrypto
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFrostedGlassSurface
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyThousandsVisualTransformation
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyScreenEntrance
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -1152,60 +1161,34 @@ internal fun AddEditBankCardSheet(
             }
         }
 
+        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val backdropState = rememberShiftlyFrostedBackdropState()
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.background)
+                .imePadding()
                 .shiftlyScreenEntrance()
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .imePadding()
+                    .shiftlyFrostedBackdropSource(backdropState)
             ) {
-                ShiftlySubScreenTopBar(
-                    title = if (existingCard == null) "Add card" else "Edit card",
-                    onBack = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    trailing = if (onConfirmDelete != null) {
-                        {
-                            IconButton(
-                                onClick = {
-                                    haptics.lightTick()
-                                    showDeleteConfirm = true
-                                },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.DeleteOutline,
-                                    contentDescription = "Delete card",
-                                    tint = colors.iconNeutral,
-                                    modifier = Modifier.size(21.dp)
-                                )
-                            }
-                        }
-                    } else {
-                        null
-                    }
-                )
-
-                Box(
+                Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
+                        .fillMaxSize()
+                        .background(colors.background)
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = 16.dp)
+                        .padding(
+                            top = statusBarTop + ShiftlyFrostedSubTopBarHeight + 8.dp,
+                            bottom = navBarBottom + 96.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(scrollState)
-                            .padding(horizontal = 16.dp)
-                            .padding(top = 6.dp, bottom = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
                         // Live preview + dedicated or customizable card colors
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             BankCardPreviewFace(
@@ -1414,7 +1397,7 @@ internal fun AddEditBankCardSheet(
                                 label = "Bank or wallet",
                                 value = bankName,
                                 onValueChange = { bankName = it },
-                                placeholder = "e.g. GCash, BDO, Maya",
+                                placeholder = "Bank or wallet",
                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                                 trailingIcon = if (bankName.isNotEmpty()) {
                                     {
@@ -1461,15 +1444,7 @@ internal fun AddEditBankCardSheet(
 
                             FlatCardBalanceRow(
                                 label = if (existingCard != null && !isSetBalanceMode) "Amount to add" else "Balance",
-                                trailingHint = if (existingCard != null && !isSetBalanceMode) {
-                                    if (parsedAddAmount > 0.0) {
-                                        "New total × ${formatHomeCurrency(cleanSymbol, baseLiveBalance + parsedAddAmount)}"
-                                    } else {
-                                        "Current × ${formatHomeCurrency(cleanSymbol, baseLiveBalance)}"
-                                    }
-                                } else {
-                                    null
-                                },
+                                trailingHint = null,
                                 currencySymbol = cleanSymbol,
                                 value = if (existingCard != null && !isSetBalanceMode) addAmountText else balanceText,
                                 onValueChange = { raw ->
@@ -1483,10 +1458,10 @@ internal fun AddEditBankCardSheet(
                             )
                         }
 
-                        // Group 2: Optional Card Details
+                        // Group 2: Card Details
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "Card details × optional",
+                                text = "Card details",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
@@ -1615,40 +1590,56 @@ internal fun AddEditBankCardSheet(
                                 )
                             }
                         }
-                    }
-
-                    if (showTopFade) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(20.dp)
-                                .align(Alignment.TopCenter)
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(colors.background, Color.Transparent)
-                                    )
-                                )
-                        )
-                    }
                 }
+            }
 
-                // Pinned bottom save button
-                Column(
+            // Frosted glass top bar matching Tools/Home/Activity screens
+            ShiftlyFrostedSubScreenTopBar(
+                title = if (existingCard == null) "Add card" else "Edit card",
+                backdropState = backdropState,
+                isScrolled = showTopFade,
+                onBack = {
+                    haptics.lightTick()
+                    onDismiss()
+                },
+                trailing = if (onConfirmDelete != null) {
+                    {
+                        IconButton(
+                            onClick = {
+                                haptics.lightTick()
+                                showDeleteConfirm = true
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.DeleteOutline,
+                                contentDescription = "Delete card",
+                                tint = colors.iconNeutral,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+
+            // Frosted glass pinned bottom save bar
+            ShiftlyFrostedGlassSurface(
+                backdropState = backdropState,
+                frostProgress = 1f,
+                showTopHairline = true,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+            ) {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(colors.background)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(dividerColor)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
                         ShiftlyBlueSaveButton(
                             text = when {
                                 existingCard == null -> "Save card"
@@ -1700,7 +1691,6 @@ internal fun AddEditBankCardSheet(
                 }
             }
         }
-    }
 
     if (showDeleteConfirm && existingCard != null && onConfirmDelete != null) {
         ShiftlyDeleteConfirmDialog(

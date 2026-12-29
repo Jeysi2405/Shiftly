@@ -505,24 +505,7 @@ fun DutiesScreenContent(
                 }
             }
 
-            // 4. Positive & Negative Pay Comparison Card (Actual vs. Estimated)
-            item(key = "pay_variance_comparison", contentType = "pay_variance") {
-                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
-                    PayComparisonVarianceCard(
-                        firstCutoff = state.firstCutoffIncome,
-                        secondCutoff = state.secondCutoffIncome,
-                        currencySymbol = state.currencySymbol,
-                        displayedMonth = state.displayedMonth,
-                        governmentDeductionsTotal = state.governmentDeductionsTotal,
-                        showNetAfterDeductions = state.showNetAfterDeductions,
-                        balancesHidden = state.balancesHidden,
-                        onDepositCutoff = onDepositCutoff,
-                        onUndoDepositCutoff = onUndoDepositCutoff
-                    )
-                }
-            }
-
-            // 5. Collapsible Monthly Shift History Header (outside card at top-left)
+            // 4. Collapsible Monthly Shift History Header (outside card at top-left)
             item(key = "sheet_header", contentType = "sheet_header") {
                 Row(
                     modifier = Modifier

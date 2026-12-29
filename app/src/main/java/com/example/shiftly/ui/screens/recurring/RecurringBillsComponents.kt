@@ -607,7 +607,7 @@ fun AddEditRecurringBillSheet(
                                 Box(contentAlignment = Alignment.CenterStart) {
                                     if (titleText.isEmpty()) {
                                         Text(
-                                            text = "Bill name (e.g. Wi-Fi, Rent)",
+                                            text = "Bill name",
                                             style = MaterialTheme.typography.bodyLarge.copy(
                                                 fontFamily = GoogleSansFontFamily,
                                                 fontSize = 15.sp
@@ -755,7 +755,7 @@ fun AddEditRecurringBillSheet(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Note (optional)",
+                            text = "Note",
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.Medium,
@@ -775,7 +775,7 @@ fun AddEditRecurringBillSheet(
                         ) {
                             if (noteText.isEmpty()) {
                                 Text(
-                                    text = "Account number, reference ID...",
+                                    text = "Add note",
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontSize = 14.sp

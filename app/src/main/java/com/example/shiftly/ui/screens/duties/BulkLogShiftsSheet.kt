@@ -178,16 +178,6 @@ fun BulkLogShiftsBottomSheet(
                     ),
                     color = colors.textSecondary
                 )
-                if (lastLoggedShift != null) {
-                    Text(
-                        text = "Pre-filled from last shift",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 11.sp
-                        ),
-                        color = colors.textMuted
-                    )
-                }
             }
 
             Row(
@@ -455,16 +445,6 @@ fun BulkLogShiftsBottomSheet(
                     ),
                     color = colors.textPrimary
                 )
-                if (holidayCount > 0) {
-                    Text(
-                        text = "$holidayCount selected ${if (holidayCount == 1) "date is a" else "dates are"} PH holiday",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 11.sp
-                        ),
-                        color = colors.azureAccent
-                    )
-                }
             }
             ShiftlyIosSwitch(
                 checked = autoDetectHolidays,

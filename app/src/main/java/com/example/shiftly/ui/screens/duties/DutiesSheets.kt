@@ -1378,16 +1378,6 @@ fun PaydayDepositComparisonBottomSheet(
                     color = colors.textPrimary,
                     modifier = Modifier.semantics { heading() }
                 )
-                Text(
-                    text = "${pendingDeposit.title} × ${pendingDeposit.dateRange}",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.5.sp
-                    ),
-                    color = colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
 
             // Live Estimated vs. Actual comparison card
@@ -1536,7 +1526,7 @@ fun PaydayDepositComparisonBottomSheet(
                         PayVarianceStatus.NOT_DEPOSITED -> Triple(
                             Color.Transparent,
                             colors.textMuted,
-                            "Enter actual pay"
+                            "—"
                         )
                     }
 
@@ -1637,20 +1627,6 @@ fun PaydayDepositComparisonBottomSheet(
                                     fontSize = 15.sp
                                 ),
                                 color = colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = if (parsedActual > 0.004) {
-                                    "Balance ${formatHomeCurrency(currencySymbol, currentBalance)} -> ${formatHomeCurrency(currencySymbol, projectedBalance)}"
-                                } else {
-                                    "Balance ${formatHomeCurrency(currencySymbol, currentBalance)}"
-                                },
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.textMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

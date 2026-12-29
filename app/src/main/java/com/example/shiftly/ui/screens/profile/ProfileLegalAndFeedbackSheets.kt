@@ -392,15 +392,6 @@ fun FeedbackBottomSheet(
                     )
                 }
 
-                Text(
-                    text = "Opens your email app with your message pre-filled.",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        lineHeight = 19.sp
-                    ),
-                    color = colors.textSecondary
-                )
-
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -484,14 +475,6 @@ fun FeedbackBottomSheet(
                             ),
                             color = colors.textPrimary
                         )
-                        Text(
-                            text = "Adds Shifty version, Android OS, and device model to help troubleshoot issues.",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                lineHeight = 18.sp
-                            ),
-                            color = colors.textMuted
-                        )
                     }
                     ShiftlyIosSwitch(
                         checked = includeDeviceInfo,
@@ -499,18 +482,6 @@ fun FeedbackBottomSheet(
                             haptics.lightTick()
                             includeDeviceInfo = it
                         }
-                    )
-                }
-
-                if (!canSend) {
-                    Text(
-                        text = "Add details above to send your feedback.",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textMuted,
-                        modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
 

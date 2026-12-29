@@ -741,19 +741,6 @@ fun SettingsDefaultBreakSheet(
                         color = heroColor,
                         maxLines = 1
                     )
-                    Text(
-                        text = if (minutes <= 0) {
-                            "No unpaid break deducted on new shifts"
-                        } else {
-                            "Unpaid break deducted from each new shift"
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textMuted,
-                        textAlign = TextAlign.Center
-                    )
                 }
 
                 Box(
@@ -1053,7 +1040,7 @@ fun SettingsCustomCategoriesSheet(
                                     ) {
                                         if (newName.isEmpty()) {
                                             Text(
-                                                text = "e.g. Coffee, Groceries, Pets",
+                                                text = "Category name",
                                                 style = MaterialTheme.typography.bodyMedium.copy(
                                                     fontFamily = GoogleSansFontFamily,
                                                     fontSize = 14.sp
@@ -1220,7 +1207,7 @@ fun SettingsCustomCategoriesSheet(
                         ) {
                             if (customCategories.isEmpty()) {
                                 Text(
-                                    text = "No custom categories yet. Add one above or pick from quick add.",
+                                    text = "No custom categories yet",
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontSize = 13.sp
@@ -1471,14 +1458,6 @@ fun SettingsCustomCategoriesSheet(
                                             fontSize = 15.sp
                                         ),
                                         color = colors.textPrimary
-                                    )
-                                    Text(
-                                        text = "Always shown",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontSize = 12.sp
-                                        ),
-                                        color = colors.textMuted
                                     )
                                 }
                             }
