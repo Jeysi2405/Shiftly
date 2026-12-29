@@ -49,6 +49,40 @@ class PreferenceJsonCodecTest {
     }
 
     @Test
+    fun workShiftType_infersFromTimeAndNumbersDuplicatesFromTwo() {
+        assertEquals(
+            com.example.shiftly.data.local.WorkShiftType.OPENING,
+            com.example.shiftly.data.local.WorkShiftType.inferFromTime(8, 0, 17, 0)
+        )
+        assertEquals(
+            com.example.shiftly.data.local.WorkShiftType.MID,
+            com.example.shiftly.data.local.WorkShiftType.inferFromTime(12, 0, 21, 0)
+        )
+        assertEquals(
+            com.example.shiftly.data.local.WorkShiftType.CLOSING,
+            com.example.shiftly.data.local.WorkShiftType.inferFromTime(15, 0, 0, 0)
+        )
+        assertEquals(
+            com.example.shiftly.data.local.WorkShiftType.GRAVEYARD,
+            com.example.shiftly.data.local.WorkShiftType.inferFromTime(22, 0, 7, 0)
+        )
+
+        val normalized = ShiftTimePreset.normalizePresetNames(
+            listOf(
+                ShiftTimePreset("p1", "8 AM – 5 PM", 8, 0, 17, 0, "Opening"),
+                ShiftTimePreset("p2", "7 AM – 4 PM", 7, 0, 16, 0, "Opening"),
+                ShiftTimePreset("p3", "6 AM – 3 PM", 6, 0, 15, 0, ""),
+                ShiftTimePreset("p4", "10 PM – 7 AM", 22, 0, 7, 0, "Graveyard"),
+                ShiftTimePreset("p5", "11 PM – 8 AM", 23, 0, 8, 0, "Graveyard")
+            )
+        )
+        assertEquals(
+            listOf("Opening", "Opening 2", "Opening 3", "Graveyard", "Graveyard 2"),
+            normalized.map { it.displayTitle }
+        )
+    }
+
+    @Test
     fun paydayAutoSplitRule_roundTripViaJsonAndHandlesMalformedInput() {
         assertEquals(PaydayAutoSplitRule(), PreferenceJsonCodec.decodePaydayAutoSplitRule(null))
         assertEquals(PaydayAutoSplitRule(), PreferenceJsonCodec.decodePaydayAutoSplitRule("bad"))

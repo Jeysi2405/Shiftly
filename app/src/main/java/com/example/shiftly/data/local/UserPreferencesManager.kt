@@ -51,6 +51,60 @@ data class InAppNotificationItem(
     val hasShownToast: Boolean = false
 )
 
+enum class WorkShiftType(val label: String) {
+    OPENING("Opening"),
+    MID("Mid"),
+    CLOSING("Closing"),
+    GRAVEYARD("Graveyard");
+
+    companion object {
+        /**
+         * Automatically selects Opening, Mid, Closing, or Graveyard based on chosen shift time.
+         * - Graveyard: starts 9:00 PM..4:59 AM or covers >= 50% overnight hours (10:00 PM..6:00 AM)
+         * - Opening:   starts 5:00 AM..10:59 AM
+         * - Mid:       starts 11:00 AM..1:59 PM
+         * - Closing:   starts 2:00 PM..8:59 PM
+         */
+        fun inferFromTime(
+            startHour24: Int,
+            startMinute: Int,
+            endHour24: Int,
+            endMinute: Int
+        ): WorkShiftType {
+            val sH = startHour24.coerceIn(0, 23)
+            val sM = startMinute.coerceIn(0, 59)
+            val eH = endHour24.coerceIn(0, 23)
+            val eM = endMinute.coerceIn(0, 59)
+            val startMins = sH * 60 + sM
+            var endMins = eH * 60 + eM
+            if (endMins <= startMins) endMins += 24 * 60
+
+            var overnightMins = 0
+            for (m in startMins until endMins) {
+                val h = (m / 60) % 24
+                if (h >= 22 || h < 6) overnightMins++
+            }
+            val totalMins = (endMins - startMins).coerceAtLeast(1)
+
+            return when {
+                sH >= 21 || sH < 5 -> GRAVEYARD
+                overnightMins * 2 >= totalMins -> GRAVEYARD
+                sH in 5..10 -> OPENING
+                sH in 11..13 -> MID
+                else -> CLOSING
+            }
+        }
+
+        /** Extracts the base WorkShiftType from a saved name like "Opening", "Opening 2", or "Graveyard 3". */
+        fun fromSavedName(rawName: String?): WorkShiftType? {
+            val cleaned = rawName?.trim().orEmpty()
+            if (cleaned.isEmpty()) return null
+            val base = cleaned.replace(Regex("\\s+\\d+$"), "").trim()
+            return entries.firstOrNull { it.label.equals(base, ignoreCase = true) }
+        }
+    }
+}
+
 @Immutable
 data class ShiftTimePreset(
     val id: String,
@@ -75,6 +129,27 @@ data class ShiftTimePreset(
 
     val displaySubtitle: String?
         get() = if (hasCustomName) timeRangeLabel else null
+
+    val resolvedWorkShiftType: WorkShiftType
+        get() = WorkShiftType.fromSavedName(name)
+            ?: WorkShiftType.inferFromTime(startHour24, startMinute, endHour24, endMinute)
+
+    companion object {
+        /**
+         * Assigns clean WorkShiftType names and numbers duplicates starting from 2
+         * (e.g. "Opening", "Opening 2", "Graveyard", "Graveyard 2").
+         */
+        fun normalizePresetNames(presets: List<ShiftTimePreset>): List<ShiftTimePreset> {
+            val counts = mutableMapOf<WorkShiftType, Int>()
+            return presets.map { preset ->
+                val type = preset.resolvedWorkShiftType
+                val occurrence = (counts[type] ?: 0) + 1
+                counts[type] = occurrence
+                val numberedName = if (occurrence == 1) type.label else "${type.label} $occurrence"
+                if (preset.name == numberedName) preset else preset.copy(name = numberedName)
+            }
+        }
+    }
 }
 
 enum class PaydaySplitShareType {

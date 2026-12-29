@@ -126,8 +126,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.24.0",
+            versionName = "4.24.7",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Simplified Quick Add Expense to Amount, Note, and Category with a Details button opening another bottom sheet for Pay from, Date, Time, and Receipt",
+                "Added Opening, Mid, Closing, and Graveyard options in Shift Templates with automatic name selection from time and numbering from 2 for duplicate shift names",
+                "Updated Quick Add Shift to show multiple templates in two columns and open the shift name, time, and expandable estimated pay on tap",
+                "Updated Quick Add Loan to show loan name, price, due date, and months left, then open editable monthly pay with Pay from, Time, and Date"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.24.0",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Added 59 bundled clean bank and wallet logos with official card colors and color variants",
                 "Added a quick bank strip and searchable bank picker in Add card",

@@ -622,6 +622,7 @@ fun ScheduledTimePickerBottomSheet(
                 )
             }
         } else {
+            val normalizedPresets = remember(presets) { ShiftTimePreset.normalizePresetNames(presets) }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -629,7 +630,7 @@ fun ScheduledTimePickerBottomSheet(
                     .background(colors.inputSurface, ShiftlyShapes.Card)
                     .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
             ) {
-                presets.forEachIndexed { idx, preset ->
+                normalizedPresets.forEachIndexed { idx, preset ->
                     val isSelected = selectedPreset != null && (
                         selectedPreset.id == preset.id || (
                             selectedPreset.cleanName.equals(preset.cleanName, ignoreCase = true) &&
@@ -807,9 +808,6 @@ fun AddEditShiftTemplateBottomSheet(
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var templateName by remember(editingPreset) {
-        mutableStateOf(editingPreset?.cleanName.orEmpty())
-    }
     var startHour by remember(editingPreset, initialStartHour) {
         mutableIntStateOf((editingPreset?.startHour24 ?: initialStartHour).coerceIn(0, 23))
     }
@@ -821,6 +819,17 @@ fun AddEditShiftTemplateBottomSheet(
     }
     var endMinute by remember(editingPreset, initialEndMinute) {
         mutableIntStateOf((editingPreset?.endMinute ?: initialEndMinute).coerceIn(0, 59))
+    }
+    var selectedShiftType by remember(editingPreset, initialStartHour, initialStartMinute, initialEndHour, initialEndMinute) {
+        mutableStateOf(
+            editingPreset?.resolvedWorkShiftType
+                ?: com.example.shiftly.data.local.WorkShiftType.inferFromTime(
+                    initialStartHour,
+                    initialStartMinute,
+                    initialEndHour,
+                    initialEndMinute
+                )
+        )
     }
     var showTimeRangePicker by remember { mutableStateOf(false) }
 
@@ -842,15 +851,6 @@ fun AddEditShiftTemplateBottomSheet(
         verticalSpacing = 14.dp
     ) {
         ShiftlySheetHeader(title = if (editingPreset == null) "Add template" else "Edit template")
-
-        ShiftlyFormTextField(
-            label = "Name",
-            value = templateName,
-            onValueChange = { templateName = it },
-            placeholder = "Morning",
-            capitalization = KeyboardCapitalization.Words,
-            containerColor = colors.inputSurface
-        )
 
         Row(
             modifier = Modifier
@@ -910,11 +910,55 @@ fun AddEditShiftTemplateBottomSheet(
             }
         }
 
+        // Work shift type options (auto-selected from chosen time, editable with 1 tap)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            com.example.shiftly.data.local.WorkShiftType.entries.chunked(2).forEach { rowTypes ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowTypes.forEach { shiftType ->
+                        val isSelected = selectedShiftType == shiftType
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .clip(ShiftlyShapes.Control)
+                                .background(
+                                    color = if (isSelected) colors.azurePrimary else colors.inputSurface,
+                                    shape = ShiftlyShapes.Control
+                                )
+                                .shiftlyPressClickable(role = Role.RadioButton) {
+                                    haptics.lightTick()
+                                    selectedShiftType = shiftType
+                                }
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = shiftType.label,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                ),
+                                color = if (isSelected) colors.onAccent else colors.textPrimary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         ShiftlyBlueSaveButton(
             text = if (editingPreset == null) "Save template" else "Save changes",
             onClick = {
                 haptics.confirm()
-                onSave(templateName.trim(), startHour, startMinute, endHour, endMinute)
+                onSave(selectedShiftType.label, startHour, startMinute, endHour, endMinute)
             }
         )
     }
@@ -931,6 +975,7 @@ fun AddEditShiftTemplateBottomSheet(
                 startMinute = sM
                 endHour = eH
                 endMinute = eM
+                selectedShiftType = com.example.shiftly.data.local.WorkShiftType.inferFromTime(sH, sM, eH, eM)
                 showTimeRangePicker = false
             }
         )

@@ -20,9 +20,11 @@ import com.example.shiftly.data.local.actualIsCompleted
 import com.example.shiftly.data.local.actualProgressFraction
 import com.example.shiftly.data.local.actualRemainingBalance
 import com.example.shiftly.data.local.dueStatus
+import com.example.shiftly.data.local.finalPrice
 import com.example.shiftly.data.local.monthlyPay
 import com.example.shiftly.data.local.nextDueDate
 import com.example.shiftly.data.local.paidMonthsClamped
+import com.example.shiftly.data.local.remainingMonths
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.BackupFreshnessHelper
 import com.example.shiftly.utils.CutoffCalculator
@@ -56,6 +58,8 @@ data class HomeActiveLoanItem(
     val monthlyInstallment: Double = 0.0,
     val paidMonths: Int = 0,
     val totalMonths: Int = 0,
+    val finalPrice: Double = remainingBalance,
+    val monthsLeft: Int = (totalMonths - paidMonths).coerceAtLeast(0),
     val progressFraction: Float = 0f,
     val nextDueDateLabel: String,
     val nextDueEpochDay: Long,
@@ -94,6 +98,8 @@ internal fun List<InstallmentLoanWithPayments>.toHomeActiveLoanItems(
             monthlyInstallment = entry.loan.monthlyPay,
             paidMonths = entry.loan.paidMonthsClamped,
             totalMonths = entry.loan.termsInMonths,
+            finalPrice = entry.loan.finalPrice,
+            monthsLeft = entry.loan.remainingMonths,
             progressFraction = entry.actualProgressFraction,
             nextDueDateLabel = dueLabel,
             nextDueEpochDay = nextDue.toEpochDay(),

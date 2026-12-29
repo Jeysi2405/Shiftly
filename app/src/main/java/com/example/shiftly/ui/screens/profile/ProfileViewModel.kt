@@ -193,25 +193,32 @@ class ProfileViewModel(
         endHour24: Int,
         endMinute: Int
     ) {
-        val cleanName = name.trim()
+        val safeStartH = startHour24.coerceIn(0, 23)
+        val safeStartM = startMinute.coerceIn(0, 59)
+        val safeEndH = endHour24.coerceIn(0, 23)
+        val safeEndM = endMinute.coerceIn(0, 59)
+        val shiftType = com.example.shiftly.data.local.WorkShiftType.fromSavedName(name)
+            ?: com.example.shiftly.data.local.WorkShiftType.inferFromTime(safeStartH, safeStartM, safeEndH, safeEndM)
         val current = uiState.value.shiftTimePresets
         val exists = current.any {
-            it.cleanName.equals(cleanName, ignoreCase = true) &&
-                it.startHour24 == startHour24 &&
-                it.startMinute == startMinute &&
-                it.endHour24 == endHour24 &&
-                it.endMinute == endMinute
+            it.resolvedWorkShiftType == shiftType &&
+                it.startHour24 == safeStartH &&
+                it.startMinute == safeStartM &&
+                it.endHour24 == safeEndH &&
+                it.endMinute == safeEndM
         }
         if (exists) return
-        val label = "${ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
-        val updated = current + ShiftTimePreset(
-            id = "p_${System.currentTimeMillis()}",
-            label = label,
-            startHour24 = startHour24.coerceIn(0, 23),
-            startMinute = startMinute.coerceIn(0, 59),
-            endHour24 = endHour24.coerceIn(0, 23),
-            endMinute = endMinute.coerceIn(0, 59),
-            name = cleanName
+        val label = "${ShiftlyFormatters.formatCompact12h(safeStartH, safeStartM)} – ${ShiftlyFormatters.formatCompact12h(safeEndH, safeEndM)}"
+        val updated = ShiftTimePreset.normalizePresetNames(
+            current + ShiftTimePreset(
+                id = "p_${System.currentTimeMillis()}",
+                label = label,
+                startHour24 = safeStartH,
+                startMinute = safeStartM,
+                endHour24 = safeEndH,
+                endMinute = safeEndM,
+                name = shiftType.label
+            )
         )
         viewModelScope.launch {
             repository.updateShiftTimePresets(updated)
@@ -226,29 +233,38 @@ class ProfileViewModel(
         endHour24: Int,
         endMinute: Int
     ) {
-        val cleanName = name.trim()
-        val label = "${ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
-        val updated = uiState.value.shiftTimePresets.map { preset ->
-            if (preset.id == presetId) {
-                preset.copy(
-                    label = label,
-                    startHour24 = startHour24.coerceIn(0, 23),
-                    startMinute = startMinute.coerceIn(0, 59),
-                    endHour24 = endHour24.coerceIn(0, 23),
-                    endMinute = endMinute.coerceIn(0, 59),
-                    name = cleanName
-                )
-            } else {
-                preset
+        val safeStartH = startHour24.coerceIn(0, 23)
+        val safeStartM = startMinute.coerceIn(0, 59)
+        val safeEndH = endHour24.coerceIn(0, 23)
+        val safeEndM = endMinute.coerceIn(0, 59)
+        val shiftType = com.example.shiftly.data.local.WorkShiftType.fromSavedName(name)
+            ?: com.example.shiftly.data.local.WorkShiftType.inferFromTime(safeStartH, safeStartM, safeEndH, safeEndM)
+        val label = "${ShiftlyFormatters.formatCompact12h(safeStartH, safeStartM)} – ${ShiftlyFormatters.formatCompact12h(safeEndH, safeEndM)}"
+        val updated = ShiftTimePreset.normalizePresetNames(
+            uiState.value.shiftTimePresets.map { preset ->
+                if (preset.id == presetId) {
+                    preset.copy(
+                        label = label,
+                        startHour24 = safeStartH,
+                        startMinute = safeStartM,
+                        endHour24 = safeEndH,
+                        endMinute = safeEndM,
+                        name = shiftType.label
+                    )
+                } else {
+                    preset
+                }
             }
-        }
+        )
         viewModelScope.launch {
             repository.updateShiftTimePresets(updated)
         }
     }
 
     fun deleteShiftTemplate(presetId: String) {
-        val updated = uiState.value.shiftTimePresets.filterNot { it.id == presetId }
+        val updated = ShiftTimePreset.normalizePresetNames(
+            uiState.value.shiftTimePresets.filterNot { it.id == presetId }
+        )
         viewModelScope.launch {
             repository.updateShiftTimePresets(updated)
         }
