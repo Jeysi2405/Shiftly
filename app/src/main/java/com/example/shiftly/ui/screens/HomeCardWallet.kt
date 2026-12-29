@@ -1413,17 +1413,6 @@ internal fun AddEditBankCardSheet(
 
                         // Group 2: Card Details
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Card details",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ),
-                                color = colors.textSecondary,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1648,7 +1637,7 @@ internal fun AddEditBankCardSheet(
     if (showDeleteConfirm && existingCard != null && onConfirmDelete != null) {
         ShiftlyDeleteConfirmDialog(
             title = "Delete card?",
-            message = "Remove ${existingCard.bankName} from your wallet? You can undo right after.",
+            message = "Remove ${existingCard.bankName}?",
             confirmLabel = "Delete",
             onConfirm = {
                 showDeleteConfirm = false

@@ -170,8 +170,8 @@ fun RecurringBillsScreen(
 
     pendingDeleteBill?.let { target ->
         ShiftlyDeleteConfirmDialog(
-            title = "Delete recurring bill?",
-            message = "Delete \"${target.title}\" (${formatHomeCurrency(state.currencySymbol, target.amount)})?",
+            title = "Delete bill?",
+            message = "Remove \"${target.title}\"?",
             confirmLabel = "Delete",
             confirmButtonColor = colors.coralBright,
             onDismiss = { pendingDeleteBill = null },

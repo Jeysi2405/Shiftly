@@ -396,14 +396,6 @@ fun FeedbackBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = "Feedback type",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = colors.textSecondary
-                    )
                     // Silky sliding segmented toggle matching app-wide controls
                     ShiftlySlidingSegmentedControl(
                         options = FEEDBACK_TYPE_OPTIONS,

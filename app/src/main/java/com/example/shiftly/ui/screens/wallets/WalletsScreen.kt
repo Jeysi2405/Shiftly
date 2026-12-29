@@ -701,7 +701,7 @@ fun WalletsScreen(
     pendingDeleteWallet?.let { wallet ->
         ShiftlyDeleteConfirmDialog(
             title = "Delete wallet?",
-            message = "Delete \"${wallet.name}\"? Existing expenses will keep their history.",
+            message = "Remove \"${wallet.name}\"?",
             confirmLabel = "Delete",
             confirmButtonColor = colors.coralBright,
             onDismiss = { pendingDeleteWallet = null },
@@ -721,7 +721,7 @@ fun WalletsScreen(
     pendingDeleteTransfer?.let { tx ->
         ShiftlyDeleteConfirmDialog(
             title = "Delete transfer?",
-            message = "Delete transfer ${tx.fromWallet} to ${tx.toWallet} (${formatHomeCurrency(cleanSymbol, tx.amount)})?",
+            message = "Remove this transfer?",
             confirmLabel = "Delete",
             confirmButtonColor = colors.coralBright,
             onDismiss = { pendingDeleteTransfer = null },

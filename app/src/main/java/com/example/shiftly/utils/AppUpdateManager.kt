@@ -126,8 +126,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.19.2",
+            versionName = "4.19.8",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed hint text from the Add to wallets bottom sheet",
+                "Removed section labels across screens and bottom sheets",
+                "Made confirmation prompts shorter and simpler across the app"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.19.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Used the Quick Add expense sheet for editing expenses across Expenses and Activity",
                 "Moved the detected PH holiday indicator directly below the shift sheet header label",
@@ -140,7 +149,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.18.3",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Removed hint text across Repeat shifts, Deposit payday, Edit card, Active loans, Recurring bills, Work shift, Expense categories, Default meal break, and Send feedback",
                 "Removed the pay comparison card below the calendar on the Work shift screen",

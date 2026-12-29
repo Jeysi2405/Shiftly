@@ -933,18 +933,6 @@ fun SettingsCustomCategoriesSheet(
                 ) {
                     // 1. Add new category section
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "Add category",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            ),
-                            color = colors.textSecondary,
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .semantics { heading() }
-                        )
                         Surface(
                             shape = ShiftlyShapes.Card,
                             color = colors.card,
@@ -1045,36 +1033,6 @@ fun SettingsCustomCategoriesSheet(
 
                     // 2. Custom categories section
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Custom categories",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                            if (customCategories.isNotEmpty()) {
-                                Text(
-                                    text = "${customCategories.size}",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 12.sp
-                                    ).tabular(),
-                                    color = colors.textMuted
-                                )
-                            }
-                        }
-
                         Surface(
                             shape = ShiftlyShapes.Card,
                             color = colors.card,
@@ -1243,24 +1201,14 @@ fun SettingsCustomCategoriesSheet(
 
                     // 3. Built-in categories section
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Built-in categories",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                            if (hiddenDefaultCategories.isNotEmpty()) {
+                        if (hiddenDefaultCategories.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
                                     text = "Show all",
                                     style = MaterialTheme.typography.labelMedium.copy(

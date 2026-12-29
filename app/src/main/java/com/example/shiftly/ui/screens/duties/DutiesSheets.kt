@@ -764,8 +764,8 @@ fun ScheduledTimePickerBottomSheet(
 
     pendingDeletePreset?.let { presetToDelete ->
         ShiftlyDeleteConfirmDialog(
-            title = "Delete scheduled time?",
-            message = "Delete \"${ShiftlyFormatters.sanitizePresetLabel(presetToDelete.label)}\"?",
+            title = "Delete time?",
+            message = "Remove \"${ShiftlyFormatters.sanitizePresetLabel(presetToDelete.label)}\"?",
             confirmLabel = "Delete",
             confirmButtonColor = colors.coralBright,
             onDismiss = { pendingDeletePreset = null },
@@ -1554,19 +1554,8 @@ fun PaydayDepositComparisonBottomSheet(
                 }
             }
 
-            // Wallet destination selector with bank logo & projected balance
+            // Wallet destination selector with bank logo
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Deposit to",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
-                    ),
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-
                 val matchedBrand = remember(selectedWalletLabel) {
                     BankBrandCatalog.match(selectedWalletLabel)
                 }

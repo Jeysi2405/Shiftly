@@ -254,7 +254,7 @@ fun SplitBillScreen(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "\"${billToDelete.title}\" also logged an expense. Delete both or keep the expense?",
+                                    text = "\"${billToDelete.title}\" has a linked expense.",
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontSize = 14.sp
@@ -357,7 +357,7 @@ fun SplitBillScreen(
         } else {
             ShiftlyDeleteConfirmDialog(
                 title = "Delete split bill?",
-                message = "Delete \"${billToDelete.title}\"?",
+                message = "Remove \"${billToDelete.title}\"?",
                 onDismiss = { pendingDeleteBill = null },
                 onConfirm = {
                     haptics.lightTick()

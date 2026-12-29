@@ -270,15 +270,17 @@ private fun ShiftlyFlatConfirmPrompt(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.semantics { heading() }
                         )
-                        Text(
-                            text = message,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp
-                            ),
-                            color = colors.textSecondary
-                        )
+                        if (message.isNotBlank()) {
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontSize = 14.sp,
+                                    lineHeight = 20.sp
+                                ),
+                                color = colors.textSecondary
+                            )
+                        }
                     }
 
                     Box(

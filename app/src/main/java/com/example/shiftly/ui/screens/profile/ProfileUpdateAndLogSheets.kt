@@ -1374,9 +1374,9 @@ fun RestoreBackupConfirmSheet(
 ) {
     com.example.shiftly.ui.components.ShiftlyConfirmDialog(
         title = "Restore backup?",
-        message = "Restores shifts, expenses, receipts, loans, wallets, cards, and settings from a .zip or .json backup. Card numbers and CVVs are never exported.",
+        message = "Import data from a backup file?",
         noLabel = "Cancel",
-        yesLabel = "Choose file",
+        yesLabel = "Restore",
         isDestructive = false,
         onDismiss = onDismiss,
         onConfirm = onConfirm

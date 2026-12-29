@@ -174,7 +174,6 @@ internal fun NewAccountChoiceSheet(
                 AddWalletChoiceRow(
                     icon = PhosphorIcons.CreditCard,
                     title = "Bank card",
-                    subtitle = "Debit, credit, or e-wallet card",
                     onClick = {
                         haptics.lightTick()
                         onAddCard()
@@ -192,7 +191,6 @@ internal fun NewAccountChoiceSheet(
                 AddWalletChoiceRow(
                     icon = PhosphorIcons.AccountBalanceWallet,
                     title = "New wallet",
-                    subtitle = "Savings, e-wallet, or allowance",
                     onClick = {
                         haptics.lightTick()
                         onAddWallet()
@@ -211,7 +209,6 @@ internal fun NewAccountChoiceSheet(
                     AddWalletChoiceRow(
                         icon = PhosphorIcons.Payments,
                         title = "Cash on hand",
-                        subtitle = cashInHandBalanceLabel ?: "Update cash balance",
                         onClick = {
                             haptics.lightTick()
                             onOpenCashInHand()
@@ -227,14 +224,14 @@ internal fun NewAccountChoiceSheet(
 private fun AddWalletChoiceRow(
     icon: ImageVector,
     title: String,
-    subtitle: String,
+    subtitle: String = "",
     onClick: () -> Unit
 ) {
     val colors = ShiftlyColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 66.dp)
+            .defaultMinSize(minHeight = 56.dp)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -261,16 +258,18 @@ private fun AddWalletChoiceRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontSize = 12.sp
-                ).tabular(),
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 12.sp
+                    ).tabular(),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         Icon(
             imageVector = PhosphorIcons.ChevronRight,

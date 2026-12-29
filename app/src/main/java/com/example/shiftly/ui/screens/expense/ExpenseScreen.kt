@@ -218,7 +218,7 @@ fun ExpenseScreen(
     pendingDeleteExpense?.let { expenseToDelete ->
         ShiftlyDeleteConfirmDialog(
             title = "Delete expense?",
-            message = "Delete \"${expenseToDelete.title}\"?",
+            message = "Remove \"${expenseToDelete.title}\"?",
             confirmLabel = "Delete",
             onDismiss = { pendingDeleteExpense = null },
             onConfirm = {

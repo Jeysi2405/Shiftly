@@ -164,22 +164,6 @@ fun BulkLogShiftsBottomSheet(
 
         // Schedule row (Last shift / Saved presets / Custom)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Shift time",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textSecondary
-                )
-            }
-
             val allTimeOptions = remember(availablePresets, startHour, startMinute, endHour, endMinute, compactTimeRange) {
                 buildList {
                     availablePresets.forEach { add(it as ShiftTimePreset?) }

@@ -1000,9 +1000,9 @@ fun ActiveLoansScreen(
 
     loanToDelete?.let { entry ->
         ShiftlyDeleteConfirmDialog(
-            title = "Delete loan contract?",
-            message = "This will delete ${entry.loan.gadgetName} and all payment history.",
-            confirmLabel = "Delete loan",
+            title = "Delete loan?",
+            message = "Remove ${entry.loan.gadgetName}?",
+            confirmLabel = "Delete",
             confirmButtonColor = colors.coralBright,
             onConfirm = {
                 scope.launch {

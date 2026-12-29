@@ -336,7 +336,7 @@ fun RecentActivityScreen(
         }
         ShiftlyDeleteConfirmDialog(
             title = "Delete ${itemTypeLabel.lowercase()}?",
-            message = "Delete \"${itemToDelete.title}\" ($deleteAmountText)?",
+            message = "Remove \"${itemToDelete.title}\"?",
             onDismiss = { pendingDeleteItem = null },
             onConfirm = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)

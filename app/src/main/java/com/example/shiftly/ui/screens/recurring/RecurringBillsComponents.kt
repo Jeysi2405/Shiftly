@@ -617,16 +617,6 @@ fun AddEditRecurringBillSheet(
 
                 // 2. Full-width Due day grid
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Due day",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(horizontal = 2.dp)
-                    )
                     val dueDayCells: List<Int?> = remember { QUICK_DUE_DAYS.map { it as Int? } + listOf(null) }
                     dueDayCells.chunked(3).forEach { rowDays ->
                         Row(
@@ -666,16 +656,6 @@ fun AddEditRecurringBillSheet(
 
                 // 3. Full-width Category grid
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Category",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(horizontal = 2.dp)
-                    )
                     availableCategories.chunked(3).forEach { rowCats ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -700,16 +680,6 @@ fun AddEditRecurringBillSheet(
 
                 // 4. Unified Note input field
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Note",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(horizontal = 2.dp)
-                    )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

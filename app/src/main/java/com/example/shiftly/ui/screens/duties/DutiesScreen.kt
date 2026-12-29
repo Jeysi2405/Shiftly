@@ -187,10 +187,10 @@ fun DutiesScreen(
         val walletName = WalletBalanceCalculator.displayWalletLabel(transfer.toWallet)
         val formattedAmt = formatHomeCurrency(state.currencySymbol, transfer.amount)
         com.example.shiftly.ui.components.ShiftlyConfirmDialog(
-            title = "Undo payday deposit?",
-            message = "Removes $formattedAmt from $walletName so you can deposit this cutoff to another wallet.",
-            noLabel = "Keep",
-            yesLabel = "Undo deposit",
+            title = "Undo deposit?",
+            message = "Remove $formattedAmt from $walletName?",
+            noLabel = "Cancel",
+            yesLabel = "Undo",
             isDestructive = true,
             onDismiss = { pendingUndoDeposit = null },
             onConfirm = {
@@ -387,7 +387,7 @@ fun DutiesScreen(
         val formattedDate = LocalDate.ofEpochDay(shiftToDelete.dateEpochDay).format(deleteFormatter)
         ShiftlyDeleteConfirmDialog(
             title = "Delete shift?",
-            message = "Delete shift on $formattedDate?",
+            message = "Remove shift on $formattedDate?",
             confirmLabel = "Delete",
             confirmButtonColor = ShiftlyColors.current.coralBright,
             onDismiss = { pendingDeleteShift = null },

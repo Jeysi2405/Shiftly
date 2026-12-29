@@ -687,7 +687,7 @@ fun LoanDetailScreen(
     paymentToDelete?.let { payment ->
         ShiftlyDeleteConfirmDialog(
             title = "Delete payment?",
-            message = "Delete this payment record?",
+            message = "Remove this payment?",
             confirmLabel = "Delete",
             confirmButtonColor = colors.coralBright,
             onConfirm = {
@@ -712,9 +712,9 @@ fun LoanDetailScreen(
 
     loanToDelete?.let { targetLoan ->
         ShiftlyDeleteConfirmDialog(
-            title = "Delete loan contract?",
-            message = "This will delete ${targetLoan.gadgetName} and all payment history.",
-            confirmLabel = "Delete loan",
+            title = "Delete loan?",
+            message = "Remove ${targetLoan.gadgetName}?",
+            confirmLabel = "Delete",
             confirmButtonColor = colors.coralBright,
             onConfirm = {
                 scope.launch {

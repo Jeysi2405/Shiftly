@@ -844,7 +844,7 @@ fun UtangScreen(
     pendingDeleteEntry?.let { entry ->
         ShiftlyDeleteConfirmDialog(
             title = "Delete IOU?",
-            message = "Remove ${entry.personName} from your IOU list?",
+            message = "Remove ${entry.personName}?",
             confirmLabel = "Delete",
             onDismiss = { pendingDeleteEntry = null },
             onConfirm = {
@@ -1393,16 +1393,6 @@ private fun AddEditIouSheet(
 
                 // Due date options filling the bottom sheet
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Due date",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(horizontal = 2.dp)
-                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
