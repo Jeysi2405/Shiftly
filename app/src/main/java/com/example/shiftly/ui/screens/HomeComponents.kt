@@ -155,7 +155,7 @@ internal val SmokedSheetTopShape = ShiftlyShapes.Sheet
 internal const val HEADS_UP_AUTO_DISMISS_MS = 4_200L
 
 /**
- * Clean, flat Home card surface with a uniform thin outline and zero drop shadow.
+ * Clean, flat borderless Home card surface with light-mode drop shadow.
  */
 @Composable
 internal fun Modifier.homeFlatSurface(
@@ -166,7 +166,6 @@ internal fun Modifier.homeFlatSurface(
         .shiftlyLightCardElevation(shape = shape)
         .clip(shape)
         .background(backgroundColor, shape)
-        .shiftlyCardDepthOutline(shape = shape, variant = ShiftlyOutlineVariant.CARD)
 }
 
 /**
@@ -1011,9 +1010,7 @@ private fun HomeMiniShiftCalendar(
                                         .then(
                                             when {
                                                 isLogged -> Modifier.background(colors.azurePrimary, CircleShape)
-                                                isToday -> Modifier
-                                                    .background(colors.inputSurface, CircleShape)
-                                                    .border(1.dp, colors.azureAccent, CircleShape)
+                                                isToday -> Modifier.background(colors.azureAccent.copy(alpha = 0.16f), CircleShape)
                                                 else -> Modifier
                                             }
                                         ),

@@ -1290,7 +1290,7 @@ fun FloatingPillBottomBar(
     ShiftlyFrostedGlassSurface(
         backdropState = backdropState,
         frostProgress = 1f,
-        showTopHairline = true,
+        showTopHairline = false,
         showBottomHairline = false,
         modifier = modifier.fillMaxWidth()
     ) {

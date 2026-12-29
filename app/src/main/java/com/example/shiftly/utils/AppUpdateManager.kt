@@ -126,8 +126,16 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.12.3",
+            versionName = "4.12.5",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed the top outline from the bottom navigation bar",
+                "Removed outlines from cards and the calendar today ring on the Home screen"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.12.3",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Changed the Home Pay card calendar day indicator to a circle",
                 "Removed section labels across Quick Add",
@@ -137,7 +145,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.12.2",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Improved scrolling smoothness by moving frosted glass top-bar animations into the GPU draw phase and caching blur effects",
                 "Eliminated redundant scroll-frame recompositions on Home and Tools cards and removed unused timeline recomputation in Home state updates",

@@ -741,12 +741,6 @@ private fun FlippableBankCard(
     )
     val showBack = rotation > 90f
 
-    val cardOutlineColor = if (style.useDarkText()) {
-        Color(0xFF0E1015).copy(alpha = 0.14f)
-    } else {
-        Color.White.copy(alpha = 0.15f)
-    }
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -757,7 +751,6 @@ private fun FlippableBankCard(
             }
             .clip(BankCardShape)
             .background(brush = style.resolvedBrush())
-            .border(width = 1.dp, color = cardOutlineColor, shape = BankCardShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
