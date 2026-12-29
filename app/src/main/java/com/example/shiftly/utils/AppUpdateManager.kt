@@ -6,6 +6,7 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.example.shiftly.BuildConfig
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -78,14 +79,15 @@ object AppUpdateManager {
     private const val ACCEPT_GITHUB_API = "application/vnd.github+json"
     private const val ACCEPT_BINARY = "*/*"
 
-    private const val HEAD_CONNECT_TIMEOUT_MS = 6_000
-    private const val HEAD_READ_TIMEOUT_MS = 6_000
-    private const val METADATA_CONNECT_TIMEOUT_MS = 7_000
-    private const val METADATA_READ_TIMEOUT_MS = 8_000
-    private const val CONNECT_TIMEOUT_MS = 10_000
+    private const val HEAD_CONNECT_TIMEOUT_MS = 4_000
+    private const val HEAD_READ_TIMEOUT_MS = 4_000
+    private const val METADATA_CONNECT_TIMEOUT_MS = 5_000
+    private const val METADATA_READ_TIMEOUT_MS = 6_000
+    private const val CONNECT_TIMEOUT_MS = 8_000
     private const val READ_TIMEOUT_MS = 10_000
-    private const val BUFFER_SIZE = 64 * 1024
-    private const val PARALLEL_STREAM_COUNT = 4
+    private const val BUFFER_SIZE = 128 * 1024
+    private const val PARALLEL_STREAM_COUNT = 6
+    private const val PROGRESS_EMIT_INTERVAL_MS = 100L
     private const val UPDATE_APK_FILE_NAME = "ShiftPay-update.apk"
 
     private val DISPLAY_DATE_FORMATTER: DateTimeFormatter =
@@ -94,6 +96,19 @@ object AppUpdateManager {
     private val TAG_FROM_URL_REGEX = Regex("/releases/tag/([^\"'/?#\\s]+)")
     private val APK_HREF_REGEX = Regex("href=\"([^\"]*\\.apk)\"", RegexOption.IGNORE_CASE)
     private val DATETIME_ATTR_REGEX = Regex("datetime=\"([^\"]+)\"")
+    private val SECTION_TAG_REGEX = Regex("<section\\b", RegexOption.IGNORE_CASE)
+    private val MARKDOWN_BODY_REGEX = Regex("<div[^>]*class=\"[^\"]*markdown-body[^\"]*\"[^>]*>", RegexOption.IGNORE_CASE)
+    private val DIV_TAG_REGEX = Regex("<(/?)div\\b[^>]*>", RegexOption.IGNORE_CASE)
+    private val LI_OPEN_REGEX = Regex("<li[^>]*>", RegexOption.IGNORE_CASE)
+    private val LI_CLOSE_REGEX = Regex("</li>", RegexOption.IGNORE_CASE)
+    private val BR_TAG_REGEX = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
+    private val BLOCK_CLOSE_REGEX = Regex("</p>|</div>|</h[1-6]>", RegexOption.IGNORE_CASE)
+    private val HTML_TAG_REGEX = Regex("<[^>]+>")
+    private val MD_LINK_REGEX = Regex("\\[([^\\]]+)]\\([^)]+\\)")
+    private val ESCAPED_PUNCT_REGEX = Regex("\\\\([`*_~+\\-()\\[\\]{}#!.])")
+    private val BULLET_PREFIX_REGEX = Regex("^[\\-*+•>\\s]+")
+    private val NUMBERED_PREFIX_REGEX = Regex("^\\d+[.)]\\s+")
+    private val WHITESPACE_REGEX = Regex("\\s+")
 
     private val IGNORED_SECTION_HEADERS = setOf(
         "what's changed",
@@ -111,8 +126,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.12.1",
+            versionName = "4.12.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Improved scrolling smoothness by moving frosted glass top-bar animations into the GPU draw phase and caching blur effects",
+                "Eliminated redundant scroll-frame recompositions on Home and Tools cards and removed unused timeline recomputation in Home state updates",
+                "Made tab switching, screen transitions, and bottom sheets faster and snappier across the app",
+                "Sped up in-app update checking and APK downloads with single-pass redirect probing, 6 parallel streams, larger buffers, and a smart silent-check cooldown"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.12.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Combined Repeat and Log Shift into one shadowed frosted floating bottom bar on the Work Shift screen",
                 "Added soft light-mode shadows around cards and sections across the app",
@@ -124,7 +149,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.11.3",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Moved all Tools + add buttons into borderless frosted-glass floating bottom bars positioned higher for easier one-hand reach",
                 "Updated Expenses so logging a new expense uses the Quick Add expense sheet with the Save expense button pinned above the keyboard",
@@ -1348,7 +1373,7 @@ object AppUpdateManager {
             connectTimeoutMs = METADATA_CONNECT_TIMEOUT_MS,
             readTimeoutMs = METADATA_READ_TIMEOUT_MS
         )
-        val sectionStarts = Regex("<section\\b", RegexOption.IGNORE_CASE)
+        val sectionStarts = SECTION_TAG_REGEX
             .findAll(html)
             .map { it.range.first }
             .toList()
@@ -1426,13 +1451,11 @@ object AppUpdateManager {
 
     private fun extractFirstMarkdownBodyHtml(html: String): String {
         if (html.isBlank()) return ""
-        val markerRegex = Regex("<div[^>]*class=\"[^\"]*markdown-body[^\"]*\"[^>]*>", RegexOption.IGNORE_CASE)
-        val startMatch = markerRegex.find(html) ?: return ""
+        val startMatch = MARKDOWN_BODY_REGEX.find(html) ?: return ""
         val contentStart = startMatch.range.last + 1
 
-        val divTagRegex = Regex("<(/?)div\\b[^>]*>", RegexOption.IGNORE_CASE)
         var depth = 1
-        for (match in divTagRegex.findAll(html, startIndex = contentStart)) {
+        for (match in DIV_TAG_REGEX.findAll(html, startIndex = contentStart)) {
             val isClosing = match.groupValues[1] == "/"
             if (isClosing) {
                 depth--
@@ -1449,11 +1472,11 @@ object AppUpdateManager {
     private fun htmlToPlainLines(htmlFragment: String): String {
         if (htmlFragment.isBlank()) return ""
         val withNewlines = htmlFragment
-            .replace(Regex("<li[^>]*>", RegexOption.IGNORE_CASE), "\n- ")
-            .replace(Regex("</li>", RegexOption.IGNORE_CASE), "\n")
-            .replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
-            .replace(Regex("</p>|</div>|</h[1-6]>", RegexOption.IGNORE_CASE), "\n")
-            .replace(Regex("<[^>]+>"), " ")
+            .replace(LI_OPEN_REGEX, "\n- ")
+            .replace(LI_CLOSE_REGEX, "\n")
+            .replace(BR_TAG_REGEX, "\n")
+            .replace(BLOCK_CLOSE_REGEX, "\n")
+            .replace(HTML_TAG_REGEX, " ")
 
         return decodeHtmlEntities(withNewlines)
     }
@@ -1514,7 +1537,7 @@ object AppUpdateManager {
             .replace("\u00E2\u20AC\u201D", ", ")
             .replace("\u00E2\u20AC\u201C", "-")
 
-        val withoutMarkdownLinks = withoutBomAndMojibake.replace(Regex("\\[([^\\]]+)]\\([^)]+\\)"), "$1")
+        val withoutMarkdownLinks = withoutBomAndMojibake.replace(MD_LINK_REGEX, "$1")
         val withoutDashes = withoutMarkdownLinks
             .replace(" \u2014 ", ", ")
             .replace(" \u2013 ", ", ")
@@ -1533,15 +1556,15 @@ object AppUpdateManager {
         }
 
         val cleaned = noEmojis.toString()
-            .replace(Regex("\\\\([`*_~+\\-()\\[\\]{}#!.])"), "$1")
+            .replace(ESCAPED_PUNCT_REGEX, "$1")
             .replace("\\", "")
             .replace("#", "")
             .replace("**", "")
             .replace("__", "")
             .replace("`", "")
-            .replace(Regex("^[\\-*+•>\\s]+"), "")
-            .replace(Regex("^\\d+[.)]\\s+"), "")
-            .replace(Regex("\\s+"), " ")
+            .replace(BULLET_PREFIX_REGEX, "")
+            .replace(NUMBERED_PREFIX_REGEX, "")
+            .replace(WHITESPACE_REGEX, " ")
             .trim()
             .trimEnd(':')
             .trim()
@@ -1660,20 +1683,37 @@ object AppUpdateManager {
         }
     }
 
-    private fun resolveFinalUrl(initialUrl: String, accept: String = ACCEPT_BINARY): String {
+    private data class ProbedDownloadTarget(
+        val finalUrl: String,
+        val contentLength: Long,
+        val supportsRanges: Boolean
+    )
+
+    private fun resolveFinalUrlAndProbe(
+        initialUrl: String,
+        expectedSizeBytes: Long,
+        accept: String = ACCEPT_BINARY
+    ): ProbedDownloadTarget {
         var currentUrl = initialUrl
         var redirectCount = 0
+        var acceptRanges: String? = null
+        var probedLength = expectedSizeBytes
+        var lastCode = -1
+
         while (redirectCount < 5) {
             var conn: HttpURLConnection? = null
             try {
                 conn = openShiftlyConnection(
                     urlString = currentUrl,
-                    method = "GET",
+                    method = "HEAD",
                     accept = accept,
-                    followRedirects = false
+                    followRedirects = false,
+                    connectTimeoutMs = HEAD_CONNECT_TIMEOUT_MS,
+                    readTimeoutMs = HEAD_READ_TIMEOUT_MS
                 )
                 val code = conn.responseCode
-                if (code in listOf(301, 302, 303, 307, 308)) {
+                lastCode = code
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                     val loc = conn.getHeaderField("Location")
                     if (!loc.isNullOrBlank()) {
                         currentUrl = URL(URL(currentUrl), loc).toString()
@@ -1681,12 +1721,27 @@ object AppUpdateManager {
                         continue
                     }
                 }
+                acceptRanges = conn.getHeaderField("Accept-Ranges")
+                val headerLength = conn.getHeaderField("Content-Length")?.toLongOrNull()
+                if (headerLength != null && headerLength > 0L) {
+                    probedLength = headerLength
+                }
+                break
+            } catch (_: IOException) {
                 break
             } finally {
                 conn?.disconnect()
             }
         }
-        return currentUrl
+
+        val totalSize = if (probedLength > 0L) probedLength else expectedSizeBytes
+        val supportsRanges = (acceptRanges.equals("bytes", ignoreCase = true) || lastCode == 206) &&
+            totalSize > 524_288L
+        return ProbedDownloadTarget(
+            finalUrl = currentUrl,
+            contentLength = totalSize,
+            supportsRanges = supportsRanges
+        )
     }
 
     fun downloadApk(
@@ -1699,34 +1754,14 @@ object AppUpdateManager {
         val apkFile = File(updatesDir, UPDATE_APK_FILE_NAME)
 
         try {
-            val finalUrl = resolveFinalUrl(downloadUrl, accept = ACCEPT_BINARY)
-
-            var acceptRanges: String? = null
-            var probedContentLength = expectedSizeBytes
-            var probeCode = -1
-
-            runCatching {
-                var probeConn: HttpURLConnection? = null
-                try {
-                    probeConn = openShiftlyConnection(
-                        urlString = finalUrl,
-                        method = "HEAD",
-                        accept = ACCEPT_BINARY
-                    )
-                    probeCode = probeConn.responseCode
-                    acceptRanges = probeConn.getHeaderField("Accept-Ranges")
-                    val headerLength = probeConn.getHeaderField("Content-Length")?.toLongOrNull()
-                    if (headerLength != null && headerLength > 0L) {
-                        probedContentLength = headerLength
-                    }
-                } finally {
-                    probeConn?.disconnect()
-                }
-            }
-
-            val totalSize = if (probedContentLength > 0L) probedContentLength else expectedSizeBytes
-            val supportsRanges = (acceptRanges.equals("bytes", ignoreCase = true) || probeCode == 206) &&
-                totalSize > 1_048_576L
+            val probed = resolveFinalUrlAndProbe(
+                initialUrl = downloadUrl,
+                expectedSizeBytes = expectedSizeBytes,
+                accept = ACCEPT_BINARY
+            )
+            val finalUrl = probed.finalUrl
+            val totalSize = probed.contentLength
+            val supportsRanges = probed.supportsRanges
 
             val downloadedBytesCounter = AtomicLong(0L)
             var completedParallel = false
@@ -1862,7 +1897,7 @@ object AppUpdateManager {
 
                 lastEmittedTime = now
                 lastEmittedBytes = currentDownloaded
-                delay(200)
+                delay(PROGRESS_EMIT_INTERVAL_MS)
             }
 
             chunkJobs.awaitAll()
@@ -1892,7 +1927,7 @@ object AppUpdateManager {
             var lastEmittedBytes = 0L
 
             conn.inputStream.use { input ->
-                FileOutputStream(apkFile).use { output ->
+                BufferedOutputStream(FileOutputStream(apkFile), BUFFER_SIZE).use { output ->
                     val buffer = ByteArray(BUFFER_SIZE)
                     var bytesRead: Int
                     while (input.read(buffer).also { bytesRead = it } != -1) {
@@ -1904,7 +1939,7 @@ object AppUpdateManager {
                             .let { if (resolvedTotal > 0L) it.coerceAtMost(resolvedTotal) else it }
 
                         val now = System.currentTimeMillis()
-                        if (now - lastEmittedTime >= 200L) {
+                        if (now - lastEmittedTime >= PROGRESS_EMIT_INTERVAL_MS) {
                             val timeDiff = (now - lastEmittedTime).coerceAtLeast(1L)
                             val bytesDiff = (currentDownloaded - lastEmittedBytes).coerceAtLeast(0L)
                             val speed = (bytesDiff * 1000L) / timeDiff

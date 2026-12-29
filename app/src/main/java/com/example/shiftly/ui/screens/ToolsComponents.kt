@@ -79,14 +79,14 @@ internal fun ToolGroupRow(
 ) {
     val colors = ShiftlyColors.current
     val subtitle = if (isActive) secondaryText else emptyHint
-    var rowBounds by remember { mutableStateOf<Rect?>(null) }
+    val rowBoundsRef = remember { arrayOfNulls<Rect>(1) }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 62.dp)
-            .onGloballyPositioned { rowBounds = it.boundsInRoot() }
+            .onGloballyPositioned { rowBoundsRef[0] = it.boundsInRoot() }
             .shiftlyPressClickable {
-                val b = rowBounds
+                val b = rowBoundsRef[0]
                 if (b != null && onClickWithBounds != null) {
                     onClickWithBounds(b)
                 } else {

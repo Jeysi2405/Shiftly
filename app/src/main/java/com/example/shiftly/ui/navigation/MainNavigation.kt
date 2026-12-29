@@ -710,7 +710,7 @@ private fun MainDashboardShell(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .onSizeChanged { rootViewportSize = it }
+                    .onSizeChanged { if (rootViewportSize != it) rootViewportSize = it }
                     .shiftlyFrostedBackdropSource(navBackdropState, enabled = !isSubScreen)
             ) {
                     val reduceMotionNav = rememberReduceMotionEnabled()
@@ -1081,15 +1081,21 @@ private fun MainDashboardShell(
                     backdropState = navBackdropState,
                     isFabActive = isQuickActionSheetOpen,
                     onItemBoundsChanged = { screen, bounds ->
-                        when (screen) {
-                            Screen.Home -> homeNavBounds = bounds
-                            Screen.Tools -> toolsNavBounds = bounds
-                            Screen.RecentActivity -> activityNavBounds = bounds
-                            Screen.Profile -> settingsNavBounds = bounds
-                            else -> Unit
+                        if (showSpotlightTutorial) {
+                            when (screen) {
+                                Screen.Home -> if (homeNavBounds != bounds) homeNavBounds = bounds
+                                Screen.Tools -> if (toolsNavBounds != bounds) toolsNavBounds = bounds
+                                Screen.RecentActivity -> if (activityNavBounds != bounds) activityNavBounds = bounds
+                                Screen.Profile -> if (settingsNavBounds != bounds) settingsNavBounds = bounds
+                                else -> Unit
+                            }
                         }
                     },
-                    onFabBoundsChanged = { fabNavBounds = it },
+                    onFabBoundsChanged = { bounds ->
+                        if (showSpotlightTutorial && fabNavBounds != bounds) {
+                            fabNavBounds = bounds
+                        }
+                    },
                     onFabClick = onFabClick
                 )
             }

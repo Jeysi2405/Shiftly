@@ -287,6 +287,7 @@ class ProfileViewModel(
     private var viewLogJob: Job? = null
     private var csvPreviewJob: Job? = null
     private var lastAvailableUpdate: UpdateState.Available? = null
+    private var lastSilentUpdateCheckAtMillis: Long = 0L
 
     fun openCsvPreview(kind: CsvExportKind) {
         csvPreviewJob?.cancel()
@@ -316,13 +317,24 @@ class ProfileViewModel(
         val currentState = _updateState.value
         if (currentState is UpdateState.Downloading) return
         if (silent && (currentState is UpdateState.ReadyToInstall || currentState is UpdateState.Checking)) return
+        val nowMillis = System.currentTimeMillis()
+        if (silent &&
+            currentState !is UpdateState.Idle &&
+            currentState !is UpdateState.Error &&
+            nowMillis - lastSilentUpdateCheckAtMillis < 120_000L
+        ) {
+            return
+        }
+        if (silent) {
+            lastSilentUpdateCheckAtMillis = nowMillis
+        }
         updateCheckJob?.cancel()
         updateCheckJob = viewModelScope.launch {
             if (!silent || currentState is UpdateState.Idle) {
                 _updateState.value = UpdateState.Checking
             }
             val result = withContext(Dispatchers.IO) {
-                withTimeoutOrNull(18_000L) {
+                withTimeoutOrNull(14_000L) {
                     AppUpdateManager.checkForUpdate(currentVersion)
                 }
             }

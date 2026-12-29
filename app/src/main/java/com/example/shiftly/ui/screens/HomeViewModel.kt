@@ -41,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -201,9 +202,8 @@ class HomeViewModel(
 
     private class CachedHomeFormatters(
         val locale: Locale,
-        val timeFormatter: DateTimeFormatter,
-        val paymentTimeFormatter: DateTimeFormatter,
-        val monthDayFormatter: DateTimeFormatter
+        val monthDayFormatter: DateTimeFormatter,
+        val monthYearFormatter: DateTimeFormatter
     )
 
     @Volatile
@@ -214,9 +214,8 @@ class HomeViewModel(
         if (existing != null && existing.locale == locale) return existing
         return CachedHomeFormatters(
             locale = locale,
-            timeFormatter = DateTimeFormatter.ofPattern("h:mm a", locale),
-            paymentTimeFormatter = DateTimeFormatter.ofPattern("hh:mm a", locale),
-            monthDayFormatter = DateTimeFormatter.ofPattern("MMM d", locale)
+            monthDayFormatter = DateTimeFormatter.ofPattern("MMM d", locale),
+            monthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
         ).also { cachedFormatters = it }
     }
 
@@ -312,10 +311,8 @@ class HomeViewModel(
         )
 
         val formatters = formattersFor(Locale.getDefault())
-        val timeFormatter = formatters.timeFormatter
-        val paymentTimeFormatter = formatters.paymentTimeFormatter
         val monthDayFormatter = formatters.monthDayFormatter
-        val cashFlowMonthLabel = today.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
+        val cashFlowMonthLabel = today.format(formatters.monthYearFormatter)
 
         val activeLoans = installmentLoans.toHomeActiveLoanItems(today, monthDayFormatter)
 
@@ -345,66 +342,6 @@ class HomeViewModel(
             }
             .minByOrNull { it.first }
             ?.second
-
-        val shiftItems = shifts.map { shift ->
-            val startStr = Instant.ofEpochMilli(shift.timeInMillis).atZone(zone).toLocalTime().format(timeFormatter)
-            val endStr = Instant.ofEpochMilli(shift.timeOutMillis).atZone(zone).toLocalTime().format(timeFormatter)
-            val dateLabel = LocalDate.ofEpochDay(shift.dateEpochDay).format(monthDayFormatter)
-            val hrs = shift.durationMinutes / 60
-            val mins = shift.durationMinutes % 60
-            val dur = if (hrs > 0 && mins > 0) "${hrs}h ${mins}m" else if (hrs > 0) "${hrs}h" else "${mins}m"
-            val dayTypeLabel = runCatching { DayType.valueOf(shift.dayType).shortLabel }
-                .getOrNull()
-                ?.takeIf { it.isNotBlank() }
-                ?: "Regular"
-            TimelineActivityItem.ShiftActivity(
-                id = shift.id,
-                title = shift.overtimeNote.trim().ifBlank { "Duty Shift" },
-                timeRange = "$startStr to $endStr",
-                durationLabel = dur,
-                amount = shift.totalEarned,
-                epochDay = shift.dateEpochDay,
-                timestamp = shift.timeInMillis,
-                dateLabel = dateLabel,
-                dayTypeLabel = dayTypeLabel
-            )
-        }
-
-        val expenseItems = expenses.map { exp ->
-            val dateLabel = LocalDate.ofEpochDay(exp.dateEpochDay).format(monthDayFormatter)
-            TimelineActivityItem.ExpenseActivity(
-                id = exp.id,
-                title = exp.title,
-                category = exp.category,
-                timeLabel = dateLabel,
-                amount = exp.amount,
-                epochDay = exp.dateEpochDay,
-                timestamp = exp.createdAtMillis.takeIf { it > 0L } ?: (exp.dateEpochDay * 86_400_000L + exp.id)
-            )
-        }
-
-        val loanPaymentItems = installmentLoans
-            .flatMap { entry ->
-                entry.payments.map { payment ->
-                    val zoned = Instant.ofEpochMilli(payment.datePaidMillis).atZone(zone)
-                    val paidDate = zoned.toLocalDate()
-                    val dateStr = paidDate.format(monthDayFormatter)
-                    val timeStr = zoned.toLocalTime().format(paymentTimeFormatter)
-                    TimelineActivityItem.LoanPaymentActivity(
-                        id = payment.id,
-                        loanId = entry.loan.id,
-                        title = entry.loan.gadgetName,
-                        timeLabel = "$dateStr · $timeStr",
-                        amount = payment.amountPaid,
-                        epochDay = paidDate.toEpochDay(),
-                        timestamp = payment.datePaidMillis
-                    )
-                }
-            }
-            .sortedByDescending { it.timestamp }
-
-        val combinedTimeline = (shiftItems + expenseItems + loanPaymentItems)
-            .sortedWith(compareByDescending<TimelineActivityItem> { it.sortEpochDay }.thenByDescending { it.sortTimestamp })
 
         val allLoanPayments = installmentLoans.flatMap { it.payments }
         val walletSummary = WalletBalanceCalculator.compute(
@@ -455,11 +392,12 @@ class HomeViewModel(
             currentMonth = currentMonth,
             currentMonthShiftDays = currentMonthShiftDays,
             activeLoans = activeLoans,
-            timelineItems = combinedTimeline,
+            timelineItems = emptyList(),
             backupNudgeSubtitle = if (backupFreshness.needsNudge) backupFreshness.subtitle else null
         )
     }
-        .flowOn(Dispatchers.IO)
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),

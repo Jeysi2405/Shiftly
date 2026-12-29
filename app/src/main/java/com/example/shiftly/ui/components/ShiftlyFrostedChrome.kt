@@ -39,9 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -100,7 +102,10 @@ fun Modifier.shiftlyFrostedBackdropSource(
     if (!enabled) return this
     return this
         .onGloballyPositioned { coords ->
-            state.originInWindow = coords.positionInWindow()
+            val pos = coords.positionInWindow()
+            if (state.originInWindow != pos) {
+                state.originInWindow = pos
+            }
         }
         .drawWithContent {
             state.layer.record {
@@ -120,29 +125,36 @@ fun ShiftlyFrostedGlassSurface(
     backdropState: ShiftlyFrostedBackdropState?,
     modifier: Modifier = Modifier,
     frostProgress: Float = 1f,
+    frostProgressProvider: (() -> Float)? = null,
     shape: Shape = RectangleShape,
     showTopHairline: Boolean = false,
     showBottomHairline: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = ShiftlyColors.current
+    val isDark = colors.isDark
     val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val clampedFrost = frostProgress.coerceIn(0f, 1f)
-    val glassBase = if (colors.isDark) colors.sheetSurface else PureWhite
-    val tintAlpha = if (supportsBlur) {
-        if (colors.isDark) 0.56f + 0.14f * clampedFrost else 0.64f + 0.12f * clampedFrost
-    } else {
-        if (colors.isDark) 0.86f + 0.06f * clampedFrost else 0.88f + 0.06f * clampedFrost
+    val glassBase = if (isDark) colors.sheetSurface else PureWhite
+    val hairlineBase = if (isDark) Color.White else Color(0xFF1A2233)
+    val sheenBrush = remember(isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = if (isDark) 0.06f else 0.30f),
+                Color.Transparent
+            )
+        )
     }
-    val hairlineColor = (if (colors.isDark) Color.White else Color(0xFF1A2233)).copy(
-        alpha = (if (colors.isDark) 0.12f else 0.09f) * (0.35f + 0.65f * clampedFrost)
-    )
-    var surfaceOriginInWindow by remember { mutableStateOf(Offset.Zero) }
+    val surfaceOriginRef = remember { arrayOf(Offset.Zero) }
+    val blurCache = remember { object { var lastQuantizedPx = -1; var effect: BlurEffect? = null } }
+    val readFrost: () -> Float = frostProgressProvider ?: { frostProgress }
 
     Box(
         modifier = modifier
             .onGloballyPositioned { coords ->
-                surfaceOriginInWindow = coords.positionInWindow()
+                val pos = coords.positionInWindow()
+                if (surfaceOriginRef[0] != pos) {
+                    surfaceOriginRef[0] = pos
+                }
             }
             .clip(shape)
             .clipToBounds()
@@ -152,14 +164,25 @@ fun ShiftlyFrostedGlassSurface(
                 modifier = Modifier
                     .matchParentSize()
                     .graphicsLayer {
-                        val blurPx = (14.dp + 10.dp * clampedFrost).toPx()
-                        renderEffect = BlurEffect(blurPx, blurPx, TileMode.Clamp)
+                        val clamped = readFrost().coerceIn(0f, 1f)
+                        val blurPx = (14.dp + 10.dp * clamped).toPx()
+                        val quantized = (blurPx * 2f).toInt()
+                        val cached = if (blurCache.lastQuantizedPx == quantized && blurCache.effect != null) {
+                            blurCache.effect
+                        } else {
+                            BlurEffect(blurPx, blurPx, TileMode.Clamp).also {
+                                blurCache.lastQuantizedPx = quantized
+                                blurCache.effect = it
+                            }
+                        }
+                        renderEffect = cached
                     }
                     .drawWithContent {
                         val layerSize = backdropState.layer.size
                         if (layerSize.width > 0 && layerSize.height > 0) {
-                            val dx = backdropState.originInWindow.x - surfaceOriginInWindow.x
-                            val dy = backdropState.originInWindow.y - surfaceOriginInWindow.y
+                            val surfaceOrigin = surfaceOriginRef[0]
+                            val dx = backdropState.originInWindow.x - surfaceOrigin.x
+                            val dy = backdropState.originInWindow.y - surfaceOrigin.y
                             translate(left = dx, top = dy) {
                                 drawLayer(backdropState.layer)
                             }
@@ -168,40 +191,37 @@ fun ShiftlyFrostedGlassSurface(
             )
         }
 
-        // Translucent frosted tint + subtle vertical specular sheen
+        // Translucent frosted tint + subtle vertical specular sheen + hairlines in pure draw phase
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .background(glassBase.copy(alpha = tintAlpha))
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (colors.isDark) 0.06f else 0.30f),
-                            Color.Transparent
-                        )
-                    )
-                )
+                .drawBehind {
+                    val clamped = readFrost().coerceIn(0f, 1f)
+                    val tintAlpha = if (supportsBlur) {
+                        if (isDark) 0.56f + 0.14f * clamped else 0.64f + 0.12f * clamped
+                    } else {
+                        if (isDark) 0.86f + 0.06f * clamped else 0.88f + 0.06f * clamped
+                    }
+                    drawRect(color = glassBase.copy(alpha = tintAlpha))
+                    drawRect(brush = sheenBrush)
+
+                    if (showTopHairline || showBottomHairline) {
+                        val strokePx = 1.dp.toPx()
+                        val hairlineAlpha = (if (isDark) 0.12f else 0.09f) * (0.35f + 0.65f * clamped)
+                        val hairline = hairlineBase.copy(alpha = hairlineAlpha)
+                        if (showTopHairline) {
+                            drawRect(color = hairline, topLeft = Offset.Zero, size = Size(size.width, strokePx))
+                        }
+                        if (showBottomHairline) {
+                            drawRect(
+                                color = hairline,
+                                topLeft = Offset(0f, size.height - strokePx),
+                                size = Size(size.width, strokePx)
+                            )
+                        }
+                    }
+                }
         )
-
-        if (showTopHairline) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(hairlineColor)
-            )
-        }
-
-        if (showBottomHairline) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(hairlineColor)
-            )
-        }
 
         content()
     }
@@ -224,15 +244,15 @@ fun ShiftlyFrostedSubScreenTopBar(
     var backTapCount by remember { mutableIntStateOf(0) }
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val totalHeight = statusBarTop + ShiftlyFrostedSubTopBarHeight
-    val frostProgress by animateFloatAsState(
+    val frostProgressState = animateFloatAsState(
         targetValue = if (isScrolled) 1f else 0f,
-        animationSpec = tween(durationMillis = 160, easing = ShiftlyMotion.FluidEasing),
+        animationSpec = tween(durationMillis = 140, easing = ShiftlyMotion.FluidEasing),
         label = "frostedSubTopBarProgress"
     )
 
     ShiftlyFrostedGlassSurface(
         backdropState = backdropState,
-        frostProgress = frostProgress,
+        frostProgressProvider = { frostProgressState.value },
         showBottomHairline = true,
         modifier = modifier
             .fillMaxWidth()
@@ -304,15 +324,15 @@ fun ShiftlyFrostedTabScreenHeader(
     val colors = ShiftlyColors.current
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val totalHeight = statusBarTop + ShiftlyFrostedTabTopBarHeight
-    val frostProgress by animateFloatAsState(
+    val frostProgressState = animateFloatAsState(
         targetValue = if (isScrolled) 1f else 0f,
-        animationSpec = tween(durationMillis = 160, easing = ShiftlyMotion.FluidEasing),
+        animationSpec = tween(durationMillis = 140, easing = ShiftlyMotion.FluidEasing),
         label = "frostedTabTopBarProgress"
     )
 
     ShiftlyFrostedGlassSurface(
         backdropState = backdropState,
-        frostProgress = frostProgress,
+        frostProgressProvider = { frostProgressState.value },
         showBottomHairline = true,
         modifier = modifier
             .fillMaxWidth()

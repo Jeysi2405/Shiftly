@@ -545,11 +545,11 @@ fun HomeCashFlowHeroCard(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        var cashFlowBounds by remember { mutableStateOf<Rect?>(null) }
+        val cashFlowBoundsRef = remember { arrayOfNulls<Rect>(1) }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .onGloballyPositioned { cashFlowBounds = it.boundsInRoot() }
+                .onGloballyPositioned { cashFlowBoundsRef[0] = it.boundsInRoot() }
                 .homeFlatSurface(
                     shape = CashFlowHeroShape,
                     backgroundColor = colors.card
@@ -557,7 +557,7 @@ fun HomeCashFlowHeroCard(
                 .then(
                     if (onCardClickWithBounds != null) {
                         Modifier.shiftlyPressClickable(role = Role.Button) {
-                            cashFlowBounds?.let(onCardClickWithBounds)
+                            cashFlowBoundsRef[0]?.let(onCardClickWithBounds)
                         }
                     } else {
                         Modifier
@@ -741,8 +741,8 @@ fun HomePayAndLoansRow(
     }
     val payMeta = if (hasCutoffShifts) "${cutoffSummary.shiftDaysCount}d × $shortHours" else "No shifts yet"
     val topLoan = activeLoans.firstOrNull()
-    var payCardBounds by remember { mutableStateOf<Rect?>(null) }
-    var loansCardBounds by remember { mutableStateOf<Rect?>(null) }
+    val payCardBoundsRef = remember { arrayOfNulls<Rect>(1) }
+    val loansCardBoundsRef = remember { arrayOfNulls<Rect>(1) }
 
     Column(
         modifier = modifier
@@ -754,13 +754,13 @@ fun HomePayAndLoansRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .onGloballyPositioned { payCardBounds = it.boundsInRoot() }
+                .onGloballyPositioned { payCardBoundsRef[0] = it.boundsInRoot() }
                 .homeFlatSurface(
                     shape = HomeFlatCardShape,
                     backgroundColor = colors.card
                 )
                 .shiftlyPressClickable(role = Role.Button) {
-                    val b = payCardBounds
+                    val b = payCardBoundsRef[0]
                     if (b != null && onPayClickWithBounds != null) {
                         onPayClickWithBounds(b)
                     } else {
@@ -827,13 +827,13 @@ fun HomePayAndLoansRow(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onGloballyPositioned { loansCardBounds = it.boundsInRoot() }
+                    .onGloballyPositioned { loansCardBoundsRef[0] = it.boundsInRoot() }
                     .homeFlatSurface(
                         shape = HomeFlatCardShape,
                         backgroundColor = colors.card
                     )
                     .shiftlyPressClickable(role = Role.Button) {
-                        val b = loansCardBounds
+                        val b = loansCardBoundsRef[0]
                         if (b != null && onLoansClickWithBounds != null) {
                             onLoansClickWithBounds(b)
                         } else {
@@ -1060,7 +1060,7 @@ fun HomeRemindersCard(
     if (dueSoonBill == null && attentionItems.isEmpty()) return
     val colors = ShiftlyColors.current
     val dividerColor = colors.divider
-    var cardBounds by remember { mutableStateOf<Rect?>(null) }
+    val cardBoundsRef = remember { arrayOfNulls<Rect>(1) }
 
     Column(
         modifier = modifier
@@ -1071,7 +1071,7 @@ fun HomeRemindersCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .onGloballyPositioned { cardBounds = it.boundsInRoot() }
+                .onGloballyPositioned { cardBoundsRef[0] = it.boundsInRoot() }
                 .homeFlatSurface(
                     shape = HomeFlatCardShape,
                     backgroundColor = colors.card
@@ -1084,7 +1084,7 @@ fun HomeRemindersCard(
                         .fillMaxWidth()
                         .heightIn(min = 56.dp)
                         .shiftlyPressClickable(role = Role.Button) {
-                            cardBounds?.let { onCardBoundsClick?.invoke(it) }
+                            cardBoundsRef[0]?.let { onCardBoundsClick?.invoke(it) }
                             onBillClick()
                         }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -1167,7 +1167,7 @@ fun HomeRemindersCard(
                         .fillMaxWidth()
                         .heightIn(min = 56.dp)
                         .shiftlyPressClickable(role = Role.Button) {
-                            cardBounds?.let { onCardBoundsClick?.invoke(it) }
+                            cardBoundsRef[0]?.let { onCardBoundsClick?.invoke(it) }
                             item.onClick()
                         }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
