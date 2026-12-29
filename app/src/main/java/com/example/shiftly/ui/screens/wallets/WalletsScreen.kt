@@ -203,89 +203,6 @@ fun WalletsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-            // Total balance hero card with label outside top-left
-            item(key = "total_balance_card") {
-                val heroStyle = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 34.sp,
-                    letterSpacing = (-0.6).sp
-                ).tabular()
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .shiftlyCard(ShiftlyShapes.Card)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 16.dp)
-                        ) {
-                            val animatedTotalBalance = rememberAnimatedCurrencyAmount(state.totalBalance)
-                            ShiftlyPrivacyContent(hidden = state.balancesHidden) { hidden ->
-                                Text(
-                                    text = if (hidden) {
-                                        AnnotatedString(maskedText)
-                                    } else {
-                                        buildHeroCurrencyAnnotatedString(
-                                            formattedAmount = formatHomeCurrency(cleanSymbol, animatedTotalBalance),
-                                            style = heroStyle,
-                                            decimalColor = colors.textMuted
-                                        )
-                                    },
-                                    style = heroStyle,
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-
-                        if (state.accounts.size >= 2) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(dividerColor)
-                            )
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 46.dp)
-                                    .shiftlyPressClickable(role = Role.Button) {
-                                        haptics.lightTick()
-                                        showTransferSheet = true
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 11.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.SwapHoriz,
-                                    contentDescription = null,
-                                    tint = colors.azureAccent,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Transfer between wallets",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.sp
-                                    ),
-                                    color = colors.azureAccent,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
             // Accounts & wallets grouped card
             item(key = "accounts_section") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -361,48 +278,34 @@ fun WalletsScreen(
                                             "bank" in n || "bdo" in n || "bpi" in n -> PhosphorIcons.AccountBalance
                                             else -> PhosphorIcons.AccountBalanceWallet
                                         }
+                                        val badgeShape = RoundedCornerShape(10.dp)
                                         Box(
-                                            modifier = Modifier.width(38.dp),
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(badgeShape)
+                                                .background(colors.controlTrack, badgeShape),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = icon,
                                                 contentDescription = null,
                                                 tint = colors.iconNeutral,
-                                                modifier = Modifier.size(20.dp)
+                                                modifier = Modifier.size(18.dp)
                                             )
                                         }
                                     }
 
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(
-                                            text = item.displayName,
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 15.sp
-                                            ),
-                                            color = colors.textPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        val subtitle = when {
-                                            card != null && card.last4.isNotBlank() -> "×××× ${card.last4}"
-                                            card != null -> "Bank card"
-                                            item.isCashInHand -> "Cash"
-                                            else -> "Wallet"
-                                        }
-                                        Text(
-                                            text = subtitle,
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontSize = 12.sp
-                                            ).tabular(),
-                                            color = colors.textMuted,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                    Text(
+                                        text = item.displayName,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 15.sp
+                                        ),
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
 
                                 Row(
@@ -592,6 +495,26 @@ fun WalletsScreen(
             backdropState = backdropState,
             isScrolled = isScrolled,
             onBack = onBack,
+            trailing = if (state.accounts.size >= 2) {
+                {
+                    IconButton(
+                        onClick = {
+                            haptics.lightTick()
+                            showTransferSheet = true
+                        },
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.SwapHoriz,
+                            contentDescription = "Transfer between wallets",
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                }
+            } else {
+                null
+            },
             modifier = Modifier.align(Alignment.TopCenter)
         )
 

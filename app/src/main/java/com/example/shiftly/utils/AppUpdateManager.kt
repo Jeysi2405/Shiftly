@@ -126,8 +126,21 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.14.2",
+            versionName = "4.16.0",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Updated Light mode card shadows to a 50% hardness bottom-left directional shadow",
+                "Switched Activity expense icons to category icons with blue Shift, red Expense, and green Loan icon badges, and removed hint text",
+                "Removed the Total balance card and account hint text from Wallets",
+                "Increased circular FAB sizes and styled the Repeat FAB to match the + button",
+                "Removed hint text from the Default hourly rate bottom sheet",
+                "Moved the Work Shift month and year selector to the top right",
+                "Removed shift logged, day, and hours text from the Home Pay mini calendar and placed the current month and year at the top right of the Pay card"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.14.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed the summary card above the search bar on the Expenses screen",
                 "Replaced Tools floating bottom bars with circular icon-only FAB buttons (with Repeat stacked above Log Shift on Work Shift) that show labels when held",
@@ -140,7 +153,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.13.1",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Increased Light mode card and section shadows to a medium shadow",
                 "Added a Light mode shadow along the bottom navigation bar",

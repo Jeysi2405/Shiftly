@@ -1363,7 +1363,7 @@ fun ShiftCalendarCard(
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.CenterStart
+                contentAlignment = Alignment.CenterEnd
             ) {
                 Row(
                     modifier = Modifier

@@ -1591,15 +1591,6 @@ fun SettingsHourlyRateSheet(
             isTabular = true
         )
 
-        Text(
-            text = "Applied to new shifts. Existing logged shifts keep their saved rate.",
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontSize = 12.sp
-            ),
-            color = colors.textMuted
-        )
-
         ShiftlyBlueSaveButton(
             text = "Save rate",
             enabled = canSave,

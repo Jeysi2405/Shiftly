@@ -89,6 +89,7 @@ import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
 import com.example.shiftly.ui.screens.duties.ManualShiftBottomSheet
 import com.example.shiftly.ui.screens.expense.AddExpenseBottomSheet
+import com.example.shiftly.ui.screens.expense.categoryMaterialIcon
 import com.example.shiftly.ui.screens.formatHomeCurrency
 import com.example.shiftly.ui.screens.loans.LoanPaymentEditorBottomSheet
 import com.example.shiftly.ui.theme.ShiftlyColors
@@ -460,12 +461,12 @@ fun RecentActivityScreenContent(
                         if (state.totalCount == 0) {
                             RecentActivityEmptyState(
                                 title = "No activity yet",
-                                subtitle = "Shifts, expenses, and payments show up here."
+                                subtitle = ""
                             )
                         } else {
                             RecentActivityEmptyState(
                                 title = "No matching activity",
-                                subtitle = "No results for your filter.",
+                                subtitle = "",
                                 primaryActionText = "Clear filters",
                                 onPrimaryAction = onClearFilters
                             )
@@ -752,7 +753,7 @@ private fun RecentActivityRow(
     }
     val typeIcon = when (item) {
         is RecentActivityItem.Shift -> PhosphorIcons.AccessTime
-        is RecentActivityItem.Expense -> PhosphorIcons.ReceiptLong
+        is RecentActivityItem.Expense -> categoryMaterialIcon(item.category)
         is RecentActivityItem.LoanPayment -> PhosphorIcons.CreditCard
     }
     val formattedAmount = remember(currencySymbol, item.amount, item.isInflow, isZero, balancesHidden) {
@@ -809,30 +810,17 @@ private fun RecentActivityRow(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = item.metadataLine,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
 
         Row(
@@ -901,12 +889,14 @@ private fun RecentActivityEmptyState(
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                textAlign = TextAlign.Center
-            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center
+                )
+            }
             if (primaryActionText != null && onPrimaryAction != null) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

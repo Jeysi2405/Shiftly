@@ -411,9 +411,9 @@ fun ShiftlyFrostedFloatingAddBar(
                 icon = secondaryIcon,
                 hoverLabel = secondaryLabel.orEmpty(),
                 onClick = onSecondaryClick,
-                size = 50.dp,
-                iconSize = 21.dp,
-                isPrimary = false,
+                size = 58.dp,
+                iconSize = 24.dp,
+                isPrimary = true,
                 backdropState = backdropState
             )
         }
@@ -422,8 +422,8 @@ fun ShiftlyFrostedFloatingAddBar(
             icon = icon,
             hoverLabel = label,
             onClick = onClick,
-            size = 58.dp,
-            iconSize = 24.dp,
+            size = 64.dp,
+            iconSize = 28.dp,
             isPrimary = true,
             backdropState = backdropState
         )

@@ -70,15 +70,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -179,7 +188,7 @@ fun Modifier.smokedGlassSheet(
     .background(ShiftlyColors.current.sheetSurface, shape)
 
 /**
- * Medium drop shadow applied around cards and grouped sections in Light mode only.
+ * 50%-hardness bottom-left directional shadow applied around cards and sections in Light mode only.
  */
 @Composable
 fun Modifier.shiftlyLightCardElevation(
@@ -189,13 +198,44 @@ fun Modifier.shiftlyLightCardElevation(
     val colors = ShiftlyColors.current
     if (colors.isDark) return this
     val resolvedElevation = if (elevation > 0.dp) elevation else 12.dp
-    return this.shadow(
-        elevation = resolvedElevation,
-        shape = shape,
-        clip = false,
-        ambientColor = Color(0xFF1A2233).copy(alpha = 0.14f),
-        spotColor = Color(0xFF1A2233).copy(alpha = 0.22f)
-    )
+    val shadowColorArgb = Color(0xFF1A2233).copy(alpha = 0.22f).toArgb()
+    val fillColorArgb = colors.card.toArgb()
+    val frameworkPaint = remember(shadowColorArgb, fillColorArgb) {
+        Paint().asFrameworkPaint().apply {
+            isAntiAlias = true
+            color = fillColorArgb
+        }
+    }
+    return this.drawBehind {
+        val blurPx = (resolvedElevation * 0.50f).toPx().coerceAtLeast(1f)
+        val dxPx = -3.dp.toPx()
+        val dyPx = 4.dp.toPx()
+        val outline = shape.createOutline(size, layoutDirection, this)
+        frameworkPaint.setShadowLayer(blurPx, dxPx, dyPx, shadowColorArgb)
+        drawIntoCanvas { canvas ->
+            when (outline) {
+                is Outline.Rounded -> {
+                    val rr = outline.roundRect
+                    canvas.nativeCanvas.drawRoundRect(
+                        rr.left,
+                        rr.top,
+                        rr.right,
+                        rr.bottom,
+                        rr.topLeftCornerRadius.x,
+                        rr.topLeftCornerRadius.y,
+                        frameworkPaint
+                    )
+                }
+                is Outline.Rectangle -> {
+                    val r = outline.rect
+                    canvas.nativeCanvas.drawRect(r.left, r.top, r.right, r.bottom, frameworkPaint)
+                }
+                is Outline.Generic -> {
+                    canvas.nativeCanvas.drawPath(outline.path.asAndroidPath(), frameworkPaint)
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -744,12 +784,11 @@ fun HomePayAndLoansRow(
     onLoansClickWithBounds: ((Rect) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
+    val locale = LocalConfiguration.current.locales[0]
     val hasCutoffShifts = cutoffSummary.shiftDaysCount > 0 || cutoffSummary.totalEarnings > 0.004
-    val shortHours = remember(cutoffSummary.totalHours) {
-        val h = cutoffSummary.totalHours
-        if (h == h.toLong().toDouble()) "${h.toLong()}h" else String.format(Locale.US, "%.1fh", h)
+    val monthYearLabel = remember(currentMonth, locale) {
+        currentMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
     }
-    val payMeta = if (hasCutoffShifts) "${cutoffSummary.shiftDaysCount}d × $shortHours" else "No shifts yet"
     val topLoan = activeLoans.firstOrNull()
     val payCardBoundsRef = remember { arrayOfNulls<Rect>(1) }
     val loansCardBoundsRef = remember { arrayOfNulls<Rect>(1) }
@@ -805,13 +844,12 @@ fun HomePayAndLoansRow(
                     modifier = Modifier.weight(1f).padding(end = 12.dp)
                 )
                 Text(
-                    text = payMeta,
-                    style = MaterialTheme.typography.bodySmall.copy(
+                    text = monthYearLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        fontFeatureSettings = "tnum"
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp,
+                        lineHeight = 18.sp
                     ),
                     color = colors.textSecondary,
                     maxLines = 1,
@@ -922,11 +960,7 @@ private fun HomeMiniShiftCalendar(
     loggedDays: Set<Int>
 ) {
     val colors = ShiftlyColors.current
-    val locale = LocalConfiguration.current.locales[0]
     val today = remember { LocalDate.now() }
-    val monthLabel = remember(month, locale) {
-        month.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
-    }
     val daysInMonth = month.lengthOfMonth()
     // Monday = 0 ... Sunday = 6
     val startOffset = remember(month) {
@@ -940,35 +974,6 @@ private fun HomeMiniShiftCalendar(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = monthLabel,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp
-                ),
-                color = colors.textSecondary,
-                maxLines = 1
-            )
-            if (loggedDays.isNotEmpty()) {
-                Text(
-                    text = if (loggedDays.size == 1) "1 shift logged" else "${loggedDays.size} shifts logged",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp
-                    ).tabular(),
-                    color = colors.azureAccent,
-                    maxLines = 1
-                )
-            }
-        }
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
