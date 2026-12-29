@@ -1287,103 +1287,121 @@ fun FloatingPillBottomBar(
         label = "centerFabRotate"
     )
 
-    ShiftlyFrostedGlassSurface(
-        backdropState = backdropState,
-        frostProgress = 1f,
-        showTopHairline = false,
-        showBottomHairline = false,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (!colors.isDark) {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 520.dp)
-                    .height(FloatingGlassNavBarHeight)
-                    .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 10.dp)
-                    .selectableGroup(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                leftItems.forEach { screen ->
-                    val onClick = remember(screen, onSelect) { { onSelect(screen) } }
-                    BottomNavItemSlot(
-                        screen = screen,
-                        selected = isSelected(screen),
-                        onClick = onClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .onGloballyPositioned { onItemBoundsChanged(screen, it.boundsInRoot()) }
+                    .height(14.dp)
+                    .background(
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color(0xFF1A2233).copy(alpha = 0.06f),
+                                Color(0xFF1A2233).copy(alpha = 0.14f)
+                            )
+                        )
                     )
-                }
-
-                // Center solid circular Quick Add (+) button
-                Box(
+            )
+        }
+        ShiftlyFrostedGlassSurface(
+            backdropState = backdropState,
+            frostProgress = 1f,
+            showTopHairline = false,
+            showBottomHairline = false,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp)
+                        .height(FloatingGlassNavBarHeight)
+                        .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 10.dp)
+                        .selectableGroup(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
-                            .graphicsLayer {
-                                val s = fabScaleState.value
-                                scaleX = s
-                                scaleY = s
-                            }
-                            .shadow(
-                                elevation = if (colors.isDark) 6.dp else 8.dp,
-                                shape = CircleShape,
-                                clip = false,
-                                ambientColor = colors.accentGradientEnd.copy(alpha = 0.40f),
-                                spotColor = colors.accentGradientStart.copy(alpha = 0.55f)
-                            )
-                            .clip(CircleShape)
-                            .background(
-                                brush = colors.accentBrush(),
-                                shape = CircleShape
-                            )
-                            .clickable(
-                                interactionSource = fabInteraction,
-                                indication = null,
-                                role = Role.Button
-                            ) {
-                                haptics.lightTick()
-                                onFabClick()
-                            }
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = if (isFabActive) "Close quick actions" else "Open quick actions"
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.Add,
-                            contentDescription = null,
-                            tint = Color.White,
-                            animateOnMount = false,
+                    leftItems.forEach { screen ->
+                        val onClick = remember(screen, onSelect) { { onSelect(screen) } }
+                        BottomNavItemSlot(
+                            screen = screen,
+                            selected = isSelected(screen),
+                            onClick = onClick,
                             modifier = Modifier
-                                .size(25.dp)
-                                .graphicsLayer { rotationZ = fabRotationState.value }
+                                .weight(1f)
+                                .onGloballyPositioned { onItemBoundsChanged(screen, it.boundsInRoot()) }
                         )
                     }
-                }
 
-                rightItems.forEach { screen ->
-                    val onClick = remember(screen, onSelect) { { onSelect(screen) } }
-                    BottomNavItemSlot(
-                        screen = screen,
-                        selected = isSelected(screen),
-                        onClick = onClick,
+                    // Center solid circular Quick Add (+) button
+                    Box(
                         modifier = Modifier
                             .weight(1f)
-                            .onGloballyPositioned { onItemBoundsChanged(screen, it.boundsInRoot()) }
-                    )
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(54.dp)
+                                .onGloballyPositioned { onFabBoundsChanged(it.boundsInRoot()) }
+                                .graphicsLayer {
+                                    val s = fabScaleState.value
+                                    scaleX = s
+                                    scaleY = s
+                                }
+                                .shadow(
+                                    elevation = if (colors.isDark) 6.dp else 8.dp,
+                                    shape = CircleShape,
+                                    clip = false,
+                                    ambientColor = colors.accentGradientEnd.copy(alpha = 0.40f),
+                                    spotColor = colors.accentGradientStart.copy(alpha = 0.55f)
+                                )
+                                .clip(CircleShape)
+                                .background(
+                                    brush = colors.accentBrush(),
+                                    shape = CircleShape
+                                )
+                                .clickable(
+                                    interactionSource = fabInteraction,
+                                    indication = null,
+                                    role = Role.Button
+                                ) {
+                                    haptics.lightTick()
+                                    onFabClick()
+                                }
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = if (isFabActive) "Close quick actions" else "Open quick actions"
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ShiftlyAnimatedIcon(
+                                imageVector = PhosphorIcons.Add,
+                                contentDescription = null,
+                                tint = Color.White,
+                                animateOnMount = false,
+                                modifier = Modifier
+                                    .size(25.dp)
+                                    .graphicsLayer { rotationZ = fabRotationState.value }
+                            )
+                        }
+                    }
+
+                    rightItems.forEach { screen ->
+                        val onClick = remember(screen, onSelect) { { onSelect(screen) } }
+                        BottomNavItemSlot(
+                            screen = screen,
+                            selected = isSelected(screen),
+                            onClick = onClick,
+                            modifier = Modifier
+                                .weight(1f)
+                                .onGloballyPositioned { onItemBoundsChanged(screen, it.boundsInRoot()) }
+                        )
+                    }
                 }
             }
         }

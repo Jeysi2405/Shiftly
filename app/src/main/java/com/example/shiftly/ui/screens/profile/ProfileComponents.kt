@@ -190,8 +190,7 @@ fun SettingsOutlinedGroupBox(
             .fillMaxWidth()
             .shiftlyLightCardElevation(shape = boxShape)
             .clip(boxShape)
-            .background(colors.card, boxShape)
-            .shiftlyCardDepthOutline(shape = boxShape),
+            .background(colors.card, boxShape),
         content = content
     )
 }

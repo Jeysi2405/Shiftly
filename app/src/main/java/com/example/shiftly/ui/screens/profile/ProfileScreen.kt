@@ -917,7 +917,7 @@ private fun SettingsScreenContent(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "Shifty",
+                                text = "Shifty by Jeysi",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.SemiBold,
@@ -934,6 +934,16 @@ private fun SettingsScreenContent(
                                     fontSize = 12.sp
                                 ).tabular(),
                                 color = colors.textMuted.copy(alpha = 0.72f),
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = "© 2026 All rights reserved",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Normal,
+                                    fontSize = 11.sp
+                                ),
+                                color = colors.textMuted.copy(alpha = 0.60f),
                                 textAlign = TextAlign.Center
                             )
                         }

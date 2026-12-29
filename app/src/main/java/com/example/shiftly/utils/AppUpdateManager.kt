@@ -126,8 +126,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.12.5",
+            versionName = "4.13.1",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Increased Light mode card and section shadows to a medium shadow",
+                "Added a Light mode shadow along the bottom navigation bar",
+                "Removed outlines from all Settings screen cards",
+                "Updated the Settings footer to Shifty by Jeysi and added a 2026 all rights reserved notice",
+                "Removed the duplicate No shifts logged label and increased the height of the mini calendar on the Home Pay card"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.12.5",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed the top outline from the bottom navigation bar",
                 "Removed outlines from cards and the calendar today ring on the Home screen"
@@ -135,7 +146,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.12.3",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Changed the Home Pay card calendar day indicator to a circle",
                 "Removed section labels across Quick Add",

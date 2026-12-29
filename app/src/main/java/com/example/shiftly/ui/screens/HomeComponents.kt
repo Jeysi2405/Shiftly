@@ -179,22 +179,22 @@ fun Modifier.smokedGlassSheet(
     .background(ShiftlyColors.current.sheetSurface, shape)
 
 /**
- * Soft, refined ambient shadow applied around cards and grouped sections in Light mode only.
+ * Medium drop shadow applied around cards and grouped sections in Light mode only.
  */
 @Composable
 fun Modifier.shiftlyLightCardElevation(
     shape: Shape = ShiftlyShapes.Card,
-    elevation: Dp = 8.dp
+    elevation: Dp = 12.dp
 ): Modifier {
     val colors = ShiftlyColors.current
     if (colors.isDark) return this
-    val resolvedElevation = if (elevation > 0.dp) elevation else 8.dp
+    val resolvedElevation = if (elevation > 0.dp) elevation else 12.dp
     return this.shadow(
         elevation = resolvedElevation,
         shape = shape,
         clip = false,
-        ambientColor = Color(0xFF1A2233).copy(alpha = 0.08f),
-        spotColor = Color(0xFF1A2233).copy(alpha = 0.14f)
+        ambientColor = Color(0xFF1A2233).copy(alpha = 0.14f),
+        spotColor = Color(0xFF1A2233).copy(alpha = 0.22f)
     )
 }
 
@@ -927,7 +927,7 @@ private fun HomeMiniShiftCalendar(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -944,20 +944,18 @@ private fun HomeMiniShiftCalendar(
                 color = colors.textSecondary,
                 maxLines = 1
             )
-            Text(
-                text = when (loggedDays.size) {
-                    0 -> "No shifts logged"
-                    1 -> "1 shift logged"
-                    else -> "${loggedDays.size} shifts logged"
-                },
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 11.sp
-                ).tabular(),
-                color = if (loggedDays.isNotEmpty()) colors.azureAccent else colors.textMuted,
-                maxLines = 1
-            )
+            if (loggedDays.isNotEmpty()) {
+                Text(
+                    text = if (loggedDays.size == 1) "1 shift logged" else "${loggedDays.size} shifts logged",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp
+                    ).tabular(),
+                    color = colors.azureAccent,
+                    maxLines = 1
+                )
+            }
         }
 
         Row(
@@ -985,7 +983,7 @@ private fun HomeMiniShiftCalendar(
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             for (row in 0 until rowCount) {
                 Row(
@@ -1000,12 +998,12 @@ private fun HomeMiniShiftCalendar(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(26.dp),
+                                    .height(32.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(26.dp)
+                                        .size(30.dp)
                                         .clip(CircleShape)
                                         .then(
                                             when {
@@ -1021,7 +1019,7 @@ private fun HomeMiniShiftCalendar(
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = if (isLogged || isToday) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 11.sp
+                                            fontSize = 11.5.sp
                                         ).tabular(),
                                         color = when {
                                             isLogged -> colors.onAccent
@@ -1036,7 +1034,7 @@ private fun HomeMiniShiftCalendar(
                             Spacer(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(26.dp)
+                                    .height(32.dp)
                             )
                         }
                     }
