@@ -919,6 +919,7 @@ fun AddExpenseSheetContent(
 
     val formScrollState = rememberScrollState()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val showFooterDivider = imeVisible || formScrollState.canScrollForward
 
     Column(
         modifier = Modifier
@@ -1261,12 +1262,20 @@ fun AddExpenseSheetContent(
                 .fillMaxWidth()
                 .background(colors.sheetSurface)
         ) {
+            if (showFooterDivider) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.divider)
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(
-                        top = 6.dp,
+                        top = if (showFooterDivider) 10.dp else 4.dp,
                         bottom = if (imeVisible) 10.dp else 24.dp
                     ),
                 verticalArrangement = Arrangement.spacedBy(6.dp)

@@ -124,7 +124,14 @@ internal fun SettingsIconBadge(
 
 @Composable
 fun SettingsGroupDivider() {
-    // Dividers intentionally omitted across the app.
+    val colors = ShiftlyColors.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(1.dp)
+            .background(colors.divider)
+    )
 }
 
 @Composable

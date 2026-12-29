@@ -450,6 +450,7 @@ fun FirstLaunchFlowScreen(
                             val m = durationMinutes % 60
                             if (m == 0) "${h}h shift" else "${h}h ${m}m shift"
                         }
+                        val dividerColor = colors.divider
 
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -571,6 +572,14 @@ fun FirstLaunchFlowScreen(
                                     }
                                 }
 
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .height(1.dp)
+                                        .background(dividerColor)
+                                )
+
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -613,6 +622,14 @@ fun FirstLaunchFlowScreen(
                                         )
                                     }
                                 }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .height(1.dp)
+                                        .background(dividerColor)
+                                )
 
                                 Row(
                                     modifier = Modifier

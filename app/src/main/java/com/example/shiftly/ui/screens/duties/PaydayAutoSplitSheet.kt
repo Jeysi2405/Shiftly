@@ -386,6 +386,15 @@ fun PaydayAutoSplitRuleSheet(
                         }
                     }
 
+                    if (idx < rows.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp)
+                                .height(1.dp)
+                                .background(colors.divider)
+                        )
+                    }
                 }
             }
         }

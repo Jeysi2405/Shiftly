@@ -1146,6 +1146,7 @@ internal fun AddEditBankCardSheet(
             else -> ""
         }
     }
+    val dividerColor = colors.divider
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1277,7 +1278,13 @@ internal fun AddEditBankCardSheet(
                                     }
 
                                     if (brandVariants.isNotEmpty()) {
-                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(horizontal = 4.dp)
+                                                .width(1.dp)
+                                                .height(20.dp)
+                                                .background(dividerColor)
+                                        )
                                     }
 
                                     STANDARD_CARD_COLORS.forEach { swatch ->
@@ -1478,6 +1485,13 @@ internal fun AddEditBankCardSheet(
                                 }
                             )
 
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(dividerColor)
+                            )
+
                             if (existingCard != null) {
                                 ShiftlySlidingSegmentedControl(
                                     options = listOf(false, true),
@@ -1531,6 +1545,13 @@ internal fun AddEditBankCardSheet(
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                                 )
 
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(dividerColor)
+                                )
+
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically
@@ -1554,6 +1575,13 @@ internal fun AddEditBankCardSheet(
                                         visualTransformation = ExpiryVisualTransformation,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         modifier = Modifier.weight(1f)
+                                    )
+
+                                    Box(
+                                        modifier = Modifier
+                                            .width(1.dp)
+                                            .height(44.dp)
+                                            .background(dividerColor)
                                     )
 
                                     FlatCardFieldRow(
@@ -1598,6 +1626,13 @@ internal fun AddEditBankCardSheet(
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(dividerColor)
+                                )
 
                                 FlatCardFieldRow(
                                     label = "Cardholder",

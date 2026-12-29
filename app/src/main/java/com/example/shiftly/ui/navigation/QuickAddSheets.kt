@@ -65,6 +65,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -148,6 +150,7 @@ import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyBlueGradientBackground
 import com.example.shiftly.ui.components.ShiftlyDatePickerDialog
 import com.example.shiftly.ui.components.ShiftlyFormTextField
+import com.example.shiftly.ui.components.ShiftlyManualTimeRangeDialog
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySheetHeader
@@ -514,16 +517,15 @@ internal fun UnifiedQuickActionBottomSheet(
                                             dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM, name)
                                             onShowMessage("Template saved")
                                         },
-                                        onLogTemplate = { template ->
-                                            val today = LocalDate.now()
-                                            val detectedDayType = PhilippineHolidayCalendar.findHoliday(today)?.dayType
+                                        onLogShift = { date, startH, startM, endH, endM ->
+                                            val detectedDayType = PhilippineHolidayCalendar.findHoliday(date)?.dayType
                                                 ?: DayType.ORDINARY
                                             dutiesViewModel.logManualShift(
-                                                date = today,
-                                                startHour = template.startHour24,
-                                                startMinute = template.startMinute,
-                                                endHour = template.endHour24,
-                                                endMinute = template.endMinute,
+                                                date = date,
+                                                startHour = startH,
+                                                startMinute = startM,
+                                                endHour = endH,
+                                                endMinute = endM,
                                                 overtimeNote = "",
                                                 dayType = detectedDayType,
                                                 workdayCost = 0.0,
@@ -536,7 +538,7 @@ internal fun UnifiedQuickActionBottomSheet(
                                                             {
                                                                 scope.launch {
                                                                     val match = repository.allShifts.first()
-                                                                        .firstOrNull { it.dateEpochDay == today.toEpochDay() }
+                                                                        .firstOrNull { it.dateEpochDay == date.toEpochDay() }
                                                                     if (match != null) {
                                                                         repository.deleteShift(match)
                                                                     }
@@ -545,7 +547,7 @@ internal fun UnifiedQuickActionBottomSheet(
                                                             {}
                                                         )
                                                     } else {
-                                                        onShowMessage("Shift already logged today")
+                                                        onShowMessage("Shift already logged on that date")
                                                     }
                                                 }
                                             )
@@ -719,355 +721,564 @@ private fun QuickAddShiftTemplateListContent(
     loggedEpochDays: Set<Long>,
     onChildPickerVisibleChange: (Boolean) -> Unit = {},
     onAddTemplate: (name: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit,
-    onLogTemplate: (ShiftTimePreset) -> Unit
+    onLogShift: (date: LocalDate, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val reduceMotion = rememberReduceMotionEnabled()
+    val locale = LocalConfiguration.current.locales[0]
+    val shortDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
     val today = remember { LocalDate.now() }
     val zone = remember { ZoneId.systemDefault() }
     val isTodayLogged = remember(today, loggedEpochDays) { today.toEpochDay() in loggedEpochDays }
-    val detectedDayType = remember(today) {
-        PhilippineHolidayCalendar.findHoliday(today)?.dayType ?: DayType.ORDINARY
-    }
     val displayTemplates = remember(templates) { ShiftTimePreset.normalizePresetNames(templates) }
-    var selectedTemplateId by remember(displayTemplates) {
-        mutableStateOf<String?>(if (displayTemplates.size == 1) displayTemplates.first().id else null)
+
+    data class PendingShiftSelection(
+        val id: String,
+        val title: String,
+        val date: LocalDate,
+        val startHour24: Int,
+        val startMinute: Int,
+        val endHour24: Int,
+        val endMinute: Int,
+        val isCustom: Boolean
+    ) {
+        val timeRangeLabel: String
+            get() = "${ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
     }
-    val selectedTemplate = remember(displayTemplates, selectedTemplateId) {
-        when {
-            displayTemplates.size == 1 -> displayTemplates.first()
-            selectedTemplateId != null -> displayTemplates.firstOrNull { it.id == selectedTemplateId }
-            else -> null
-        }
+
+    var selectedShift by remember(displayTemplates, isTodayLogged) {
+        mutableStateOf(
+            if (!isTodayLogged && displayTemplates.size == 1) {
+                val only = displayTemplates.first()
+                PendingShiftSelection(
+                    id = only.id,
+                    title = only.displayTitle,
+                    date = today,
+                    startHour24 = only.startHour24,
+                    startMinute = only.startMinute,
+                    endHour24 = only.endHour24,
+                    endMinute = only.endMinute,
+                    isCustom = false
+                )
+            } else {
+                null
+            }
+        )
     }
-    var isPayExpanded by remember(selectedTemplate?.id) { mutableStateOf(false) }
+    var isPayExpanded by remember(selectedShift?.id, selectedShift?.date) { mutableStateOf(false) }
     var showAddTemplateSheet by remember { mutableStateOf(false) }
 
-    LaunchedEffect(showAddTemplateSheet) {
-        onChildPickerVisibleChange(showAddTemplateSheet)
+    // Custom time -> Time picker then Date picker flow
+    val defaultCustomStartH = displayTemplates.firstOrNull()?.startHour24 ?: 8
+    val defaultCustomStartM = displayTemplates.firstOrNull()?.startMinute ?: 0
+    val defaultCustomEndH = displayTemplates.firstOrNull()?.endHour24 ?: 17
+    val defaultCustomEndM = displayTemplates.firstOrNull()?.endMinute ?: 0
+    var customStartHour by remember { mutableIntStateOf(defaultCustomStartH) }
+    var customStartMinute by remember { mutableIntStateOf(defaultCustomStartM) }
+    var customEndHour by remember { mutableIntStateOf(defaultCustomEndH) }
+    var customEndMinute by remember { mutableIntStateOf(defaultCustomEndM) }
+    var customDate by remember { mutableStateOf(today) }
+    var showCustomTimePicker by remember { mutableStateOf(false) }
+    var showCustomDatePicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showAddTemplateSheet, showCustomTimePicker, showCustomDatePicker) {
+        onChildPickerVisibleChange(showAddTemplateSheet || showCustomTimePicker || showCustomDatePicker)
     }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (isTodayLogged) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(ShiftlyShapes.Card)
-                    .background(colors.inputSurface, ShiftlyShapes.Card)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-                    .padding(horizontal = 16.dp, vertical = 22.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Shift already logged today",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    ),
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center
-                )
-            }
-        } else if (displayTemplates.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(ShiftlyShapes.Card)
-                    .background(colors.inputSurface, ShiftlyShapes.Card)
-                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-                    .padding(horizontal = 16.dp, vertical = 24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "No templates yet",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center
-                )
-            }
-            ShiftlyBlueSaveButton(
-                text = "Add template",
-                onClick = {
-                    haptics.lightTick()
-                    showAddTemplateSheet = true
-                }
-            )
-        } else {
-            AnimatedContent(
-                targetState = selectedTemplate,
-                transitionSpec = {
-                    val animDuration = if (reduceMotion) 0 else 180
-                    fadeIn(tween(animDuration)) togetherWith fadeOut(tween(animDuration))
-                },
-                label = "quickAddShiftStep"
-            ) { activeTemplate ->
-                if (activeTemplate == null) {
-                    // 2-column grid of shift templates (name in middle, time below)
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        displayTemplates.chunked(2).forEach { rowTemplates ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                rowTemplates.forEach { template ->
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 80.dp)
-                                            .clip(ShiftlyShapes.Card)
-                                            .background(colors.inputSurface, ShiftlyShapes.Card)
-                                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-                                            .shiftlyPressClickable(role = Role.Button) {
-                                                haptics.lightTick()
-                                                selectedTemplateId = template.id
-                                            }
-                                            .padding(horizontal = 12.dp, vertical = 14.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
-                                    ) {
-                                        Text(
-                                            text = template.displayTitle,
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 15.sp
-                                            ),
-                                            color = colors.textPrimary,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = template.timeRangeLabel,
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 12.sp
-                                            ).tabular(),
-                                            color = colors.textSecondary,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    val wageDetails = remember(
-                        activeTemplate,
-                        hourlyRate,
-                        defaultBreakMinutes,
-                        today,
-                        detectedDayType,
-                        zone
-                    ) {
-                        val startDt = today.atTime(LocalTime.of(activeTemplate.startHour24, activeTemplate.startMinute))
-                        var endDt = today.atTime(LocalTime.of(activeTemplate.endHour24, activeTemplate.endMinute))
-                        if (!endDt.isAfter(startDt)) endDt = endDt.plusDays(1)
-                        WageCalculator.calculateTotalEarned(
-                            startMillis = startDt.atZone(zone).toInstant().toEpochMilli(),
-                            endMillis = endDt.atZone(zone).toInstant().toEpochMilli(),
-                            hourlyRate = hourlyRate,
-                            dayTypeStr = detectedDayType.name,
-                            breakMinutes = defaultBreakMinutes
-                        )
-                    }
-                    val payChevronRotation by animateFloatAsState(
-                        targetValue = if (isPayExpanded) 180f else 0f,
-                        animationSpec = if (reduceMotion) tween(0) else ShiftlyMotion.snappyControlSpring(),
-                        label = "quickShiftPayChevron"
-                    )
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Column(
+        AnimatedContent(
+            targetState = selectedShift,
+            transitionSpec = {
+                val animDuration = if (reduceMotion) 0 else 180
+                fadeIn(tween(animDuration)) togetherWith fadeOut(tween(animDuration))
+            },
+            label = "quickAddShiftStep"
+        ) { activeShift ->
+            if (activeShift == null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (isTodayLogged) {
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(ShiftlyShapes.Card)
                                 .background(colors.inputSurface, ShiftlyShapes.Card)
                                 .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-                                .padding(horizontal = 16.dp, vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                                .padding(horizontal = 16.dp, vertical = 20.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                if (displayTemplates.size > 1) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.CenterStart)
-                                            .size(34.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.card, CircleShape)
-                                            .clickable(role = Role.Button) {
-                                                haptics.lightTick()
-                                                selectedTemplateId = null
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = PhosphorIcons.ChevronLeft,
-                                            contentDescription = "Back to templates",
-                                            tint = colors.textPrimary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = if (displayTemplates.size > 1) 42.dp else 0.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = activeTemplate.displayTitle,
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 18.sp
-                                        ),
-                                        color = colors.textPrimary,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = activeTemplate.timeRangeLabel,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = GoogleSansFontFamily,
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 13.5.sp
-                                        ).tabular(),
-                                        color = colors.textSecondary,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1
-                                    )
-                                }
+                            Text(
+                                text = "Shift already logged today",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                ),
+                                color = colors.textSecondary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    } else if (displayTemplates.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(ShiftlyShapes.Card)
+                                .background(colors.inputSurface, ShiftlyShapes.Card)
+                                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                                .padding(horizontal = 16.dp, vertical = 24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "No templates yet",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = colors.textSecondary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        ShiftlyBlueSaveButton(
+                            text = "Add template",
+                            onClick = {
+                                haptics.lightTick()
+                                showAddTemplateSheet = true
                             }
-
-                            if (hourlyRate > 0.0) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(ShiftlyShapes.Control)
-                                        .background(colors.card, ShiftlyShapes.Control)
-                                        .clickable(role = Role.Button) {
-                                            haptics.lightTick()
-                                            isPayExpanded = !isPayExpanded
-                                        }
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        )
+                    } else {
+                        // 2-column grid of shift templates (work shift name in middle, time below)
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            displayTemplates.chunked(2).forEach { rowTemplates ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "Estimated pay",
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 13.5.sp
-                                            ),
-                                            color = colors.textSecondary
-                                        )
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    rowTemplates.forEach { template ->
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 80.dp)
+                                                .clip(ShiftlyShapes.Card)
+                                                .background(colors.inputSurface, ShiftlyShapes.Card)
+                                                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                                                .shiftlyPressClickable(role = Role.Button) {
+                                                    haptics.lightTick()
+                                                    selectedShift = PendingShiftSelection(
+                                                        id = template.id,
+                                                        title = template.displayTitle,
+                                                        date = today,
+                                                        startHour24 = template.startHour24,
+                                                        startMinute = template.startMinute,
+                                                        endHour24 = template.endHour24,
+                                                        endMinute = template.endMinute,
+                                                        isCustom = false
+                                                    )
+                                                }
+                                                .padding(horizontal = 12.dp, vertical = 14.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
                                         ) {
                                             Text(
-                                                text = formatHomeCurrency(currencySymbol, wageDetails.totalEarned),
+                                                text = template.displayTitle,
                                                 style = MaterialTheme.typography.titleSmall.copy(
                                                     fontFamily = GoogleSansFontFamily,
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 15.sp
+                                                ),
+                                                color = colors.textPrimary,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = template.timeRangeLabel,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontSize = 12.sp
                                                 ).tabular(),
-                                                color = colors.mintTextOnSurface
+                                                color = colors.textSecondary,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
-                                            Icon(
-                                                imageVector = PhosphorIcons.ArrowDown,
-                                                contentDescription = if (isPayExpanded) "Collapse pay" else "Expand pay",
-                                                tint = colors.textMuted,
-                                                modifier = Modifier
-                                                    .size(16.dp)
-                                                    .graphicsLayer { rotationZ = payChevronRotation }
-                                            )
-                                        }
-                                    }
-
-                                    AnimatedVisibility(
-                                        visible = isPayExpanded,
-                                        enter = ShiftlyMotion.expandEnter(reduceMotion),
-                                        exit = ShiftlyMotion.shrinkExit(reduceMotion)
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            val totalPaidHours = (wageDetails.regularBaseMinutes.takeIf { it > 0L }
-                                                ?: (wageDetails.regularMinutes + wageDetails.nightDiffMinutes + wageDetails.overtimeMinutes)) / 60.0
-                                            QuickShiftPayBreakdownRow(
-                                                label = "Regular (${ShiftlyFormatters.formatHours(totalPaidHours, compact = true)})",
-                                                value = formatHomeCurrency(currencySymbol, wageDetails.regularPay)
-                                            )
-                                            if (wageDetails.nightDiffMinutes > 0L && wageDetails.nightDiffPay > 0.004) {
-                                                QuickShiftPayBreakdownRow(
-                                                    label = "Night diff (${ShiftlyFormatters.formatHours(wageDetails.nightDiffMinutes / 60.0, compact = true)})",
-                                                    value = formatHomeCurrency(currencySymbol, wageDetails.nightDiffPay, showPlus = true)
-                                                )
-                                            }
-                                            if (wageDetails.overtimeMinutes > 0L && wageDetails.overtimePay > 0.004) {
-                                                QuickShiftPayBreakdownRow(
-                                                    label = "Overtime (${ShiftlyFormatters.formatHours(wageDetails.overtimeMinutes / 60.0, compact = true)})",
-                                                    value = formatHomeCurrency(currencySymbol, wageDetails.overtimePay, showPlus = true)
-                                                )
-                                            }
-                                            if (detectedDayType != DayType.ORDINARY) {
-                                                QuickShiftPayBreakdownRow(
-                                                    label = detectedDayType.shortLabel,
-                                                    value = detectedDayType.multiplierLabel
-                                                )
-                                            }
-                                            if (defaultBreakMinutes > 0) {
-                                                QuickShiftPayBreakdownRow(
-                                                    label = "Meal break",
-                                                    value = "${defaultBreakMinutes}m"
-                                                )
-                                            }
                                         }
                                     }
                                 }
                             }
                         }
+                    }
 
-                        ShiftlyBlueSaveButton(
-                            text = "Log shift",
-                            onClick = {
-                                haptics.confirm()
-                                onLogTemplate(activeTemplate)
+                    // Custom time button -> prompts time then date
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(ShiftlyShapes.Control)
+                            .background(colors.inputSurface, ShiftlyShapes.Control)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                customDate = today
+                                showCustomTimePicker = true
                             }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.AccessTime,
+                            contentDescription = null,
+                            tint = colors.azureAccent,
+                            modifier = Modifier.size(17.dp)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Custom time",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            ),
+                            color = colors.azureAccent
+                        )
+                    }
+                }
+            } else {
+                val detectedDayType = remember(activeShift.date) {
+                    PhilippineHolidayCalendar.findHoliday(activeShift.date)?.dayType ?: DayType.ORDINARY
+                }
+                val isDateAlreadyLogged = remember(activeShift.date, loggedEpochDays) {
+                    activeShift.date.toEpochDay() in loggedEpochDays
+                }
+                val wageDetails = remember(
+                    activeShift,
+                    hourlyRate,
+                    defaultBreakMinutes,
+                    detectedDayType,
+                    zone
+                ) {
+                    val startDt = activeShift.date.atTime(LocalTime.of(activeShift.startHour24, activeShift.startMinute))
+                    var endDt = activeShift.date.atTime(LocalTime.of(activeShift.endHour24, activeShift.endMinute))
+                    if (!endDt.isAfter(startDt)) endDt = endDt.plusDays(1)
+                    WageCalculator.calculateTotalEarned(
+                        startMillis = startDt.atZone(zone).toInstant().toEpochMilli(),
+                        endMillis = endDt.atZone(zone).toInstant().toEpochMilli(),
+                        hourlyRate = hourlyRate,
+                        dayTypeStr = detectedDayType.name,
+                        breakMinutes = defaultBreakMinutes
+                    )
+                }
+                val payChevronRotation by animateFloatAsState(
+                    targetValue = if (isPayExpanded) 180f else 0f,
+                    animationSpec = if (reduceMotion) tween(0) else ShiftlyMotion.snappyControlSpring(),
+                    label = "quickShiftPayChevron"
+                )
+                val showBackButton = activeShift.isCustom || displayTemplates.size > 1
+                val timeSubtitle = if (activeShift.isCustom) {
+                    "${activeShift.timeRangeLabel} · ${formatQuickDateLabel(activeShift.date, shortDateFormatter)}"
+                } else {
+                    activeShift.timeRangeLabel
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ShiftlyShapes.Card)
+                            .background(colors.inputSurface, ShiftlyShapes.Card)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            if (showBackButton) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterStart)
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.card, CircleShape)
+                                        .clickable(role = Role.Button) {
+                                            haptics.lightTick()
+                                            selectedShift = if (activeShift.isCustom && !isTodayLogged && displayTemplates.size == 1) {
+                                                val only = displayTemplates.first()
+                                                PendingShiftSelection(
+                                                    id = only.id,
+                                                    title = only.displayTitle,
+                                                    date = today,
+                                                    startHour24 = only.startHour24,
+                                                    startMinute = only.startMinute,
+                                                    endHour24 = only.endHour24,
+                                                    endMinute = only.endMinute,
+                                                    isCustom = false
+                                                )
+                                            } else {
+                                                null
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.ChevronLeft,
+                                        contentDescription = "Back",
+                                        tint = colors.textPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = if (showBackButton) 42.dp else 0.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = activeShift.title,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp
+                                    ),
+                                    color = colors.textPrimary,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = timeSubtitle,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 13.5.sp
+                                    ).tabular(),
+                                    color = colors.textSecondary,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+
+                        if (hourlyRate > 0.0) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(colors.divider)
+                            )
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(ShiftlyShapes.Control)
+                                    .background(colors.card, ShiftlyShapes.Control)
+                                    .clickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        isPayExpanded = !isPayExpanded
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Estimated pay",
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 13.5.sp
+                                        ),
+                                        color = colors.textSecondary
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = formatHomeCurrency(currencySymbol, wageDetails.totalEarned),
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp
+                                            ).tabular(),
+                                            color = colors.mintTextOnSurface
+                                        )
+                                        Icon(
+                                            imageVector = PhosphorIcons.ArrowDown,
+                                            contentDescription = if (isPayExpanded) "Collapse pay" else "Expand pay",
+                                            tint = colors.textMuted,
+                                            modifier = Modifier
+                                                .size(16.dp)
+                                                .graphicsLayer { rotationZ = payChevronRotation }
+                                        )
+                                    }
+                                }
+
+                                AnimatedVisibility(
+                                    visible = isPayExpanded,
+                                    enter = ShiftlyMotion.expandEnter(reduceMotion),
+                                    exit = ShiftlyMotion.shrinkExit(reduceMotion)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(1.dp)
+                                                .background(colors.divider)
+                                        )
+                                        val totalPaidHours = (wageDetails.regularBaseMinutes.takeIf { it > 0L }
+                                            ?: (wageDetails.regularMinutes + wageDetails.nightDiffMinutes + wageDetails.overtimeMinutes)) / 60.0
+                                        QuickShiftPayBreakdownRow(
+                                            label = "Regular (${ShiftlyFormatters.formatHours(totalPaidHours, compact = true)})",
+                                            value = formatHomeCurrency(currencySymbol, wageDetails.regularPay)
+                                        )
+                                        if (wageDetails.nightDiffMinutes > 0L && wageDetails.nightDiffPay > 0.004) {
+                                            QuickShiftPayBreakdownRow(
+                                                label = "Night diff (${ShiftlyFormatters.formatHours(wageDetails.nightDiffMinutes / 60.0, compact = true)})",
+                                                value = formatHomeCurrency(currencySymbol, wageDetails.nightDiffPay, showPlus = true)
+                                            )
+                                        }
+                                        if (wageDetails.overtimeMinutes > 0L && wageDetails.overtimePay > 0.004) {
+                                            QuickShiftPayBreakdownRow(
+                                                label = "Overtime (${ShiftlyFormatters.formatHours(wageDetails.overtimeMinutes / 60.0, compact = true)})",
+                                                value = formatHomeCurrency(currencySymbol, wageDetails.overtimePay, showPlus = true)
+                                            )
+                                        }
+                                        if (detectedDayType != DayType.ORDINARY) {
+                                            QuickShiftPayBreakdownRow(
+                                                label = detectedDayType.shortLabel,
+                                                value = detectedDayType.multiplierLabel
+                                            )
+                                        }
+                                        if (defaultBreakMinutes > 0) {
+                                            QuickShiftPayBreakdownRow(
+                                                label = "Meal break",
+                                                value = "${defaultBreakMinutes}m"
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ShiftlyBlueSaveButton(
+                        text = if (isDateAlreadyLogged) "Already logged on this date" else "Log shift",
+                        enabled = !isDateAlreadyLogged,
+                        onClick = {
+                            haptics.confirm()
+                            onLogShift(
+                                activeShift.date,
+                                activeShift.startHour24,
+                                activeShift.startMinute,
+                                activeShift.endHour24,
+                                activeShift.endMinute
+                            )
+                        }
+                    )
+
+                    if (!activeShift.isCustom && displayTemplates.size == 1) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 46.dp)
+                                .clip(ShiftlyShapes.Control)
+                                .background(colors.inputSurface, ShiftlyShapes.Control)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    customDate = today
+                                    showCustomTimePicker = true
+                                }
+                                .padding(horizontal = 16.dp, vertical = 11.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.AccessTime,
+                                contentDescription = null,
+                                tint = colors.azureAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Custom time",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                ),
+                                color = colors.azureAccent
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    if (showCustomTimePicker) {
+        ShiftlyManualTimeRangeDialog(
+            initialStartHour = customStartHour,
+            initialStartMinute = customStartMinute,
+            initialEndHour = customEndHour,
+            initialEndMinute = customEndMinute,
+            onDismiss = { showCustomTimePicker = false },
+            onConfirm = { sH, sM, eH, eM ->
+                customStartHour = sH
+                customStartMinute = sM
+                customEndHour = eH
+                customEndMinute = eM
+                showCustomTimePicker = false
+                showCustomDatePicker = true
+            }
+        )
+    }
+
+    if (showCustomDatePicker) {
+        ShiftlyDatePickerDialog(
+            initialDate = customDate,
+            onDismiss = { showCustomDatePicker = false },
+            onConfirm = { pickedDate ->
+                customDate = pickedDate
+                showCustomDatePicker = false
+                val inferredType = com.example.shiftly.data.local.WorkShiftType.inferFromTime(
+                    customStartHour,
+                    customStartMinute,
+                    customEndHour,
+                    customEndMinute
+                )
+                selectedShift = PendingShiftSelection(
+                    id = "custom_${pickedDate.toEpochDay()}_${customStartHour}_${customStartMinute}_${customEndHour}_${customEndMinute}",
+                    title = inferredType.label,
+                    date = pickedDate,
+                    startHour24 = customStartHour,
+                    startMinute = customStartMinute,
+                    endHour24 = customEndHour,
+                    endMinute = customEndMinute,
+                    isCustom = true
+                )
+            }
+        )
     }
 
     if (showAddTemplateSheet) {
@@ -1303,7 +1514,13 @@ internal fun QuickAddGroupedCard(
 
 @Composable
 internal fun QuickAddDetailDivider() {
-    // Dividers intentionally omitted across the app.
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp)
+            .height(1.dp)
+            .background(ShiftlyColors.current.divider)
+    )
 }
 
 @Composable
@@ -1607,6 +1824,12 @@ internal fun QuickAddHeroAmountCard(
         }
 
         if (footerContent != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.divider)
+            )
             footerContent()
         }
     }
@@ -1895,6 +2118,15 @@ internal fun QuickExpenseFormContent(
 
     val formScrollState = rememberScrollState()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val showFooterDivider = imeVisible || formScrollState.canScrollForward
+    val density = LocalDensity.current
+    var categoryMenuExpanded by remember { mutableStateOf(false) }
+    var categoryTriggerWidthPx by remember { mutableIntStateOf(0) }
+    val categoryChevronRotation by animateFloatAsState(
+        targetValue = if (categoryMenuExpanded) 180f else 0f,
+        animationSpec = if (rememberReduceMotionEnabled()) tween(0) else ShiftlyMotion.snappyControlSpring(),
+        label = "expenseCategoryDropdownChevron"
+    )
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -1906,214 +2138,338 @@ internal fun QuickExpenseFormContent(
                 .padding(bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1. Hero Amount + clear optional note card
-        QuickAddHeroAmountCard(
-            value = amountText,
-            onValueChange = { input ->
-                amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 3)
-            },
-            currencySymbol = currencySymbol,
-            topLabel = "Amount",
-            trailingHint = categoryDisplayLabel(selectedCategory),
-            focusRequester = amountFocusRequester,
-            footerContent = {
-                val noteStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    color = colors.textPrimary,
-                    platformStyle = PlatformTextStyle(includeFontPadding = false)
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    BasicTextField(
-                        value = description,
-                        onValueChange = { description = it },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        cursorBrush = SolidColor(colors.azureAccent),
-                        textStyle = noteStyle,
-                        decorationBox = { inner ->
-                            Box(contentAlignment = Alignment.CenterStart) {
-                                if (description.isEmpty()) {
+            // 1. Category dropdown menu at the top
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 52.dp)
+                            .onGloballyPositioned { categoryTriggerWidthPx = it.size.width }
+                            .clip(ShiftlyShapes.Control)
+                            .background(colors.inputSurface, ShiftlyShapes.Control)
+                            .shiftlyPressClickable(role = Role.DropdownList) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                categoryMenuExpanded = true
+                            }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.card, RoundedCornerShape(10.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = categoryMaterialIcon(selectedCategory),
+                                    contentDescription = null,
+                                    tint = colors.azureAccent,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            Text(
+                                text = categoryDisplayLabel(selectedCategory),
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp
+                                ),
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = PhosphorIcons.ArrowDown,
+                            contentDescription = "Choose category",
+                            tint = colors.textMuted,
+                            modifier = Modifier
+                                .size(17.dp)
+                                .graphicsLayer { rotationZ = categoryChevronRotation }
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = categoryMenuExpanded,
+                        onDismissRequest = { categoryMenuExpanded = false },
+                        containerColor = colors.card,
+                        shape = ShiftlyShapes.Card,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .then(
+                                if (categoryTriggerWidthPx > 0) {
+                                    Modifier.width(with(density) { categoryTriggerWidthPx.toDp() })
+                                } else {
+                                    Modifier.fillMaxWidth()
+                                }
+                            )
+                            .heightIn(max = 280.dp)
+                    ) {
+                        categoryOptions.forEachIndexed { idx, category ->
+                            val isSelected = selectedCategory.equals(category, ignoreCase = true)
+                            DropdownMenuItem(
+                                text = {
                                     Text(
-                                        text = "Add note",
-                                        style = noteStyle.copy(
-                                            fontWeight = FontWeight.Normal,
-                                            color = colors.textMuted
+                                        text = categoryDisplayLabel(category),
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 14.sp
                                         ),
+                                        color = if (isSelected) colors.azureAccent else colors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = categoryMaterialIcon(category),
+                                        contentDescription = null,
+                                        tint = if (isSelected) colors.azureAccent else colors.textSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                trailingIcon = if (isSelected) {
+                                    {
+                                        Icon(
+                                            imageVector = PhosphorIcons.Check,
+                                            contentDescription = "Selected",
+                                            tint = colors.azureAccent,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    selectedCategory = category
+                                    categoryMenuExpanded = false
                                 }
-                                inner()
+                            )
+                            if (idx < categoryOptions.lastIndex || onAddCustomCategory != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp)
+                                        .height(1.dp)
+                                        .background(colors.divider)
+                                )
                             }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (description.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .clickable(role = Role.Button) { description = "" },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Clear note",
-                                tint = colors.textMuted,
-                                modifier = Modifier.size(14.dp)
+                        }
+
+                        if (onAddCustomCategory != null) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "New category",
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.sp
+                                        ),
+                                        color = colors.azureAccent
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Add,
+                                        contentDescription = null,
+                                        tint = colors.azureAccent,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    categoryMenuExpanded = false
+                                    showNewCategoryInput = true
+                                }
                             )
                         }
                     }
                 }
-            }
-        )
 
-        // 2. Category picker filling the full bottom sheet width
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val allCategoryTiles = remember(categoryOptions, onAddCustomCategory) {
-                buildList {
-                    categoryOptions.forEach { add(it as String?) }
-                    if (onAddCustomCategory != null) add(null)
-                }
-            }
-            allCategoryTiles.chunked(3).forEach { rowItems ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                AnimatedVisibility(
+                    visible = showNewCategoryInput && onAddCustomCategory != null,
+                    enter = ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
+                    exit = ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
                 ) {
-                    rowItems.forEach { category ->
-                        if (category != null) {
-                            QuickAddSelectChip(
-                                label = categoryDisplayLabel(category),
-                                leadingIcon = categoryMaterialIcon(category),
-                                selected = selectedCategory.equals(category, ignoreCase = true),
-                                onClick = { selectedCategory = category },
-                                modifier = Modifier.weight(1f)
-                            )
-                        } else {
-                            QuickAddSelectChip(
-                                label = if (showNewCategoryInput) "Cancel" else "New",
-                                leadingIcon = if (showNewCategoryInput) PhosphorIcons.Close else PhosphorIcons.Add,
-                                selected = showNewCategoryInput,
-                                onClick = { showNewCategoryInput = !showNewCategoryInput },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-
-            AnimatedVisibility(
-                visible = showNewCategoryInput && onAddCustomCategory != null,
-                enter = ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
-                exit = ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
-            ) {
-                val cleanDraft = newCategoryDraft.trim().replace(Regex("\\s+"), " ").take(24)
-                val canAddCat = cleanDraft.isNotEmpty() &&
-                    categoryOptions.none { it.equals(cleanDraft, ignoreCase = true) }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ShiftlyFormTextField(
-                        label = "New category name",
-                        value = newCategoryDraft,
-                        onValueChange = { if (it.length <= 24) newCategoryDraft = it },
-                        placeholder = "Category name",
-                        capitalization = KeyboardCapitalization.Words,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            if (canAddCat && onAddCustomCategory != null) {
-                                onAddCustomCategory(cleanDraft)
-                                selectedCategory = cleanDraft
-                                newCategoryDraft = ""
-                                showNewCategoryInput = false
-                            }
-                        },
-                        enabled = canAddCat,
-                        shape = ShiftlyShapes.Control,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.azurePrimary,
-                            contentColor = colors.onAccent,
-                            disabledContainerColor = colors.inputSurface,
-                            disabledContentColor = colors.disabledContent
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                        modifier = Modifier
-                            .padding(top = 20.dp)
-                            .height(48.dp)
+                    val cleanDraft = newCategoryDraft.trim().replace(Regex("\\s+"), " ").take(24)
+                    val canAddCat = cleanDraft.isNotEmpty() &&
+                        categoryOptions.none { it.equals(cleanDraft, ignoreCase = true) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Add",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            )
+                        ShiftlyFormTextField(
+                            label = "New category name",
+                            value = newCategoryDraft,
+                            onValueChange = { if (it.length <= 24) newCategoryDraft = it },
+                            placeholder = "Category name",
+                            capitalization = KeyboardCapitalization.Words,
+                            modifier = Modifier.weight(1f)
                         )
+                        Button(
+                            onClick = {
+                                if (canAddCat && onAddCustomCategory != null) {
+                                    onAddCustomCategory(cleanDraft)
+                                    selectedCategory = cleanDraft
+                                    newCategoryDraft = ""
+                                    showNewCategoryInput = false
+                                }
+                            },
+                            enabled = canAddCat,
+                            shape = ShiftlyShapes.Control,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.azurePrimary,
+                                contentColor = colors.onAccent,
+                                disabledContainerColor = colors.inputSurface,
+                                disabledContentColor = colors.disabledContent
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                            modifier = Modifier
+                                .padding(top = 20.dp)
+                                .height(48.dp)
+                        ) {
+                            Text(
+                                text = "Add",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                )
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // 3. Button to open secondary bottom sheet for Pay from, Date, Time & Receipt
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 48.dp)
-                .clip(ShiftlyShapes.Control)
-                .background(colors.inputSurface, ShiftlyShapes.Control)
-                .shiftlyPressClickable(role = Role.Button) {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    showDetailsSheet = true
-                }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(
-                    imageVector = PhosphorIcons.Edit,
-                    contentDescription = null,
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(17.dp)
-                )
-                Text(
-                    text = "Details",
-                    style = MaterialTheme.typography.bodyMedium.copy(
+            // 2. Hero Amount + clear optional note card
+            QuickAddHeroAmountCard(
+                value = amountText,
+                onValueChange = { input ->
+                    amountText = ShiftlyFormatters.filterDecimalInput(input, maxDecimalPlaces = 3)
+                },
+                currencySymbol = currencySymbol,
+                topLabel = "Amount",
+                trailingHint = null,
+                focusRequester = amountFocusRequester,
+                footerContent = {
+                    val noteStyle = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    ),
-                    color = colors.textPrimary
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        color = colors.textPrimary,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        BasicTextField(
+                            value = description,
+                            onValueChange = { description = it },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            cursorBrush = SolidColor(colors.azureAccent),
+                            textStyle = noteStyle,
+                            decorationBox = { inner ->
+                                Box(contentAlignment = Alignment.CenterStart) {
+                                    if (description.isEmpty()) {
+                                        Text(
+                                            text = "Add note",
+                                            style = noteStyle.copy(
+                                                fontWeight = FontWeight.Normal,
+                                                color = colors.textMuted
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    inner()
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (description.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button) { description = "" },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Close,
+                                    contentDescription = "Clear note",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            )
+
+            // 3. Button to open secondary bottom sheet for Pay from, Date, Time & Receipt
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clip(ShiftlyShapes.Control)
+                    .background(colors.inputSurface, ShiftlyShapes.Control)
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showDetailsSheet = true
+                    }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Edit,
+                        contentDescription = null,
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Text(
+                        text = "Details",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        ),
+                        color = colors.textPrimary
+                    )
+                }
+                Icon(
+                    imageVector = PhosphorIcons.ChevronRight,
+                    contentDescription = "Edit expense details",
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(16.dp)
                 )
             }
-            Icon(
-                imageVector = PhosphorIcons.ChevronRight,
-                contentDescription = "Edit expense details",
-                tint = colors.textMuted,
-                modifier = Modifier.size(16.dp)
-            )
-        }
         }
 
         // Pinned Save Expense footer always displayed directly above the keyboard
@@ -2122,12 +2478,20 @@ internal fun QuickExpenseFormContent(
                 .fillMaxWidth()
                 .background(colors.sheetSurface)
         ) {
+            if (showFooterDivider) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.divider)
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(
-                        top = 6.dp,
+                        top = if (showFooterDivider) 10.dp else 4.dp,
                         bottom = if (imeVisible) 10.dp else 24.dp
                     )
             ) {
@@ -2175,18 +2539,21 @@ internal fun QuickExpenseFormContent(
                     },
                     onClick = { showWalletPrompt = true }
                 )
+                QuickAddDetailDivider()
                 QuickAddDetailRow(
                     icon = PhosphorIcons.CalendarToday,
                     label = "Date",
                     value = formatQuickDateLabel(selectedDate, shortDateFormatter),
                     onClick = { showDatePicker = true }
                 )
+                QuickAddDetailDivider()
                 QuickAddDetailRow(
                     icon = PhosphorIcons.AccessTime,
                     label = "Time",
                     value = selectedTime.format(timeFormatter),
                     onClick = { showTimePicker = true }
                 )
+                QuickAddDetailDivider()
                 if (receiptThumbRequest != null) {
                     Row(
                         modifier = Modifier
@@ -2492,93 +2859,88 @@ private fun QuickLoanFormContent(
             label = "quickAddLoanStep"
         ) { activeLoan ->
             if (activeLoan == null) {
-                // Step 1 (multiple loans): show each loan's name, price, due date, and months left
+                // Step 1 (multiple loans): 2-column grid showing name, price, due date, and months left
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    activeLoans.forEach { loanItem ->
-                        val isOverdue = loanItem.dueStatus == LoanDueStatus.OVERDUE
-                        val cleanDueLabel = loanItem.nextDueDateLabel.replaceFirst("Starts ", "Due ")
-                        val monthsLeftLabel = if (loanItem.monthsLeft == 1) {
-                            "1 month left"
-                        } else {
-                            "${loanItem.monthsLeft} months left"
-                        }
-                        val priceDisplay = formatHomeCurrency(
-                            currencySymbol,
-                            loanItem.finalPrice.takeIf { it > 0.004 } ?: loanItem.remainingBalance
-                        )
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(QuickAddCardShape)
-                                .background(colors.inputSurface, QuickAddCardShape)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    selectedLoanId = loanItem.id
-                                }
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                    activeLoans.chunked(2).forEach { rowLoans ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = loanItem.name,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
-                                    ),
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                            rowLoans.forEach { loanItem ->
+                                val isOverdue = loanItem.dueStatus == LoanDueStatus.OVERDUE
+                                val cleanDueLabel = loanItem.nextDueDateLabel.replaceFirst("Starts ", "Due ")
+                                val monthsLeftLabel = if (loanItem.monthsLeft == 1) {
+                                    "1 month left"
+                                } else {
+                                    "${loanItem.monthsLeft} months left"
+                                }
+                                val priceDisplay = formatHomeCurrency(
+                                    currencySymbol,
+                                    loanItem.finalPrice.takeIf { it > 0.004 } ?: loanItem.remainingBalance
+                                )
+
+                                Column(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .padding(end = 10.dp)
-                                )
-                                Text(
-                                    text = priceDisplay,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
-                                    ).tabular(),
-                                    color = colors.textPrimary,
-                                    maxLines = 1
-                                )
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = cleanDueLabel,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 12.5.sp
-                                    ),
-                                    color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = monthsLeftLabel,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 12.5.sp
-                                    ).tabular(),
-                                    color = colors.textMuted,
-                                    maxLines = 1
-                                )
+                                        .clip(QuickAddCardShape)
+                                        .background(colors.inputSurface, QuickAddCardShape)
+                                        .shiftlyPressClickable(role = Role.Button) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            selectedLoanId = loanItem.id
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = loanItem.name,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.5.sp
+                                        ),
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = priceDisplay,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp
+                                        ).tabular(),
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = cleanDueLabel,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = if (isOverdue) colors.coralTextOnSurface else colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = monthsLeftLabel,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 11.5.sp
+                                        ).tabular(),
+                                        color = colors.textMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -2723,12 +3085,14 @@ private fun QuickLoanFormContent(
                             },
                             onClick = { showWalletPicker = true }
                         )
+                        QuickAddDetailDivider()
                         QuickAddDetailRow(
                             icon = PhosphorIcons.AccessTime,
                             label = "Time",
                             value = selectedTime.format(timeFormatter),
                             onClick = { showTimePicker = true }
                         )
+                        QuickAddDetailDivider()
                         QuickAddDetailRow(
                             icon = PhosphorIcons.CalendarToday,
                             label = "Date",

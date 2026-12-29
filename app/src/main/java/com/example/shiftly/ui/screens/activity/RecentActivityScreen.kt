@@ -368,6 +368,7 @@ fun RecentActivityScreenContent(
     val haptics = LocalHapticFeedback.current
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val dividerColor = colors.divider
     val backdropState = rememberShiftlyFrostedBackdropState()
     val isScrolled by remember(listState) {
         derivedStateOf { listState.canScrollBackward }
@@ -515,6 +516,15 @@ fun RecentActivityScreenContent(
                                         balancesHidden = state.balancesHidden,
                                         onClick = { onItemClick(item) }
                                     )
+                                    if (idx < group.items.lastIndex) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp)
+                                                .height(1.dp)
+                                                .background(dividerColor)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -987,6 +997,12 @@ private fun RecentActivityDetailBottomSheet(
                 maxLines = 1
             )
         }
+
+        val detailDividerColor = if (colors.isDark) {
+            Color.White.copy(alpha = 0.08f)
+        } else {
+            Color(0xFF1A2233).copy(alpha = 0.09f)
+        }
         val detailRows = buildList {
             add("Date" to item.dateLabel)
             when (item) {
@@ -1028,6 +1044,14 @@ private fun RecentActivityDetailBottomSheet(
         ) {
             detailRows.forEachIndexed { idx, (label, value) ->
                 DetailRow(label = label, value = value)
+                if (idx < detailRows.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(detailDividerColor)
+                    )
+                }
             }
         }
 

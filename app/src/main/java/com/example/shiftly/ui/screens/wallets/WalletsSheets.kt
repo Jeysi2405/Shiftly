@@ -135,6 +135,7 @@ internal fun NewAccountChoiceSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val dividerColor = colors.divider
 
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
@@ -179,6 +180,14 @@ internal fun NewAccountChoiceSheet(
                     }
                 )
 
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .height(1.dp)
+                        .background(dividerColor)
+                )
+
                 AddWalletChoiceRow(
                     icon = PhosphorIcons.AccountBalanceWallet,
                     title = "New wallet",
@@ -189,6 +198,14 @@ internal fun NewAccountChoiceSheet(
                 )
 
                 if (onOpenCashInHand != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(1.dp)
+                            .background(dividerColor)
+                    )
+
                     AddWalletChoiceRow(
                         icon = PhosphorIcons.Payments,
                         title = "Cash on hand",
@@ -477,6 +494,7 @@ internal fun AddEditWalletSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val dividerColor = colors.divider
 
     val isExistingWithAdd = editingWallet != null && onAddAmount != null
     val currentBalance = currentBalanceOverride ?: editingWallet?.initialBalance ?: 0.0
@@ -664,6 +682,13 @@ internal fun AddEditWalletSheet(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
                     )
 
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(dividerColor)
+                    )
+
                     WalletGroupedAmountRow(
                         label = "Starting balance",
                         currencySymbol = currencySymbol,
@@ -700,6 +725,7 @@ internal fun WalletTransferSheet(
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val dividerColor = colors.divider
 
     var fromWallet by remember { mutableStateOf(walletNames.first()) }
     var toWallet by remember { mutableStateOf(walletNames.getOrElse(1) { walletNames.first() }) }
@@ -801,6 +827,13 @@ internal fun WalletTransferSheet(
                     currencySymbol = currencySymbol,
                     value = amountText,
                     onValueChange = { amountText = ShiftlyFormatters.filterDecimalInput(it, maxDecimalPlaces = 3) }
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(dividerColor)
                 )
 
                 WalletGroupedTextRow(

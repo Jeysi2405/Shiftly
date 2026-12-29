@@ -882,6 +882,7 @@ private fun LoanPayoffSimulatorSheet(
     val remaining = entry.actualRemainingBalance
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
+    val dividerColor = colors.divider
 
     var extraMonthlyText by remember { mutableStateOf("") }
     var lumpSumText by remember { mutableStateOf("") }
@@ -984,6 +985,13 @@ private fun LoanPayoffSimulatorSheet(
                 )
             }
 
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(dividerColor)
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -1013,6 +1021,13 @@ private fun LoanPayoffSimulatorSheet(
                         maxLines = 1
                     )
                 }
+
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(30.dp)
+                        .background(dividerColor)
+                )
 
                 Column(
                     modifier = Modifier
@@ -1136,6 +1151,13 @@ private fun LoanPayoffSimulatorSheet(
                     )
                 )
             }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(dividerColor)
+            )
 
             // One-time lump sum + Half/Full quick fill
             Column(

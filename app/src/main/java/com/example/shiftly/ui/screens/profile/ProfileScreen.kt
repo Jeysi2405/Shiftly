@@ -738,6 +738,7 @@ private fun SettingsScreenContent(
                                 selectedMode = state.themeMode,
                                 onSelectMode = onSelectThemeMode
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackSwitchRow(
                                 icon = if (state.balancesHidden) PhosphorIcons.EyeOff else PhosphorIcons.Eye,
                                 title = "Hide balances",
@@ -745,6 +746,7 @@ private fun SettingsScreenContent(
                                 onCheckedChange = onToggleBalancesHidden,
                                 onRowClick = { onToggleBalancesHidden(!state.balancesHidden) }
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackSwitchRow(
                                 icon = PhosphorIcons.Notifications,
                                 title = "Notifications",
@@ -752,6 +754,7 @@ private fun SettingsScreenContent(
                                 onCheckedChange = onToggleAllNotifications,
                                 onRowClick = { onToggleAllNotifications(!state.notificationsEnabled) }
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.AccessTime,
                                 title = "Shift reminder time",
@@ -762,12 +765,14 @@ private fun SettingsScreenContent(
                                 },
                                 onClick = { onOpenSheet(ActiveSettingsSheet.SHIFT_REMINDER_TIME) }
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.AccountBalanceWallet,
                                 title = "Currency",
                                 subtitle = formatCurrencyOption(state.currencySymbol),
                                 onClick = { onOpenSheet(ActiveSettingsSheet.CURRENCY) }
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.ReceiptLong,
                                 title = "Expense categories",
@@ -794,6 +799,7 @@ private fun SettingsScreenContent(
                                 subtitle = hourlyRateSubtitle,
                                 onClick = { onOpenSheet(ActiveSettingsSheet.HOURLY_RATE) }
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.CalendarMonth,
                                 title = "Cutoff schedule",
@@ -804,12 +810,14 @@ private fun SettingsScreenContent(
                                 ),
                                 onClick = { onOpenSheet(ActiveSettingsSheet.CUTOFF_SCHEDULE) }
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.Restaurant,
                                 title = "Default meal break",
                                 subtitle = formatBreakDurationLabel(state.defaultBreakMinutes),
                                 onClick = { onOpenSheet(ActiveSettingsSheet.DEFAULT_BREAK) }
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.Schedule,
                                 title = "Shift templates",
@@ -820,6 +828,7 @@ private fun SettingsScreenContent(
                                 },
                                 onClick = { onOpenSheet(ActiveSettingsSheet.SHIFT_TEMPLATES) }
                             )
+                            SettingsGroupDivider()
                             val splitSubtitle = if (state.paydayAutoSplitRule.hasActiveSplit) {
                                 val count = state.paydayAutoSplitRule.allocations.size
                                 "$count ${if (count == 1) "split" else "splits"} + remainder"
@@ -846,7 +855,8 @@ private fun SettingsScreenContent(
                                 onRowClick = { onToggleAppLock(!state.appLockEnabled) }
                             )
                             if (state.hasAppPin) {
-                                    ProfilePitchBlackRow(
+                                SettingsGroupDivider()
+                                ProfilePitchBlackRow(
                                     icon = PhosphorIcons.Edit,
                                     title = "Change PIN",
                                     subtitle = "Shared by app lock and card vault",
@@ -870,11 +880,13 @@ private fun SettingsScreenContent(
                                 subtitle = backupFreshness.subtitle,
                                 onClick = onExportBackup
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.TableChart,
                                 title = "Export CSV",
                                 onClick = onExportCsv
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.Download,
                                 title = "Restore backup",
@@ -894,11 +906,13 @@ private fun SettingsScreenContent(
                                 onCancelDownload = onCancelDownload,
                                 onInstall = onInstallUpdate
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.History,
                                 title = "View changelog",
                                 onClick = { onOpenSheet(ActiveSettingsSheet.VIEW_LOG) }
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.ChatBubble,
                                 title = "Feedback",
@@ -914,11 +928,13 @@ private fun SettingsScreenContent(
                                 title = "Disclaimer",
                                 onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_DISCLAIMER) }
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.Lock,
                                 title = "Privacy",
                                 onClick = { onOpenSheet(ActiveSettingsSheet.LEGAL_PRIVACY) }
                             )
+                            SettingsGroupDivider()
                             ProfilePitchBlackRow(
                                 icon = PhosphorIcons.Description,
                                 title = "Terms and conditions",

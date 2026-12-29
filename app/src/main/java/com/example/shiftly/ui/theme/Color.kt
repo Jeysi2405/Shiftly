@@ -29,7 +29,7 @@ internal val DarkCardSurface = Color(0xFF161619)
 internal val DarkInputSurface = Color(0xFF1C1C21)
 internal val DarkCardElevated = Color(0xFF222228)
 internal val DarkControlTrack = Color(0xFF232329)
-internal val DarkDivider = Color.Transparent
+internal val DarkDivider = Color.White.copy(alpha = 0.08f)
 internal val DarkCardOutline = Color.White.copy(alpha = 0.11f)
 internal val DarkInputOutline = Color.White.copy(alpha = 0.09f)
 internal val DarkHairlineBorder = Color(0xFF2A2A30)
@@ -64,7 +64,7 @@ internal val LightCardElevated = Color(0xFFF6F7F9)
 internal val LightSheetSurface = PureWhite
 internal val LightInputSurface = Color(0xFFF0F2F5)
 internal val LightControlTrack = Color(0xFFEAEDF2)
-internal val LightDivider = Color.Transparent
+internal val LightDivider = Color(0xFF1A2233).copy(alpha = 0.09f)
 internal val LightCardOutline = Color(0xFF1A2233).copy(alpha = 0.11f)
 internal val LightInputOutline = Color(0xFF1A2233).copy(alpha = 0.09f)
 internal val LightHairlineBorder = Color(0xFFDCDFE6)

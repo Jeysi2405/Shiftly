@@ -181,6 +181,7 @@ internal fun LoanPaymentEditorBottomSheet(
     val shortDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
+    val dividerColor = colors.divider
 
     val zone = remember { ZoneId.systemDefault() }
     val today = remember { LocalDate.now() }
@@ -414,6 +415,14 @@ internal fun LoanPaymentEditorBottomSheet(
                     )
                 }
             }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(1.dp)
+                    .background(dividerColor)
+            )
 
             Row(
                 modifier = Modifier

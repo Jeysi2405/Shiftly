@@ -557,6 +557,7 @@ fun HomeCashFlowHeroCard(
     val hasGain = state.totalGain > 0.004
     val hasLoss = state.totalLoss > 0.004
     val hasAnyMovement = hasGain || hasLoss
+    val dividerColor = colors.divider
 
     Column(
         modifier = modifier
@@ -661,6 +662,13 @@ fun HomeCashFlowHeroCard(
             }
 
             if (hasAnyMovement) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(dividerColor)
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -842,6 +850,13 @@ fun HomePayAndLoansRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.divider)
+            )
 
             HomeMiniShiftCalendar(
                 month = currentMonth,
@@ -1178,6 +1193,7 @@ fun HomeRemindersCard(
 ) {
     if (dueSoonBill == null && attentionItems.isEmpty()) return
     val colors = ShiftlyColors.current
+    val dividerColor = colors.divider
     val cardBoundsRef = remember { arrayOfNulls<Rect>(1) }
 
     Column(
@@ -1270,7 +1286,16 @@ fun HomeRemindersCard(
                 }
             }
 
-            attentionItems.forEach { item ->
+            attentionItems.forEachIndexed { index, item ->
+                if (dueSoonBill != null || index > 0) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(1.dp)
+                            .background(dividerColor)
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

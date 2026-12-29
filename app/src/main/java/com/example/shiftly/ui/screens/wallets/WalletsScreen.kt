@@ -156,6 +156,7 @@ fun WalletsScreen(
 
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
     val maskedText = "$cleanSymbol ××××"
+    val dividerColor = colors.divider
     val cashInHandAccount = remember(state.accounts) {
         state.accounts.firstOrNull { it.isCashInHand && it.wallet != null }
     }
@@ -334,6 +335,15 @@ fun WalletsScreen(
                                 }
                             }
 
+                            if (idx < state.accounts.lastIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .height(1.dp)
+                                        .background(dividerColor)
+                                )
+                            }
                         }
                     }
                 }
@@ -461,6 +471,15 @@ fun WalletsScreen(
                                     )
                                 }
 
+                                if (idx < state.transfers.lastIndex) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp)
+                                            .height(1.dp)
+                                            .background(dividerColor)
+                                    )
+                                }
                             }
                         }
                         }

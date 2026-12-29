@@ -610,6 +610,7 @@ internal fun QuickShiftFormContent(
                     valueColor = if (selectedDayType != DayType.ORDINARY) colors.azureAccent else colors.textPrimary,
                     onClick = { showDayTypePicker = true }
                 )
+                QuickAddDetailDivider()
                 QuickAddDetailRow(
                     icon = PhosphorIcons.Restaurant,
                     label = "Meal break",
@@ -641,6 +642,7 @@ internal fun QuickShiftFormContent(
                         }
                     }
                 }
+                QuickAddDetailDivider()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -751,6 +753,7 @@ internal fun QuickShiftFormContent(
                     exit = ShiftlyMotion.shrinkExit(reduceMotionShift)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
+                        QuickAddDetailDivider()
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()

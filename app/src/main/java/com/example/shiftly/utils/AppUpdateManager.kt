@@ -126,8 +126,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.24.7",
+            versionName = "4.25.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Moved Expense category to a top dropdown menu in Quick Add",
+                "Added a Custom time button in Quick Add Shift that prompts for time and date",
+                "Displayed Quick Add loans in two columns",
+                "Restored dividers across the app"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.24.7",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Simplified Quick Add Expense to Amount, Note, and Category with a Details button opening another bottom sheet for Pay from, Date, Time, and Receipt",
                 "Added Opening, Mid, Closing, and Graveyard options in Shift Templates with automatic name selection from time and numbering from 2 for duplicate shift names",

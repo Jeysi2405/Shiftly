@@ -204,6 +204,7 @@ fun SplitBillScreen(
     pendingDeleteBill?.let { billToDelete ->
         if (billToDelete.isLoggedToExpense) {
             val dismissDialog: () -> Unit = { pendingDeleteBill = null }
+            val dividerColor = colors.divider
             Dialog(
                 onDismissRequest = dismissDialog,
                 properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -263,6 +264,12 @@ fun SplitBillScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(dividerColor)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
@@ -287,6 +294,12 @@ fun SplitBillScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(dividerColor)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.lightTick()
@@ -308,6 +321,12 @@ fun SplitBillScreen(
                                 )
                             }
 
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(dividerColor)
+                            )
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()

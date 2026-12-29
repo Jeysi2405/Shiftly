@@ -316,6 +316,9 @@ fun ToolsScreenContent(
                                         spec.onClick()
                                     }
                                 )
+                                if (idx < groupItems.lastIndex) {
+                                    ToolGroupDivider()
+                                }
                             }
                         }
                     }
