@@ -126,7 +126,7 @@ fun DutiesScreen(
     var editingShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var pendingDeleteShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var pendingDeposit by remember { mutableStateOf<PendingPaydayDeposit?>(null) }
-    var pendingUndoDeposit by remember { mutableStateOf<com.example.shiftly.data.local.WalletTransferEntity?>(null) }
+    var pendingUndoDeposits by remember { mutableStateOf<List<com.example.shiftly.data.local.WalletTransferEntity>?>(null) }
 
     DutiesScreenContent(
         state = state,
@@ -141,8 +141,8 @@ fun DutiesScreen(
         onDepositCutoff = { deposit ->
             pendingDeposit = deposit
         },
-        onUndoDepositCutoff = { transfer ->
-            pendingUndoDeposit = transfer
+        onUndoDepositCutoff = { transfers ->
+            pendingUndoDeposits = transfers
         },
         onSelectMonth = { viewModel.selectCalendarMonth(it) },
         onSelectYear = { viewModel.selectCalendarYear(it) },
@@ -165,12 +165,27 @@ fun DutiesScreen(
             pendingDeposit = deposit,
             currencySymbol = state.currencySymbol,
             wallets = walletOptions,
+            autoSplitRule = state.paydayAutoSplitRule,
+            onSaveAutoSplitRule = { updatedRule ->
+                viewModel.updatePaydayAutoSplitRule(updatedRule)
+                onShowMessage("Auto-split saved")
+            },
             onConfirmDeposit = { walletKey, walletDisplayName, actualAmount ->
                 viewModel.depositPaydayToWallet(walletKey, actualAmount, deposit.depositNote) { saved ->
                     if (saved) {
                         onShowMessage("Deposited ${formatHomeCurrency(state.currencySymbol, actualAmount)} to $walletDisplayName")
                     } else {
-                        onShowMessage("This cutoff is already deposited. Undo it first to deposit elsewhere.")
+                        onShowMessage("Already deposited. Undo first to change.")
+                    }
+                }
+                pendingDeposit = null
+            },
+            onConfirmSplitDeposit = { splits, totalAmount ->
+                viewModel.depositPaydaySplitToWallets(splits, deposit.depositNote) { saved ->
+                    if (saved) {
+                        onShowMessage("Split ${formatHomeCurrency(state.currencySymbol, totalAmount)} across ${splits.size} wallets")
+                    } else {
+                        onShowMessage("Already deposited. Undo first to change.")
                     }
                 }
                 pendingDeposit = null
@@ -183,21 +198,33 @@ fun DutiesScreen(
         )
     }
 
-    pendingUndoDeposit?.let { transfer ->
-        val walletName = WalletBalanceCalculator.displayWalletLabel(transfer.toWallet)
-        val formattedAmt = formatHomeCurrency(state.currencySymbol, transfer.amount)
+    pendingUndoDeposits?.let { transfers ->
+        val totalAmt = transfers.sumOf { it.amount }
+        val formattedAmt = formatHomeCurrency(state.currencySymbol, totalAmt)
+        val undoMessage = if (transfers.size == 1) {
+            val walletName = WalletBalanceCalculator.displayWalletLabel(transfers.first().toWallet)
+            "Remove $formattedAmt from $walletName?"
+        } else {
+            "Remove $formattedAmt across ${transfers.size} wallets?"
+        }
         com.example.shiftly.ui.components.ShiftlyConfirmDialog(
             title = "Undo deposit?",
-            message = "Remove $formattedAmt from $walletName?",
+            message = undoMessage,
             noLabel = "Cancel",
             yesLabel = "Undo",
             isDestructive = true,
-            onDismiss = { pendingUndoDeposit = null },
+            onDismiss = { pendingUndoDeposits = null },
             onConfirm = {
-                viewModel.undoPaydayDeposit(transfer) {
-                    onShowMessage("Undid deposit from $walletName")
+                viewModel.undoPaydayDeposits(transfers) {
+                    onShowMessage(
+                        if (transfers.size == 1) {
+                            "Undid deposit from ${WalletBalanceCalculator.displayWalletLabel(transfers.first().toWallet)}"
+                        } else {
+                            "Undid split deposit"
+                        }
+                    )
                 }
-                pendingUndoDeposit = null
+                pendingUndoDeposits = null
             }
         )
     }
@@ -223,6 +250,18 @@ fun DutiesScreen(
             defaultBreakMinutes = state.defaultBreakMinutes,
             lastLoggedShift = state.lastLoggedShift,
             loggedEpochDays = state.loggedEpochDays,
+            onSavePreset = { name, sH, sM, eH, eM ->
+                viewModel.saveShiftTimePreset(sH, sM, eH, eM, name)
+                onShowMessage("Template saved")
+            },
+            onUpdatePreset = { presetId, name, sH, sM, eH, eM ->
+                viewModel.updateShiftTimePreset(presetId, sH, sM, eH, eM, name)
+                onShowMessage("Template updated")
+            },
+            onDeletePreset = { presetId ->
+                viewModel.deleteShiftTimePreset(presetId)
+                onShowMessage("Template deleted")
+            },
             onDismiss = { showBulkLogSheet = false },
             onConfirmBulkLog = { dates, sH, sM, eH, eM, note, workdayCost, breakMins, autoHolidays ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -262,13 +301,17 @@ fun DutiesScreen(
                     editingShift = existing
                 }
             },
-            onSavePreset = { sH, sM, eH, eM ->
-                viewModel.saveShiftTimePreset(sH, sM, eH, eM)
-                onShowMessage("Scheduled time saved")
+            onSavePreset = { name, sH, sM, eH, eM ->
+                viewModel.saveShiftTimePreset(sH, sM, eH, eM, name)
+                onShowMessage("Template saved")
+            },
+            onUpdatePreset = { presetId, name, sH, sM, eH, eM ->
+                viewModel.updateShiftTimePreset(presetId, sH, sM, eH, eM, name)
+                onShowMessage("Template updated")
             },
             onDeletePreset = { presetId ->
                 viewModel.deleteShiftTimePreset(presetId)
-                onShowMessage("Scheduled time deleted")
+                onShowMessage("Template deleted")
             },
             onDismiss = { showLogShiftSheet = false },
             onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost, breakMins ->
@@ -347,13 +390,17 @@ fun DutiesScreen(
             isEditing = true,
             showPresets = false,
             blockedEpochDays = state.loggedEpochDays - targetShift.dateEpochDay,
-            onSavePreset = { sH, sM, eH, eM ->
-                viewModel.saveShiftTimePreset(sH, sM, eH, eM)
-                onShowMessage("Scheduled time saved")
+            onSavePreset = { name, sH, sM, eH, eM ->
+                viewModel.saveShiftTimePreset(sH, sM, eH, eM, name)
+                onShowMessage("Template saved")
+            },
+            onUpdatePreset = { presetId, name, sH, sM, eH, eM ->
+                viewModel.updateShiftTimePreset(presetId, sH, sM, eH, eM, name)
+                onShowMessage("Template updated")
             },
             onDeletePreset = { presetId ->
                 viewModel.deleteShiftTimePreset(presetId)
-                onShowMessage("Scheduled time deleted")
+                onShowMessage("Template deleted")
             },
             onDismiss = { editingShift = null },
             onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost, breakMins ->
@@ -410,7 +457,7 @@ fun DutiesScreenContent(
     onEditHourlyRate: () -> Unit = {},
     onToggleNetDeductions: (Boolean) -> Unit = {},
     onDepositCutoff: ((PendingPaydayDeposit) -> Unit)? = null,
-    onUndoDepositCutoff: ((com.example.shiftly.data.local.WalletTransferEntity) -> Unit)? = null,
+    onUndoDepositCutoff: ((List<com.example.shiftly.data.local.WalletTransferEntity>) -> Unit)? = null,
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
     onSelectMonthYear: ((year: Int, monthValue: Int) -> Unit)? = null,

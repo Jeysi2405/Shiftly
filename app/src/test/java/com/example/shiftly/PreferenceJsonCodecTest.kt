@@ -4,6 +4,9 @@ import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.data.local.InstallmentLoan
 import com.example.shiftly.data.local.IouEntrySetting
+import com.example.shiftly.data.local.PaydayAutoSplitRule
+import com.example.shiftly.data.local.PaydaySplitAllocation
+import com.example.shiftly.data.local.PaydaySplitShareType
 import com.example.shiftly.data.local.PreferenceJsonCodec
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
@@ -27,11 +30,50 @@ class PreferenceJsonCodecTest {
                 startMinute = 0,
                 endHour24 = 17,
                 endMinute = 0
+            ),
+            ShiftTimePreset(
+                id = "p_named",
+                label = "8a – 5p",
+                startHour24 = 8,
+                startMinute = 0,
+                endHour24 = 17,
+                endMinute = 0,
+                name = "Morning"
             )
         )
         val encoded = PreferenceJsonCodec.encodeShiftTimePresets(input)
         val decoded = PreferenceJsonCodec.decodeShiftTimePresets(encoded)
         assertEquals(input, decoded)
+        assertEquals("Morning", decoded[1].displayTitle)
+        assertEquals("8 AM – 5 PM", decoded[1].displaySubtitle)
+    }
+
+    @Test
+    fun paydayAutoSplitRule_roundTripViaJsonAndHandlesMalformedInput() {
+        assertEquals(PaydayAutoSplitRule(), PreferenceJsonCodec.decodePaydayAutoSplitRule(null))
+        assertEquals(PaydayAutoSplitRule(), PreferenceJsonCodec.decodePaydayAutoSplitRule("bad"))
+
+        val rule = PaydayAutoSplitRule(
+            enabled = true,
+            remainderWalletKey = "BDO",
+            allocations = listOf(
+                PaydaySplitAllocation(
+                    id = "s1",
+                    walletKey = "GCash",
+                    shareType = PaydaySplitShareType.FIXED,
+                    value = 2500.0
+                ),
+                PaydaySplitAllocation(
+                    id = "s2",
+                    walletKey = "Maya",
+                    shareType = PaydaySplitShareType.PERCENT,
+                    value = 25.0
+                )
+            )
+        )
+        val encoded = PreferenceJsonCodec.encodePaydayAutoSplitRule(rule)
+        val decoded = PreferenceJsonCodec.decodePaydayAutoSplitRule(encoded)
+        assertEquals(rule, decoded)
     }
 
     @Test

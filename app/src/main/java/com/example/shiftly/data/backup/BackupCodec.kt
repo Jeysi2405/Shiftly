@@ -96,7 +96,7 @@ data class BackupPayload(
     val receiptFiles: Map<String, ByteArray> = emptyMap()
 ) {
     companion object {
-        const val CURRENT_VERSION = 10
+        const val CURRENT_VERSION = 11
     }
 }
 
@@ -167,6 +167,12 @@ object BackupCodec {
                         val hiddenCats = ExpenseCategoryCatalog.sanitizeHiddenDefaultCategories(s.hiddenDefaultExpenseCategories)
                         if (hiddenCats.isNotEmpty()) {
                             put("hiddenDefaultExpenseCategories", JSONArray(PreferenceJsonCodec.encodeStringList(hiddenCats)))
+                        }
+                        if (s.paydayAutoSplitRule.enabled || s.paydayAutoSplitRule.allocations.isNotEmpty()) {
+                            put(
+                                "paydayAutoSplitRule",
+                                JSONObject(PreferenceJsonCodec.encodePaydayAutoSplitRule(s.paydayAutoSplitRule))
+                            )
                         }
                     }
                 )
@@ -472,6 +478,9 @@ object BackupCodec {
                 ),
                 hiddenDefaultExpenseCategories = ExpenseCategoryCatalog.sanitizeHiddenDefaultCategories(
                     PreferenceJsonCodec.decodeStringList(s.optJSONArray("hiddenDefaultExpenseCategories")?.toString())
+                ),
+                paydayAutoSplitRule = PreferenceJsonCodec.decodePaydayAutoSplitRule(
+                    s.optJSONObject("paydayAutoSplitRule")?.toString()
                 )
             )
         }

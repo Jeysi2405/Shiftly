@@ -229,7 +229,8 @@ internal fun QuickLogShiftBottomSheet(
     defaultBreakMinutes: Int = 0,
     blockedEpochDays: Set<Long> = emptySet(),
     onSwitchToEdit: ((LocalDate) -> Unit)? = null,
-    onSavePreset: (startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _ -> },
+    onSavePreset: (name: String, startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _, _ -> },
+    onUpdatePreset: (presetId: String, name: String, startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _, _, _ -> },
     onDeletePreset: (String) -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (
@@ -272,6 +273,7 @@ internal fun QuickLogShiftBottomSheet(
             onSwitchToEdit = onSwitchToEdit,
             onChildPickerVisibleChange = { hasChildPickerOpen = it },
             onSavePreset = onSavePreset,
+            onUpdatePreset = onUpdatePreset,
             onDeletePreset = onDeletePreset,
             onSave = onSave
         )
@@ -298,7 +300,8 @@ internal fun QuickShiftFormContent(
     blockedEpochDays: Set<Long> = emptySet(),
     onSwitchToEdit: ((LocalDate) -> Unit)? = null,
     onChildPickerVisibleChange: (Boolean) -> Unit = {},
-    onSavePreset: (startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _ -> },
+    onSavePreset: (name: String, startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _, _ -> },
+    onUpdatePreset: (presetId: String, name: String, startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _, _, _ -> },
     onDeletePreset: (String) -> Unit = {},
     onSave: (
         date: LocalDate,
@@ -364,6 +367,9 @@ internal fun QuickShiftFormContent(
     var hasChosenTime by remember(hasExplicitInitialTime) {
         mutableStateOf(hasExplicitInitialTime || initialPreset != null)
     }
+    var selectedPresetId by remember(initialPreset, hasExplicitInitialTime) {
+        mutableStateOf(if (!hasExplicitInitialTime) initialPreset?.id else null)
+    }
     var showPayDetails by remember { mutableStateOf(false) }
     var showExtraFields by remember(initialNote, initialWorkdayCost) {
         mutableStateOf(initialNote.isNotBlank() || initialWorkdayCost > 0.004)
@@ -382,6 +388,7 @@ internal fun QuickShiftFormContent(
             startMinute = first.startMinute
             endHour = first.endHour24
             endMinute = first.endMinute
+            selectedPresetId = first.id
             hasChosenTime = true
         }
     }
@@ -391,8 +398,14 @@ internal fun QuickShiftFormContent(
         onChildPickerVisibleChange(anyChildPickerOpen)
     }
 
-    val matchedPreset = remember(availablePresets, startHour, startMinute, endHour, endMinute) {
+    val matchedPreset = remember(availablePresets, selectedPresetId, startHour, startMinute, endHour, endMinute) {
         availablePresets.firstOrNull {
+            it.id == selectedPresetId &&
+                it.startHour24 == startHour &&
+                it.startMinute == startMinute &&
+                it.endHour24 == endHour &&
+                it.endMinute == endMinute
+        } ?: availablePresets.firstOrNull {
             it.startHour24 == startHour &&
                 it.startMinute == startMinute &&
                 it.endHour24 == endHour &&
@@ -465,7 +478,7 @@ internal fun QuickShiftFormContent(
             )
         }
 
-        // 1. Shift hours buttons filling the full bottom sheet width
+        // 1. Shift template & custom hours buttons filling the full bottom sheet width
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -480,14 +493,17 @@ internal fun QuickShiftFormContent(
                         rowPresets.forEach { preset ->
                             val isSelected = displayedMatchedPreset?.id == preset.id
                             QuickAddSelectChip(
-                                label = preset.label,
-                                leadingIcon = PhosphorIcons.AccessTime,
+                                label = preset.displayTitle,
+                                subtitle = preset.displaySubtitle,
+                                stackSubtitle = preset.hasCustomName,
+                                leadingIcon = if (preset.hasCustomName) null else PhosphorIcons.AccessTime,
                                 selected = isSelected,
                                 onClick = {
                                     startHour = preset.startHour24
                                     startMinute = preset.startMinute
                                     endHour = preset.endHour24
                                     endMinute = preset.endMinute
+                                    selectedPresetId = preset.id
                                     hasChosenTime = true
                                 },
                                 modifier = Modifier.weight(1f)
@@ -510,7 +526,7 @@ internal fun QuickShiftFormContent(
                     modifier = Modifier.weight(1f)
                 )
                 QuickAddSelectChip(
-                    label = if (availablePresets.isEmpty()) "Save preset" else "Edit presets",
+                    label = if (availablePresets.isEmpty()) "Add template" else "Templates",
                     leadingIcon = if (availablePresets.isEmpty()) PhosphorIcons.Add else PhosphorIcons.Edit,
                     selected = false,
                     onClick = { showPresetTimePicker = true },
@@ -837,6 +853,7 @@ internal fun QuickShiftFormContent(
                 startMinute = sM
                 endHour = eH
                 endMinute = eM
+                selectedPresetId = null
                 hasChosenTime = true
                 showManualTimeSheet = false
             }
@@ -867,15 +884,26 @@ internal fun QuickShiftFormContent(
                 startMinute = preset.startMinute
                 endHour = preset.endHour24
                 endMinute = preset.endMinute
+                selectedPresetId = preset.id
                 hasChosenTime = true
             },
-            onAddPreset = { sH, sM, eH, eM ->
-                onSavePreset(sH, sM, eH, eM)
+            onAddPreset = { name, sH, sM, eH, eM ->
+                onSavePreset(name, sH, sM, eH, eM)
                 startHour = sH
                 startMinute = sM
                 endHour = eH
                 endMinute = eM
+                selectedPresetId = null
                 hasChosenTime = true
+            },
+            onUpdatePreset = { presetId, name, sH, sM, eH, eM ->
+                onUpdatePreset(presetId, name, sH, sM, eH, eM)
+                if (selectedPresetId == presetId) {
+                    startHour = sH
+                    startMinute = sM
+                    endHour = eH
+                    endMinute = eM
+                }
             },
             onDeletePreset = onDeletePreset,
             onDismiss = { showPresetTimePicker = false }

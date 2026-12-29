@@ -421,7 +421,7 @@ fun CutoffSalaryIncomeCard(
     showNetAfterDeductions: Boolean = false,
     balancesHidden: Boolean = false,
     onDepositCutoff: ((PendingPaydayDeposit) -> Unit)? = null,
-    onUndoDepositCutoff: ((com.example.shiftly.data.local.WalletTransferEntity) -> Unit)? = null
+    onUndoDepositCutoff: ((List<com.example.shiftly.data.local.WalletTransferEntity>) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -504,10 +504,10 @@ fun CutoffSalaryIncomeCard(
                 )
             }
 
-            val firstDepositTx = firstCutoff.depositedTransfer
-            val secondDepositTx = secondCutoff.depositedTransfer
-            val showFirstAction = firstAmount > 0.004 || firstDepositTx != null
-            val showSecondAction = secondAmount > 0.004 || secondDepositTx != null
+            val firstDepositTxs = firstCutoff.depositedTransfers
+            val secondDepositTxs = secondCutoff.depositedTransfers
+            val showFirstAction = firstAmount > 0.004 || firstDepositTxs.isNotEmpty()
+            val showSecondAction = secondAmount > 0.004 || secondDepositTxs.isNotEmpty()
             val firstNote = firstCutoff.depositNote.ifBlank { "$firstTitle · $firstRange" }
             val secondNote = secondCutoff.depositNote.ifBlank { "$secondTitle · $secondRange" }
 
@@ -523,8 +523,12 @@ fun CutoffSalaryIncomeCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (showFirstAction) {
-                        if (firstDepositTx != null) {
-                            val walletLabel = com.example.shiftly.utils.WalletBalanceCalculator.displayWalletLabel(firstDepositTx.toWallet)
+                        if (firstDepositTxs.isNotEmpty()) {
+                            val depositedLabel = if (firstDepositTxs.size == 1) {
+                                com.example.shiftly.utils.WalletBalanceCalculator.displayWalletLabel(firstDepositTxs.first().toWallet)
+                            } else {
+                                "Split (${firstDepositTxs.size})"
+                            }
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -534,7 +538,7 @@ fun CutoffSalaryIncomeCard(
                                         role = Role.Button
                                     ) {
                                         haptics.lightTick()
-                                        onUndoDepositCutoff?.invoke(firstDepositTx)
+                                        onUndoDepositCutoff?.invoke(firstDepositTxs)
                                     }
                                     .padding(horizontal = 10.dp, vertical = 10.dp),
                                 contentAlignment = Alignment.Center
@@ -550,7 +554,7 @@ fun CutoffSalaryIncomeCard(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = "$walletLabel · Undo",
+                                        text = "$depositedLabel · Undo",
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
@@ -607,8 +611,12 @@ fun CutoffSalaryIncomeCard(
                     }
 
                     if (showSecondAction) {
-                        if (secondDepositTx != null) {
-                            val walletLabel = com.example.shiftly.utils.WalletBalanceCalculator.displayWalletLabel(secondDepositTx.toWallet)
+                        if (secondDepositTxs.isNotEmpty()) {
+                            val depositedLabel = if (secondDepositTxs.size == 1) {
+                                com.example.shiftly.utils.WalletBalanceCalculator.displayWalletLabel(secondDepositTxs.first().toWallet)
+                            } else {
+                                "Split (${secondDepositTxs.size})"
+                            }
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -618,7 +626,7 @@ fun CutoffSalaryIncomeCard(
                                         role = Role.Button
                                     ) {
                                         haptics.lightTick()
-                                        onUndoDepositCutoff?.invoke(secondDepositTx)
+                                        onUndoDepositCutoff?.invoke(secondDepositTxs)
                                     }
                                     .padding(horizontal = 10.dp, vertical = 10.dp),
                                 contentAlignment = Alignment.Center
@@ -634,7 +642,7 @@ fun CutoffSalaryIncomeCard(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = "$walletLabel · Undo",
+                                        text = "$depositedLabel · Undo",
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontFamily = GoogleSansFontFamily,
                                             fontWeight = FontWeight.SemiBold,
@@ -770,7 +778,7 @@ fun PayComparisonVarianceCard(
     showNetAfterDeductions: Boolean = false,
     balancesHidden: Boolean = false,
     onDepositCutoff: ((PendingPaydayDeposit) -> Unit)? = null,
-    onUndoDepositCutoff: ((com.example.shiftly.data.local.WalletTransferEntity) -> Unit)? = null
+    onUndoDepositCutoff: ((List<com.example.shiftly.data.local.WalletTransferEntity>) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -802,15 +810,15 @@ fun PayComparisonVarianceCard(
         halfGovernmentDeductions = secondGovDeduction,
         showNetAfterDeductions = showNetAfterDeductions
     )
-    val firstDepositTx = firstCutoff.depositedTransfer
-    val secondDepositTx = secondCutoff.depositedTransfer
+    val firstDepositTxs = firstCutoff.depositedTransfers
+    val secondDepositTxs = secondCutoff.depositedTransfers
 
-    val summary = remember(firstEst, firstDepositTx?.amount, secondEst, secondDepositTx?.amount) {
+    val summary = remember(firstEst, firstCutoff.totalDepositedAmount, secondEst, secondCutoff.totalDepositedAmount) {
         PayVarianceCalculator.summarizeMonth(
             firstEstimated = firstEst,
-            firstActual = firstDepositTx?.amount,
+            firstActual = firstCutoff.totalDepositedAmount,
             secondEstimated = secondEst,
-            secondActual = secondDepositTx?.amount
+            secondActual = secondCutoff.totalDepositedAmount
         )
     }
 
@@ -937,8 +945,8 @@ fun PayComparisonVarianceCard(
                 comparison = summary.first,
                 currencySymbol = currencySymbol,
                 balancesHidden = balancesHidden,
-                depositedTransfer = firstDepositTx,
-                onCompareClick = if (onDepositCutoff != null && firstEst > 0.004 && firstDepositTx == null) {
+                isDeposited = firstDepositTxs.isNotEmpty(),
+                onCompareClick = if (onDepositCutoff != null && firstEst > 0.004 && firstDepositTxs.isEmpty()) {
                     {
                         haptics.lightTick()
                         onDepositCutoff(
@@ -954,15 +962,13 @@ fun PayComparisonVarianceCard(
                 } else {
                     null
                 },
-                onUndoClick = firstDepositTx?.let { tx ->
-                    if (onUndoDepositCutoff != null) {
-                        {
-                            haptics.lightTick()
-                            onUndoDepositCutoff(tx)
-                        }
-                    } else {
-                        null
+                onUndoClick = if (firstDepositTxs.isNotEmpty() && onUndoDepositCutoff != null) {
+                    {
+                        haptics.lightTick()
+                        onUndoDepositCutoff(firstDepositTxs)
                     }
+                } else {
+                    null
                 }
             )
 
@@ -980,8 +986,8 @@ fun PayComparisonVarianceCard(
                 comparison = summary.second,
                 currencySymbol = currencySymbol,
                 balancesHidden = balancesHidden,
-                depositedTransfer = secondDepositTx,
-                onCompareClick = if (onDepositCutoff != null && secondEst > 0.004 && secondDepositTx == null) {
+                isDeposited = secondDepositTxs.isNotEmpty(),
+                onCompareClick = if (onDepositCutoff != null && secondEst > 0.004 && secondDepositTxs.isEmpty()) {
                     {
                         haptics.lightTick()
                         onDepositCutoff(
@@ -997,15 +1003,13 @@ fun PayComparisonVarianceCard(
                 } else {
                     null
                 },
-                onUndoClick = secondDepositTx?.let { tx ->
-                    if (onUndoDepositCutoff != null) {
-                        {
-                            haptics.lightTick()
-                            onUndoDepositCutoff(tx)
-                        }
-                    } else {
-                        null
+                onUndoClick = if (secondDepositTxs.isNotEmpty() && onUndoDepositCutoff != null) {
+                    {
+                        haptics.lightTick()
+                        onUndoDepositCutoff(secondDepositTxs)
                     }
+                } else {
+                    null
                 }
             )
         }
@@ -1019,7 +1023,7 @@ private fun PayVarianceCutoffRow(
     comparison: CutoffPayComparison,
     currencySymbol: String,
     balancesHidden: Boolean,
-    depositedTransfer: com.example.shiftly.data.local.WalletTransferEntity?,
+    isDeposited: Boolean,
     onCompareClick: (() -> Unit)?,
     onUndoClick: (() -> Unit)?
 ) {
@@ -1032,7 +1036,7 @@ private fun PayVarianceCutoffRow(
     } else {
         "Est. $estText × Not deposited"
     }
-    val rowClick = if (depositedTransfer != null) onUndoClick else onCompareClick
+    val rowClick = if (isDeposited) onUndoClick else onCompareClick
 
     Row(
         modifier = Modifier

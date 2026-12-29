@@ -352,4 +352,11 @@ object CutoffDepositTracker {
         }
         return false
     }
+
+    fun filterWindowTransfers(
+        transfers: List<com.example.shiftly.data.local.WalletTransferEntity>,
+        window: CutoffWindow,
+        payrollSource: String
+    ): List<com.example.shiftly.data.local.WalletTransferEntity> =
+        transfers.filter { matchesWindow(it, window, payrollSource) }
 }

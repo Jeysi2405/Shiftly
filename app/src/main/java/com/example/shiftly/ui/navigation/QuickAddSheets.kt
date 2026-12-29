@@ -510,13 +510,17 @@ internal fun UnifiedQuickActionBottomSheet(
                                         defaultBreakMinutes = dutiesState.defaultBreakMinutes,
                                         blockedEpochDays = dutiesState.loggedEpochDays,
                                         onChildPickerVisibleChange = { hasChildPickerOpen = it },
-                                        onSavePreset = { startH, startM, endH, endM ->
-                                            dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM)
-                                            onShowMessage("Scheduled time saved")
+                                        onSavePreset = { name, startH, startM, endH, endM ->
+                                            dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM, name)
+                                            onShowMessage("Template saved")
+                                        },
+                                        onUpdatePreset = { presetId, name, startH, startM, endH, endM ->
+                                            dutiesViewModel.updateShiftTimePreset(presetId, startH, startM, endH, endM, name)
+                                            onShowMessage("Template updated")
                                         },
                                         onDeletePreset = { presetId ->
                                             dutiesViewModel.deleteShiftTimePreset(presetId)
-                                            onShowMessage("Scheduled time deleted")
+                                            onShowMessage("Template deleted")
                                         },
                                         onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType, workdayCost, breakMins ->
                                             dutiesViewModel.logManualShift(
@@ -719,6 +723,7 @@ internal fun QuickAddSelectChip(
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     subtitle: String? = null,
+    stackSubtitle: Boolean = false,
     unselectedContainerColor: Color = ShiftlyColors.current.inputSurface
 ) {
     val colors = ShiftlyColors.current
@@ -740,6 +745,51 @@ internal fun QuickAddSelectChip(
         label = "quickAddChipIcon"
     )
     val subColor = if (selected) colors.onAccent.copy(alpha = 0.82f) else colors.textSecondary
+
+    if (stackSubtitle && !subtitle.isNullOrBlank()) {
+        Column(
+            modifier = modifier
+                .heightIn(min = 48.dp)
+                .clip(QuickAddChipShape)
+                .background(containerColor, QuickAddChipShape)
+                .shiftlyPressClickable(role = Role.Button) {
+                    haptics.lightTick()
+                    onClick()
+                }
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .semantics(mergeDescendants = true) { this.selected = selected },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp
+                ),
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp
+                ).tabular(),
+                color = subColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        return
+    }
 
     Row(
         modifier = modifier

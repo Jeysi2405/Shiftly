@@ -82,6 +82,9 @@ import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
+import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
+import com.example.shiftly.ui.screens.duties.PaydayAutoSplitRuleSheet
+import com.example.shiftly.ui.screens.duties.ScheduledTimePickerBottomSheet
 import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.utils.BackupFreshnessHelper
 import com.example.shiftly.utils.CutoffCalculator
@@ -109,6 +112,8 @@ private enum class ActiveSettingsSheet {
     HOURLY_RATE,
     CUTOFF_SCHEDULE,
     DEFAULT_BREAK,
+    SHIFT_TEMPLATES,
+    PAYDAY_AUTO_SPLIT,
     SHIFT_REMINDER_TIME,
     CUSTOM_CATEGORIES
 }
@@ -149,6 +154,7 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory(repository))
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val walletOptions = rememberQuickAddWalletOptions(repository)
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val viewLogState by viewModel.viewLogState.collectAsStateWithLifecycle()
     val csvPreviewState by viewModel.csvPreviewState.collectAsStateWithLifecycle()
@@ -589,6 +595,39 @@ fun ProfileScreen(
             )
         }
 
+        ActiveSettingsSheet.SHIFT_TEMPLATES -> {
+            ScheduledTimePickerBottomSheet(
+                presets = state.shiftTimePresets,
+                onSelect = null,
+                onAddPreset = { name, sH, sM, eH, eM ->
+                    viewModel.saveShiftTemplate(name, sH, sM, eH, eM)
+                    onShowMessage("Template saved")
+                },
+                onUpdatePreset = { presetId, name, sH, sM, eH, eM ->
+                    viewModel.updateShiftTemplate(presetId, name, sH, sM, eH, eM)
+                    onShowMessage("Template updated")
+                },
+                onDeletePreset = { presetId ->
+                    viewModel.deleteShiftTemplate(presetId)
+                    onShowMessage("Template deleted")
+                },
+                onDismiss = { activeSheet = null }
+            )
+        }
+
+        ActiveSettingsSheet.PAYDAY_AUTO_SPLIT -> {
+            PaydayAutoSplitRuleSheet(
+                rule = state.paydayAutoSplitRule,
+                currencySymbol = state.currencySymbol,
+                wallets = walletOptions,
+                onSave = { rule ->
+                    viewModel.updatePaydayAutoSplitRule(rule)
+                    onShowMessage(if (rule.hasActiveSplit) "Auto-split saved" else "Auto-split turned off")
+                },
+                onDismiss = { activeSheet = null }
+            )
+        }
+
         ActiveSettingsSheet.SHIFT_REMINDER_TIME -> {
             SettingsShiftReminderTimeSheet(
                 currentHour24 = state.shiftReminderHour,
@@ -777,6 +816,30 @@ private fun SettingsScreenContent(
                                 title = "Default meal break",
                                 subtitle = formatBreakDurationLabel(state.defaultBreakMinutes),
                                 onClick = { onOpenSheet(ActiveSettingsSheet.DEFAULT_BREAK) }
+                            )
+                            SettingsGroupDivider()
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.Schedule,
+                                title = "Shift templates",
+                                subtitle = when (val count = state.shiftTimePresets.size) {
+                                    0 -> "None"
+                                    1 -> "1 saved"
+                                    else -> "$count saved"
+                                },
+                                onClick = { onOpenSheet(ActiveSettingsSheet.SHIFT_TEMPLATES) }
+                            )
+                            SettingsGroupDivider()
+                            val splitSubtitle = if (state.paydayAutoSplitRule.hasActiveSplit) {
+                                val count = state.paydayAutoSplitRule.allocations.size
+                                "$count ${if (count == 1) "split" else "splits"} + remainder"
+                            } else {
+                                "Off"
+                            }
+                            ProfilePitchBlackRow(
+                                icon = PhosphorIcons.CallSplit,
+                                title = "Payday auto-split",
+                                subtitle = splitSubtitle,
+                                onClick = { onOpenSheet(ActiveSettingsSheet.PAYDAY_AUTO_SPLIT) }
                             )
                         }
                     }

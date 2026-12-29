@@ -450,4 +450,47 @@ class BackupCodecTest {
         assertEquals("Food, Dining", parsedExpenses[1][2])
         assertEquals("245.50", parsedExpenses[1][3])
     }
+
+    @Test
+    fun backupV11_roundTripsNamedShiftTemplatesAndPaydayAutoSplitRule() {
+        val template = com.example.shiftly.data.local.ShiftTimePreset(
+            id = "tpl_1",
+            label = "8a – 5p",
+            startHour24 = 8,
+            startMinute = 0,
+            endHour24 = 17,
+            endMinute = 0,
+            name = "Morning"
+        )
+        val splitRule = com.example.shiftly.data.local.PaydayAutoSplitRule(
+            enabled = true,
+            remainderWalletKey = "BDO",
+            allocations = listOf(
+                com.example.shiftly.data.local.PaydaySplitAllocation(
+                    id = "a1",
+                    walletKey = "GCash",
+                    shareType = com.example.shiftly.data.local.PaydaySplitShareType.FIXED,
+                    value = 2000.0
+                ),
+                com.example.shiftly.data.local.PaydaySplitAllocation(
+                    id = "a2",
+                    walletKey = "Maya",
+                    shareType = com.example.shiftly.data.local.PaydaySplitShareType.PERCENT,
+                    value = 25.0
+                )
+            )
+        )
+        val payload = BackupPayload(
+            settings = ShiftlySettingsSnapshot(
+                shiftTimePresets = listOf(template),
+                paydayAutoSplitRule = splitRule
+            )
+        )
+
+        val encoded = BackupCodec.encodeJson(payload)
+        val decoded = BackupCodec.decodeJson(encoded)
+        assertEquals(BackupPayload.CURRENT_VERSION, decoded.version)
+        assertEquals(listOf(template), decoded.settings?.shiftTimePresets)
+        assertEquals(splitRule, decoded.settings?.paydayAutoSplitRule)
+    }
 }

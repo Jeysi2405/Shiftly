@@ -24,6 +24,7 @@ import com.example.shiftly.data.local.InstallmentLoanEntity
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
 import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.local.LoanPaymentEntity
+import com.example.shiftly.data.local.PaydayAutoSplitRule
 import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.data.local.ShiftEntity
@@ -370,6 +371,10 @@ class ShiftlyRepository(context: Context) {
 
     suspend fun updateShiftTimePresets(items: List<ShiftTimePreset>) = withContext(Dispatchers.IO) {
         prefs.setShiftTimePresets(items)
+    }
+
+    suspend fun updatePaydayAutoSplitRule(rule: PaydayAutoSplitRule) = withContext(Dispatchers.IO) {
+        prefs.setPaydayAutoSplitRule(rule)
     }
 
     suspend fun getLastShiftNotifiedDay(): Long = withContext(Dispatchers.IO) {
@@ -742,6 +747,59 @@ class ShiftlyRepository(context: Context) {
         )
         notifyWidgets()
         insertedId
+    }
+
+    suspend fun depositPaydaySplitToWallets(
+        splits: List<Pair<String, Double>>,
+        note: String = "Payday deposit",
+        dateEpochDay: Long = LocalDate.now().toEpochDay()
+    ): Boolean = withContext(Dispatchers.IO) {
+        val cleanNote = note.trim()
+        val validSplits = splits.mapNotNull { (walletKey, amount) ->
+            val cleanWallet = walletKey.trim()
+            if (cleanWallet.isNotEmpty() && amount.isFinite() && amount > 0.004) {
+                cleanWallet to amount
+            } else {
+                null
+            }
+        }
+        if (validSplits.isEmpty()) return@withContext false
+
+        val inserted = db.withTransaction {
+            if (cleanNote.isNotEmpty()) {
+                val alreadyDeposited = walletDao.getAllTransfersOnce().any { tx ->
+                    tx.fromWallet.equals(PAYROLL_DEPOSIT_SOURCE, ignoreCase = true) &&
+                        tx.note.trim().equals(cleanNote, ignoreCase = true)
+                }
+                if (alreadyDeposited) return@withTransaction false
+            }
+            validSplits.forEach { (walletKey, amount) ->
+                walletDao.insertTransfer(
+                    WalletTransferEntity(
+                        fromWallet = PAYROLL_DEPOSIT_SOURCE,
+                        toWallet = walletKey,
+                        amount = amount,
+                        dateEpochDay = dateEpochDay,
+                        note = cleanNote
+                    )
+                )
+            }
+            true
+        }
+        if (inserted) {
+            notifyWidgets()
+        }
+        inserted
+    }
+
+    suspend fun deleteWalletTransfers(transfers: List<WalletTransferEntity>) = withContext(Dispatchers.IO) {
+        if (transfers.isEmpty()) return@withContext
+        db.withTransaction {
+            transfers.forEach { transfer ->
+                walletDao.deleteTransfer(transfer)
+            }
+        }
+        notifyWidgets()
     }
 
     suspend fun recordIouWalletAdjustment(

@@ -58,8 +58,52 @@ data class ShiftTimePreset(
     val startHour24: Int,
     val startMinute: Int,
     val endHour24: Int,
-    val endMinute: Int
+    val endMinute: Int,
+    val name: String = ""
+) {
+    val cleanName: String
+        get() = name.trim()
+
+    val hasCustomName: Boolean
+        get() = cleanName.isNotEmpty()
+
+    val timeRangeLabel: String
+        get() = "${com.example.shiftly.utils.ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${com.example.shiftly.utils.ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
+
+    val displayTitle: String
+        get() = cleanName.ifEmpty { timeRangeLabel }
+
+    val displaySubtitle: String?
+        get() = if (hasCustomName) timeRangeLabel else null
+}
+
+enum class PaydaySplitShareType {
+    FIXED,
+    PERCENT;
+
+    companion object {
+        fun fromStored(raw: String?): PaydaySplitShareType =
+            if (raw?.trim()?.uppercase() == "PERCENT") PERCENT else FIXED
+    }
+}
+
+@Immutable
+data class PaydaySplitAllocation(
+    val id: String = UUID.randomUUID().toString(),
+    val walletKey: String,
+    val shareType: PaydaySplitShareType = PaydaySplitShareType.FIXED,
+    val value: Double = 0.0
 )
+
+@Immutable
+data class PaydayAutoSplitRule(
+    val enabled: Boolean = false,
+    val remainderWalletKey: String = com.example.shiftly.utils.WalletBalanceCalculator.DEFAULT_CASH_WALLET_KEY,
+    val allocations: List<PaydaySplitAllocation> = emptyList()
+) {
+    val hasActiveSplit: Boolean
+        get() = enabled && allocations.any { it.walletKey.isNotBlank() && it.value.isFinite() && it.value > 0.0 }
+}
 
 @Immutable
 data class IouEntrySetting(
@@ -203,7 +247,8 @@ data class ShiftlySettingsSnapshot(
     val thirteenthMonthBasicPayOnly: Boolean = true,
     val appLockEnabled: Boolean = false,
     val customExpenseCategories: List<String> = emptyList(),
-    val hiddenDefaultExpenseCategories: List<String> = emptyList()
+    val hiddenDefaultExpenseCategories: List<String> = emptyList(),
+    val paydayAutoSplitRule: PaydayAutoSplitRule = PaydayAutoSplitRule()
 ) {
     companion object {
         val DEFAULT_SHIFT_TIME_PRESETS: List<ShiftTimePreset> = emptyList()
@@ -229,6 +274,9 @@ object PreferenceJsonCodec {
     @Volatile
     private var cachedInstallmentLoans: CachedJsonDecode<InstallmentLoan>? = null
 
+    @Volatile
+    private var cachedPaydayAutoSplitRule: Pair<String, PaydayAutoSplitRule>? = null
+
     fun encodeShiftTimePresets(items: List<ShiftTimePreset>): String =
         JSONArray().apply {
             items.forEach { item ->
@@ -240,6 +288,10 @@ object PreferenceJsonCodec {
                         put("startMinute", item.startMinute.coerceIn(0, 59))
                         put("endHour24", item.endHour24.coerceIn(0, 23))
                         put("endMinute", item.endMinute.coerceIn(0, 59))
+                        val cleanName = item.name.trim()
+                        if (cleanName.isNotEmpty()) {
+                            put("name", cleanName)
+                        }
                     }
                 )
             }
@@ -258,15 +310,24 @@ object PreferenceJsonCodec {
                     val obj = array.optJSONObject(i) ?: continue
                     val id = obj.optString("id", "").trim()
                     val label = obj.optString("label", "").trim()
-                    if (id.isNotEmpty() && label.isNotEmpty()) {
+                    val name = obj.optString("name", "").trim()
+                    val startHour24 = obj.optInt("startHour24", 0).coerceIn(0, 23)
+                    val startMinute = obj.optInt("startMinute", 0).coerceIn(0, 59)
+                    val endHour24 = obj.optInt("endHour24", 6).coerceIn(0, 23)
+                    val endMinute = obj.optInt("endMinute", 0).coerceIn(0, 59)
+                    val resolvedLabel = label.ifEmpty {
+                        "${com.example.shiftly.utils.ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${com.example.shiftly.utils.ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
+                    }
+                    if (id.isNotEmpty() && (resolvedLabel.isNotEmpty() || name.isNotEmpty())) {
                         add(
                             ShiftTimePreset(
                                 id = id,
-                                label = label,
-                                startHour24 = obj.optInt("startHour24", 0).coerceIn(0, 23),
-                                startMinute = obj.optInt("startMinute", 0).coerceIn(0, 59),
-                                endHour24 = obj.optInt("endHour24", 6).coerceIn(0, 23),
-                                endMinute = obj.optInt("endMinute", 0).coerceIn(0, 59)
+                                label = resolvedLabel,
+                                startHour24 = startHour24,
+                                startMinute = startMinute,
+                                endHour24 = endHour24,
+                                endMinute = endMinute,
+                                name = name
                             )
                         )
                     }
@@ -276,6 +337,81 @@ object PreferenceJsonCodec {
         val result = parsed ?: ShiftlySettingsSnapshot.DEFAULT_SHIFT_TIME_PRESETS
         cachedShiftTimePresets = CachedJsonDecode(raw, result)
         return result
+    }
+
+    fun encodePaydayAutoSplitRule(rule: PaydayAutoSplitRule): String =
+        JSONObject().apply {
+            put("enabled", rule.enabled)
+            put(
+                "remainderWalletKey",
+                rule.remainderWalletKey.trim()
+                    .ifBlank { com.example.shiftly.utils.WalletBalanceCalculator.DEFAULT_CASH_WALLET_KEY }
+            )
+            put(
+                "allocations",
+                JSONArray().apply {
+                    rule.allocations.forEach { alloc ->
+                        val walletKey = alloc.walletKey.trim()
+                        val value = alloc.value.takeIf { it.isFinite() && it > 0.0 } ?: return@forEach
+                        if (walletKey.isEmpty()) return@forEach
+                        put(
+                            JSONObject().apply {
+                                put("id", alloc.id.trim().ifBlank { UUID.randomUUID().toString() })
+                                put("walletKey", walletKey)
+                                put("shareType", alloc.shareType.name)
+                                put("value", value)
+                            }
+                        )
+                    }
+                }
+            )
+        }.toString()
+
+    fun decodePaydayAutoSplitRule(raw: String?): PaydayAutoSplitRule {
+        if (raw.isNullOrBlank()) return PaydayAutoSplitRule()
+        cachedPaydayAutoSplitRule?.takeIf { it.first == raw }?.let { return it.second }
+
+        val trimmed = raw.trim()
+        if (!trimmed.startsWith("{")) return PaydayAutoSplitRule()
+        val parsed = runCatching {
+            val obj = JSONObject(trimmed)
+            val enabled = obj.optBoolean("enabled", false)
+            val remainderWalletKey = obj.optString("remainderWalletKey", "")
+                .trim()
+                .ifBlank { com.example.shiftly.utils.WalletBalanceCalculator.DEFAULT_CASH_WALLET_KEY }
+            val allocArray = obj.optJSONArray("allocations")
+            val allocations = buildList {
+                if (allocArray != null) {
+                    for (i in 0 until allocArray.length()) {
+                        val item = allocArray.optJSONObject(i) ?: continue
+                        val walletKey = item.optString("walletKey", "").trim()
+                        val value = item.optDouble("value", Double.NaN)
+                        if (walletKey.isEmpty() || !value.isFinite() || value <= 0.0) continue
+                        val shareType = PaydaySplitShareType.fromStored(item.optString("shareType", ""))
+                        val safeValue = if (shareType == PaydaySplitShareType.PERCENT) {
+                            value.coerceIn(0.01, 100.0)
+                        } else {
+                            value
+                        }
+                        add(
+                            PaydaySplitAllocation(
+                                id = item.optString("id", "").trim().ifBlank { "split_$i" },
+                                walletKey = walletKey,
+                                shareType = shareType,
+                                value = safeValue
+                            )
+                        )
+                    }
+                }
+            }
+            PaydayAutoSplitRule(
+                enabled = enabled,
+                remainderWalletKey = remainderWalletKey,
+                allocations = allocations
+            )
+        }.getOrDefault(PaydayAutoSplitRule())
+        cachedPaydayAutoSplitRule = raw to parsed
+        return parsed
     }
 
     fun encodeInAppNotifications(items: List<InAppNotificationItem>): String =
@@ -525,6 +661,7 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_LAST_DUE_ALERT_DAY = longPreferencesKey("last_due_alert_notified_day")
         private val KEY_CUSTOM_EXPENSE_CATEGORIES = stringPreferencesKey("custom_expense_categories_serialized")
         private val KEY_HIDDEN_DEFAULT_EXPENSE_CATEGORIES = stringPreferencesKey("hidden_default_expense_categories_serialized")
+        private val KEY_PAYDAY_AUTO_SPLIT_RULE = stringPreferencesKey("payday_auto_split_rule_serialized")
     }
 
     private val safeData: Flow<Preferences> = context.dataStore.data.catch { exception ->
@@ -648,6 +785,9 @@ class UserPreferencesManager(private val context: Context) {
             ),
             hiddenDefaultExpenseCategories = ExpenseCategoryCatalog.sanitizeHiddenDefaultCategories(
                 PreferenceJsonCodec.decodeStringList(prefs[KEY_HIDDEN_DEFAULT_EXPENSE_CATEGORIES])
+            ),
+            paydayAutoSplitRule = PreferenceJsonCodec.decodePaydayAutoSplitRule(
+                prefs[KEY_PAYDAY_AUTO_SPLIT_RULE]
             )
         )
     }.distinctUntilChanged()
@@ -916,6 +1056,13 @@ class UserPreferencesManager(private val context: Context) {
         }
     }
 
+    suspend fun setPaydayAutoSplitRule(rule: PaydayAutoSplitRule) {
+        val serialized = PreferenceJsonCodec.encodePaydayAutoSplitRule(rule)
+        context.dataStore.edit { prefs ->
+            prefs[KEY_PAYDAY_AUTO_SPLIT_RULE] = serialized
+        }
+    }
+
     suspend fun applyRestoredSettings(
         currencySymbol: String?,
         defaultHourlyRate: Double?,
@@ -955,6 +1102,7 @@ class UserPreferencesManager(private val context: Context) {
                 }
                 val sanitizedHidden = ExpenseCategoryCatalog.sanitizeHiddenDefaultCategories(settings.hiddenDefaultExpenseCategories)
                 prefs[KEY_HIDDEN_DEFAULT_EXPENSE_CATEGORIES] = PreferenceJsonCodec.encodeStringList(sanitizedHidden)
+                prefs[KEY_PAYDAY_AUTO_SPLIT_RULE] = PreferenceJsonCodec.encodePaydayAutoSplitRule(settings.paydayAutoSplitRule)
             }
             if (iouEntries != null) {
                 prefs[KEY_IOU_ENTRIES] = PreferenceJsonCodec.encodeIouEntries(iouEntries)

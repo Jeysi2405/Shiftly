@@ -186,5 +186,15 @@ class CutoffCalculatorTest {
 
         val differentYearLegacy = legacyTransfer.copy(dateEpochDay = LocalDate.of(2025, 5, 15).toEpochDay())
         assertFalse(CutoffDepositTracker.matchesWindow(differentYearLegacy, window, payrollSource))
+
+        val splitTransferTwo = exactTransfer.copy(id = 2L, toWallet = "BDO", amount = 4500.0)
+        val otherWindowTransfer = exactTransfer.copy(id = 3L, note = CutoffDepositTracker.buildDepositNote(secondWindow))
+        val matchedBatch = CutoffDepositTracker.filterWindowTransfers(
+            transfers = listOf(exactTransfer, splitTransferTwo, otherWindowTransfer, nonPayrollTransfer),
+            window = window,
+            payrollSource = payrollSource
+        )
+        assertEquals(2, matchedBatch.size)
+        assertEquals(12000.0, matchedBatch.sumOf { it.amount }, 0.001)
     }
 }

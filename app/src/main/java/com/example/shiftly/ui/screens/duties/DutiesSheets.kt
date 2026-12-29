@@ -59,12 +59,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.shiftly.data.local.PaydayAutoSplitRule
+import com.example.shiftly.data.local.PaydaySplitShareType
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
@@ -76,6 +79,7 @@ import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySheetBottomButtons
 import com.example.shiftly.ui.components.ShiftlySheetHeader
+import com.example.shiftly.ui.components.ShiftlySlidingSegmentedControl
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.components.shiftlyPressEffect
@@ -101,6 +105,7 @@ import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
 import com.example.shiftly.utils.PayVarianceCalculator
 import com.example.shiftly.utils.PayVarianceStatus
+import com.example.shiftly.utils.PaydayAutoSplitCalculator
 import com.example.shiftly.utils.PhilippineHolidayCalendar
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
@@ -570,208 +575,372 @@ private fun EstimatedPayBreakdownRow(
 @Composable
 fun ScheduledTimePickerBottomSheet(
     presets: List<ShiftTimePreset>,
-    selectedPreset: ShiftTimePreset?,
+    selectedPreset: ShiftTimePreset? = null,
     initialStartHour: Int = 9,
     initialStartMinute: Int = 0,
     initialEndHour: Int = 17,
     initialEndMinute: Int = 0,
-    onSelect: (ShiftTimePreset) -> Unit,
-    onAddPreset: (startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit,
+    onSelect: ((ShiftTimePreset) -> Unit)? = null,
+    onAddPreset: (name: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit,
+    onUpdatePreset: (presetId: String, name: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit = { _, _, _, _, _, _ -> },
     onDeletePreset: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var showAddTimeSheet by remember { mutableStateOf(false) }
+    var showAddTemplateSheet by remember { mutableStateOf(false) }
+    var editingPreset by remember { mutableStateOf<ShiftTimePreset?>(null) }
     var pendingDeletePreset by remember { mutableStateOf<ShiftTimePreset?>(null) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
+        verticalSpacing = 14.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
+        ShiftlySheetHeader(title = "Shift templates")
+
+        if (presets.isEmpty()) {
+            val emptyShape = ShiftlyShapes.Card
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(emptyShape)
+                    .background(colors.inputSurface, emptyShape)
+                    .shiftlyCardDepthOutline(emptyShape, ShiftlyOutlineVariant.INPUT)
+                    .padding(horizontal = 16.dp, vertical = 26.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No templates yet",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
             ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
-
-                ShiftlySheetHeader(
-                    title = "Scheduled time",
-                    trailingContent = {
-                        val addInteraction = remember { MutableInteractionSource() }
-                        Row(
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .clip(CircleShape)
-                                .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
-                                .shiftlyPressEffect(addInteraction)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    showAddTimeSheet = true
-                                }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Add,
-                                contentDescription = null,
-                                tint = if (colors.isDark) PureWhite else colors.textPrimary,
-                                modifier = Modifier.size(16.dp)
+                presets.forEachIndexed { idx, preset ->
+                    val isSelected = selectedPreset != null && (
+                        selectedPreset.id == preset.id || (
+                            selectedPreset.cleanName.equals(preset.cleanName, ignoreCase = true) &&
+                                selectedPreset.startHour24 == preset.startHour24 &&
+                                selectedPreset.startMinute == preset.startMinute &&
+                                selectedPreset.endHour24 == preset.endHour24 &&
+                                selectedPreset.endMinute == preset.endMinute
                             )
-                            Text(
-                                text = "Add time",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.azureAccent,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                )
-
-                if (presets.isEmpty()) {
-                    val emptyShape = ShiftlyShapes.Card
-                    Box(
+                        )
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(emptyShape)
-                            .background(colors.inputSurface)
-                            .shiftlyCardDepthOutline(emptyShape, ShiftlyOutlineVariant.INPUT)
-                            .padding(horizontal = 16.dp, vertical = 24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "No saved schedules yet",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = colors.textSecondary,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        presets.chunked(2).forEach { pair ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                pair.forEach { preset ->
-                                    val isSelected = selectedPreset != null &&
-                                        selectedPreset.startHour24 == preset.startHour24 &&
-                                        selectedPreset.startMinute == preset.startMinute &&
-                                        selectedPreset.endHour24 == preset.endHour24 &&
-                                        selectedPreset.endMinute == preset.endMinute
-                                    val tileShape = RoundedCornerShape(18.dp)
-
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .defaultMinSize(minHeight = 52.dp)
-                                            .clip(tileShape)
-                                            .background(
-                                                if (isSelected) colors.azurePrimary else colors.inputSurface,
-                                                tileShape
-                                            )
-                                            .combinedClickable(
-                                                onClick = {
-                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    onSelect(preset)
-                                                    onDismiss()
-                                                },
-                                                onLongClick = {
-                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    pendingDeletePreset = preset
-                                                }
-                                            )
-                                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = ShiftlyFormatters.sanitizePresetLabel(preset.label),
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = GoogleSansFontFamily,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                                fontSize = 13.sp
-                                            ).tabular(),
-                                            color = if (isSelected) colors.onAccent else colors.textPrimary,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                                if (pair.size == 1) {
-                                    Spacer(modifier = Modifier.weight(1f))
+                            .defaultMinSize(minHeight = 56.dp)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                if (onSelect != null) {
+                                    onSelect(preset)
+                                    onDismiss()
+                                } else {
+                                    editingPreset = preset
                                 }
                             }
+                            .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = preset.displayTitle,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                        fontSize = 15.sp
+                                    ).tabular(),
+                                    color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (isSelected && onSelect != null) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.Check,
+                                        contentDescription = "Selected",
+                                        tint = colors.azureAccent,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                            preset.displaySubtitle?.let { hoursText ->
+                                Text(
+                                    text = hoursText,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 12.sp
+                                    ).tabular(),
+                                    color = colors.textMuted,
+                                    maxLines = 1
+                                )
+                            }
                         }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    haptics.lightTick()
+                                    editingPreset = preset
+                                },
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Edit,
+                                    contentDescription = "Edit template",
+                                    tint = colors.textSecondary,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    haptics.lightTick()
+                                    pendingDeletePreset = preset
+                                },
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.DeleteOutline,
+                                    contentDescription = "Delete template",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (idx < presets.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .height(1.dp)
+                                .background(colors.divider)
+                        )
                     }
                 }
             }
         }
+
+        ShiftlyBlueSaveButton(
+            text = "Add template",
+            onClick = {
+                haptics.lightTick()
+                showAddTemplateSheet = true
+            }
+        )
     }
 
-    if (showAddTimeSheet) {
-        AddScheduledTimeBottomSheet(
+    if (showAddTemplateSheet) {
+        AddEditShiftTemplateBottomSheet(
+            editingPreset = null,
             initialStartHour = initialStartHour,
             initialStartMinute = initialStartMinute,
             initialEndHour = initialEndHour,
             initialEndMinute = initialEndMinute,
-            onDismiss = { showAddTimeSheet = false },
-            onConfirm = { sH, sM, eH, eM ->
-                onAddPreset(sH, sM, eH, eM)
-                showAddTimeSheet = false
+            onDismiss = { showAddTemplateSheet = false },
+            onSave = { name, sH, sM, eH, eM ->
+                onAddPreset(name, sH, sM, eH, eM)
+                showAddTemplateSheet = false
+            }
+        )
+    }
+
+    editingPreset?.let { target ->
+        AddEditShiftTemplateBottomSheet(
+            editingPreset = target,
+            initialStartHour = target.startHour24,
+            initialStartMinute = target.startMinute,
+            initialEndHour = target.endHour24,
+            initialEndMinute = target.endMinute,
+            onDismiss = { editingPreset = null },
+            onSave = { name, sH, sM, eH, eM ->
+                onUpdatePreset(target.id, name, sH, sM, eH, eM)
+                editingPreset = null
             }
         )
     }
 
     pendingDeletePreset?.let { presetToDelete ->
         ShiftlyDeleteConfirmDialog(
-            title = "Delete time?",
-            message = "Remove \"${ShiftlyFormatters.sanitizePresetLabel(presetToDelete.label)}\"?",
+            title = "Delete template?",
+            message = "Remove \"${presetToDelete.displayTitle}\"?",
             confirmLabel = "Delete",
             confirmButtonColor = colors.coralBright,
             onDismiss = { pendingDeletePreset = null },
             onConfirm = {
                 onDeletePreset(presetToDelete.id)
                 pendingDeletePreset = null
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddEditShiftTemplateBottomSheet(
+    editingPreset: ShiftTimePreset? = null,
+    initialStartHour: Int = 9,
+    initialStartMinute: Int = 0,
+    initialEndHour: Int = 17,
+    initialEndMinute: Int = 0,
+    onDismiss: () -> Unit,
+    onSave: (name: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var templateName by remember(editingPreset) {
+        mutableStateOf(editingPreset?.cleanName.orEmpty())
+    }
+    var startHour by remember(editingPreset, initialStartHour) {
+        mutableIntStateOf((editingPreset?.startHour24 ?: initialStartHour).coerceIn(0, 23))
+    }
+    var startMinute by remember(editingPreset, initialStartMinute) {
+        mutableIntStateOf((editingPreset?.startMinute ?: initialStartMinute).coerceIn(0, 59))
+    }
+    var endHour by remember(editingPreset, initialEndHour) {
+        mutableIntStateOf((editingPreset?.endHour24 ?: initialEndHour).coerceIn(0, 23))
+    }
+    var endMinute by remember(editingPreset, initialEndMinute) {
+        mutableIntStateOf((editingPreset?.endMinute ?: initialEndMinute).coerceIn(0, 59))
+    }
+    var showTimeRangePicker by remember { mutableStateOf(false) }
+
+    val formattedRange = remember(startHour, startMinute, endHour, endMinute) {
+        val start = LocalTime.of(startHour, startMinute)
+        val end = LocalTime.of(endHour, endMinute)
+        "${format12HourTime(start)} – ${format12HourTime(end)}"
+    }
+    val durationLabel = remember(startHour, startMinute, endHour, endMinute) {
+        val startMins = startHour * 60 + startMinute
+        var endMins = endHour * 60 + endMinute
+        if (endMins <= startMins) endMins += 24 * 60
+        ShiftlyFormatters.formatHours((endMins - startMins) / 60.0, compact = true)
+    }
+
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
+        sheetState = sheetState,
+        verticalSpacing = 14.dp
+    ) {
+        ShiftlySheetHeader(title = if (editingPreset == null) "Add template" else "Edit template")
+
+        ShiftlyFormTextField(
+            label = "Name",
+            value = templateName,
+            onValueChange = { templateName = it },
+            placeholder = "Morning",
+            capitalization = KeyboardCapitalization.Words,
+            containerColor = colors.inputSurface
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 58.dp)
+                .clip(ShiftlyShapes.Card)
+                .background(colors.inputSurface, ShiftlyShapes.Card)
+                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                .shiftlyPressClickable(role = Role.Button) {
+                    haptics.lightTick()
+                    showTimeRangePicker = true
+                }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Shift hours",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp
+                    ),
+                    color = colors.textMuted
+                )
+                Text(
+                    text = formattedRange,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    ).tabular(),
+                    color = colors.textPrimary
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = durationLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ).tabular(),
+                    color = colors.azureAccent
+                )
+                Icon(
+                    imageVector = PhosphorIcons.ChevronRight,
+                    contentDescription = "Edit hours",
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+        }
+
+        ShiftlyBlueSaveButton(
+            text = if (editingPreset == null) "Save template" else "Save changes",
+            onClick = {
+                haptics.confirm()
+                onSave(templateName.trim(), startHour, startMinute, endHour, endMinute)
+            }
+        )
+    }
+
+    if (showTimeRangePicker) {
+        ShiftlyManualTimeRangeDialog(
+            initialStartHour = startHour,
+            initialStartMinute = startMinute,
+            initialEndHour = endHour,
+            initialEndMinute = endMinute,
+            onDismiss = { showTimeRangePicker = false },
+            onConfirm = { sH, sM, eH, eM ->
+                startHour = sH
+                startMinute = sM
+                endHour = eH
+                endMinute = eM
+                showTimeRangePicker = false
             }
         )
     }
@@ -817,7 +986,8 @@ fun ManualShiftBottomSheet(
     showPresets: Boolean = true,
     blockedEpochDays: Set<Long> = emptySet(),
     onSwitchToEdit: ((LocalDate) -> Unit)? = null,
-    onSavePreset: (startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _ -> },
+    onSavePreset: (name: String, startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _, _ -> },
+    onUpdatePreset: (presetId: String, name: String, startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _, _, _ -> },
     onDeletePreset: (String) -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (
@@ -864,6 +1034,7 @@ fun ManualShiftBottomSheet(
             onSwitchToEdit = onSwitchToEdit,
             onChildPickerVisibleChange = { hasChildPickerOpen = it },
             onSavePreset = onSavePreset,
+            onUpdatePreset = onUpdatePreset,
             onDeletePreset = onDeletePreset,
             onSave = onSave
         )
@@ -890,7 +1061,8 @@ fun ManualShiftSheetContent(
     showPresets: Boolean = true,
     blockedEpochDays: Set<Long> = emptySet(),
     onSwitchToEdit: ((LocalDate) -> Unit)? = null,
-    onSavePreset: (startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _ -> },
+    onSavePreset: (name: String, startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _, _ -> },
+    onUpdatePreset: (presetId: String, name: String, startHour24: Int, startMinute: Int, endHour24: Int, endMinute: Int) -> Unit = { _, _, _, _, _, _ -> },
     onDeletePreset: (String) -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (
@@ -938,6 +1110,7 @@ fun ManualShiftSheetContent(
             blockedEpochDays = blockedEpochDays,
             onSwitchToEdit = onSwitchToEdit,
             onSavePreset = onSavePreset,
+            onUpdatePreset = onUpdatePreset,
             onDeletePreset = onDeletePreset,
             onSave = onSave
         )
@@ -1308,13 +1481,21 @@ data class PendingPaydayDeposit(
     val isNetAfterDeductions: Boolean
 )
 
+private enum class PaydayDepositMode(val label: String) {
+    SINGLE("Single wallet"),
+    AUTO_SPLIT("Auto-split")
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaydayDepositComparisonBottomSheet(
     pendingDeposit: PendingPaydayDeposit,
     currencySymbol: String,
     wallets: List<QuickAddWalletOption>,
+    autoSplitRule: PaydayAutoSplitRule = PaydayAutoSplitRule(),
+    onSaveAutoSplitRule: (PaydayAutoSplitRule) -> Unit = {},
     onConfirmDeposit: (walletKey: String, walletDisplayName: String, actualAmount: Double) -> Unit,
+    onConfirmSplitDeposit: ((splits: List<Pair<String, Double>>, totalAmount: Double) -> Unit)? = null,
     onAddWallet: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1340,7 +1521,17 @@ fun PaydayDepositComparisonBottomSheet(
     var actualPayText by remember(pendingDeposit) {
         mutableStateOf(ShiftlyFormatters.formatEditableDecimal(pendingDeposit.estimatedAmount))
     }
+    var depositMode by remember(pendingDeposit) {
+        mutableStateOf(
+            if (onConfirmSplitDeposit != null && autoSplitRule.hasActiveSplit) {
+                PaydayDepositMode.AUTO_SPLIT
+            } else {
+                PaydayDepositMode.SINGLE
+            }
+        )
+    }
     var showWalletPicker by remember { mutableStateOf(false) }
+    var showSplitEditor by remember { mutableStateOf(false) }
 
     val parsedActual = remember(actualPayText) {
         actualPayText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
@@ -1353,6 +1544,34 @@ fun PaydayDepositComparisonBottomSheet(
         }
     }
     val hasModifiedAmount = parsedActual > 0.004 && comparison.status != PayVarianceStatus.EXACT
+
+    val availableWalletKeys = remember(wallets) { wallets.map { it.key } }
+    val splitEvaluation = remember(parsedActual, autoSplitRule, availableWalletKeys) {
+        PaydayAutoSplitCalculator.evaluate(
+            totalPay = parsedActual,
+            rule = autoSplitRule,
+            availableWalletKeys = availableWalletKeys
+        )
+    }
+
+    fun resolveWalletDisplayName(key: String): String {
+        val matched = wallets.firstOrNull { option ->
+            WalletBalanceCalculator.matchesAccountKey(
+                recordedName = key,
+                accountKey = option.key,
+                isCashInHand = WalletBalanceCalculator.isCashInHandName(option.key)
+            )
+        }
+        return matched?.displayName ?: WalletBalanceCalculator.displayWalletLabel(key)
+    }
+
+    val isAutoSplitMode = depositMode == PaydayDepositMode.AUTO_SPLIT && onConfirmSplitDeposit != null
+    val hasConfiguredSplit = autoSplitRule.allocations.any { it.walletKey.isNotBlank() && it.value > 0.0 }
+    val canConfirmDeposit = if (isAutoSplitMode) {
+        parsedActual > 0.004 && hasConfiguredSplit && splitEvaluation.isValid
+    } else {
+        parsedActual > 0.004
+    }
 
     ShiftlyModalBottomSheet(
         onDismiss = onDismiss,
@@ -1554,93 +1773,268 @@ fun PaydayDepositComparisonBottomSheet(
                 }
             }
 
-            // Wallet destination selector with bank logo
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val matchedBrand = remember(selectedWalletLabel) {
-                    BankBrandCatalog.match(selectedWalletLabel)
-                }
-                val currentBalance = selectedWallet?.balance ?: 0.0
-                val projectedBalance = currentBalance + parsedActual
+            if (onConfirmSplitDeposit != null) {
+                ShiftlySlidingSegmentedControl(
+                    options = PaydayDepositMode.entries,
+                    selectedOption = depositMode,
+                    labelProvider = { it.label },
+                    onSelect = { depositMode = it },
+                    height = 44.dp,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 60.dp)
-                        .clip(ShiftlyShapes.Card)
-                        .background(colors.inputSurface, ShiftlyShapes.Card)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            showWalletPicker = true
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            if (isAutoSplitMode) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 10.dp)
-                    ) {
-                        if (matchedBrand != null) {
-                            BankBrandLogo(
-                                bankName = selectedWalletLabel,
-                                size = 30.dp,
-                                cornerRadius = 8.dp
+                    if (!hasConfiguredSplit) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 56.dp)
+                                .clip(ShiftlyShapes.Card)
+                                .background(colors.inputSurface, ShiftlyShapes.Card)
+                                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.lightTick()
+                                    showSplitEditor = true
+                                }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Set up auto-split",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                ),
+                                color = colors.azureAccent
                             )
-                        } else {
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(ShiftlyShapes.Card)
+                                .background(colors.inputSurface, ShiftlyShapes.Card)
+                                .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                        ) {
+                            splitEvaluation.lines.forEachIndexed { idx, line ->
+                                val walletName = resolveWalletDisplayName(line.walletKey)
+                                val shareTag = when {
+                                    line.isRemainder -> "Rest"
+                                    line.shareType == PaydaySplitShareType.PERCENT ->
+                                        "${ShiftlyFormatters.formatEditableDecimal(line.shareValue)}%"
+                                    else -> "Fixed"
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 8.dp)
+                                    ) {
+                                        SplitWalletAvatar(walletName = walletName, sizeDp = 28)
+                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Text(
+                                                text = walletName,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 14.sp
+                                                ),
+                                                color = colors.textPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = shareTag,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontSize = 11.sp
+                                                ).tabular(),
+                                                color = colors.textMuted
+                                            )
+                                        }
+                                    }
+
+                                    Text(
+                                        text = formatHomeCurrency(currencySymbol, line.amount),
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp
+                                        ).tabular(),
+                                        color = if (!splitEvaluation.isValid && !line.isRemainder) {
+                                            colors.coralTextOnSurface
+                                        } else {
+                                            colors.mintTextOnSurface
+                                        },
+                                        maxLines = 1
+                                    )
+                                }
+
+                                if (idx < splitEvaluation.lines.lastIndex) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp)
+                                            .height(1.dp)
+                                            .background(colors.divider)
+                                    )
+                                }
+                            }
+
                             Box(
                                 modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.card),
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(colors.divider)
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 44.dp)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.lightTick()
+                                        showSplitEditor = true
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.AccountBalanceWallet,
-                                    contentDescription = null,
-                                    tint = colors.iconNeutral,
-                                    modifier = Modifier.size(17.dp)
+                                Text(
+                                    text = "Edit split",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = colors.azureAccent
                                 )
                             }
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (!splitEvaluation.isValid && splitEvaluation.shortfallAmount > 0.004) {
                             Text(
-                                text = selectedWalletLabel,
-                                style = MaterialTheme.typography.titleSmall.copy(
+                                text = "Splits exceed pay by ${formatHomeCurrency(currencySymbol, splitEvaluation.shortfallAmount)}",
+                                style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp
-                                ),
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ).tabular(),
+                                color = colors.coralTextOnSurface,
+                                modifier = Modifier.padding(horizontal = 4.dp)
                             )
                         }
                     }
+                }
+            } else {
+                // Wallet destination selector with bank logo
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val matchedBrand = remember(selectedWalletLabel) {
+                        BankBrandCatalog.match(selectedWalletLabel)
+                    }
 
-                    Icon(
-                        imageVector = PhosphorIcons.ChevronRight,
-                        contentDescription = "Choose wallet",
-                        tint = colors.textMuted,
-                        modifier = Modifier.size(17.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 60.dp)
+                            .clip(ShiftlyShapes.Card)
+                            .background(colors.inputSurface, ShiftlyShapes.Card)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                showWalletPicker = true
+                            }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 10.dp)
+                        ) {
+                            if (matchedBrand != null) {
+                                BankBrandLogo(
+                                    bankName = selectedWalletLabel,
+                                    size = 30.dp,
+                                    cornerRadius = 8.dp
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(colors.card),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = PhosphorIcons.AccountBalanceWallet,
+                                        contentDescription = null,
+                                        tint = colors.iconNeutral,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = selectedWalletLabel,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.sp
+                                    ),
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Icon(
+                            imageVector = PhosphorIcons.ChevronRight,
+                            contentDescription = "Choose wallet",
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
                 }
             }
 
             ShiftlyBlueSaveButton(
-                text = if (parsedActual > 0.004) {
-                    "Deposit ${formatHomeCurrency(currencySymbol, parsedActual)}"
-                } else {
-                    "Deposit to wallet"
+                text = when {
+                    isAutoSplitMode && canConfirmDeposit ->
+                        "Split ${formatHomeCurrency(currencySymbol, parsedActual)}"
+                    parsedActual > 0.004 ->
+                        "Deposit ${formatHomeCurrency(currencySymbol, parsedActual)}"
+                    else -> "Deposit to wallet"
                 },
-                enabled = parsedActual > 0.004,
+                enabled = canConfirmDeposit,
                 onClick = {
-                    if (parsedActual > 0.004) {
-                        onConfirmDeposit(selectedWalletKey, selectedWalletLabel, parsedActual)
+                    if (canConfirmDeposit) {
+                        if (isAutoSplitMode && onConfirmSplitDeposit != null) {
+                            onConfirmSplitDeposit(
+                                splitEvaluation.transferTargets.map { it.walletKey to it.amount },
+                                parsedActual
+                            )
+                        } else {
+                            onConfirmDeposit(selectedWalletKey, selectedWalletLabel, parsedActual)
+                        }
                     }
                 }
             )
@@ -1663,6 +2057,25 @@ fun PaydayDepositComparisonBottomSheet(
                 onAddWallet()
             },
             onDismiss = { showWalletPicker = false }
+        )
+    }
+
+    if (showSplitEditor) {
+        PaydayAutoSplitRuleSheet(
+            rule = autoSplitRule,
+            currencySymbol = currencySymbol,
+            wallets = wallets,
+            onSave = { updatedRule ->
+                onSaveAutoSplitRule(updatedRule)
+                if (!updatedRule.hasActiveSplit) {
+                    depositMode = PaydayDepositMode.SINGLE
+                }
+            },
+            onAddWallet = {
+                showSplitEditor = false
+                onAddWallet()
+            },
+            onDismiss = { showSplitEditor = false }
         )
     }
 }

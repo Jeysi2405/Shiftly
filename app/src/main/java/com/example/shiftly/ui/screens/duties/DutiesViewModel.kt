@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.shiftly.data.local.GovernmentDeductionsConfig
+import com.example.shiftly.data.local.PaydayAutoSplitRule
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
@@ -48,8 +49,17 @@ data class DutiesCutoffIncome(
     val totalHours: Double = 0.0,
     val governmentDeduction: Double = 0.0,
     val depositNote: String = "",
-    val depositedTransfer: WalletTransferEntity? = null
-)
+    val depositedTransfers: List<WalletTransferEntity> = emptyList()
+) {
+    val depositedTransfer: WalletTransferEntity?
+        get() = depositedTransfers.firstOrNull()
+
+    val isDeposited: Boolean
+        get() = depositedTransfers.isNotEmpty()
+
+    val totalDepositedAmount: Double?
+        get() = if (depositedTransfers.isEmpty()) null else depositedTransfers.sumOf { it.amount }
+}
 
 @Immutable
 data class DutiesUiState(
@@ -58,6 +68,7 @@ data class DutiesUiState(
     val cutoffSchedule: CutoffSchedule = CutoffSchedule.SEMI_MONTHLY_1_15,
     val defaultBreakMinutes: Int = 0,
     val shiftTimePresets: List<ShiftTimePreset> = ShiftlySettingsSnapshot.DEFAULT_SHIFT_TIME_PRESETS,
+    val paydayAutoSplitRule: PaydayAutoSplitRule = PaydayAutoSplitRule(),
     val selectedDutyDate: LocalDate = LocalDate.now(),
     val displayedMonth: YearMonth = YearMonth.now(),
     val availableYears: List<Int> = ShiftlyFormatters.defaultSelectableYears(),
@@ -184,12 +195,16 @@ class DutiesViewModel(
 
         val firstDepositNote = CutoffDepositTracker.buildDepositNote(firstWindow)
         val secondDepositNote = CutoffDepositTracker.buildDepositNote(secondWindow)
-        val firstDepositedTransfer = allTransfers.firstOrNull { tx ->
-            CutoffDepositTracker.matchesWindow(tx, firstWindow, ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE)
-        }
-        val secondDepositedTransfer = allTransfers.firstOrNull { tx ->
-            CutoffDepositTracker.matchesWindow(tx, secondWindow, ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE)
-        }
+        val firstDepositedTransfers = CutoffDepositTracker.filterWindowTransfers(
+            transfers = allTransfers,
+            window = firstWindow,
+            payrollSource = ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE
+        )
+        val secondDepositedTransfers = CutoffDepositTracker.filterWindowTransfers(
+            transfers = allTransfers,
+            window = secondWindow,
+            payrollSource = ShiftlyRepository.PAYROLL_DEPOSIT_SOURCE
+        )
 
         DutiesUiState(
             defaultHourlyRate = defaultRate,
@@ -197,6 +212,7 @@ class DutiesViewModel(
             cutoffSchedule = settings.cutoffSchedule,
             defaultBreakMinutes = settings.defaultBreakMinutes,
             shiftTimePresets = settings.shiftTimePresets,
+            paydayAutoSplitRule = settings.paydayAutoSplitRule,
             selectedDutyDate = dutyDate,
             displayedMonth = month,
             availableYears = availableYears,
@@ -216,7 +232,7 @@ class DutiesViewModel(
                 totalHours = firstCutoffSummary.totalHours,
                 governmentDeduction = resolvedDeductions.firstCutoffDeduction,
                 depositNote = firstDepositNote,
-                depositedTransfer = firstDepositedTransfer
+                depositedTransfers = firstDepositedTransfers
             ),
             secondCutoffIncome = DutiesCutoffIncome(
                 title = secondWindow.shortTitle,
@@ -227,7 +243,7 @@ class DutiesViewModel(
                 totalHours = secondCutoffSummary.totalHours,
                 governmentDeduction = resolvedDeductions.secondCutoffDeduction,
                 depositNote = secondDepositNote,
-                depositedTransfer = secondDepositedTransfer
+                depositedTransfers = secondDepositedTransfers
             ),
             loggedEpochDays = shiftsByEpochDay.keys,
             shiftsByEpochDay = shiftsByEpochDay,
@@ -455,9 +471,36 @@ class DutiesViewModel(
         }
     }
 
+    fun depositPaydaySplitToWallets(
+        splits: List<Pair<String, Double>>,
+        label: String,
+        onResult: (Boolean) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val saved = repository.depositPaydaySplitToWallets(
+                splits = splits,
+                note = label
+            )
+            onResult(saved)
+        }
+    }
+
+    fun updatePaydayAutoSplitRule(rule: PaydayAutoSplitRule) {
+        viewModelScope.launch {
+            repository.updatePaydayAutoSplitRule(rule)
+        }
+    }
+
     fun undoPaydayDeposit(transfer: WalletTransferEntity, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             repository.deleteWalletTransfer(transfer)
+            onDone()
+        }
+    }
+
+    fun undoPaydayDeposits(transfers: List<WalletTransferEntity>, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.deleteWalletTransfers(transfers)
             onDone()
         }
     }
@@ -472,11 +515,14 @@ class DutiesViewModel(
         startHour24: Int,
         startMinute: Int,
         endHour24: Int,
-        endMinute: Int
+        endMinute: Int,
+        name: String = ""
     ) {
+        val cleanName = name.trim()
         val currentPresets = uiState.value.shiftTimePresets
         val exists = currentPresets.any {
-            it.startHour24 == startHour24 &&
+            it.cleanName.equals(cleanName, ignoreCase = true) &&
+                it.startHour24 == startHour24 &&
                 it.startMinute == startMinute &&
                 it.endHour24 == endHour24 &&
                 it.endMinute == endMinute
@@ -490,8 +536,38 @@ class DutiesViewModel(
             startHour24 = startHour24.coerceIn(0, 23),
             startMinute = startMinute.coerceIn(0, 59),
             endHour24 = endHour24.coerceIn(0, 23),
-            endMinute = endMinute.coerceIn(0, 59)
+            endMinute = endMinute.coerceIn(0, 59),
+            name = cleanName
         )
+        viewModelScope.launch {
+            repository.updateShiftTimePresets(updated)
+        }
+    }
+
+    fun updateShiftTimePreset(
+        presetId: String,
+        startHour24: Int,
+        startMinute: Int,
+        endHour24: Int,
+        endMinute: Int,
+        name: String
+    ) {
+        val cleanName = name.trim()
+        val label = "${ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
+        val updated = uiState.value.shiftTimePresets.map { preset ->
+            if (preset.id == presetId) {
+                preset.copy(
+                    label = label,
+                    startHour24 = startHour24.coerceIn(0, 23),
+                    startMinute = startMinute.coerceIn(0, 59),
+                    endHour24 = endHour24.coerceIn(0, 23),
+                    endMinute = endMinute.coerceIn(0, 59),
+                    name = cleanName
+                )
+            } else {
+                preset
+            }
+        }
         viewModelScope.launch {
             repository.updateShiftTimePresets(updated)
         }

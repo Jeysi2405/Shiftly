@@ -8,10 +8,13 @@ import androidx.lifecycle.viewModelScope
 import com.example.shiftly.data.backup.CsvExportKind
 import com.example.shiftly.data.backup.CsvExportPreview
 import com.example.shiftly.data.local.AppThemeMode
+import com.example.shiftly.data.local.PaydayAutoSplitRule
+import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.utils.CutoffSchedule
 import com.example.shiftly.utils.ReleaseLogEntry
+import com.example.shiftly.utils.ShiftlyFormatters
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -82,6 +85,8 @@ data class ProfileUiState(
     val customCutoffFirstDay: Int = 15,
     val customCutoffSecondDay: Int = 31,
     val defaultBreakMinutes: Int = 0,
+    val shiftTimePresets: List<ShiftTimePreset> = emptyList(),
+    val paydayAutoSplitRule: PaydayAutoSplitRule = PaydayAutoSplitRule(),
     val shiftReminderHour: Int = 12,
     val shiftReminderMinute: Int = 0,
     val appLockEnabled: Boolean = false,
@@ -119,6 +124,8 @@ class ProfileViewModel(
             customCutoffFirstDay = settings.customCutoffFirstDay,
             customCutoffSecondDay = settings.customCutoffSecondDay,
             defaultBreakMinutes = settings.defaultBreakMinutes,
+            shiftTimePresets = settings.shiftTimePresets,
+            paydayAutoSplitRule = settings.paydayAutoSplitRule,
             shiftReminderHour = settings.shiftReminderHour,
             shiftReminderMinute = settings.shiftReminderMinute,
             appLockEnabled = settings.appLockEnabled,
@@ -176,6 +183,80 @@ class ProfileViewModel(
     fun setDefaultBreakMinutes(minutes: Int) {
         viewModelScope.launch {
             repository.updateDefaultBreakMinutes(minutes)
+        }
+    }
+
+    fun saveShiftTemplate(
+        name: String,
+        startHour24: Int,
+        startMinute: Int,
+        endHour24: Int,
+        endMinute: Int
+    ) {
+        val cleanName = name.trim()
+        val current = uiState.value.shiftTimePresets
+        val exists = current.any {
+            it.cleanName.equals(cleanName, ignoreCase = true) &&
+                it.startHour24 == startHour24 &&
+                it.startMinute == startMinute &&
+                it.endHour24 == endHour24 &&
+                it.endMinute == endMinute
+        }
+        if (exists) return
+        val label = "${ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
+        val updated = current + ShiftTimePreset(
+            id = "p_${System.currentTimeMillis()}",
+            label = label,
+            startHour24 = startHour24.coerceIn(0, 23),
+            startMinute = startMinute.coerceIn(0, 59),
+            endHour24 = endHour24.coerceIn(0, 23),
+            endMinute = endMinute.coerceIn(0, 59),
+            name = cleanName
+        )
+        viewModelScope.launch {
+            repository.updateShiftTimePresets(updated)
+        }
+    }
+
+    fun updateShiftTemplate(
+        presetId: String,
+        name: String,
+        startHour24: Int,
+        startMinute: Int,
+        endHour24: Int,
+        endMinute: Int
+    ) {
+        val cleanName = name.trim()
+        val label = "${ShiftlyFormatters.formatCompact12h(startHour24, startMinute)} – ${ShiftlyFormatters.formatCompact12h(endHour24, endMinute)}"
+        val updated = uiState.value.shiftTimePresets.map { preset ->
+            if (preset.id == presetId) {
+                preset.copy(
+                    label = label,
+                    startHour24 = startHour24.coerceIn(0, 23),
+                    startMinute = startMinute.coerceIn(0, 59),
+                    endHour24 = endHour24.coerceIn(0, 23),
+                    endMinute = endMinute.coerceIn(0, 59),
+                    name = cleanName
+                )
+            } else {
+                preset
+            }
+        }
+        viewModelScope.launch {
+            repository.updateShiftTimePresets(updated)
+        }
+    }
+
+    fun deleteShiftTemplate(presetId: String) {
+        val updated = uiState.value.shiftTimePresets.filterNot { it.id == presetId }
+        viewModelScope.launch {
+            repository.updateShiftTimePresets(updated)
+        }
+    }
+
+    fun updatePaydayAutoSplitRule(rule: PaydayAutoSplitRule) {
+        viewModelScope.launch {
+            repository.updatePaydayAutoSplitRule(rule)
         }
     }
 

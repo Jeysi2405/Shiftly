@@ -126,8 +126,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.20.2",
+            versionName = "4.22.0",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added named Shift Templates with custom name and hours in Log Shift, Repeat Shifts, and Settings",
+                "Added Payday Auto-Split to divide payday deposits across wallets and bank cards using fixed amounts, percentages of total pay, and an auto-remainder wallet",
+                "Added Single wallet and Auto-split mode switching in Deposit Payday with live split preview and shortfall protection",
+                "Added 1-tap Undo for full split payday deposits and backup/restore support for templates and split rules"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.20.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed hint text from Notifications, IOU Tracker, and Active Loans",
                 "Removed duplicate section headers, banners, and status labels on IOU Tracker and Active Loans",
@@ -136,7 +146,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.19.8",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Removed hint text from the Add to wallets bottom sheet",
                 "Removed section labels across screens and bottom sheets",

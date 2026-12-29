@@ -74,6 +74,9 @@ fun BulkLogShiftsBottomSheet(
     defaultBreakMinutes: Int,
     lastLoggedShift: ShiftEntity?,
     loggedEpochDays: Set<Long>,
+    onSavePreset: ((name: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit)? = null,
+    onUpdatePreset: ((presetId: String, name: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit)? = null,
+    onDeletePreset: ((String) -> Unit)? = null,
     onDismiss: () -> Unit,
     onConfirmBulkLog: (
         dates: List<LocalDate>,
@@ -113,11 +116,13 @@ fun BulkLogShiftsBottomSheet(
     var startMinute by remember { mutableIntStateOf(initialTimes[1]) }
     var endHour by remember { mutableIntStateOf(initialTimes[2]) }
     var endMinute by remember { mutableIntStateOf(initialTimes[3]) }
+    var selectedPresetId by remember { mutableStateOf<String?>(null) }
     var breakMinutes by remember {
         mutableIntStateOf((lastLoggedShift?.breakMinutes ?: defaultBreakMinutes).coerceIn(0, 180))
     }
     var autoDetectHolidays by remember { mutableStateOf(true) }
     var showTimeDialog by remember { mutableStateOf(false) }
+    var showTemplatesManager by remember { mutableStateOf(false) }
 
     // Default selection: remaining weekdays of this week that aren't logged yet
     var selectedDates by remember(thisMonday, loggedEpochDays) {
@@ -162,35 +167,38 @@ fun BulkLogShiftsBottomSheet(
     ShiftlyModalBottomSheet(onDismiss = onDismiss, verticalSpacing = 14.dp) {
         ShiftlySheetHeader(title = "Repeat shifts")
 
-        // Schedule row (Last shift / Saved presets / Custom)
+        // Schedule row (Saved templates + Custom hours + Manage templates)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val allTimeOptions = remember(availablePresets, startHour, startMinute, endHour, endMinute, compactTimeRange) {
-                buildList {
-                    availablePresets.forEach { add(it as ShiftTimePreset?) }
-                    add(null)
+            val matchedPreset = remember(availablePresets, selectedPresetId, startHour, startMinute, endHour, endMinute) {
+                availablePresets.firstOrNull {
+                    it.id == selectedPresetId &&
+                        it.startHour24 == startHour &&
+                        it.startMinute == startMinute &&
+                        it.endHour24 == endHour &&
+                        it.endMinute == endMinute
+                } ?: availablePresets.firstOrNull {
+                    it.startHour24 == startHour &&
+                        it.startMinute == startMinute &&
+                        it.endHour24 == endHour &&
+                        it.endMinute == endMinute
                 }
             }
-            val isCustom = availablePresets.none {
-                it.startHour24 == startHour && it.startMinute == startMinute &&
-                    it.endHour24 == endHour && it.endMinute == endMinute
-            }
+            val isCustom = matchedPreset == null
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                allTimeOptions.chunked(2).forEach { rowItems ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        rowItems.forEach { preset ->
-                            if (preset != null) {
-                                val isMatched = preset.startHour24 == startHour &&
-                                    preset.startMinute == startMinute &&
-                                    preset.endHour24 == endHour &&
-                                    preset.endMinute == endMinute
+                if (availablePresets.isNotEmpty()) {
+                    availablePresets.chunked(2).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowItems.forEach { preset ->
+                                val isMatched = matchedPreset?.id == preset.id
                                 BulkSelectPill(
-                                    label = preset.label,
+                                    label = preset.displayTitle,
+                                    subtitle = preset.displaySubtitle,
                                     selected = isMatched,
                                     onClick = {
                                         haptics.lightTick()
@@ -198,21 +206,38 @@ fun BulkLogShiftsBottomSheet(
                                         startMinute = preset.startMinute
                                         endHour = preset.endHour24
                                         endMinute = preset.endMinute
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            } else {
-                                BulkSelectPill(
-                                    label = compactTimeRange,
-                                    selected = isCustom,
-                                    onClick = {
-                                        haptics.lightTick()
-                                        showTimeDialog = true
+                                        selectedPresetId = preset.id
                                     },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                         }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    BulkSelectPill(
+                        label = if (isCustom) compactTimeRange else "Custom hours",
+                        selected = isCustom,
+                        onClick = {
+                            haptics.lightTick()
+                            showTimeDialog = true
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (onSavePreset != null && onDeletePreset != null) {
+                        BulkSelectPill(
+                            label = if (availablePresets.isEmpty()) "Add template" else "Templates",
+                            selected = false,
+                            onClick = {
+                                haptics.lightTick()
+                                showTemplatesManager = true
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
@@ -453,8 +478,54 @@ fun BulkLogShiftsBottomSheet(
                 startMinute = sM
                 endHour = eH
                 endMinute = eM
+                selectedPresetId = null
                 showTimeDialog = false
             }
+        )
+    }
+
+    if (showTemplatesManager && onSavePreset != null && onDeletePreset != null) {
+        val currentMatched = availablePresets.firstOrNull {
+            it.id == selectedPresetId || (
+                it.startHour24 == startHour &&
+                    it.startMinute == startMinute &&
+                    it.endHour24 == endHour &&
+                    it.endMinute == endMinute
+                )
+        }
+        ScheduledTimePickerBottomSheet(
+            presets = availablePresets,
+            selectedPreset = currentMatched,
+            initialStartHour = startHour,
+            initialStartMinute = startMinute,
+            initialEndHour = endHour,
+            initialEndMinute = endMinute,
+            onSelect = { preset ->
+                startHour = preset.startHour24
+                startMinute = preset.startMinute
+                endHour = preset.endHour24
+                endMinute = preset.endMinute
+                selectedPresetId = preset.id
+            },
+            onAddPreset = { name, sH, sM, eH, eM ->
+                onSavePreset(name, sH, sM, eH, eM)
+                startHour = sH
+                startMinute = sM
+                endHour = eH
+                endMinute = eM
+                selectedPresetId = null
+            },
+            onUpdatePreset = { presetId, name, sH, sM, eH, eM ->
+                onUpdatePreset?.invoke(presetId, name, sH, sM, eH, eM)
+                if (selectedPresetId == presetId) {
+                    startHour = sH
+                    startMinute = sM
+                    endHour = eH
+                    endMinute = eM
+                }
+            },
+            onDeletePreset = onDeletePreset,
+            onDismiss = { showTemplatesManager = false }
         )
     }
 }
@@ -464,29 +535,50 @@ private fun BulkSelectPill(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    subtitle: String? = null
 ) {
     val colors = ShiftlyColors.current
+    val hasSubtitle = !subtitle.isNullOrBlank()
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 36.dp)
+            .defaultMinSize(minHeight = if (hasSubtitle) 46.dp else 36.dp)
             .clip(ShiftlyShapes.Chip)
             .background(if (selected) colors.azurePrimary else colors.inputSurface, ShiftlyShapes.Chip)
             .shiftlyPressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                fontSize = 12.sp
-            ).tabular(),
-            color = if (selected) colors.onAccent else colors.textPrimary,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontSize = 12.sp
+                ).tabular(),
+                color = if (selected) colors.onAccent else colors.textPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (hasSubtitle) {
+                Text(
+                    text = subtitle.orEmpty(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp
+                    ).tabular(),
+                    color = if (selected) colors.onAccent.copy(alpha = 0.82f) else colors.textMuted,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }

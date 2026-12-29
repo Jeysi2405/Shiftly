@@ -221,7 +221,8 @@ fun RecentActivityScreen(
             initialBreakMinutes = targetShift.breakMinutes,
             isEditing = true,
             showPresets = false,
-            onSavePreset = { _, _, _, _ -> },
+            onSavePreset = { _, _, _, _, _ -> },
+            onUpdatePreset = { _, _, _, _, _, _ -> },
             onDeletePreset = {},
             onDismiss = { editingShift = null },
             onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost, breakMins ->
