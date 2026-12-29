@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -67,6 +68,10 @@ import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.repository.ShiftlyRepository
 import com.example.shiftly.ui.components.ShiftlyDeleteConfirmDialog
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
+import com.example.shiftly.ui.components.ShiftlyFrostedTabScreenHeader
+import com.example.shiftly.ui.components.ShiftlyFrostedTabTopBarHeight
 import com.example.shiftly.ui.components.ShiftlyMonthYearPickerSheet
 import com.example.shiftly.ui.components.ShiftlyOutlineVariant
 import com.example.shiftly.ui.components.ShiftlySecondaryTextButton
@@ -75,8 +80,10 @@ import com.example.shiftly.ui.components.ShiftlySubScreenTopBar
 import com.example.shiftly.ui.components.ShiftlyTopBarActionPill
 import com.example.shiftly.ui.components.ShiftlyToolSheetContainer
 import com.example.shiftly.ui.components.buildHeroCurrencyAnnotatedString
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
 import com.example.shiftly.ui.components.shiftlyCard
 import com.example.shiftly.ui.components.shiftlyCardDepthOutline
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.components.shiftlyPressClickable
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
@@ -356,139 +363,37 @@ fun RecentActivityScreenContent(
 ) {
     val colors = ShiftlyColors.current
     val haptics = LocalHapticFeedback.current
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val dividerColor = colors.divider
+    val backdropState = rememberShiftlyFrostedBackdropState()
+    val isScrolled by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
+    val topBarHeight = if (onBack != null) ShiftlyFrostedSubTopBarHeight else ShiftlyFrostedTabTopBarHeight
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .statusBarsPadding()
     ) {
-        if (onBack != null) {
-            ShiftlySubScreenTopBar(
-                title = "Activity",
-                onBack = onBack,
-                trailing = {
-                    ShiftlyTopBarActionPill(
-                        label = "Add",
-                        leadingIcon = PhosphorIcons.Add,
-                        onClick = onOpenNew
-                    )
-                }
-            )
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.background)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Activity",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
-
-                val selectedMonth = state.selectedMonth
-                if (selectedMonth == null) {
-                    IconButton(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onOpenMonthPicker()
-                        },
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.CalendarToday,
-                            contentDescription = "Filter by month",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                } else {
-                    val monthChipLabel = remember(selectedMonth) {
-                        selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()))
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .clip(CircleShape)
-                                .background(colors.navActivePillFill, CircleShape)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onOpenMonthPicker()
-                                }
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.CalendarToday,
-                                contentDescription = "Select month",
-                                tint = colors.azureAccent,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = monthChipLabel,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.azureAccent,
-                                maxLines = 1
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(colors.card, CircleShape)
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onClearMonthFilter()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Clear month filter",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
         Box(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
                 .fillMaxSize()
-                .then(if (onBack != null) Modifier.navigationBarsPadding() else Modifier),
-            contentPadding = PaddingValues(
-                top = if (onBack != null) 8.dp else 4.dp,
-                bottom = if (onBack != null) 108.dp else navBarBottomPadding + 108.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .shiftlyFrostedBackdropSource(backdropState)
         ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background)
+                    .then(if (onBack != null) Modifier.navigationBarsPadding() else Modifier),
+                contentPadding = PaddingValues(
+                    top = statusBarTop + topBarHeight + 10.dp,
+                    bottom = if (onBack != null) 108.dp else navBarBottomPadding + 108.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
             item(key = "search_and_filters", contentType = "search_and_filters") {
                 Column(
                     modifier = Modifier
@@ -619,7 +524,7 @@ fun RecentActivityScreenContent(
                                             Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .shiftlyCard(ShiftlyShapes.Card)
+                                                    .shiftlyCard(ShiftlyShapes.Card, withOutline = false)
                                             ) {
                                                 group.items.forEachIndexed { idx, item ->
                                                     RecentActivityRow(
@@ -647,28 +552,109 @@ fun RecentActivityScreenContent(
                     }
                 }
             }
+            }
         }
 
-        val showTopFade by remember(listState) {
-            derivedStateOf { listState.canScrollBackward }
-        }
-        val topFadeAlpha by animateFloatAsState(
-            targetValue = if (showTopFade) 1f else 0f,
-            animationSpec = tween(durationMillis = 160),
-            label = "activityTopFadeAlpha"
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(22.dp)
-                .graphicsLayer { alpha = topFadeAlpha }
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(colors.background, Color.Transparent)
+        // Frosted glass top bar matching Tools screen
+        if (onBack != null) {
+            ShiftlyFrostedSubScreenTopBar(
+                title = "Activity",
+                backdropState = backdropState,
+                isScrolled = isScrolled,
+                onBack = onBack,
+                trailing = {
+                    ShiftlyTopBarActionPill(
+                        label = "Add",
+                        leadingIcon = PhosphorIcons.Add,
+                        onClick = onOpenNew
                     )
-                )
-        )
+                },
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        } else {
+            ShiftlyFrostedTabScreenHeader(
+                title = "Activity",
+                backdropState = backdropState,
+                isScrolled = isScrolled,
+                trailing = {
+                    val selectedMonth = state.selectedMonth
+                    if (selectedMonth == null) {
+                        IconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenMonthPicker()
+                            },
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.CalendarToday,
+                                contentDescription = "Filter by month",
+                                tint = colors.iconNeutral,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    } else {
+                        val monthChipLabel = remember(selectedMonth) {
+                            selectedMonth.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()))
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .heightIn(min = 36.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.navActivePillFill, CircleShape)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onOpenMonthPicker()
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.CalendarToday,
+                                    contentDescription = "Select month",
+                                    tint = colors.azureAccent,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = monthChipLabel,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp
+                                    ).tabular(),
+                                    color = colors.azureAccent,
+                                    maxLines = 1
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.card, CircleShape)
+                                    .shiftlyPressClickable(role = Role.Button) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onClearMonthFilter()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = PhosphorIcons.Close,
+                                    contentDescription = "Clear month filter",
+                                    tint = colors.iconNeutral,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
     }
 }
@@ -684,9 +670,9 @@ private fun ActivitySearchBox(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 46.dp)
+            .shiftlyLightCardElevation(shape)
             .clip(shape)
             .background(colors.card, shape)
-            .shiftlyCardDepthOutline(shape, ShiftlyOutlineVariant.INPUT)
             .padding(start = 14.dp, end = if (query.isNotEmpty()) 4.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -797,12 +783,31 @@ private fun RecentActivityRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                imageVector = typeIcon,
-                contentDescription = null,
-                tint = colors.iconNeutral,
-                modifier = Modifier.size(18.dp)
-            )
+            val iconBg = when (item) {
+                is RecentActivityItem.Shift -> colors.azureContainer
+                is RecentActivityItem.Expense -> colors.coralContainer
+                is RecentActivityItem.LoanPayment -> colors.mintContainer
+            }
+            val iconTint = when (item) {
+                is RecentActivityItem.Shift -> colors.azureAccent
+                is RecentActivityItem.Expense -> colors.coralTextOnSurface
+                is RecentActivityItem.LoanPayment -> colors.mintTextOnSurface
+            }
+            val iconShape = RoundedCornerShape(11.dp)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(iconShape)
+                    .background(iconBg, iconShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = typeIcon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -873,7 +878,6 @@ private fun RecentActivityEmptyState(
             .fillMaxWidth()
             .shiftlyLightCardElevation(ShiftlyShapes.Card)
             .clip(ShiftlyShapes.Card)
-            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
     ) {
         Column(
             modifier = Modifier

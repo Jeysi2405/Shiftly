@@ -126,8 +126,21 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.13.1",
+            versionName = "4.14.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed the summary card above the search bar on the Expenses screen",
+                "Replaced Tools floating bottom bars with circular icon-only FAB buttons (with Repeat stacked above Log Shift on Work Shift) that show labels when held",
+                "Moved Take photo and From gallery inside the Details card in Add Expense",
+                "Applied the frosted glass top bar across Home, Activity, and Settings screens",
+                "Removed outlines from cards and search bars on Tools and Activity screens",
+                "Added rounded separation backgrounds behind icons across Tools, Settings, Activity, and Quick Add",
+                "Removed hint text below labels on Tools and Settings rows for a cleaner layout"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.13.1",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Increased Light mode card and section shadows to a medium shadow",
                 "Added a Light mode shadow along the bottom navigation bar",
@@ -138,7 +151,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.12.5",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Removed the top outline from the bottom navigation bar",
                 "Removed outlines from cards and the calendar today ring on the Home screen"

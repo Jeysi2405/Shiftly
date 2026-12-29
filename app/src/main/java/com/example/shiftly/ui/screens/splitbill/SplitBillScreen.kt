@@ -551,7 +551,7 @@ fun SplitBillScreenContent(
             label = "Split Bill",
             onClick = onOpenNewSplit,
             backdropState = backdropState,
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomEnd)
         )
     }
 

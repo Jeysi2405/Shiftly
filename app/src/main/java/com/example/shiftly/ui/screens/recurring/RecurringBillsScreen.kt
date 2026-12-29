@@ -351,7 +351,7 @@ fun RecurringBillsScreenContent(
             label = "Add Bill",
             onClick = onAddBillClick,
             backdropState = backdropState,
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomEnd)
         )
     }
 }

@@ -195,13 +195,14 @@ fun Modifier.shiftlyCardDepthOutline(
 fun Modifier.shiftlyCard(
     shape: Shape = ShiftlyShapes.Card,
     containerColor: Color = ShiftlyColors.current.card,
-    lightElevation: Dp = 8.dp
+    lightElevation: Dp = 12.dp,
+    withOutline: Boolean = true
 ): Modifier {
     return this
         .shiftlyLightCardElevation(shape = shape, elevation = lightElevation)
         .clip(shape)
         .background(containerColor, shape)
-        .shiftlyCardDepthOutline(shape = shape)
+        .then(if (withOutline) Modifier.shiftlyCardDepthOutline(shape = shape) else Modifier)
 }
 
 /**

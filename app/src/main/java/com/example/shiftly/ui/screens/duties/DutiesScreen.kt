@@ -650,7 +650,7 @@ fun DutiesScreenContent(
             secondaryLabel = "Repeat",
             secondaryIcon = PhosphorIcons.Repeat,
             onSecondaryClick = onOpenRepeatShifts,
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomEnd)
         )
     }
 }

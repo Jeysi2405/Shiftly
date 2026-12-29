@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -38,10 +39,15 @@ import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InAppNotificationType
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.ui.components.ShiftlyFrostedGlassSurface
+import com.example.shiftly.ui.components.ShiftlyFrostedTabTopBarHeight
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.screens.profile.UpdateState
 import com.example.shiftly.ui.theme.ShiftlyColors
+import com.example.shiftly.ui.theme.ShiftlyMotion
 import com.example.shiftly.ui.theme.ShiftlyTheme
 import com.example.shiftly.utils.CutoffShiftSummary
 import com.example.shiftly.utils.CutoffWindow
@@ -266,25 +272,121 @@ fun HomeScreenContent(
     }
 
     val colors = ShiftlyColors.current
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val backdropState = rememberShiftlyFrostedBackdropState()
+    val isScrolled by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
+    val frostProgressState = animateFloatAsState(
+        targetValue = if (isScrolled) 1f else 0f,
+        animationSpec = tween(durationMillis = 140, easing = ShiftlyMotion.FluidEasing),
+        label = "homeFrostedTopBarProgress"
+    )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(
-                top = 6.dp,
-                bottom = navBarBottomPadding + 108.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .shiftlyFrostedBackdropSource(backdropState)
         ) {
-            item(key = "app_bar_header", contentType = "app_bar_header") {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background),
+                contentPadding = PaddingValues(
+                    top = statusBarTop + ShiftlyFrostedTabTopBarHeight + 10.dp,
+                    bottom = navBarBottomPadding + 108.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item(key = "stacked_card_wallet", contentType = "stacked_card_wallet") {
+                    HomeStackedCardWallet(
+                        cards = state.bankCards,
+                        cardLiveBalances = state.bankCardLiveBalances,
+                        currencySymbol = currency,
+                        balancesHidden = state.balancesHidden,
+                        hasCardVaultPin = state.hasCardVaultPin,
+                        onSaveCard = onSaveCard,
+                        onDeleteCard = onDeleteCard,
+                        onRestoreCard = onRestoreCard,
+                        onDecryptCard = onDecryptCard,
+                        onSetPin = onSetCardPin,
+                        onVerifyPin = onVerifyCardPin,
+                        onShowMessage = onShowMessage,
+                        onShowUndoMessage = onShowUndoMessage
+                    )
+                }
+
+                item(key = "cash_flow_hero_card", contentType = "cash_flow_hero_card") {
+                    HomeCashFlowHeroCard(
+                        state = state,
+                        onCardClickWithBounds = { bounds ->
+                            onCardFocusBounds(bounds)
+                            onNavigateToExpense()
+                        }
+                    )
+                }
+
+                item(key = "pay_and_loans_row", contentType = "pay_and_loans_row") {
+                    HomePayAndLoansRow(
+                        cutoffSummary = state.cutoffSummary,
+                        activeLoans = state.activeLoans,
+                        currencySymbol = currency,
+                        balancesHidden = state.balancesHidden,
+                        currentMonth = state.currentMonth,
+                        currentMonthShiftDays = state.currentMonthShiftDays,
+                        onPayClick = onNavigateToDuties,
+                        onLoansClick = onOpenLoans,
+                        onPayClickWithBounds = { bounds ->
+                            onCardFocusBounds(bounds)
+                            onNavigateToDuties()
+                        },
+                        onLoansClickWithBounds = { bounds ->
+                            onCardFocusBounds(bounds)
+                            onOpenLoans()
+                        }
+                    )
+                }
+
+                if (state.dueSoonBill != null || attentionItems.isNotEmpty()) {
+                    item(key = "reminders_group", contentType = "reminders_group") {
+                        HomeRemindersCard(
+                            dueSoonBill = state.dueSoonBill,
+                            attentionItems = attentionItems,
+                            currencySymbol = currency,
+                            balancesHidden = state.balancesHidden,
+                            onBillClick = onNavigateToRecurringBills,
+                            onCardBoundsClick = onCardFocusBounds
+                        )
+                    }
+                }
+            }
+        }
+
+        // Frosted glass top bar matching Tools screen
+        ShiftlyFrostedGlassSurface(
+            backdropState = backdropState,
+            frostProgressProvider = { frostProgressState.value },
+            showBottomHairline = true,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(statusBarTop + ShiftlyFrostedTabTopBarHeight)
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .height(ShiftlyFrostedTabTopBarHeight),
+                contentAlignment = Alignment.Center
+            ) {
                 HomeAppBarHeader(
                     unreadCount = state.unreadNotificationCount,
                     isInboxOpen = isInboxOpen,
@@ -296,91 +398,7 @@ fun HomeScreenContent(
                     onUpdateClick = onUpdateClick
                 )
             }
-
-            item(key = "stacked_card_wallet", contentType = "stacked_card_wallet") {
-                HomeStackedCardWallet(
-                    cards = state.bankCards,
-                    cardLiveBalances = state.bankCardLiveBalances,
-                    currencySymbol = currency,
-                    balancesHidden = state.balancesHidden,
-                    hasCardVaultPin = state.hasCardVaultPin,
-                    onSaveCard = onSaveCard,
-                    onDeleteCard = onDeleteCard,
-                    onRestoreCard = onRestoreCard,
-                    onDecryptCard = onDecryptCard,
-                    onSetPin = onSetCardPin,
-                    onVerifyPin = onVerifyCardPin,
-                    onShowMessage = onShowMessage,
-                    onShowUndoMessage = onShowUndoMessage
-                )
-            }
-
-            item(key = "cash_flow_hero_card", contentType = "cash_flow_hero_card") {
-                HomeCashFlowHeroCard(
-                    state = state,
-                    onCardClickWithBounds = { bounds ->
-                        onCardFocusBounds(bounds)
-                        onNavigateToExpense()
-                    }
-                )
-            }
-
-            item(key = "pay_and_loans_row", contentType = "pay_and_loans_row") {
-                HomePayAndLoansRow(
-                    cutoffSummary = state.cutoffSummary,
-                    activeLoans = state.activeLoans,
-                    currencySymbol = currency,
-                    balancesHidden = state.balancesHidden,
-                    currentMonth = state.currentMonth,
-                    currentMonthShiftDays = state.currentMonthShiftDays,
-                    onPayClick = onNavigateToDuties,
-                    onLoansClick = onOpenLoans,
-                    onPayClickWithBounds = { bounds ->
-                        onCardFocusBounds(bounds)
-                        onNavigateToDuties()
-                    },
-                    onLoansClickWithBounds = { bounds ->
-                        onCardFocusBounds(bounds)
-                        onOpenLoans()
-                    }
-                )
-            }
-
-            if (state.dueSoonBill != null || attentionItems.isNotEmpty()) {
-                item(key = "reminders_group", contentType = "reminders_group") {
-                    HomeRemindersCard(
-                        dueSoonBill = state.dueSoonBill,
-                        attentionItems = attentionItems,
-                        currencySymbol = currency,
-                        balancesHidden = state.balancesHidden,
-                        onBillClick = onNavigateToRecurringBills,
-                        onCardBoundsClick = onCardFocusBounds
-                    )
-                }
-            }
         }
-
-        val showTopFade by remember(listState) {
-            derivedStateOf { listState.canScrollBackward }
-        }
-        val topFadeAlpha by animateFloatAsState(
-            targetValue = if (showTopFade) 1f else 0f,
-            animationSpec = tween(durationMillis = 160),
-            label = "homeTopFadeAlpha"
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .height(22.dp)
-                .graphicsLayer { alpha = topFadeAlpha }
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(colors.background, Color.Transparent)
-                    )
-                )
-        )
 
         if (isInboxOpen) {
             NotificationInboxBottomSheet(

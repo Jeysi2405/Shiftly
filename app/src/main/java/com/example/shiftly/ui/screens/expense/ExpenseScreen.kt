@@ -79,6 +79,7 @@ import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.QuickAddExpenseBottomSheet
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.navigation.rememberQuickAddWalletOptions
+import com.example.shiftly.ui.screens.shiftlyLightCardElevation
 import com.example.shiftly.ui.theme.ShiftlyColors
 import com.example.shiftly.ui.theme.ShiftlyShapes
 import com.example.shiftly.ui.theme.ShiftlyTheme
@@ -312,33 +313,16 @@ fun ExpenseScreenContent(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 1. Dec 2026 summary card at the very top
-                item(key = "expense_summary", contentType = "summary") {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        ExpenseSummaryCard(
-                            monthlyTotal = state.monthlyTotal,
-                            expenseCount = state.filteredExpenses.size,
-                            totalReceiptCount = state.totalReceiptCount,
-                            categoryBreakdown = state.categoryBreakdown,
-                            currencySymbol = state.currencySymbol,
-                            selectedMonth = state.selectedMonth,
-                            selectedCategory = state.selectedCategory,
-                            balancesHidden = balancesHidden,
-                            onSelectCategory = onSelectCategory
-                        )
-                    }
-                }
-
-                // 2. Clean outlined search bar
+                // 1. Clean search bar
                 item(key = "expense_search", contentType = "search") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             .heightIn(min = 46.dp)
+                            .shiftlyLightCardElevation(ShiftlyShapes.Control)
                             .clip(ShiftlyShapes.Control)
                             .background(colors.card, ShiftlyShapes.Control)
-                            .shiftlyCardDepthOutline(ShiftlyShapes.Control, ShiftlyOutlineVariant.INPUT)
                             .padding(start = 14.dp, end = if (searchQuery.isNotEmpty()) 4.dp else 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -582,7 +566,7 @@ fun ExpenseScreenContent(
             label = "Add Expense",
             onClick = onOpenAddExpense,
             backdropState = backdropState,
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomEnd)
         )
     }
 

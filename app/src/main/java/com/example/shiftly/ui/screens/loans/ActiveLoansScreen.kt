@@ -958,7 +958,7 @@ fun ActiveLoansScreen(
             label = "Add Loan",
             onClick = { showAddLoanSheet = true },
             backdropState = backdropState,
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomEnd)
         )
     }
 

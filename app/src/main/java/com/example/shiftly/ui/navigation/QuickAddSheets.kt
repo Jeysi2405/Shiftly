@@ -890,12 +890,20 @@ internal fun QuickAddDetailRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(end = 10.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(17.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.card, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium.copy(
@@ -962,7 +970,8 @@ internal fun QuickAddMetaPill(
     leadingIcon: ImageVector? = null,
     secondaryText: String? = null,
     trailingIcon: ImageVector? = null,
-    accented: Boolean = false
+    accented: Boolean = false,
+    containerColor: Color = ShiftlyColors.current.inputSurface
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -972,7 +981,7 @@ internal fun QuickAddMetaPill(
         modifier = modifier
             .heightIn(min = 42.dp)
             .clip(QuickAddChipShape)
-            .background(colors.inputSurface, QuickAddChipShape)
+            .background(containerColor, QuickAddChipShape)
             .shiftlyPressClickable(role = Role.Button) {
                 haptics.lightTick()
                 onClick()
@@ -1682,52 +1691,56 @@ internal fun QuickExpenseFormContent(
                         onClick = { showReceiptActions = !showReceiptActions }
                     )
                 }
-            }
 
-            AnimatedVisibility(
-                visible = showReceiptActions && receiptThumbRequest == null,
-                enter = ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
-                exit = ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                AnimatedVisibility(
+                    visible = showReceiptActions && receiptThumbRequest == null,
+                    enter = ShiftlyMotion.expandEnter(rememberReduceMotionEnabled()),
+                    exit = ShiftlyMotion.shrinkExit(rememberReduceMotionEnabled())
                 ) {
-                    QuickAddMetaPill(
-                        label = "Take photo",
-                        leadingIcon = PhosphorIcons.Camera,
-                        onClick = {
-                            if (isProcessingCameraPhoto) return@QuickAddMetaPill
-                            scope.launch {
-                                val created = withContext(Dispatchers.IO) {
-                                    runCatching {
-                                        ReceiptStorageHelper.createCameraReceiptTarget(context)
-                                    }.getOrNull()
-                                } ?: return@launch
-                                pendingCameraFile = created.first
-                                val launched = runCatching {
-                                    cameraLauncher.launch(created.second)
-                                }.isSuccess
-                                if (!launched) {
-                                    pendingCameraFile = null
-                                    withContext(Dispatchers.IO) { created.first.delete() }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        QuickAddMetaPill(
+                            label = "Take photo",
+                            leadingIcon = PhosphorIcons.Camera,
+                            containerColor = colors.card,
+                            onClick = {
+                                if (isProcessingCameraPhoto) return@QuickAddMetaPill
+                                scope.launch {
+                                    val created = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            ReceiptStorageHelper.createCameraReceiptTarget(context)
+                                        }.getOrNull()
+                                    } ?: return@launch
+                                    pendingCameraFile = created.first
+                                    val launched = runCatching {
+                                        cameraLauncher.launch(created.second)
+                                    }.isSuccess
+                                    if (!launched) {
+                                        pendingCameraFile = null
+                                        withContext(Dispatchers.IO) { created.first.delete() }
+                                    }
                                 }
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    QuickAddMetaPill(
-                        label = "From gallery",
-                        leadingIcon = PhosphorIcons.Gallery,
-                        onClick = {
-                            if (!isProcessingCameraPhoto) {
-                                galleryLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickAddMetaPill(
+                            label = "From gallery",
+                            leadingIcon = PhosphorIcons.Gallery,
+                            containerColor = colors.card,
+                            onClick = {
+                                if (!isProcessingCameraPhoto) {
+                                    galleryLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }

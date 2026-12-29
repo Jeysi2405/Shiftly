@@ -711,7 +711,7 @@ fun UtangScreen(
             label = "Add IOU",
             onClick = { showAddSheet = true },
             backdropState = backdropState,
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomEnd)
         )
     }
 

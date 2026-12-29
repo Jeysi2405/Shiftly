@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -65,6 +66,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.shiftly.data.backup.CsvExportKind
 import com.example.shiftly.data.local.AppThemeMode
 import com.example.shiftly.data.repository.ShiftlyRepository
+import com.example.shiftly.ui.components.ShiftlyFrostedSubScreenTopBar
+import com.example.shiftly.ui.components.ShiftlyFrostedSubTopBarHeight
+import com.example.shiftly.ui.components.ShiftlyFrostedTabScreenHeader
+import com.example.shiftly.ui.components.ShiftlyFrostedTabTopBarHeight
+import com.example.shiftly.ui.components.rememberShiftlyFrostedBackdropState
+import com.example.shiftly.ui.components.shiftlyFrostedBackdropSource
 import com.example.shiftly.ui.navigation.FloatingPillBottomBar
 import com.example.shiftly.ui.navigation.Screen
 import com.example.shiftly.ui.screens.CardVaultPinSheet
@@ -655,70 +662,36 @@ private fun SettingsScreenContent(
     val locale = LocalConfiguration.current.locales[0]
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val backdropState = rememberShiftlyFrostedBackdropState()
+    val isScrolled by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
+    val topBarHeight = if (onBack != null) ShiftlyFrostedSubTopBarHeight else ShiftlyFrostedTabTopBarHeight
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Sticky Settings header with 48.dp back arrow
-            Row(
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .shiftlyFrostedBackdropSource(backdropState)
+        ) {
+            LazyColumn(
+                state = listState,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.background)
-                    .statusBarsPadding()
-                    .padding(
-                        start = if (onBack != null) 4.dp else 16.dp,
-                        end = 16.dp,
-                        top = 12.dp,
-                        bottom = 12.dp
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    .fillMaxSize()
+                    .background(colors.background),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = statusBarTop + topBarHeight + 10.dp,
+                    bottom = navBarBottomPadding + 108.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                if (onBack != null) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onBack()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.ArrowBack,
-                            contentDescription = "Back",
-                            tint = colors.iconNeutral,
-                            animateOnMount = true,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-                Text(
-                    text = "Settings",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 10.dp,
-                        bottom = navBarBottomPadding + 108.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
                     // Grouped Preferences (Appearance + Hide balances + Notifications + Currency)
                     item(key = "settings_preferences_group", contentType = "grouped_rows") {
                         SettingsOutlinedGroupBox {
@@ -948,30 +921,25 @@ private fun SettingsScreenContent(
                             )
                         }
                     }
-                }
-
-                // Smooth solid-to-clear black fade directly below the sticky header (only visible when scrolled)
-                val showTopFade by remember(listState) {
-                    derivedStateOf { listState.canScrollBackward }
-                }
-                val topFadeAlpha by animateFloatAsState(
-                    targetValue = if (showTopFade) 1f else 0f,
-                    animationSpec = tween(durationMillis = 160),
-                    label = "settingsTopFadeAlpha"
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(22.dp)
-                        .graphicsLayer { alpha = topFadeAlpha }
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(colors.background, Color.Transparent)
-                            )
-                        )
-                )
             }
+        }
+
+        // Frosted glass top bar matching Tools screen
+        if (onBack != null) {
+            ShiftlyFrostedSubScreenTopBar(
+                title = "Settings",
+                backdropState = backdropState,
+                isScrolled = isScrolled,
+                onBack = onBack,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        } else {
+            ShiftlyFrostedTabScreenHeader(
+                title = "Settings",
+                backdropState = backdropState,
+                isScrolled = isScrolled,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
     }
 }

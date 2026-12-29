@@ -600,7 +600,7 @@ fun WalletsScreen(
             label = "Add Wallet",
             onClick = { showNewChoiceSheet = true },
             backdropState = backdropState,
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomEnd)
         )
     }
 

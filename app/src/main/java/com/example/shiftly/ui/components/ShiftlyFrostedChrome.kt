@@ -1,13 +1,22 @@
 package com.example.shiftly.ui.components
 
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -56,9 +65,14 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -370,8 +384,9 @@ fun ShiftlyFrostedTabScreenHeader(
 }
 
 /**
- * Borderless frosted-glass floating bottom action bar for Tools screens with a "+ ..." primary CTA,
- * elevated slightly above the bottom navigation gesture bar for effortless one-thumb reach.
+ * Circular icon-only floating action button(s) for Tools screens.
+ * Supports an optional secondary circular FAB stacked directly above the primary "+" FAB (e.g., Repeat on Work Shift).
+ * Holding (long-pressing) either FAB displays a hover-style label pill beside it until released.
  */
 @Composable
 fun ShiftlyFrostedFloatingAddBar(
@@ -384,103 +399,177 @@ fun ShiftlyFrostedFloatingAddBar(
     secondaryIcon: ImageVector? = null,
     onSecondaryClick: (() -> Unit)? = null
 ) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-
-    Box(
+    Column(
         modifier = modifier
             .navigationBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 26.dp)
-            .shadow(
-                elevation = if (colors.isDark) 14.dp else 16.dp,
-                shape = CircleShape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.16f),
-                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.65f else 0.24f)
-            )
+            .padding(end = 20.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ShiftlyFrostedGlassSurface(
-            backdropState = backdropState,
-            frostProgress = 1f,
-            shape = CircleShape,
-            showTopHairline = false,
-            showBottomHairline = false
+        if (secondaryIcon != null && onSecondaryClick != null) {
+            ShiftlyHoverLabelFab(
+                icon = secondaryIcon,
+                hoverLabel = secondaryLabel.orEmpty(),
+                onClick = onSecondaryClick,
+                size = 50.dp,
+                iconSize = 21.dp,
+                isPrimary = false,
+                backdropState = backdropState
+            )
+        }
+
+        ShiftlyHoverLabelFab(
+            icon = icon,
+            hoverLabel = label,
+            onClick = onClick,
+            size = 58.dp,
+            iconSize = 24.dp,
+            isPrimary = true,
+            backdropState = backdropState
+        )
+    }
+}
+
+@Composable
+private fun ShiftlyHoverLabelFab(
+    icon: ImageVector,
+    hoverLabel: String,
+    onClick: () -> Unit,
+    size: androidx.compose.ui.unit.Dp,
+    iconSize: androidx.compose.ui.unit.Dp,
+    isPrimary: Boolean,
+    backdropState: ShiftlyFrostedBackdropState?
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    var showHoverLabel by remember { mutableStateOf(false) }
+    var isPressed by remember { mutableStateOf(false) }
+    val scaleState = animateFloatAsState(
+        targetValue = if (isPressed) ShiftlyMotion.PRESS_SCALE else 1f,
+        animationSpec = ShiftlyMotion.tactilePressSpring(),
+        label = "fabPressScale"
+    )
+    val shadowElevation = if (isPrimary) {
+        if (colors.isDark) 10.dp else 14.dp
+    } else {
+        if (colors.isDark) 8.dp else 12.dp
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        AnimatedVisibility(
+            visible = showHoverLabel && hoverLabel.isNotBlank(),
+            enter = fadeIn(tween(110)) + scaleIn(tween(120), initialScale = 0.92f),
+            exit = fadeOut(tween(110)) + scaleOut(tween(100), targetScale = 0.94f)
         ) {
-            Row(
-                modifier = Modifier.padding(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            Box(
+                modifier = Modifier
+                    .shadow(
+                        elevation = if (colors.isDark) 8.dp else 10.dp,
+                        shape = CircleShape,
+                        clip = false,
+                        ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.50f else 0.14f),
+                        spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.60f else 0.22f)
+                    )
+                    .clip(CircleShape)
+                    .background(if (colors.isDark) colors.cardElevated else PureWhite, CircleShape)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
             ) {
-                if (!secondaryLabel.isNullOrBlank() && onSecondaryClick != null) {
-                    Row(
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .height(48.dp)
-                            .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
-                            .shiftlyPressClickable(role = Role.Button) {
-                                haptics.lightTick()
-                                onSecondaryClick()
-                            }
-                            .padding(horizontal = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        if (secondaryIcon != null) {
-                            Icon(
-                                imageVector = secondaryIcon,
-                                contentDescription = null,
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                        }
-                        Text(
-                            text = secondaryLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1
+                Text(
+                    text = hoverLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .size(size)
+                .graphicsLayer {
+                    val s = scaleState.value
+                    scaleX = s
+                    scaleY = s
+                }
+                .shadow(
+                    elevation = shadowElevation,
+                    shape = CircleShape,
+                    clip = false,
+                    ambientColor = if (isPrimary) {
+                        colors.accentGradientEnd.copy(alpha = if (colors.isDark) 0.45f else 0.30f)
+                    } else {
+                        Color.Black.copy(alpha = if (colors.isDark) 0.50f else 0.16f)
+                    },
+                    spotColor = if (isPrimary) {
+                        colors.accentGradientStart.copy(alpha = if (colors.isDark) 0.60f else 0.40f)
+                    } else {
+                        Color.Black.copy(alpha = if (colors.isDark) 0.60f else 0.24f)
+                    }
+                )
+                .clip(CircleShape)
+                .then(
+                    if (isPrimary) {
+                        Modifier.background(brush = colors.accentBrush(), shape = CircleShape)
+                    } else {
+                        Modifier.background(
+                            color = if (colors.isDark) colors.cardElevated else PureWhite,
+                            shape = CircleShape
                         )
                     }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .height(48.dp)
-                        .clip(CircleShape)
-                        .background(brush = colors.accentBrush(), shape = CircleShape)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            onClick()
+                )
+                .pointerInput(onClick, hoverLabel) {
+                    coroutineScope {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            isPressed = true
+                            var longPressTriggered = false
+                            val holdJob = launch {
+                                delay(260L)
+                                longPressTriggered = true
+                                haptics.lightTick()
+                                showHoverLabel = true
+                            }
+                            val up = waitForUpOrCancellation()
+                            holdJob.cancel()
+                            isPressed = false
+                            if (longPressTriggered) {
+                                showHoverLabel = false
+                            } else if (up != null) {
+                                haptics.lightTick()
+                                onClick()
+                            }
                         }
-                        .padding(horizontal = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = PureWhite,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        ),
-                        color = PureWhite,
-                        maxLines = 1
-                    )
+                    }
                 }
+                .semantics {
+                    contentDescription = hoverLabel
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            if (!isPrimary && backdropState != null) {
+                ShiftlyFrostedGlassSurface(
+                    backdropState = backdropState,
+                    frostProgress = 1f,
+                    shape = CircleShape,
+                    showTopHairline = false,
+                    showBottomHairline = false,
+                    modifier = Modifier.matchParentSize()
+                ) {}
             }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (isPrimary) PureWhite else colors.textPrimary,
+                modifier = Modifier.size(iconSize)
+            )
         }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,7 +47,7 @@ internal fun ToolGroupCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shiftlyCard(shape = ShiftlyShapes.Card),
+            .shiftlyCard(shape = ShiftlyShapes.Card, withOutline = false),
         content = content
     )
 }
@@ -78,12 +80,12 @@ internal fun ToolGroupRow(
     onClickWithBounds: ((Rect) -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
-    val subtitle = if (isActive) secondaryText else emptyHint
     val rowBoundsRef = remember { arrayOfNulls<Rect>(1) }
+    val iconShape = RoundedCornerShape(11.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 62.dp)
+            .defaultMinSize(minHeight = 58.dp)
             .onGloballyPositioned { rowBoundsRef[0] = it.boundsInRoot() }
             .shiftlyPressClickable {
                 val b = rowBoundsRef[0]
@@ -104,39 +106,32 @@ internal fun ToolGroupRow(
                 .weight(1f)
                 .padding(end = 10.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = colors.iconNeutral,
-                modifier = Modifier.size(19.dp)
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        lineHeight = 19.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(iconShape)
+                    .background(colors.controlTrack, iconShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = colors.iconNeutral,
+                    modifier = Modifier.size(18.dp)
                 )
-                if (subtitle.isNotBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp
-                        ).tabular(),
-                        color = if (isActive && secondaryColor != colors.textSecondaryStrong) secondaryColor else colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
 
         Row(

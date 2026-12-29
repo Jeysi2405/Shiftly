@@ -102,12 +102,24 @@ internal fun SettingsIconBadge(
     highlighted: Boolean = false
 ) {
     val colors = ShiftlyColors.current
-    Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = if (highlighted) colors.azureAccent else colors.iconNeutral,
-        modifier = Modifier.size(19.dp)
-    )
+    val badgeShape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(badgeShape)
+            .background(
+                if (highlighted) colors.azureContainer else colors.controlTrack,
+                badgeShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (highlighted) colors.azureAccent else colors.iconNeutral,
+            modifier = Modifier.size(18.dp)
+        )
+    }
 }
 
 @Composable
@@ -213,34 +225,18 @@ fun ProfilePitchBlackRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         SettingsIconBadge(icon = icon)
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 15.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Normal
-                    ).tabular(),
-                    color = colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 15.sp
+            ),
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
         Icon(
             imageVector = PhosphorIcons.ChevronRight,
             contentDescription = null,
@@ -341,6 +337,11 @@ fun SettingsInlineUpdateSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             SettingsIconBadge(icon = PhosphorIcons.Refresh, highlighted = hasUpdate)
+            val showActiveStatus = state is UpdateState.Checking ||
+                state is UpdateState.Available ||
+                state is UpdateState.Downloading ||
+                state is UpdateState.ReadyToInstall ||
+                state is UpdateState.Error
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -356,16 +357,18 @@ fun SettingsInlineUpdateSection(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = statusSubtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = if (hasUpdate) colors.azureAccent else colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (showActiveStatus) {
+                    Text(
+                        text = statusSubtitle,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 12.sp
+                        ).tabular(),
+                        color = if (hasUpdate) colors.azureAccent else colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             when (state) {

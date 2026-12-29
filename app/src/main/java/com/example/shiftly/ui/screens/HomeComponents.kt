@@ -384,14 +384,25 @@ fun HomeAppBarHeader(
                     .semantics { contentDescription = notificationDescription },
                 contentAlignment = Alignment.Center
             ) {
-                ShiftlyAnimatedIcon(
-                    imageVector = if (unreadCount > 0 && !isInboxOpen) PhosphorIcons.NotificationsActive else PhosphorIcons.Notifications,
-                    contentDescription = null,
-                    tint = if (unreadCount > 0 && !isInboxOpen) colors.azureAccent else colors.iconNeutral,
-                    triggerKey = isInboxOpen,
-                    animateOnMount = true,
-                    modifier = Modifier.size(21.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (unreadCount > 0 && !isInboxOpen) colors.azureContainer else colors.controlTrack,
+                            CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ShiftlyAnimatedIcon(
+                        imageVector = if (unreadCount > 0 && !isInboxOpen) PhosphorIcons.NotificationsActive else PhosphorIcons.Notifications,
+                        contentDescription = null,
+                        tint = if (unreadCount > 0 && !isInboxOpen) colors.azureAccent else colors.iconNeutral,
+                        triggerKey = isInboxOpen,
+                        animateOnMount = true,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
             }
         }
     }
