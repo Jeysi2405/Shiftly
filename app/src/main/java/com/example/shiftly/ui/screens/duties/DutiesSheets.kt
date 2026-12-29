@@ -734,15 +734,6 @@ fun ScheduledTimePickerBottomSheet(
                         }
                     }
 
-                    if (idx < presets.lastIndex) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .height(1.dp)
-                                .background(colors.divider)
-                        )
-                    }
                 }
             }
         }
@@ -1134,7 +1125,6 @@ fun ShiftDayPreviewBottomSheet(
     val zone = remember { ZoneId.systemDefault() }
     val fullDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM d, yyyy", locale) }
     val weekdayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE", locale) }
-    val dividerColor = colors.divider
 
     val shiftLocalDate = remember(leadShift.dateEpochDay) {
         LocalDate.ofEpochDay(leadShift.dateEpochDay)
@@ -1455,15 +1445,6 @@ fun ShiftDayPreviewBottomSheet(
                                 }
                             }
 
-                            if (idx < shifts.lastIndex) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp)
-                                        .height(1.dp)
-                                        .background(dividerColor)
-                                )
-                            }
                         }
                     }
                 }
@@ -1635,14 +1616,6 @@ fun PaydayDepositComparisonBottomSheet(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp)
-                        .height(1.dp)
-                        .background(colors.divider)
-                )
-
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1698,14 +1671,6 @@ fun PaydayDepositComparisonBottomSheet(
                         containerColor = colors.card
                     )
                 }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp)
-                        .height(1.dp)
-                        .background(colors.divider)
-                )
 
                 // Live positive / negative difference strip
                 Row(
@@ -1884,23 +1849,7 @@ fun PaydayDepositComparisonBottomSheet(
                                     )
                                 }
 
-                                if (idx < splitEvaluation.lines.lastIndex) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 14.dp)
-                                            .height(1.dp)
-                                            .background(colors.divider)
-                                    )
-                                }
                             }
-
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(colors.divider)
-                            )
 
                             Box(
                                 modifier = Modifier

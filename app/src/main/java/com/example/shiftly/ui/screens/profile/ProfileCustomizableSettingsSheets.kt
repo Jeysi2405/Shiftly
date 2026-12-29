@@ -385,13 +385,6 @@ fun SettingsCutoffScheduleSheet(
                             }
                         }
 
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(colors.divider)
-                        )
-
                         // 2nd cutoff end day stepper
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -443,13 +436,6 @@ fun SettingsCutoffScheduleSheet(
                                 )
                             }
                         }
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(colors.divider)
-                        )
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -712,13 +698,6 @@ fun SettingsDefaultBreakSheet(
                         maxLines = 1
                     )
                 }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(colors.divider)
-                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1190,9 +1169,6 @@ fun SettingsCustomCategoriesSheet(
                                                 }
                                             }
                                         }
-                                        if (idx < customCategories.lastIndex) {
-                                            SettingsGroupDivider()
-                                        }
                                     }
                                 }
                             }
@@ -1269,7 +1245,6 @@ fun SettingsCustomCategoriesSheet(
                                             onCheckedChange = { onToggleDefaultCategory(defaultCat) }
                                         )
                                     }
-                                    SettingsGroupDivider()
                                 }
                                 Row(
                                     modifier = Modifier

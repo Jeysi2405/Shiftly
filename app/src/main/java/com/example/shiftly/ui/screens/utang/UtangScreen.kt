@@ -264,7 +264,6 @@ fun UtangScreen(
 
     val cleanSymbol = state.currencySymbol.trim().ifEmpty { "₱" }
     val maskedText = "$cleanSymbol ××××"
-    val dividerColor = colors.divider
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val backdropState = rememberShiftlyFrostedBackdropState()
@@ -336,13 +335,6 @@ fun UtangScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(40.dp)
-                                .background(dividerColor)
-                        )
 
                         Column(
                             modifier = Modifier
@@ -644,15 +636,6 @@ fun UtangScreen(
                                 }
                             }
 
-                            if (idx < filteredEntries.lastIndex) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp)
-                                        .height(1.dp)
-                                        .background(dividerColor)
-                                )
-                            }
                         }
                     }
                 }
@@ -1031,7 +1014,6 @@ private fun AddEditIouSheet(
     val sheetBg = colors.sheetSurface
     val flatFill = colors.inputSurface
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
-    val dividerColor = colors.divider
     val today = remember { LocalDate.now() }
     val in7DaysEpoch = remember(today) { today.plusDays(7).toEpochDay() }
     val next15thEpoch = remember(today) { nextOccurrenceOfDayOfMonth(today, 15).toEpochDay() }
@@ -1235,14 +1217,6 @@ private fun AddEditIouSheet(
                             }
                         }
                     }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .height(1.dp)
-                            .background(dividerColor)
-                    )
 
                     Row(
                         modifier = Modifier

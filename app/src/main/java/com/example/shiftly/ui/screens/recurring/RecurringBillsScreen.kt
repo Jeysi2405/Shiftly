@@ -357,7 +357,6 @@ private fun RecurringBillsGroupSection(
     onMarkPaidClick: (RecurringBillUiItem) -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val dividerColor = colors.divider
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -390,15 +389,6 @@ private fun RecurringBillsGroupSection(
                     onClick = { onItemClick(item) },
                     onMarkPaid = { onMarkPaidClick(item) }
                 )
-                if (idx < items.lastIndex) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .height(1.dp)
-                            .background(dividerColor)
-                    )
-                }
             }
         }
     }

@@ -174,12 +174,6 @@ fun ConfirmScheduledShiftBottomSheet(
             }
 
             if (detectedHoliday != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(colors.divider)
-                )
                 val rateLabel = if (detectedHoliday.dayType == DayType.REGULAR_HOLIDAY) "200%" else "130%"
                 Text(
                     text = "PH Holiday · ${detectedHoliday.name} ($rateLabel)",

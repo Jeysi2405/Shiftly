@@ -54,15 +54,7 @@ internal fun ToolGroupCard(
 
 @Composable
 internal fun ToolGroupDivider() {
-    val colors = ShiftlyColors.current
-    val dividerColor = colors.divider
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(1.dp)
-            .background(dividerColor)
-    )
+    // Dividers intentionally omitted across the app.
 }
 
 @Composable

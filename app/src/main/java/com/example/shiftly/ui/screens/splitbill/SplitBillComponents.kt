@@ -243,7 +243,6 @@ fun NewSplitBillSheetContent(
     val haptics = rememberShiftlyHaptics()
     val flatFill = colors.inputSurface
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
-    val dividerColor = colors.divider
 
     var titleInput by remember { mutableStateOf(initialTitle) }
     var amountInput by remember { mutableStateOf(initialAmount) }
@@ -452,14 +451,6 @@ fun NewSplitBillSheetContent(
                             }
                         }
                     }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .height(1.dp)
-                            .background(dividerColor)
-                    )
 
                     Row(
                         modifier = Modifier

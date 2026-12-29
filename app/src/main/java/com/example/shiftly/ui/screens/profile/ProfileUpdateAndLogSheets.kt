@@ -1047,12 +1047,6 @@ fun CsvPreviewFullScreen(
                                                     )
                                                 }
                                             }
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(tableWidth)
-                                                    .height(1.dp)
-                                                    .background(colors.divider)
-                                            )
 
                                             LazyColumn(
                                                 modifier = Modifier
@@ -1084,14 +1078,6 @@ fun CsvPreviewFullScreen(
                                                                         .padding(horizontal = 10.dp)
                                                                 )
                                                             }
-                                                        }
-                                                        if (rowIndex < preview.rows.lastIndex) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .width(tableWidth)
-                                                                    .height(1.dp)
-                                                                    .background(colors.divider)
-                                                            )
                                                         }
                                                     }
                                                 }

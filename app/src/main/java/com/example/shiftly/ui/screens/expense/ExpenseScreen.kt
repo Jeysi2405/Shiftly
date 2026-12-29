@@ -298,8 +298,6 @@ fun ExpenseScreenContent(
         }
     }
 
-    val dividerColor = colors.divider
-
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val backdropState = rememberShiftlyFrostedBackdropState()
@@ -508,15 +506,6 @@ fun ExpenseScreenContent(
                                                 onViewReceipt = onViewReceipt,
                                                 onClick = { onEditExpense(expense) },
                                                 balancesHidden = balancesHidden
-                                            )
-                                        }
-                                        if (idx < group.items.lastIndex) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 16.dp)
-                                                    .height(1.dp)
-                                                    .background(dividerColor)
                                             )
                                         }
                                     }

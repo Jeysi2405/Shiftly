@@ -330,7 +330,6 @@ private fun LoanEditorFormContent(
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
     val cleanSymbol = currencySymbol.trim().ifEmpty { "₱" }
-    val dividerColor = colors.divider
 
     val today = remember { LocalDate.now() }
     var gadgetName by remember(editingLoan) { mutableStateOf(editingLoan?.gadgetName.orEmpty()) }
@@ -509,13 +508,6 @@ private fun LoanEditorFormContent(
                     }
                 )
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(dividerColor)
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -532,13 +524,6 @@ private fun LoanEditorFormContent(
                         visualTransformation = ShiftlyThousandsVisualTransformation,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(44.dp)
-                            .background(dividerColor)
                     )
 
                     LoanFlatInputRow(
@@ -676,13 +661,6 @@ private fun LoanEditorFormContent(
                     }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(dividerColor)
-                )
-
                 // Terms selector: 1-tap preset chips + custom inline months input
                 Column(
                     modifier = Modifier
@@ -762,13 +740,6 @@ private fun LoanEditorFormContent(
                     modifier = Modifier.weight(1f)
                 )
 
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(44.dp)
-                        .background(dividerColor)
-                )
-
                 LoanFlatSelectorCell(
                     label = "Due day",
                     value = formatOrdinalDayOfMonth(dueDayOfMonth),
@@ -841,13 +812,6 @@ private fun LoanEditorFormContent(
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(dividerColor)
-                    )
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -878,13 +842,6 @@ private fun LoanEditorFormContent(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(30.dp)
-                                .background(dividerColor)
-                        )
 
                         Column(
                             modifier = Modifier
@@ -934,12 +891,6 @@ private fun LoanEditorFormContent(
                 .fillMaxWidth()
                 .background(colors.background)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(dividerColor)
-            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

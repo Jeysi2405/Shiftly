@@ -216,7 +216,6 @@ private fun ShiftlyFlatConfirmPrompt(
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
-    val dividerColor = colors.divider
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -283,17 +282,10 @@ private fun ShiftlyFlatConfirmPrompt(
                         }
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(dividerColor)
-                    )
-
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

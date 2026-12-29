@@ -21,8 +21,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
@@ -124,6 +128,7 @@ import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WalletBalanceCalculator
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.util.Locale
 import com.example.shiftly.ui.components.ShiftlyModalBottomSheet
 import com.example.shiftly.ui.components.icons.PhosphorIcons
 import com.example.shiftly.ui.theme.GoogleSansFontFamily
@@ -1099,6 +1104,7 @@ internal fun AddEditBankCardSheet(
         )
     }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showBankPicker by remember { mutableStateOf(false) }
 
     val matchedBrand = remember(bankName) { BankBrandCatalog.match(bankName) }
     var lastAppliedBrandId by remember(existingCard) {
@@ -1140,7 +1146,6 @@ internal fun AddEditBankCardSheet(
             else -> ""
         }
     }
-    val dividerColor = colors.divider
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1272,13 +1277,7 @@ internal fun AddEditBankCardSheet(
                                     }
 
                                     if (brandVariants.isNotEmpty()) {
-                                        Box(
-                                            modifier = Modifier
-                                                .padding(horizontal = 4.dp)
-                                                .width(1.dp)
-                                                .height(20.dp)
-                                                .background(dividerColor)
-                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
                                     }
 
                                     STANDARD_CARD_COLORS.forEach { swatch ->
@@ -1336,6 +1335,87 @@ internal fun AddEditBankCardSheet(
                                     }
                                 }
                             }
+
+                            // 1-tap clean bank & wallet quick picker + full bank catalog button
+                            LazyRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                contentPadding = PaddingValues(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                items(
+                                    items = BankBrandCatalog.popularQuickPicks,
+                                    key = { it.id }
+                                ) { brand ->
+                                    val isSelected = matchedBrand?.id == brand.id
+                                    Row(
+                                        modifier = Modifier
+                                            .heightIn(min = 40.dp)
+                                            .clip(ShiftlyShapes.Control)
+                                            .background(
+                                                color = if (isSelected) colors.azureContainer else colors.card,
+                                                shape = ShiftlyShapes.Control
+                                            )
+                                            .clickable(role = Role.Button) {
+                                                haptics.lightTick()
+                                                bankName = brand.displayName
+                                                cardStyle = brand.defaultCardStyle()
+                                                lastAppliedBrandId = brand.id
+                                            }
+                                            .padding(start = 8.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        BankBrandLogo(
+                                            profile = brand,
+                                            size = 24.dp,
+                                            cornerRadius = 6.dp
+                                        )
+                                        Text(
+                                            text = brand.displayName,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                                fontSize = 13.sp
+                                            ),
+                                            color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                item(key = "all_banks_picker") {
+                                    Row(
+                                        modifier = Modifier
+                                            .heightIn(min = 40.dp)
+                                            .clip(ShiftlyShapes.Control)
+                                            .background(colors.inputSurface, ShiftlyShapes.Control)
+                                            .clickable(role = Role.Button) {
+                                                haptics.lightTick()
+                                                showBankPicker = true
+                                            }
+                                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "All banks",
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontFamily = GoogleSansFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 13.sp
+                                            ),
+                                            color = colors.azureAccent,
+                                            maxLines = 1
+                                        )
+                                        Icon(
+                                            imageVector = PhosphorIcons.ChevronRight,
+                                            contentDescription = null,
+                                            tint = colors.azureAccent,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
 
                         // Group 1: Essentials (Bank or wallet + Balance)
@@ -1352,33 +1432,50 @@ internal fun AddEditBankCardSheet(
                                 onValueChange = { bankName = it },
                                 placeholder = "Bank or wallet",
                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                                trailingIcon = if (bankName.isNotEmpty()) {
-                                    {
+                                trailingIcon = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        if (bankName.isNotEmpty()) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(32.dp)
+                                                    .clip(CircleShape)
+                                                    .clickable(role = Role.Button) { bankName = "" },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = PhosphorIcons.Close,
+                                                    contentDescription = "Clear bank name",
+                                                    tint = colors.textMuted,
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                            }
+                                        }
                                         Box(
                                             modifier = Modifier
-                                                .size(32.dp)
-                                                .clip(CircleShape)
-                                                .clickable(role = Role.Button) { bankName = "" },
+                                                .clip(ShiftlyShapes.Control)
+                                                .background(colors.inputSurface, ShiftlyShapes.Control)
+                                                .clickable(role = Role.Button) {
+                                                    haptics.lightTick()
+                                                    showBankPicker = true
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                imageVector = PhosphorIcons.Close,
-                                                contentDescription = "Clear bank name",
-                                                tint = colors.textMuted,
-                                                modifier = Modifier.size(15.dp)
+                                            Text(
+                                                text = "Banks",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = GoogleSansFontFamily,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 12.sp
+                                                ),
+                                                color = colors.azureAccent
                                             )
                                         }
                                     }
-                                } else {
-                                    null
                                 }
-                            )
-
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(dividerColor)
                             )
 
                             if (existingCard != null) {
@@ -1434,13 +1531,6 @@ internal fun AddEditBankCardSheet(
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                                 )
 
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(1.dp)
-                                        .background(dividerColor)
-                                )
-
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically
@@ -1464,13 +1554,6 @@ internal fun AddEditBankCardSheet(
                                         visualTransformation = ExpiryVisualTransformation,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         modifier = Modifier.weight(1f)
-                                    )
-
-                                    Box(
-                                        modifier = Modifier
-                                            .width(1.dp)
-                                            .height(44.dp)
-                                            .background(dividerColor)
                                     )
 
                                     FlatCardFieldRow(
@@ -1515,13 +1598,6 @@ internal fun AddEditBankCardSheet(
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(1.dp)
-                                        .background(dividerColor)
-                                )
 
                                 FlatCardFieldRow(
                                     label = "Cardholder",
@@ -1634,6 +1710,20 @@ internal fun AddEditBankCardSheet(
             }
         }
 
+    if (showBankPicker) {
+        BankBrandPickerSheet(
+            selectedBrandId = matchedBrand?.id,
+            onSelect = { brand ->
+                haptics.lightTick()
+                bankName = brand.displayName
+                cardStyle = brand.defaultCardStyle()
+                lastAppliedBrandId = brand.id
+                showBankPicker = false
+            },
+            onDismiss = { showBankPicker = false }
+        )
+    }
+
     if (showDeleteConfirm && existingCard != null && onConfirmDelete != null) {
         ShiftlyDeleteConfirmDialog(
             title = "Delete card?",
@@ -1645,6 +1735,216 @@ internal fun AddEditBankCardSheet(
             },
             onDismiss = { showDeleteConfirm = false }
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BankBrandPickerSheet(
+    selectedBrandId: String?,
+    onSelect: (BankBrandProfile) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var query by remember { mutableStateOf("") }
+
+    val filteredBrands = remember(query) {
+        val needle = query.trim().lowercase(Locale.ROOT)
+        if (needle.isEmpty()) {
+            BankBrandCatalog.allOrderedForPicker
+        } else {
+            BankBrandCatalog.allOrderedForPicker.filter { brand ->
+                brand.displayName.lowercase(Locale.ROOT).contains(needle) ||
+                    brand.aliases.any { it.contains(needle) }
+            }
+        }
+    }
+
+    ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
+        sheetState = sheetState,
+        scrollable = false,
+        verticalSpacing = 12.dp
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 36.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Select bank",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 19.sp
+                ),
+                color = colors.textPrimary,
+                modifier = Modifier.semantics { heading() }
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 46.dp)
+                .clip(ShiftlyShapes.Control)
+                .background(colors.inputSurface, ShiftlyShapes.Control)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = PhosphorIcons.Search,
+                contentDescription = null,
+                tint = colors.textMuted,
+                modifier = Modifier.size(18.dp)
+            )
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = "Search bank or wallet",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontSize = 14.sp
+                        ),
+                        color = colors.textMuted,
+                        maxLines = 1
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        color = colors.textPrimary
+                    ),
+                    cursorBrush = SolidColor(colors.azureAccent),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (query.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { query = "" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.Close,
+                        contentDescription = "Clear search",
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+            }
+        }
+
+        if (filteredBrands.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No matching bank",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 14.sp
+                    ),
+                    color = colors.textMuted
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 440.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                items(
+                    items = filteredBrands,
+                    key = { it.id }
+                ) { brand ->
+                    val isSelected = brand.id == selectedBrandId
+                    val swatchColors = remember(brand.id) {
+                        if (brand.colorVariants.isNotEmpty()) {
+                            brand.colorVariants.take(4).map { it.startColor to it.endColor }
+                        } else {
+                            listOf(brand.primaryColor to brand.secondaryColor)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ShiftlyShapes.Control)
+                            .background(
+                                color = if (isSelected) colors.azureContainer else Color.Transparent,
+                                shape = ShiftlyShapes.Control
+                            )
+                            .clickable(role = Role.Button) { onSelect(brand) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        BankBrandLogo(
+                            profile = brand,
+                            size = 34.dp,
+                            cornerRadius = 9.dp
+                        )
+                        Text(
+                            text = brand.displayName,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                fontSize = 15.sp
+                            ),
+                            color = if (isSelected) colors.azureAccent else colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            swatchColors.forEach { (start, end) ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .clip(CircleShape)
+                                        .background(Brush.linearGradient(listOf(start, end)))
+                                        .border(
+                                            width = 0.75.dp,
+                                            color = colors.textPrimary.copy(alpha = 0.14f),
+                                            shape = CircleShape
+                                        )
+                                )
+                            }
+                            if (isSelected) {
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = PhosphorIcons.Check,
+                                    contentDescription = null,
+                                    tint = colors.azureAccent,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

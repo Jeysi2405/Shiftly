@@ -348,8 +348,6 @@ fun PayrollTrackerScreen(
         derivedStateOf { listState.canScrollBackward }
     }
 
-    val dividerColor = colors.divider
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -440,13 +438,6 @@ fun PayrollTrackerScreen(
                                     modifier = Modifier.width(114.dp)
                                 )
                             }
-
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(dividerColor)
-                            )
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -602,13 +593,6 @@ fun PayrollTrackerScreen(
                                             color = colors.textPrimary
                                         )
                                     }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp)
-                                            .height(1.dp)
-                                            .background(dividerColor)
-                                    )
                                 }
                                 Row(
                                     modifier = Modifier
@@ -735,15 +719,6 @@ fun PayrollTrackerScreen(
                                                 fontSize = 14.sp
                                             ).tabular(),
                                             color = if (item.accruedShare > 0.004) colors.mintInk else colors.textMuted
-                                        )
-                                    }
-                                    if (idx < visibleMonths.lastIndex) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp)
-                                                .height(1.dp)
-                                                .background(dividerColor)
                                         )
                                     }
                                 }
@@ -1019,21 +994,18 @@ private fun EditDeductionsBottomSheet(
                     checked = includeSss,
                     onCheckedChange = { includeSss = it }
                 )
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "PhilHealth",
                     subtitle = "",
                     checked = includePhilHealth,
                     onCheckedChange = { includePhilHealth = it }
                 )
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "Pag-IBIG",
                     subtitle = "",
                     checked = includePagIbig,
                     onCheckedChange = { includePagIbig = it }
                 )
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
                 DeductionToggleRow(
                     title = "Minimum wage / Tax-exempt",
                     subtitle = "",

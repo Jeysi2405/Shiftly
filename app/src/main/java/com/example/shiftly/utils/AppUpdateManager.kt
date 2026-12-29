@@ -126,8 +126,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.23.2",
+            versionName = "4.24.0",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Added 59 bundled clean bank and wallet logos with official card colors and color variants",
+                "Added a quick bank strip and searchable bank picker in Add card",
+                "Removed all dividers across the app"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.23.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Changed the Home shift card header value to Log Shifts",
                 "Displayed Active loans and IOU cards in a two-column row on the Home screen",

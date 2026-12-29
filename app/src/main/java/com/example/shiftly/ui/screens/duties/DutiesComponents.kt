@@ -161,7 +161,6 @@ fun TimeBreakdownCard(
     val hasEarnings = displayedAmount > 0.004
     val earningsColor = if (hasEarnings) colors.mintTextOnSurface else colors.textPrimary
     val decimalColor = if (hasEarnings) colors.mintTextOnSurface.copy(alpha = 0.62f) else colors.textMuted
-    val dividerColor = colors.divider
 
     Column(
         modifier = Modifier
@@ -367,13 +366,6 @@ fun TimeBreakdownCard(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(dividerColor)
-            )
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -384,23 +376,11 @@ fun TimeBreakdownCard(
                     valueColor = if (timeBreakdown.regularHours > 0.0) colors.textPrimary else colors.textMuted,
                     modifier = Modifier.weight(1f)
                 )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(28.dp)
-                        .background(dividerColor)
-                )
                 TimeBreakdownTile(
                     label = "Night diff",
                     hours = timeBreakdown.nightDiffHours,
                     valueColor = if (timeBreakdown.nightDiffHours > 0.0) colors.nightDiffPurple else colors.textMuted,
                     modifier = Modifier.weight(1f)
-                )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(28.dp)
-                        .background(dividerColor)
                 )
                 TimeBreakdownTile(
                     label = "Overtime",
@@ -452,7 +432,6 @@ fun CutoffSalaryIncomeCard(
         halfGovernmentDeductions = secondGovDeduction,
         showNetAfterDeductions = showNetAfterDeductions
     )
-    val dividerColor = colors.divider
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -483,13 +462,6 @@ fun CutoffSalaryIncomeCard(
                         .padding(end = 12.dp)
                 )
 
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(48.dp)
-                        .background(dividerColor)
-                )
-
                 CutoffIncomeColumn(
                     title = secondTitle,
                     dateRange = secondRange,
@@ -513,12 +485,6 @@ fun CutoffSalaryIncomeCard(
             val secondNote = secondCutoff.depositNote.ifBlank { "$secondTitle · $secondRange" }
 
             if (onDepositCutoff != null && (showFirstAction || showSecondAction)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(dividerColor)
-                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -603,12 +569,7 @@ fun CutoffSalaryIncomeCard(
                     }
 
                     if (showFirstAction && showSecondAction) {
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(20.dp)
-                                .background(dividerColor)
-                        )
+                        Spacer(modifier = Modifier.width(8.dp))
                     }
 
                     if (showSecondAction) {
@@ -933,13 +894,6 @@ fun PayComparisonVarianceCard(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.divider)
-            )
-
             PayVarianceCutoffRow(
                 title = firstTitle,
                 dateRange = firstRange,
@@ -971,14 +925,6 @@ fun PayComparisonVarianceCard(
                 } else {
                     null
                 }
-            )
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(1.dp)
-                    .background(colors.divider)
             )
 
             PayVarianceCutoffRow(

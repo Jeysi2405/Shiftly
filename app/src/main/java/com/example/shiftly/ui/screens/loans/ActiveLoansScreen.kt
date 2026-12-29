@@ -297,7 +297,6 @@ internal fun InstallmentLoanSummaryCard(
         LoanDueStatus.DUE_TODAY, LoanDueStatus.DUE_SOON -> colors.iosOrange
         LoanDueStatus.UPCOMING -> colors.textSecondary
     }
-    val dividerColor = colors.divider
     val shortDateFormatter = remember { DateTimeFormatter.ofPattern("MMM d") }
     val statusLabel = when (status) {
         LoanDueStatus.COMPLETED -> "Paid off"
@@ -493,12 +492,6 @@ internal fun InstallmentLoanSummaryCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
-                    .background(dividerColor)
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
                     .defaultMinSize(minHeight = 46.dp)
                     .shiftlyPressClickable(role = Role.Button) {
                         haptics.lightTick()
@@ -667,7 +660,6 @@ fun ActiveLoansScreen(
     }
     val nextDueLoan = remember(activeLoans) { activeLoans.firstOrNull() }
     val shortDateFormatter = remember { DateTimeFormatter.ofPattern("MMM d") }
-    val dividerColor = colors.divider
 
     val listScrollState = rememberScrollState()
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -734,13 +726,6 @@ fun ActiveLoansScreen(
                             )
                         }
 
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(dividerColor)
-                        )
-
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
@@ -771,13 +756,6 @@ fun ActiveLoansScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .height(30.dp)
-                                    .background(dividerColor)
-                            )
 
                             val nextDueStatus = nextDueLoan?.loan?.dueStatus(today)
                             val nextDueText = when {

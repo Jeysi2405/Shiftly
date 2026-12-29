@@ -863,15 +863,6 @@ private fun QuickAddShiftTemplateListContent(
                         }
                     }
 
-                    if (idx < templates.lastIndex) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .height(1.dp)
-                                .background(colors.divider)
-                        )
-                    }
                 }
             }
         }
@@ -1079,13 +1070,7 @@ internal fun QuickAddGroupedCard(
 
 @Composable
 internal fun QuickAddDetailDivider() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp)
-            .height(1.dp)
-            .background(ShiftlyColors.current.divider)
-    )
+    // Dividers intentionally omitted across the app.
 }
 
 @Composable
@@ -1281,7 +1266,6 @@ internal fun QuickAddHeroAmountCard(
 ) {
     val colors = ShiftlyColors.current
     val valueColor = if (isError) colors.coralTextOnSurface else colors.textPrimary
-    val dividerColor = colors.divider
     val heroStyle = MaterialTheme.typography.displayMedium.copy(
         fontFamily = GoogleSansFontFamily,
         fontWeight = FontWeight.Bold,
@@ -1390,12 +1374,6 @@ internal fun QuickAddHeroAmountCard(
         }
 
         if (footerContent != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(dividerColor)
-            )
             footerContent()
         }
     }
@@ -1683,7 +1661,6 @@ internal fun QuickExpenseFormContent(
 
     val formScrollState = rememberScrollState()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val showFooterDivider = imeVisible || formScrollState.canScrollForward
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -1876,21 +1853,18 @@ internal fun QuickExpenseFormContent(
                     },
                     onClick = { showWalletPrompt = true }
                 )
-                QuickAddDetailDivider()
                 QuickAddDetailRow(
                     icon = PhosphorIcons.CalendarToday,
                     label = "Date",
                     value = formatQuickDateLabel(selectedDate, shortDateFormatter),
                     onClick = { showDatePicker = true }
                 )
-                QuickAddDetailDivider()
                 QuickAddDetailRow(
                     icon = PhosphorIcons.AccessTime,
                     label = "Time",
                     value = selectedTime.format(timeFormatter),
                     onClick = { showTimePicker = true }
                 )
-                QuickAddDetailDivider()
                 if (receiptThumbRequest != null) {
                     Row(
                         modifier = Modifier
@@ -2032,20 +2006,12 @@ internal fun QuickExpenseFormContent(
                 .fillMaxWidth()
                 .background(colors.sheetSurface)
         ) {
-            if (showFooterDivider) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(colors.divider)
-                )
-            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(
-                        top = if (showFooterDivider) 10.dp else 4.dp,
+                        top = 6.dp,
                         bottom = if (imeVisible) 10.dp else 24.dp
                     )
             ) {
@@ -2285,7 +2251,6 @@ private fun QuickLoanFormContent(
                         },
                         onClick = { showWalletPicker = true }
                     )
-                    QuickAddDetailDivider()
                     QuickAddDetailRow(
                         icon = PhosphorIcons.CalendarToday,
                         label = "Payment date",

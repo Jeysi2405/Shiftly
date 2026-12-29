@@ -2,6 +2,7 @@ package com.example.shiftly.ui.screens
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -32,13 +33,17 @@ class BankBrandCatalogTest {
 
     @Test
     fun matchesMultiColorBanksAndAllowsCustomization() {
-        listOf("Maya", "BDO", "BPI", "UnionBank", "Metrobank", "RCBC", "Security Bank", "Chinabank", "EastWest", "PNB", "GoTyme Bank")
-            .forEach { name ->
-                val brand = BankBrandCatalog.match(name)
-                assertNotNull("Expected match for $name", brand)
-                assertTrue("Expected multi-color customization for $name", brand!!.allowsColorCustomization)
-                assertTrue("Expected >= 2 variants for $name", brand.colorVariants.size >= 2)
-            }
+        listOf(
+            "Maya", "BDO", "BPI", "UnionBank", "Metrobank", "RCBC",
+            "Security Bank", "Chinabank", "EastWest", "PNB", "GoTyme Bank",
+            "Atome", "HSBC", "Revolut", "Chase", "Bank of America",
+            "American Express", "Capital One"
+        ).forEach { name ->
+            val brand = BankBrandCatalog.match(name)
+            assertNotNull("Expected match for $name", brand)
+            assertTrue("Expected multi-color customization for $name", brand!!.allowsColorCustomization)
+            assertTrue("Expected >= 2 variants for $name", brand.colorVariants.size >= 2)
+        }
     }
 
     @Test
@@ -49,6 +54,17 @@ class BankBrandCatalogTest {
         assertEquals("uniondigital", BankBrandCatalog.match("UnionDigital Bank")?.id)
         assertEquals("diskartech", BankBrandCatalog.match("RCBC DiskarTech")?.id)
         assertEquals("hellomoney", BankBrandCatalog.match("HelloMoney by AUB")?.id)
+    }
+
+    @Test
+    fun everyBrandHasUniqueIdValidBundledLogoAndOrderedPickerCoverage() {
+        val ids = BankBrandCatalog.brands.map { it.id }
+        assertEquals("Duplicate bank ids found", ids.size, ids.toSet().size)
+        BankBrandCatalog.brands.forEach { brand ->
+            assertNotEquals("Missing drawable for ${brand.id}", 0, brand.logoResId)
+        }
+        assertEquals(BankBrandCatalog.brands.size, BankBrandCatalog.allOrderedForPicker.size)
+        assertTrue(BankBrandCatalog.popularQuickPicks.isNotEmpty())
     }
 
     @Test
