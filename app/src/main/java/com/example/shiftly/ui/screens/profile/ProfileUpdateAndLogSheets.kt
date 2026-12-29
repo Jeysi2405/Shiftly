@@ -135,438 +135,297 @@ fun AppUpdateBottomSheet(
     onRetry: () -> Unit
 ) {
     val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    com.example.shiftly.ui.components.ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        dragHandle = null,
-        shape = SmokedSheetTopShape
+        verticalSpacing = 14.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(top = 12.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
+        com.example.shiftly.ui.components.ShiftlySheetHeader(
+            title = when (state) {
+                is UpdateState.Available -> "Update available"
+                is UpdateState.Downloading -> "Downloading"
+                is UpdateState.ReadyToInstall -> "Ready to install"
+                is UpdateState.UpToDate -> "Up to date"
+                is UpdateState.Error -> "Update failed"
+                else -> "Updates"
+            }
+        )
+
+        when (state) {
+            UpdateState.Idle, UpdateState.Checking -> {
                 Box(
                     modifier = Modifier
-                        .size(width = 36.dp, height = 4.dp)
-                        .clip(CircleShape)
-                        .background(colors.dragHandle)
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 44.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = when (state) {
-                        is UpdateState.Available -> "Update available"
-                        is UpdateState.Downloading -> "Downloading update"
-                        is UpdateState.ReadyToInstall -> "Update ready"
-                        else -> "Check for updates"
-                    },
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() }
-                )
-            }
-
-            when (state) {
-                UpdateState.Idle, UpdateState.Checking -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        CircularProgressIndicator(
-                            color = colors.azurePrimary,
-                            strokeWidth = 3.dp,
-                            modifier = Modifier.size(30.dp)
-                        )
-                        Text(
-                            text = "Checking for updates...",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = colors.textSecondary
-                        )
-                    }
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = colors.azurePrimary,
+                        strokeWidth = 3.dp,
+                        modifier = Modifier.size(30.dp)
+                    )
                 }
+            }
 
-                is UpdateState.UpToDate -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.CheckCircle,
-                            contentDescription = null,
-                            tint = colors.iconNeutral,
-                            animateOnMount = false,
-                            modifier = Modifier.size(32.dp)
+            is UpdateState.UpToDate -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ShiftlyAnimatedIcon(
+                        imageVector = PhosphorIcons.CheckCircle,
+                        contentDescription = null,
+                        tint = colors.mintTextOnSurface,
+                        animateOnMount = false,
+                        modifier = Modifier.size(30.dp)
+                    )
+                    Text(
+                        text = "v${state.currentVersion}",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = colors.textPrimary
+                    )
+                }
+                Button(
+                    onClick = onDismiss,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.inputSurface,
+                        contentColor = colors.textPrimary
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                ) {
+                    Text(
+                        text = "Done",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold
                         )
+                    )
+                }
+            }
+
+            is UpdateState.Available -> {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "v${state.latestVersion}",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = colors.textPrimary
+                    )
+                    if (state.sizeBytes > 0L) {
                         Text(
-                            text = "You are up to date",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = "Version ${state.currentVersion}",
-                            style = MaterialTheme.typography.bodyMedium.copy(
+                            text = formatMegabytes(state.sizeBytes),
+                            style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontFeatureSettings = "tnum"
                             ),
-                            color = colors.textSecondary
-                        )
-                    }
-                    Button(
-                        onClick = onDismiss,
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.inputSurface,
-                            contentColor = colors.textPrimary
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(
-                            defaultElevation = 0.dp,
-                            pressedElevation = 0.dp
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                    ) {
-                        Text(
-                            text = "Done",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            color = colors.textMuted
                         )
                     }
                 }
 
-                is UpdateState.Available -> {
+                if (state.changelogBullets.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ShiftlyShapes.Card)
+                            .background(colors.inputSurface, ShiftlyShapes.Card)
+                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        state.changelogBullets.forEach { bullet ->
+                            ReleaseBulletLine(text = bullet)
+                        }
+                    }
+                }
+
+                ShiftlyBlueSaveButton(
+                    text = "Download",
+                    onClick = onDownload
+                )
+            }
+
+            is UpdateState.Downloading -> {
+                val fraction = (state.percent / 100f).coerceIn(0f, 1f)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(ShiftlyShapes.Card)
+                        .background(colors.inputSurface, ShiftlyShapes.Card)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Version ${state.latestVersion}",
+                            text = "v${state.latestVersion}",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 fontFeatureSettings = "tnum"
                             ),
                             color = colors.textPrimary
                         )
-                        if (state.sizeBytes > 0L) {
-                            Text(
-                                text = formatMegabytes(state.sizeBytes),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = colors.textSecondary
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = colors.inputSurface,
-                        shadowElevation = 0.dp,
-                        tonalElevation = 0.dp,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = "What changed",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = colors.textPrimary
-                            )
-                            state.changelogBullets.forEach { bullet ->
-                                ReleaseBulletLine(text = bullet)
-                            }
-                        }
-                    }
-
-                    Button(
-                        onClick = onDownload,
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.azurePrimary,
-                            contentColor = PureWhite
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(
-                            defaultElevation = 0.dp,
-                            pressedElevation = 0.dp
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                    ) {
                         Text(
-                            text = "Download",
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            text = "${state.percent}%",
+                            style = MaterialTheme.typography.titleSmall.copy(
                                 fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = colors.azureAccent
                         )
                     }
-                }
 
-                is UpdateState.Downloading -> {
-                    val fraction = (state.percent / 100f).coerceIn(0f, 1f)
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(CircleShape)
+                            .background(colors.cardElevated)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Downloading version ${state.latestVersion}",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = colors.textPrimary
-                            )
-                            Text(
-                                text = "${state.percent}%",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = colors.azureAccent
-                            )
-                        }
-
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(colors.cardElevated)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(fraction = fraction)
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(50))
-                                    .background(colors.azurePrimary)
-                            )
-                        }
+                                .fillMaxWidth(fraction = fraction)
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(colors.azurePrimary)
+                        )
+                    }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (state.totalBytes > 0L) {
-                                    "${formatMegabytes(state.downloadedBytes)} / ${formatMegabytes(state.totalBytes)}"
-                                } else {
-                                    formatMegabytes(state.downloadedBytes)
-                                },
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = colors.textSecondary
-                            )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (state.totalBytes > 0L) {
+                                "${formatMegabytes(state.downloadedBytes)} / ${formatMegabytes(state.totalBytes)}"
+                            } else {
+                                formatMegabytes(state.downloadedBytes)
+                            },
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = colors.textMuted
+                        )
+                        if (state.speedBytesPerSec > 0L) {
                             Text(
                                 text = formatSpeedMbPerSec(state.speedBytesPerSec),
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontFeatureSettings = "tnum"
                                 ),
-                                color = colors.textSecondary
+                                color = colors.textMuted
                             )
                         }
                     }
-
-                    Button(
-                        onClick = onCancelDownload,
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.inputSurface,
-                            contentColor = colors.textPrimary
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(
-                            defaultElevation = 0.dp,
-                            pressedElevation = 0.dp
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                    ) {
-                        Text(
-                            text = "Cancel download",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        )
-                    }
                 }
 
-                is UpdateState.ReadyToInstall -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.CheckCircle,
-                            contentDescription = null,
-                            tint = colors.iconNeutral,
-                            animateOnMount = false,
-                            modifier = Modifier.size(32.dp)
+                Button(
+                    onClick = onCancelDownload,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.inputSurface,
+                        contentColor = colors.textPrimary
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                ) {
+                    Text(
+                        text = "Cancel",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold
                         )
-                        Text(
-                            text = "Version ${state.latestVersion} is ready",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = colors.textPrimary
-                        )
-                    }
-
-                    Button(
-                        onClick = { onInstall(state.apkFile) },
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.azurePrimary,
-                            contentColor = PureWhite
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(
-                            defaultElevation = 0.dp,
-                            pressedElevation = 0.dp
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                    ) {
-                        Text(
-                            text = "Install update",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        )
-                    }
-                }
-
-                is UpdateState.Error -> {
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = colors.inputSurface,
-                        shadowElevation = 0.dp,
-                        tonalElevation = 0.dp,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "Update failed",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = colors.textPrimary
-                            )
-                            Text(
-                                text = state.message,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = GoogleSansFontFamily
-                                ),
-                                color = colors.textSecondary
-                            )
-                        }
-                    }
-
-                    Button(
-                        onClick = onRetry,
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.azurePrimary,
-                            contentColor = PureWhite
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(
-                            defaultElevation = 0.dp,
-                            pressedElevation = 0.dp
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                    ) {
-                        Text(
-                            text = "Try again",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        )
-                    }
+                    )
                 }
             }
-        }
+
+            is UpdateState.ReadyToInstall -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ShiftlyAnimatedIcon(
+                        imageVector = PhosphorIcons.CheckCircle,
+                        contentDescription = null,
+                        tint = colors.mintTextOnSurface,
+                        animateOnMount = false,
+                        modifier = Modifier.size(30.dp)
+                    )
+                    Text(
+                        text = "v${state.latestVersion}",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = colors.textPrimary
+                    )
+                }
+
+                ShiftlyBlueSaveButton(
+                    text = "Install",
+                    onClick = { onInstall(state.apkFile) }
+                )
+            }
+
+            is UpdateState.Error -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(ShiftlyShapes.Card)
+                        .background(colors.inputSurface, ShiftlyShapes.Card)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = state.message,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = GoogleSansFontFamily
+                        ),
+                        color = colors.textSecondary
+                    )
+                }
+
+                ShiftlyBlueSaveButton(
+                    text = "Try again",
+                    onClick = onRetry
+                )
+            }
         }
     }
 }
@@ -784,89 +643,35 @@ fun ExportCsvBottomSheet(
     onExportExpenses: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    com.example.shiftly.ui.components.ShiftlyModalBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.Transparent,
-        scrimColor = shiftlySheetScrimColor(),
-        tonalElevation = 0.dp,
-        shape = SmokedSheetTopShape,
-        dragHandle = null
+        verticalSpacing = 12.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shiftlySheetEntrance()
-                .smokedGlassSheet(shape = SmokedSheetTopShape)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Drag handle
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(colors.dragHandle)
-                    )
-                }
+        com.example.shiftly.ui.components.ShiftlySheetHeader(title = "Export CSV")
 
-                // Header
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Export CSV",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 26.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                }
-
-                ExportCsvActionRow(
-                    icon = PhosphorIcons.Schedule,
-                    title = "Shifts CSV",
-                    subtitle = "Work hours, rates, day types, and pay",
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                        onExportShifts()
-                    }
-                )
-
-                ExportCsvActionRow(
-                    icon = PhosphorIcons.TableChart,
-                    title = "Expenses CSV",
-                    subtitle = "Amounts, categories, wallets, and dates",
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                        onExportExpenses()
-                    }
-                )
+        ExportCsvActionRow(
+            icon = PhosphorIcons.Schedule,
+            title = "Shifts CSV",
+            onClick = {
+                haptics.lightTick()
+                onDismiss()
+                onExportShifts()
             }
-        }
+        )
+
+        ExportCsvActionRow(
+            icon = PhosphorIcons.TableChart,
+            title = "Expenses CSV",
+            onClick = {
+                haptics.lightTick()
+                onDismiss()
+                onExportExpenses()
+            }
+        )
     }
 }
 
@@ -874,14 +679,13 @@ fun ExportCsvBottomSheet(
 private fun ExportCsvActionRow(
     icon: ImageVector,
     title: String,
-    subtitle: String,
     onClick: () -> Unit
 ) {
     val colors = ShiftlyColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
+            .defaultMinSize(minHeight = 58.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(colors.inputSurface, RoundedCornerShape(18.dp))
             .shiftlyCardDepthOutline(RoundedCornerShape(18.dp), ShiftlyOutlineVariant.INPUT)
@@ -891,32 +695,18 @@ private fun ExportCsvActionRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         SettingsIconBadge(icon = icon)
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Medium
-                ),
-                color = colors.textMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = GoogleSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp
+            ),
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
         Icon(
             imageVector = PhosphorIcons.ChevronRight,
             contentDescription = null,
@@ -1519,7 +1309,7 @@ fun SettingsHourlyRateSheet(
                 )
             },
             label = "Hourly rate",
-            placeholder = "e.g. 96.38",
+            placeholder = "0",
             leadingPrefix = currencySymbol,
             keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
             isTabular = true

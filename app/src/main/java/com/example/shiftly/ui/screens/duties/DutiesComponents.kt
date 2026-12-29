@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -1290,6 +1291,7 @@ private fun TimeBreakdownTile(
 fun ShiftCalendarCard(
     displayedMonth: YearMonth,
     loggedEpochDays: Set<Long>,
+    scheduledEpochDays: Set<Long> = emptySet(),
     availableYears: List<Int> = ShiftlyFormatters.defaultSelectableYears(),
     onSelectMonth: (Int) -> Unit = {},
     onSelectYear: (Int) -> Unit = {},
@@ -1463,14 +1465,18 @@ fun ShiftCalendarCard(
                                 if (dayIdx in 0 until daysInMonth) {
                                     val dayNumber = dayIdx + 1
                                     val cellDate = monthLayout.days[dayIdx]
-                                    val hasLoggedShift = loggedEpochDays.contains(monthLayout.epochDays[dayIdx])
+                                    val epochDay = monthLayout.epochDays[dayIdx]
+                                    val hasLoggedShift = loggedEpochDays.contains(epochDay)
+                                    val hasScheduledShift = !hasLoggedShift && scheduledEpochDays.contains(epochDay)
                                     val isToday = cellDate == today
-                                    val cellDescription = remember(cellDate, hasLoggedShift, isToday, fullDateFormatter) {
+                                    val cellDescription = remember(cellDate, hasLoggedShift, hasScheduledShift, isToday, fullDateFormatter) {
                                         val base = cellDate.format(fullDateFormatter)
                                         when {
                                             isToday && hasLoggedShift -> "$base, today, shift logged"
+                                            isToday && hasScheduledShift -> "$base, today, shift scheduled"
                                             isToday -> "$base, today"
                                             hasLoggedShift -> "$base, shift logged"
+                                            hasScheduledShift -> "$base, shift scheduled"
                                             else -> base
                                         }
                                     }
@@ -1484,6 +1490,7 @@ fun ShiftCalendarCard(
                                         isToday -> colors.onAccent
                                         hasLoggedShift && dayNumber <= 15 -> colors.azureAccent
                                         hasLoggedShift -> colors.mintTextOnSurface
+                                        hasScheduledShift -> colors.azureAccent
                                         else -> colors.textSecondary
                                     }
                                     val dayCircleBg = when {
@@ -1507,14 +1514,25 @@ fun ShiftCalendarCard(
                                             modifier = Modifier
                                                 .size(34.dp)
                                                 .clip(CircleShape)
-                                                .background(dayCircleBg, CircleShape),
+                                                .background(dayCircleBg, CircleShape)
+                                                .then(
+                                                    if (hasScheduledShift && !isToday) {
+                                                        Modifier.border(
+                                                            width = 1.5.dp,
+                                                            color = colors.azureAccent.copy(alpha = 0.65f),
+                                                            shape = CircleShape
+                                                        )
+                                                    } else {
+                                                        Modifier
+                                                    }
+                                                ),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
                                                 text = dayNumber.toString(),
                                                 style = MaterialTheme.typography.labelLarge.copy(
                                                     fontFamily = GoogleSansFontFamily,
-                                                    fontWeight = if (hasLoggedShift || isToday) {
+                                                    fontWeight = if (hasLoggedShift || hasScheduledShift || isToday) {
                                                         FontWeight.Bold
                                                     } else {
                                                         FontWeight.Medium

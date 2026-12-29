@@ -32,11 +32,13 @@ object ShiftlyNotificationHelper {
     const val ROUTE_UTANG = "utang"
     const val ROUTE_QUICK_ADD_SHIFT = "quick_add_shift"
     const val ROUTE_QUICK_ADD_EXPENSE = "quick_add_expense"
+    const val ROUTE_CONFIRM_SCHEDULED_SHIFT = "confirm_scheduled_shift"
 
     private const val NOTIFICATION_ID_SHIFT = 1002
     private const val NOTIFICATION_ID_BILL_DUE = 1003
     private const val NOTIFICATION_ID_LOAN_DUE = 1004
     private const val NOTIFICATION_ID_IOU_DUE = 1005
+    private const val NOTIFICATION_ID_SCHEDULED_SHIFT = 1006
 
     fun formatShiftReminderCopy(): NotificationCopy =
         NotificationCopy(
@@ -104,6 +106,30 @@ object ShiftlyNotificationHelper {
             .build()
         return try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_SHIFT, notification)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    fun showScheduledShiftConfirmAlert(context: Context, title: String, message: String): Boolean {
+        if (!canPostNotifications(context)) return false
+        ensureChannels(context)
+        val notification = NotificationCompat.Builder(context, CHANNEL_SHIFT)
+            .setSmallIcon(R.drawable.ic_stat_shiftly)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setAutoCancel(true)
+            .setContentIntent(
+                launchAppPendingIntent(
+                    context = context,
+                    targetRoute = ROUTE_CONFIRM_SCHEDULED_SHIFT,
+                    requestCode = NOTIFICATION_ID_SCHEDULED_SHIFT
+                )
+            )
+            .build()
+        return try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_SCHEDULED_SHIFT, notification)
             true
         } catch (_: SecurityException) {
             false

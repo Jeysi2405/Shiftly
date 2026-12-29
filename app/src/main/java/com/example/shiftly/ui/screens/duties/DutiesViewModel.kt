@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.shiftly.data.local.GovernmentDeductionsConfig
 import com.example.shiftly.data.local.PaydayAutoSplitRule
+import com.example.shiftly.data.local.ScheduledRepeatShift
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlySettingsSnapshot
@@ -82,6 +83,8 @@ data class DutiesUiState(
     val firstCutoffIncome: DutiesCutoffIncome = DutiesCutoffIncome(),
     val secondCutoffIncome: DutiesCutoffIncome = DutiesCutoffIncome(),
     val loggedEpochDays: Set<Long> = emptySet(),
+    val scheduledRepeatShifts: List<ScheduledRepeatShift> = emptyList(),
+    val scheduledEpochDays: Set<Long> = emptySet(),
     val shiftsByEpochDay: Map<Long, List<ShiftEntity>> = emptyMap(),
     val displayedShifts: List<ShiftEntity> = emptyList(),
     val lastLoggedShift: ShiftEntity? = null
@@ -105,10 +108,15 @@ class DutiesViewModel(
         listOf(rate, currency, settings, govDeductions, balancesHidden)
     }
 
+    private val transfersAndScheduledFlow = combine(
+        repository.allWalletTransfers,
+        repository.scheduledRepeatShifts
+    ) { transfers, scheduled -> transfers to scheduled }
+
     val uiState: StateFlow<DutiesUiState> = combine(
         prefsFlow,
         repository.allShifts,
-        repository.allWalletTransfers,
+        transfersAndScheduledFlow,
         _selectedDutyDate,
         _displayedMonth,
         _showNetAfterDeductions
@@ -123,7 +131,9 @@ class DutiesViewModel(
         @Suppress("UNCHECKED_CAST")
         val allShifts = values[1] as List<ShiftEntity>
         @Suppress("UNCHECKED_CAST")
-        val allTransfers = values[2] as List<WalletTransferEntity>
+        val transfersAndScheduled = values[2] as Pair<List<WalletTransferEntity>, List<ScheduledRepeatShift>>
+        val allTransfers = transfersAndScheduled.first
+        val allScheduled = transfersAndScheduled.second
         val dutyDate = values[3] as LocalDate
         val month = values[4] as YearMonth
         val showNet = values[5] as Boolean
@@ -246,6 +256,11 @@ class DutiesViewModel(
                 depositedTransfers = secondDepositedTransfers
             ),
             loggedEpochDays = shiftsByEpochDay.keys,
+            scheduledRepeatShifts = allScheduled.filterNot { it.dateEpochDay in shiftsByEpochDay.keys },
+            scheduledEpochDays = allScheduled
+                .map { it.dateEpochDay }
+                .filterNot { it in shiftsByEpochDay.keys }
+                .toSet(),
             shiftsByEpochDay = shiftsByEpochDay,
             displayedShifts = monthShifts,
             lastLoggedShift = allShifts.maxWithOrNull(
@@ -398,6 +413,146 @@ class DutiesViewModel(
                 if (insertedId > 0L) count++
             }
             onResult(count)
+        }
+    }
+
+    fun scheduleOrLogRepeatShifts(
+        context: android.content.Context,
+        dates: List<LocalDate>,
+        startHour: Int,
+        startMinute: Int,
+        endHour: Int,
+        endMinute: Int,
+        templateName: String = "",
+        overtimeNote: String = "",
+        workdayCost: Double = 0.0,
+        breakMinutes: Int = 0,
+        autoDetectHolidays: Boolean = true,
+        onResult: (loggedCount: Int, scheduledCount: Int) -> Unit = { _, _ -> }
+    ) {
+        val uniqueDates = dates.distinct().sorted()
+        if (uniqueDates.isEmpty()) {
+            onResult(0, 0)
+            return
+        }
+        val current = uiState.value
+        val lockedRate = current.defaultHourlyRate
+        val safeWorkdayCost = workdayCost.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+        val cleanNote = overtimeNote.trim()
+        val cleanTemplateName = templateName.trim()
+        val zone = ZoneId.systemDefault()
+        val nowMillis = System.currentTimeMillis()
+
+        viewModelScope.launch {
+            var loggedCount = 0
+            val toSchedule = mutableListOf<ScheduledRepeatShift>()
+
+            uniqueDates.forEach { date ->
+                val startDateTime = date.atTime(LocalTime.of(startHour, startMinute))
+                var endDateTime = date.atTime(LocalTime.of(endHour, endMinute))
+                if (!endDateTime.isAfter(startDateTime)) {
+                    endDateTime = endDateTime.plusDays(1)
+                }
+                val startMillis = startDateTime.atZone(zone).toInstant().toEpochMilli()
+                val endMillis = endDateTime.atZone(zone).toInstant().toEpochMilli()
+
+                if (endMillis > nowMillis) {
+                    toSchedule.add(
+                        ScheduledRepeatShift(
+                            id = "rep_${date.toEpochDay()}_${System.currentTimeMillis()}_${toSchedule.size}",
+                            dateEpochDay = date.toEpochDay(),
+                            startHour24 = startHour,
+                            startMinute = startMinute,
+                            endHour24 = endHour,
+                            endMinute = endMinute,
+                            templateName = cleanTemplateName,
+                            breakMinutes = breakMinutes.coerceIn(0, 180),
+                            autoDetectHolidays = autoDetectHolidays,
+                            overtimeNote = cleanNote,
+                            workdayCost = safeWorkdayCost,
+                            triggerAtMillis = endMillis,
+                            notified = false
+                        )
+                    )
+                } else {
+                    val rawMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(1L)
+                    val safeBreak = breakMinutes.coerceIn(0, (rawMinutes - 1L).coerceAtLeast(0L).toInt())
+                    val paidMinutes = (rawMinutes - safeBreak).toInt().coerceAtLeast(1)
+                    val dayType = if (autoDetectHolidays) {
+                        PhilippineHolidayCalendar.findHoliday(date)?.dayType ?: DayType.ORDINARY
+                    } else {
+                        DayType.ORDINARY
+                    }
+                    val totalEarned = WageCalculator.calculateTotalEarned(
+                        startMillis = startMillis,
+                        endMillis = endMillis,
+                        hourlyRate = lockedRate,
+                        dayTypeStr = dayType.name,
+                        breakMinutes = safeBreak
+                    ).totalEarned
+                    val insertedId = repository.insertShift(
+                        ShiftEntity(
+                            dateEpochDay = date.toEpochDay(),
+                            timeInMillis = startMillis,
+                            timeOutMillis = endMillis,
+                            durationMinutes = paidMinutes,
+                            lockedHourlyRate = lockedRate,
+                            totalEarned = totalEarned,
+                            overtimeNote = cleanNote,
+                            dayType = dayType.name,
+                            workdayCost = safeWorkdayCost,
+                            breakMinutes = safeBreak
+                        )
+                    )
+                    if (insertedId > 0L) loggedCount++
+                }
+            }
+
+            if (toSchedule.isNotEmpty()) {
+                repository.addScheduledRepeatShifts(toSchedule)
+                val earliestTrigger = toSchedule.minOf { it.triggerAtMillis }
+                com.example.shiftly.workers.ShiftlyDailyWorker.scheduleRepeatShiftCheck(
+                    context = context,
+                    triggerAtMillis = earliestTrigger
+                )
+            }
+
+            onResult(loggedCount, toSchedule.size)
+        }
+    }
+
+    fun confirmScheduledShift(
+        scheduled: ScheduledRepeatShift,
+        onResult: (Boolean) -> Unit = {}
+    ) {
+        val date = LocalDate.ofEpochDay(scheduled.dateEpochDay)
+        val dayType = if (scheduled.autoDetectHolidays) {
+            PhilippineHolidayCalendar.findHoliday(date)?.dayType ?: DayType.ORDINARY
+        } else {
+            DayType.ORDINARY
+        }
+        logManualShift(
+            date = date,
+            startHour = scheduled.startHour24,
+            startMinute = scheduled.startMinute,
+            endHour = scheduled.endHour24,
+            endMinute = scheduled.endMinute,
+            overtimeNote = scheduled.overtimeNote,
+            dayType = dayType,
+            workdayCost = scheduled.workdayCost,
+            breakMinutes = scheduled.breakMinutes,
+            onResult = { saved ->
+                viewModelScope.launch {
+                    repository.removeScheduledRepeatShift(scheduled.id)
+                }
+                onResult(saved)
+            }
+        )
+    }
+
+    fun skipScheduledShift(scheduledId: String) {
+        viewModelScope.launch {
+            repository.removeScheduledRepeatShift(scheduledId)
         }
     }
 

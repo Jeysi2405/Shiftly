@@ -77,6 +77,42 @@ class PreferenceJsonCodecTest {
     }
 
     @Test
+    fun scheduledRepeatShifts_roundTripViaJsonSortsByTriggerAndHandlesInvalid() {
+        assertTrue(PreferenceJsonCodec.decodeScheduledRepeatShifts(null).isEmpty())
+        assertTrue(PreferenceJsonCodec.decodeScheduledRepeatShifts("bad").isEmpty())
+
+        val later = com.example.shiftly.data.local.ScheduledRepeatShift(
+            id = "rep_2",
+            dateEpochDay = 20452L,
+            startHour24 = 8,
+            startMinute = 0,
+            endHour24 = 17,
+            endMinute = 0,
+            templateName = "Morning",
+            breakMinutes = 60,
+            autoDetectHolidays = true,
+            triggerAtMillis = 1_800_086_400_000L,
+            notified = false
+        )
+        val earlier = com.example.shiftly.data.local.ScheduledRepeatShift(
+            id = "rep_1",
+            dateEpochDay = 20451L,
+            startHour24 = 22,
+            startMinute = 0,
+            endHour24 = 6,
+            endMinute = 0,
+            templateName = "Night",
+            breakMinutes = 30,
+            autoDetectHolidays = false,
+            triggerAtMillis = 1_800_000_000_000L,
+            notified = true
+        )
+        val encoded = PreferenceJsonCodec.encodeScheduledRepeatShifts(listOf(later, earlier))
+        val decoded = PreferenceJsonCodec.decodeScheduledRepeatShifts(encoded)
+        assertEquals(listOf(earlier, later), decoded)
+    }
+
+    @Test
     fun iouEntries_roundTripViaJsonAndHandlesInvalidInput() {
         assertTrue(PreferenceJsonCodec.decodeIouEntries(null).isEmpty())
         assertTrue(PreferenceJsonCodec.decodeIouEntries("bad-json").isEmpty())

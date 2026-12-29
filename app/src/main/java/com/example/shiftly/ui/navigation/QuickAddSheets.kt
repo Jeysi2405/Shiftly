@@ -203,6 +203,7 @@ import com.example.shiftly.ui.theme.rememberReduceMotionEnabled
 import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.PhilippineHolidayCalendar
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.utils.WalletBalanceCalculator
@@ -502,37 +503,30 @@ internal fun UnifiedQuickActionBottomSheet(
                                         .padding(horizontal = 20.dp)
                                         .padding(bottom = if (imeVisible) 12.dp else 24.dp)
                                 ) {
-                                    QuickShiftFormContent(
-                                        defaultDate = dutiesState.selectedDutyDate,
+                                    QuickAddShiftTemplateListContent(
+                                        templates = dutiesState.shiftTimePresets,
                                         hourlyRate = dutiesState.defaultHourlyRate,
                                         currencySymbol = dutiesState.currencySymbol,
-                                        savedPresets = dutiesState.shiftTimePresets,
                                         defaultBreakMinutes = dutiesState.defaultBreakMinutes,
-                                        blockedEpochDays = dutiesState.loggedEpochDays,
-                                        onChildPickerVisibleChange = { hasChildPickerOpen = it },
-                                        onSavePreset = { name, startH, startM, endH, endM ->
+                                        loggedEpochDays = dutiesState.loggedEpochDays,
+                                        onAddTemplate = { name, startH, startM, endH, endM ->
                                             dutiesViewModel.saveShiftTimePreset(startH, startM, endH, endM, name)
                                             onShowMessage("Template saved")
                                         },
-                                        onUpdatePreset = { presetId, name, startH, startM, endH, endM ->
-                                            dutiesViewModel.updateShiftTimePreset(presetId, startH, startM, endH, endM, name)
-                                            onShowMessage("Template updated")
-                                        },
-                                        onDeletePreset = { presetId ->
-                                            dutiesViewModel.deleteShiftTimePreset(presetId)
-                                            onShowMessage("Template deleted")
-                                        },
-                                        onSave = { date, startHour, startMinute, endHour, endMinute, note, dayType, workdayCost, breakMins ->
+                                        onLogTemplate = { template ->
+                                            val today = LocalDate.now()
+                                            val detectedDayType = PhilippineHolidayCalendar.findHoliday(today)?.dayType
+                                                ?: DayType.ORDINARY
                                             dutiesViewModel.logManualShift(
-                                                date = date,
-                                                startHour = startHour,
-                                                startMinute = startMinute,
-                                                endHour = endHour,
-                                                endMinute = endMinute,
-                                                overtimeNote = note,
-                                                dayType = dayType,
-                                                workdayCost = workdayCost,
-                                                breakMinutes = breakMins,
+                                                date = today,
+                                                startHour = template.startHour24,
+                                                startMinute = template.startMinute,
+                                                endHour = template.endHour24,
+                                                endMinute = template.endMinute,
+                                                overtimeNote = "",
+                                                dayType = detectedDayType,
+                                                workdayCost = 0.0,
+                                                breakMinutes = dutiesState.defaultBreakMinutes,
                                                 onResult = { saved ->
                                                     if (saved) {
                                                         onDismiss()
@@ -541,7 +535,7 @@ internal fun UnifiedQuickActionBottomSheet(
                                                             {
                                                                 scope.launch {
                                                                     val match = repository.allShifts.first()
-                                                                        .firstOrNull { it.dateEpochDay == date.toEpochDay() }
+                                                                        .firstOrNull { it.dateEpochDay == today.toEpochDay() }
                                                                     if (match != null) {
                                                                         repository.deleteShift(match)
                                                                     }
@@ -550,7 +544,7 @@ internal fun UnifiedQuickActionBottomSheet(
                                                             {}
                                                         )
                                                     } else {
-                                                        onShowMessage("A shift is already logged for this date")
+                                                        onShowMessage("Shift already logged today")
                                                     }
                                                 }
                                             )
@@ -712,6 +706,186 @@ private fun QuickActionSegmentedSwitcher(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun QuickAddShiftTemplateListContent(
+    templates: List<ShiftTimePreset>,
+    hourlyRate: Double,
+    currencySymbol: String,
+    defaultBreakMinutes: Int,
+    loggedEpochDays: Set<Long>,
+    onAddTemplate: (name: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit,
+    onLogTemplate: (ShiftTimePreset) -> Unit
+) {
+    val colors = ShiftlyColors.current
+    val haptics = rememberShiftlyHaptics()
+    val today = remember { LocalDate.now() }
+    val zone = remember { ZoneId.systemDefault() }
+    val isTodayLogged = remember(today, loggedEpochDays) { today.toEpochDay() in loggedEpochDays }
+    val detectedDayType = remember(today) {
+        PhilippineHolidayCalendar.findHoliday(today)?.dayType ?: DayType.ORDINARY
+    }
+    var showAddTemplateSheet by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (isTodayLogged) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                    .padding(horizontal = 16.dp, vertical = 22.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Shift already logged today",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    ),
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else if (templates.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+                    .padding(horizontal = 16.dp, vertical = 24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No templates yet",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center
+                )
+            }
+            ShiftlyBlueSaveButton(
+                text = "Add template",
+                onClick = {
+                    haptics.lightTick()
+                    showAddTemplateSheet = true
+                }
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
+            ) {
+                templates.forEachIndexed { idx, template ->
+                    val estPay = remember(template, hourlyRate, defaultBreakMinutes, today, detectedDayType, zone) {
+                        if (hourlyRate <= 0.0) {
+                            0.0
+                        } else {
+                            val startDt = today.atTime(LocalTime.of(template.startHour24, template.startMinute))
+                            var endDt = today.atTime(LocalTime.of(template.endHour24, template.endMinute))
+                            if (!endDt.isAfter(startDt)) endDt = endDt.plusDays(1)
+                            WageCalculator.calculateTotalEarned(
+                                startMillis = startDt.atZone(zone).toInstant().toEpochMilli(),
+                                endMillis = endDt.atZone(zone).toInstant().toEpochMilli(),
+                                hourlyRate = hourlyRate,
+                                dayTypeStr = detectedDayType.name,
+                                breakMinutes = defaultBreakMinutes
+                            ).totalEarned
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 58.dp)
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.confirm()
+                                onLogTemplate(template)
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = template.displayTitle,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp
+                                ).tabular(),
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            template.displaySubtitle?.let { hoursText ->
+                                Text(
+                                    text = hoursText,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontSize = 12.sp
+                                    ).tabular(),
+                                    color = colors.textMuted,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+
+                        if (estPay > 0.004) {
+                            Text(
+                                text = formatHomeCurrency(currencySymbol, estPay),
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                ).tabular(),
+                                color = colors.mintTextOnSurface,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    if (idx < templates.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .height(1.dp)
+                                .background(colors.divider)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddTemplateSheet) {
+        com.example.shiftly.ui.screens.duties.AddEditShiftTemplateBottomSheet(
+            editingPreset = null,
+            onDismiss = { showAddTemplateSheet = false },
+            onSave = { name, sH, sM, eH, eM ->
+                onAddTemplate(name, sH, sM, eH, eM)
+                showAddTemplateSheet = false
+            }
+        )
     }
 }
 

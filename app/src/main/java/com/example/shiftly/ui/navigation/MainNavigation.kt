@@ -213,6 +213,7 @@ import com.example.shiftly.ui.theme.rememberShiftlyHaptics
 import com.example.shiftly.ui.theme.tabular
 import com.example.shiftly.utils.AppUpdateManager
 import com.example.shiftly.utils.DayType
+import com.example.shiftly.utils.PhilippineHolidayCalendar
 import com.example.shiftly.utils.ShiftlyFormatters
 import com.example.shiftly.utils.WageCalculator
 import com.example.shiftly.utils.WalletBalanceCalculator
@@ -506,10 +507,19 @@ private fun MainDashboardShell(
         currentRoute?.startsWith("edit_loan") == true
 
     val currencySymbol by repository.currencySymbol.collectAsStateWithLifecycle(initialValue = "₱")
+    val defaultHourlyRate by repository.defaultHourlyRate.collectAsStateWithLifecycle(initialValue = 0.0)
+    val mainSettingsSnapshot by repository.settingsSnapshot.collectAsStateWithLifecycle(initialValue = null)
+    val scheduledRepeatShifts by repository.scheduledRepeatShifts.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allMainShifts by repository.allShifts.collectAsStateWithLifecycle(initialValue = emptyList())
+    val loggedMainEpochDays = remember(allMainShifts) { allMainShifts.map { it.dateEpochDay }.toSet() }
 
     var isQuickActionSheetOpen by remember { mutableStateOf(false) }
     var selectedQuickTab by remember { mutableStateOf(QuickActionTab.EXPENSE) }
     var showAddLoanSheet by remember { mutableStateOf(false) }
+    var activeDueScheduledShift by remember { mutableStateOf<com.example.shiftly.data.local.ScheduledRepeatShift?>(null) }
+    var editingDueScheduledShift by remember { mutableStateOf<com.example.shiftly.data.local.ScheduledRepeatShift?>(null) }
+    var dismissedPromptIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var resumeTick by remember { mutableIntStateOf(0) }
 
     var homeNavBounds by remember { mutableStateOf(Rect.Zero) }
     var toolsNavBounds by remember { mutableStateOf(Rect.Zero) }
@@ -531,6 +541,10 @@ private fun MainDashboardShell(
         val target = pendingDeepLinkRoute?.trim().orEmpty()
         if (target.isNotEmpty()) {
             when (target) {
+                com.example.shiftly.notifications.ShiftlyNotificationHelper.ROUTE_CONFIRM_SCHEDULED_SHIFT -> {
+                    dismissedPromptIds = emptySet()
+                    resumeTick++
+                }
                 com.example.shiftly.notifications.ShiftlyNotificationHelper.ROUTE_QUICK_ADD_SHIFT -> {
                     selectedQuickTab = QuickActionTab.SHIFT
                     isQuickActionSheetOpen = true
@@ -572,6 +586,7 @@ private fun MainDashboardShell(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                resumeTick++
                 scope.launch(Dispatchers.IO) {
                     repository.syncInAppNotifications()
                 }
@@ -579,6 +594,33 @@ private fun MainDashboardShell(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(scheduledRepeatShifts, loggedMainEpochDays, dismissedPromptIds, resumeTick, editingDueScheduledShift) {
+        val stale = scheduledRepeatShifts.filter { it.dateEpochDay in loggedMainEpochDays }
+        if (stale.isNotEmpty()) {
+            repository.updateScheduledRepeatShifts(
+                scheduledRepeatShifts.filterNot { it.dateEpochDay in loggedMainEpochDays }
+            )
+            return@LaunchedEffect
+        }
+        if (editingDueScheduledShift != null) return@LaunchedEffect
+
+        while (true) {
+            val nowMillis = System.currentTimeMillis()
+            val pending = scheduledRepeatShifts.filterNot { it.dateEpochDay in loggedMainEpochDays }
+            val due = pending.firstOrNull { it.triggerAtMillis <= nowMillis && it.id !in dismissedPromptIds }
+            if (due != null) {
+                activeDueScheduledShift = due
+                break
+            }
+            val nextTrigger = pending
+                .filter { it.triggerAtMillis > nowMillis }
+                .minOfOrNull { it.triggerAtMillis }
+                ?: break
+            val waitMs = (nextTrigger - nowMillis).coerceIn(1_000L, 60_000L)
+            delay(waitMs)
+        }
     }
 
     val showMessage: (String) -> Unit = remember(scope, snackbarHostState) {
@@ -1183,6 +1225,145 @@ private fun MainDashboardShell(
                 )
             }
         }
+    }
+
+    activeDueScheduledShift?.let { scheduled ->
+        com.example.shiftly.ui.screens.duties.ConfirmScheduledShiftBottomSheet(
+            scheduled = scheduled,
+            hourlyRate = defaultHourlyRate,
+            currencySymbol = currencySymbol,
+            isEarlyPreview = false,
+            onConfirm = {
+                scope.launch {
+                    val shiftDate = LocalDate.ofEpochDay(scheduled.dateEpochDay)
+                    val zone = ZoneId.systemDefault()
+                    val startDt = shiftDate.atTime(LocalTime.of(scheduled.startHour24, scheduled.startMinute))
+                    var endDt = shiftDate.atTime(LocalTime.of(scheduled.endHour24, scheduled.endMinute))
+                    if (!endDt.isAfter(startDt)) endDt = endDt.plusDays(1)
+                    val startMillis = startDt.atZone(zone).toInstant().toEpochMilli()
+                    val endMillis = endDt.atZone(zone).toInstant().toEpochMilli()
+                    val rawMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(1L)
+                    val safeBreak = scheduled.breakMinutes.coerceIn(0, (rawMinutes - 1L).coerceAtLeast(0L).toInt())
+                    val paidMinutes = (rawMinutes - safeBreak).toInt().coerceAtLeast(1)
+                    val dayType = if (scheduled.autoDetectHolidays) {
+                        PhilippineHolidayCalendar.findHoliday(shiftDate)?.dayType ?: DayType.ORDINARY
+                    } else {
+                        DayType.ORDINARY
+                    }
+                    val totalEarned = WageCalculator.calculateTotalEarned(
+                        startMillis = startMillis,
+                        endMillis = endMillis,
+                        hourlyRate = defaultHourlyRate,
+                        dayTypeStr = dayType.name,
+                        breakMinutes = safeBreak
+                    ).totalEarned
+                    val insertedId = repository.insertShift(
+                        com.example.shiftly.data.local.ShiftEntity(
+                            dateEpochDay = scheduled.dateEpochDay,
+                            timeInMillis = startMillis,
+                            timeOutMillis = endMillis,
+                            durationMinutes = paidMinutes,
+                            lockedHourlyRate = defaultHourlyRate,
+                            totalEarned = totalEarned,
+                            overtimeNote = scheduled.overtimeNote,
+                            dayType = dayType.name,
+                            workdayCost = scheduled.workdayCost,
+                            breakMinutes = safeBreak
+                        )
+                    )
+                    repository.removeScheduledRepeatShift(scheduled.id)
+                    activeDueScheduledShift = null
+                    if (insertedId > 0L) showMessage("Shift confirmed")
+                }
+            },
+            onEdit = {
+                activeDueScheduledShift = null
+                editingDueScheduledShift = scheduled
+            },
+            onSkip = {
+                scope.launch {
+                    repository.removeScheduledRepeatShift(scheduled.id)
+                    activeDueScheduledShift = null
+                    showMessage("Shift skipped")
+                }
+            },
+            onDismiss = {
+                dismissedPromptIds = dismissedPromptIds + scheduled.id
+                activeDueScheduledShift = null
+            }
+        )
+    }
+
+    editingDueScheduledShift?.let { scheduled ->
+        val shiftDate = remember(scheduled.dateEpochDay) { LocalDate.ofEpochDay(scheduled.dateEpochDay) }
+        val initialDayType = remember(shiftDate, scheduled.autoDetectHolidays) {
+            if (scheduled.autoDetectHolidays) {
+                PhilippineHolidayCalendar.findHoliday(shiftDate)?.dayType ?: DayType.ORDINARY
+            } else {
+                DayType.ORDINARY
+            }
+        }
+        com.example.shiftly.ui.screens.duties.ManualShiftBottomSheet(
+            selectedDate = shiftDate,
+            hourlyRate = defaultHourlyRate,
+            currencySymbol = currencySymbol,
+            presets = mainSettingsSnapshot?.shiftTimePresets.orEmpty(),
+            title = "Edit shift",
+            confirmButtonText = "Save shift",
+            initialStartHour24 = scheduled.startHour24,
+            initialStartMinute = scheduled.startMinute,
+            initialEndHour24 = scheduled.endHour24,
+            initialEndMinute = scheduled.endMinute,
+            initialNote = scheduled.overtimeNote,
+            initialDayType = initialDayType,
+            initialWorkdayCost = scheduled.workdayCost,
+            initialBreakMinutes = scheduled.breakMinutes,
+            isEditing = true,
+            showPresets = true,
+            blockedEpochDays = loggedMainEpochDays,
+            onDismiss = { editingDueScheduledShift = null },
+            onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost, breakMins ->
+                scope.launch {
+                    val zone = ZoneId.systemDefault()
+                    val startDt = date.atTime(LocalTime.of(sH, sM))
+                    var endDt = date.atTime(LocalTime.of(eH, eM))
+                    if (!endDt.isAfter(startDt)) endDt = endDt.plusDays(1)
+                    val startMillis = startDt.atZone(zone).toInstant().toEpochMilli()
+                    val endMillis = endDt.atZone(zone).toInstant().toEpochMilli()
+                    val rawMinutes = ((endMillis - startMillis) / 60_000L).coerceAtLeast(1L)
+                    val safeBreak = breakMins.coerceIn(0, (rawMinutes - 1L).coerceAtLeast(0L).toInt())
+                    val paidMinutes = (rawMinutes - safeBreak).toInt().coerceAtLeast(1)
+                    val totalEarned = WageCalculator.calculateTotalEarned(
+                        startMillis = startMillis,
+                        endMillis = endMillis,
+                        hourlyRate = defaultHourlyRate,
+                        dayTypeStr = dayType.name,
+                        breakMinutes = safeBreak
+                    ).totalEarned
+                    val insertedId = repository.insertShift(
+                        com.example.shiftly.data.local.ShiftEntity(
+                            dateEpochDay = date.toEpochDay(),
+                            timeInMillis = startMillis,
+                            timeOutMillis = endMillis,
+                            durationMinutes = paidMinutes,
+                            lockedHourlyRate = defaultHourlyRate,
+                            totalEarned = totalEarned,
+                            overtimeNote = note,
+                            dayType = dayType.name,
+                            workdayCost = workdayCost,
+                            breakMinutes = safeBreak
+                        )
+                    )
+                    repository.removeScheduledRepeatShift(scheduled.id)
+                    editingDueScheduledShift = null
+                    if (insertedId > 0L) {
+                        showMessage("Shift logged")
+                    } else {
+                        showMessage("Shift already logged for this date")
+                    }
+                }
+            }
+        )
     }
 
     if (showHomeUpdateSheet) {

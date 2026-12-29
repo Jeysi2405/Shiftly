@@ -123,10 +123,13 @@ fun DutiesScreen(
     var showBulkLogSheet by remember { mutableStateOf(false) }
     var showEditHourlyRateSheet by remember { mutableStateOf(false) }
     var previewingDateEpochDay by remember { mutableStateOf<Long?>(null) }
+    var previewingScheduledShift by remember { mutableStateOf<com.example.shiftly.data.local.ScheduledRepeatShift?>(null) }
+    var editingScheduledShift by remember { mutableStateOf<com.example.shiftly.data.local.ScheduledRepeatShift?>(null) }
     var editingShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var pendingDeleteShift by remember { mutableStateOf<ShiftEntity?>(null) }
     var pendingDeposit by remember { mutableStateOf<PendingPaydayDeposit?>(null) }
     var pendingUndoDeposits by remember { mutableStateOf<List<com.example.shiftly.data.local.WalletTransferEntity>?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     DutiesScreenContent(
         state = state,
@@ -148,12 +151,20 @@ fun DutiesScreen(
         onSelectYear = { viewModel.selectCalendarYear(it) },
         onSelectMonthYear = { year, month -> viewModel.selectCalendarMonthYear(year, month) },
         onSelectCalendarDate = { clickedDate ->
-            val dayShifts = state.shiftsByEpochDay[clickedDate.toEpochDay()].orEmpty()
-            if (dayShifts.isNotEmpty()) {
-                previewingDateEpochDay = clickedDate.toEpochDay()
-            } else {
-                viewModel.setDutyDate(clickedDate)
-                showLogShiftSheet = true
+            val epochDay = clickedDate.toEpochDay()
+            val dayShifts = state.shiftsByEpochDay[epochDay].orEmpty()
+            val scheduledForDay = state.scheduledRepeatShifts.firstOrNull { it.dateEpochDay == epochDay }
+            when {
+                dayShifts.isNotEmpty() -> {
+                    previewingDateEpochDay = epochDay
+                }
+                scheduledForDay != null -> {
+                    previewingScheduledShift = scheduledForDay
+                }
+                else -> {
+                    viewModel.setDutyDate(clickedDate)
+                    showLogShiftSheet = true
+                }
             }
         },
         onEditShift = { editingShift = it },
@@ -250,6 +261,7 @@ fun DutiesScreen(
             defaultBreakMinutes = state.defaultBreakMinutes,
             lastLoggedShift = state.lastLoggedShift,
             loggedEpochDays = state.loggedEpochDays,
+            scheduledEpochDays = state.scheduledEpochDays,
             onSavePreset = { name, sH, sM, eH, eM ->
                 viewModel.saveShiftTimePreset(sH, sM, eH, eM, name)
                 onShowMessage("Template saved")
@@ -263,22 +275,123 @@ fun DutiesScreen(
                 onShowMessage("Template deleted")
             },
             onDismiss = { showBulkLogSheet = false },
-            onConfirmBulkLog = { dates, sH, sM, eH, eM, note, workdayCost, breakMins, autoHolidays ->
+            onConfirmBulkLog = { dates, sH, sM, eH, eM, templateName, note, workdayCost, breakMins, autoHolidays ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                viewModel.bulkLogShifts(
+                viewModel.scheduleOrLogRepeatShifts(
+                    context = context,
                     dates = dates,
                     startHour = sH,
                     startMinute = sM,
                     endHour = eH,
                     endMinute = eM,
+                    templateName = templateName,
                     overtimeNote = note,
                     workdayCost = workdayCost,
                     breakMinutes = breakMins,
                     autoDetectHolidays = autoHolidays,
-                    onResult = { count ->
+                    onResult = { loggedCount, scheduledCount ->
                         showBulkLogSheet = false
-                        if (count > 0) {
-                            onShowMessage("Logged $count ${if (count == 1) "shift" else "shifts"}")
+                        val msg = when {
+                            scheduledCount > 0 && loggedCount > 0 ->
+                                "Logged $loggedCount, scheduled $scheduledCount"
+                            scheduledCount > 0 ->
+                                "Scheduled $scheduledCount ${if (scheduledCount == 1) "shift" else "shifts"}"
+                            loggedCount > 0 ->
+                                "Logged $loggedCount ${if (loggedCount == 1) "shift" else "shifts"}"
+                            else -> ""
+                        }
+                        if (msg.isNotEmpty()) onShowMessage(msg)
+                    }
+                )
+            }
+        )
+    }
+
+    previewingScheduledShift?.let { scheduled ->
+        val isEarly = scheduled.triggerAtMillis > System.currentTimeMillis()
+        ConfirmScheduledShiftBottomSheet(
+            scheduled = scheduled,
+            hourlyRate = state.defaultHourlyRate,
+            currencySymbol = state.currencySymbol,
+            isEarlyPreview = isEarly,
+            onConfirm = {
+                viewModel.confirmScheduledShift(scheduled) { saved ->
+                    if (saved) onShowMessage("Shift logged")
+                }
+                previewingScheduledShift = null
+            },
+            onEdit = {
+                previewingScheduledShift = null
+                editingScheduledShift = scheduled
+            },
+            onSkip = {
+                viewModel.skipScheduledShift(scheduled.id)
+                onShowMessage(if (isEarly) "Scheduled shift removed" else "Shift skipped")
+                previewingScheduledShift = null
+            },
+            onDismiss = { previewingScheduledShift = null }
+        )
+    }
+
+    editingScheduledShift?.let { scheduled ->
+        val shiftDate = remember(scheduled.dateEpochDay) { LocalDate.ofEpochDay(scheduled.dateEpochDay) }
+        val initialDayType = remember(shiftDate, scheduled.autoDetectHolidays) {
+            if (scheduled.autoDetectHolidays) {
+                com.example.shiftly.utils.PhilippineHolidayCalendar.findHoliday(shiftDate)?.dayType ?: DayType.ORDINARY
+            } else {
+                DayType.ORDINARY
+            }
+        }
+        ManualShiftBottomSheet(
+            selectedDate = shiftDate,
+            hourlyRate = state.defaultHourlyRate,
+            currencySymbol = state.currencySymbol,
+            presets = state.shiftTimePresets,
+            title = "Edit shift",
+            confirmButtonText = "Save shift",
+            initialStartHour24 = scheduled.startHour24,
+            initialStartMinute = scheduled.startMinute,
+            initialEndHour24 = scheduled.endHour24,
+            initialEndMinute = scheduled.endMinute,
+            initialNote = scheduled.overtimeNote,
+            initialDayType = initialDayType,
+            initialWorkdayCost = scheduled.workdayCost,
+            initialBreakMinutes = scheduled.breakMinutes,
+            isEditing = true,
+            showPresets = true,
+            blockedEpochDays = state.loggedEpochDays,
+            onSavePreset = { name, sH, sM, eH, eM ->
+                viewModel.saveShiftTimePreset(sH, sM, eH, eM, name)
+                onShowMessage("Template saved")
+            },
+            onUpdatePreset = { presetId, name, sH, sM, eH, eM ->
+                viewModel.updateShiftTimePreset(presetId, sH, sM, eH, eM, name)
+                onShowMessage("Template updated")
+            },
+            onDeletePreset = { presetId ->
+                viewModel.deleteShiftTimePreset(presetId)
+                onShowMessage("Template deleted")
+            },
+            onDismiss = { editingScheduledShift = null },
+            onSave = { date, sH, sM, eH, eM, note, dayType, workdayCost, breakMins ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                viewModel.logManualShift(
+                    date = date,
+                    startHour = sH,
+                    startMinute = sM,
+                    endHour = eH,
+                    endMinute = eM,
+                    overtimeNote = note,
+                    dayType = dayType,
+                    workdayCost = workdayCost,
+                    breakMinutes = breakMins,
+                    onResult = { saved ->
+                        if (saved) {
+                            viewModel.skipScheduledShift(scheduled.id)
+                            editingScheduledShift = null
+                            onShowMessage("Shift logged")
+                        } else {
+                            onShowMessage("Shift already logged for this date")
                         }
                     }
                 )
@@ -542,6 +655,7 @@ fun DutiesScreenContent(
                     ShiftCalendarCard(
                         displayedMonth = state.displayedMonth,
                         loggedEpochDays = state.loggedEpochDays,
+                        scheduledEpochDays = state.scheduledEpochDays,
                         availableYears = state.availableYears,
                         onSelectMonth = onSelectMonth,
                         onSelectYear = onSelectYear,

@@ -43,7 +43,50 @@ class ShiftlyDailyWorker(
         // Refresh Home Screen Widget so active cutoff window stays accurate on day rollover
         ShiftlyWidgetUpdater.requestUpdate(applicationContext)
 
-        // 2. Evaluate shift reminder + due-date alerts + in-app inbox sync
+        // 2. Evaluate scheduled repeat shifts, shift reminder, due-date alerts, and in-app inbox sync
+        val nowMillis = System.currentTimeMillis()
+        val allShiftsNow = repository.allShifts.first()
+        val loggedEpochDaysNow = allShiftsNow.map { it.dateEpochDay }.toSet()
+        val scheduledShifts = repository.scheduledRepeatShifts.first()
+        if (scheduledShifts.isNotEmpty()) {
+            val cleaned = scheduledShifts.filterNot { it.dateEpochDay in loggedEpochDaysNow }
+            val dueUnnotified = cleaned.filter { it.triggerAtMillis <= nowMillis && !it.notified }
+            var updatedScheduled = cleaned
+
+            if (dueUnnotified.isNotEmpty() && ShiftlyNotificationHelper.canPostNotifications(applicationContext)) {
+                val lead = dueUnnotified.first()
+                val leadRange = "${ShiftlyFormatters.formatCompact12h(lead.startHour24, lead.startMinute)} – ${ShiftlyFormatters.formatCompact12h(lead.endHour24, lead.endMinute)}"
+                val title = if (dueUnnotified.size == 1) {
+                    "Confirm shift"
+                } else {
+                    "${dueUnnotified.size} shifts ready to confirm"
+                }
+                val message = if (dueUnnotified.size == 1) {
+                    val prefix = lead.templateName.trim().takeIf { it.isNotEmpty() }?.let { "$it · " }.orEmpty()
+                    "$prefix$leadRange ended. Tap to confirm or edit."
+                } else {
+                    "Tap to confirm or edit your scheduled shifts."
+                }
+                if (ShiftlyNotificationHelper.showScheduledShiftConfirmAlert(applicationContext, title, message)) {
+                    val notifiedIds = dueUnnotified.map { it.id }.toSet()
+                    updatedScheduled = cleaned.map { item ->
+                        if (item.id in notifiedIds) item.copy(notified = true) else item
+                    }
+                }
+            }
+
+            if (updatedScheduled != scheduledShifts) {
+                repository.updateScheduledRepeatShifts(updatedScheduled)
+            }
+
+            val nextFutureTrigger = updatedScheduled
+                .filter { it.triggerAtMillis > nowMillis }
+                .minOfOrNull { it.triggerAtMillis }
+            if (nextFutureTrigger != null) {
+                scheduleRepeatShiftCheck(applicationContext, nextFutureTrigger)
+            }
+        }
+
         val settings = repository.settingsSnapshot.first()
         if (!settings.notificationsEnabled) return Result.success()
 
@@ -56,8 +99,7 @@ class ShiftlyDailyWorker(
         }
 
         val lastShiftDay = repository.getLastShiftNotifiedDay()
-        val shifts = repository.allShifts.first()
-        val hasLoggedToday = shifts.any { it.dateEpochDay == todayEpoch }
+        val hasLoggedToday = todayEpoch in loggedEpochDaysNow
         val nowTime = LocalTime.now()
 
         if (lastShiftDay < todayEpoch &&
@@ -178,6 +220,7 @@ class ShiftlyDailyWorker(
     companion object {
         private const val PERIODIC_WORK_NAME = "shiftly_daily_maintenance"
         private const val IMMEDIATE_WORK_NAME = "shiftly_immediate_maintenance"
+        private const val REPEAT_SHIFT_WORK_NAME = "shiftly_repeat_shift_trigger"
 
         fun scheduleDailyMaintenance(context: Context) {
             val request = PeriodicWorkRequestBuilder<ShiftlyDailyWorker>(
@@ -186,6 +229,18 @@ class ShiftlyDailyWorker(
             WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
                 PERIODIC_WORK_NAME,
                 ExistingPeriodicWorkPolicy.KEEP,
+                request
+            )
+        }
+
+        fun scheduleRepeatShiftCheck(context: Context, triggerAtMillis: Long) {
+            val delayMillis = (triggerAtMillis - System.currentTimeMillis()).coerceAtLeast(1_000L)
+            val request = OneTimeWorkRequestBuilder<ShiftlyDailyWorker>()
+                .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                REPEAT_SHIFT_WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
                 request
             )
         }

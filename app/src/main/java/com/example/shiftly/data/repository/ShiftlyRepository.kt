@@ -27,6 +27,7 @@ import com.example.shiftly.data.local.LoanPaymentEntity
 import com.example.shiftly.data.local.PaydayAutoSplitRule
 import com.example.shiftly.data.local.ReceiptStorageHelper
 import com.example.shiftly.data.local.RecurringBillEntity
+import com.example.shiftly.data.local.ScheduledRepeatShift
 import com.example.shiftly.data.local.ShiftEntity
 import com.example.shiftly.data.local.ShiftTimePreset
 import com.example.shiftly.data.local.ShiftlyDatabase
@@ -92,6 +93,36 @@ class ShiftlyRepository(context: Context) {
     val settingsSnapshot: Flow<ShiftlySettingsSnapshot> = prefs.settingsSnapshot
     val notificationInbox: Flow<List<InAppNotificationItem>> = prefs.notificationInbox
     val iouEntries: Flow<List<IouEntrySetting>> = prefs.iouEntries
+    val scheduledRepeatShifts: Flow<List<ScheduledRepeatShift>> = prefs.scheduledRepeatShifts
+
+    suspend fun updateScheduledRepeatShifts(items: List<ScheduledRepeatShift>) = withContext(Dispatchers.IO) {
+        prefs.setScheduledRepeatShifts(items)
+    }
+
+    suspend fun addScheduledRepeatShifts(newItems: List<ScheduledRepeatShift>) = withContext(Dispatchers.IO) {
+        if (newItems.isEmpty()) return@withContext
+        val existing = prefs.scheduledRepeatShifts.first()
+        val replacedDays = newItems.map { it.dateEpochDay }.toSet()
+        val merged = (existing.filterNot { it.dateEpochDay in replacedDays } + newItems)
+            .sortedBy { it.triggerAtMillis }
+        prefs.setScheduledRepeatShifts(merged)
+    }
+
+    suspend fun removeScheduledRepeatShift(id: String) = withContext(Dispatchers.IO) {
+        val existing = prefs.scheduledRepeatShifts.first()
+        val updated = existing.filterNot { it.id == id }
+        if (updated.size != existing.size) {
+            prefs.setScheduledRepeatShifts(updated)
+        }
+    }
+
+    suspend fun removeScheduledRepeatShiftsForDate(epochDay: Long) = withContext(Dispatchers.IO) {
+        val existing = prefs.scheduledRepeatShifts.first()
+        val updated = existing.filterNot { it.dateEpochDay == epochDay }
+        if (updated.size != existing.size) {
+            prefs.setScheduledRepeatShifts(updated)
+        }
+    }
     val governmentDeductions: Flow<GovernmentDeductionsConfig> = prefs.governmentDeductions
 
     suspend fun saveGovernmentDeductions(config: GovernmentDeductionsConfig) = withContext(Dispatchers.IO) {
@@ -146,7 +177,23 @@ class ShiftlyRepository(context: Context) {
                 }
 
                 val shifts = shiftDao.getAllShiftsOnce()
-                val hasLoggedToday = shifts.any { it.dateEpochDay == todayEpoch }
+                val loggedDays = shifts.map { it.dateEpochDay }.toSet()
+                val nowMillis = System.currentTimeMillis()
+                val dueScheduled = prefs.scheduledRepeatShifts.first()
+                    .filter { it.triggerAtMillis <= nowMillis && it.dateEpochDay !in loggedDays }
+                if (dueScheduled.isNotEmpty()) {
+                    val lead = dueScheduled.first()
+                    val leadRange = "${ShiftlyFormatters.formatCompact12h(lead.startHour24, lead.startMinute)} – ${ShiftlyFormatters.formatCompact12h(lead.endHour24, lead.endMinute)}"
+                    val prefix = lead.templateName.trim().takeIf { it.isNotEmpty() }?.let { "$it · " }.orEmpty()
+                    prefs.recordInAppNotification(
+                        eventKey = "repeat_shift_due_${lead.id}",
+                        type = InAppNotificationType.SHIFT_REMINDER,
+                        title = "Confirm shift",
+                        message = "$prefix$leadRange ended"
+                    )
+                }
+
+                val hasLoggedToday = todayEpoch in loggedDays
                 if (RecurringEngine.shouldSendShiftReminder(
                         settings = settings,
                         hasLoggedShiftToday = hasLoggedToday,
@@ -546,7 +593,12 @@ class ShiftlyRepository(context: Context) {
             if (shiftDao.getShiftByDateOnce(shift.dateEpochDay) != null) {
                 return@withContext -1L
             }
-            shiftDao.insertShift(shift).also { if (it > 0L) notifyWidgets() }
+            shiftDao.insertShift(shift).also {
+                if (it > 0L) {
+                    removeScheduledRepeatShiftsForDate(shift.dateEpochDay)
+                    notifyWidgets()
+                }
+            }
         } catch (_: SQLiteConstraintException) {
             -1L
         }

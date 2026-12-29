@@ -1,6 +1,7 @@
 package com.example.shiftly.ui.screens.duties
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -74,6 +75,7 @@ fun BulkLogShiftsBottomSheet(
     defaultBreakMinutes: Int,
     lastLoggedShift: ShiftEntity?,
     loggedEpochDays: Set<Long>,
+    scheduledEpochDays: Set<Long> = emptySet(),
     onSavePreset: ((name: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit)? = null,
     onUpdatePreset: ((presetId: String, name: String, startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) -> Unit)? = null,
     onDeletePreset: ((String) -> Unit)? = null,
@@ -84,6 +86,7 @@ fun BulkLogShiftsBottomSheet(
         startMinute: Int,
         endHour: Int,
         endMinute: Int,
+        templateName: String,
         note: String,
         workdayCost: Double,
         breakMinutes: Int,
@@ -124,13 +127,19 @@ fun BulkLogShiftsBottomSheet(
     var showTimeDialog by remember { mutableStateOf(false) }
     var showTemplatesManager by remember { mutableStateOf(false) }
 
-    // Default selection: remaining weekdays of this week that aren't logged yet
-    var selectedDates by remember(thisMonday, loggedEpochDays) {
+    // Default selection: remaining weekdays of this week that aren't logged or scheduled yet
+    var selectedDates by remember(thisMonday, loggedEpochDays, scheduledEpochDays) {
         val defaultSelection = (0..4)
             .map { thisMonday.plusDays(it.toLong()) }
-            .filter { !it.isBefore(today) && it.toEpochDay() !in loggedEpochDays }
+            .filter {
+                !it.isBefore(today) &&
+                    it.toEpochDay() !in loggedEpochDays &&
+                    it.toEpochDay() !in scheduledEpochDays
+            }
             .ifEmpty {
-                listOf(today).filter { it.toEpochDay() !in loggedEpochDays }
+                listOf(today).filter {
+                    it.toEpochDay() !in loggedEpochDays && it.toEpochDay() !in scheduledEpochDays
+                }
             }
             .toSet()
         mutableStateOf(defaultSelection)
@@ -350,6 +359,7 @@ fun BulkLogShiftsBottomSheet(
                         weekDates.forEach { date ->
                             val isSelected = date in selectedDates
                             val alreadyLogged = date.toEpochDay() in loggedEpochDays
+                            val alreadyScheduled = !alreadyLogged && date.toEpochDay() in scheduledEpochDays
                             val isHoliday = PhilippineHolidayCalendar.findHoliday(date) != null
                             val dayShort = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).take(2)
 
@@ -363,6 +373,17 @@ fun BulkLogShiftsBottomSheet(
                                             isSelected -> colors.azurePrimary
                                             alreadyLogged -> colors.card
                                             else -> Color.Transparent
+                                        }
+                                    )
+                                    .then(
+                                        if (alreadyScheduled && !isSelected) {
+                                            Modifier.border(
+                                                width = 1.5.dp,
+                                                color = colors.azureAccent.copy(alpha = 0.65f),
+                                                shape = RoundedCornerShape(14.dp)
+                                            )
+                                        } else {
+                                            Modifier
                                         }
                                     )
                                     .shiftlyPressClickable(enabled = !alreadyLogged, role = Role.Checkbox) {
@@ -386,11 +407,12 @@ fun BulkLogShiftsBottomSheet(
                                     text = date.dayOfMonth.toString(),
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
-                                        fontWeight = if (isSelected || date == today) FontWeight.Bold else FontWeight.Medium,
+                                        fontWeight = if (isSelected || date == today || alreadyScheduled) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 13.sp
                                     ).tabular(),
                                     color = when {
                                         isSelected -> colors.onAccent
+                                        alreadyScheduled -> colors.azureAccent
                                         isHoliday -> colors.azureAccent
                                         alreadyLogged -> colors.mintTextOnSurface
                                         else -> colors.textPrimary
@@ -439,9 +461,32 @@ fun BulkLogShiftsBottomSheet(
             )
         }
 
+        val nowMillis = System.currentTimeMillis()
+        val futureCount = remember(selectedDates, startHour, startMinute, endHour, endMinute, zone, nowMillis) {
+            selectedDates.count { date ->
+                val startDt = date.atTime(LocalTime.of(startHour, startMinute))
+                var endDt = date.atTime(LocalTime.of(endHour, endMinute))
+                if (!endDt.isAfter(startDt)) endDt = endDt.plusDays(1)
+                endDt.atZone(zone).toInstant().toEpochMilli() > nowMillis
+            }
+        }
+        val pastCount = selectedDates.size - futureCount
+        val activeTemplateName = remember(availablePresets, selectedPresetId, startHour, startMinute, endHour, endMinute) {
+            (availablePresets.firstOrNull { it.id == selectedPresetId }
+                ?: availablePresets.firstOrNull {
+                    it.startHour24 == startHour && it.startMinute == startMinute &&
+                        it.endHour24 == endHour && it.endMinute == endMinute
+                })?.cleanName.orEmpty()
+        }
+
         val ctaText = when {
             selectedDates.isEmpty() -> "Select at least 1 date"
-            estimatedTotal > 0.004 -> "Log ${selectedDates.size} ${if (selectedDates.size == 1) "shift" else "shifts"} · ${formatHomeCurrency(currencySymbol, estimatedTotal)}"
+            futureCount > 0 && pastCount == 0 ->
+                "Schedule ${selectedDates.size} ${if (selectedDates.size == 1) "shift" else "shifts"}"
+            futureCount > 0 && pastCount > 0 ->
+                "Schedule & log ${selectedDates.size} shifts"
+            estimatedTotal > 0.004 ->
+                "Log ${selectedDates.size} ${if (selectedDates.size == 1) "shift" else "shifts"} · ${formatHomeCurrency(currencySymbol, estimatedTotal)}"
             else -> "Log ${selectedDates.size} ${if (selectedDates.size == 1) "shift" else "shifts"}"
         }
 
@@ -456,6 +501,7 @@ fun BulkLogShiftsBottomSheet(
                     startMinute,
                     endHour,
                     endMinute,
+                    activeTemplateName,
                     lastLoggedShift?.overtimeNote.orEmpty(),
                     lastLoggedShift?.workdayCost ?: 0.0,
                     breakMinutes,

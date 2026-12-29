@@ -106,6 +106,23 @@ data class PaydayAutoSplitRule(
 }
 
 @Immutable
+data class ScheduledRepeatShift(
+    val id: String = UUID.randomUUID().toString(),
+    val dateEpochDay: Long,
+    val startHour24: Int,
+    val startMinute: Int,
+    val endHour24: Int,
+    val endMinute: Int,
+    val templateName: String = "",
+    val breakMinutes: Int = 0,
+    val autoDetectHolidays: Boolean = true,
+    val overtimeNote: String = "",
+    val workdayCost: Double = 0.0,
+    val triggerAtMillis: Long,
+    val notified: Boolean = false
+)
+
+@Immutable
 data class IouEntrySetting(
     val id: String = UUID.randomUUID().toString(),
     val personName: String,
@@ -277,6 +294,9 @@ object PreferenceJsonCodec {
     @Volatile
     private var cachedPaydayAutoSplitRule: Pair<String, PaydayAutoSplitRule>? = null
 
+    @Volatile
+    private var cachedScheduledRepeatShifts: CachedJsonDecode<ScheduledRepeatShift>? = null
+
     fun encodeShiftTimePresets(items: List<ShiftTimePreset>): String =
         JSONArray().apply {
             items.forEach { item ->
@@ -411,6 +431,70 @@ object PreferenceJsonCodec {
             )
         }.getOrDefault(PaydayAutoSplitRule())
         cachedPaydayAutoSplitRule = raw to parsed
+        return parsed
+    }
+
+    fun encodeScheduledRepeatShifts(items: List<ScheduledRepeatShift>): String =
+        JSONArray().apply {
+            items.forEach { item ->
+                put(
+                    JSONObject().apply {
+                        put("id", item.id.trim().ifBlank { UUID.randomUUID().toString() })
+                        put("dateEpochDay", item.dateEpochDay)
+                        put("startHour24", item.startHour24.coerceIn(0, 23))
+                        put("startMinute", item.startMinute.coerceIn(0, 59))
+                        put("endHour24", item.endHour24.coerceIn(0, 23))
+                        put("endMinute", item.endMinute.coerceIn(0, 59))
+                        val cleanName = item.templateName.trim()
+                        if (cleanName.isNotEmpty()) put("templateName", cleanName)
+                        put("breakMinutes", item.breakMinutes.coerceIn(0, 180))
+                        put("autoDetectHolidays", item.autoDetectHolidays)
+                        if (item.overtimeNote.isNotBlank()) put("overtimeNote", item.overtimeNote.trim())
+                        if (item.workdayCost.isFinite() && item.workdayCost > 0.0) put("workdayCost", item.workdayCost)
+                        put("triggerAtMillis", item.triggerAtMillis)
+                        put("notified", item.notified)
+                    }
+                )
+            }
+        }.toString()
+
+    fun decodeScheduledRepeatShifts(raw: String?): List<ScheduledRepeatShift> {
+        if (raw.isNullOrBlank()) return emptyList()
+        cachedScheduledRepeatShifts?.takeIf { it.raw == raw }?.let { return it.value }
+
+        val trimmed = raw.trim()
+        if (!trimmed.startsWith("[")) return emptyList()
+        val parsed = runCatching {
+            val array = JSONArray(trimmed)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val id = obj.optString("id", "").trim()
+                    val epochDay = obj.optLong("dateEpochDay", Long.MIN_VALUE)
+                    val triggerAt = obj.optLong("triggerAtMillis", 0L)
+                    if (id.isEmpty() || epochDay == Long.MIN_VALUE || triggerAt <= 0L) continue
+                    val cost = obj.optDouble("workdayCost", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                    add(
+                        ScheduledRepeatShift(
+                            id = id,
+                            dateEpochDay = epochDay,
+                            startHour24 = obj.optInt("startHour24", 9).coerceIn(0, 23),
+                            startMinute = obj.optInt("startMinute", 0).coerceIn(0, 59),
+                            endHour24 = obj.optInt("endHour24", 17).coerceIn(0, 23),
+                            endMinute = obj.optInt("endMinute", 0).coerceIn(0, 59),
+                            templateName = obj.optString("templateName", "").trim(),
+                            breakMinutes = obj.optInt("breakMinutes", 0).coerceIn(0, 180),
+                            autoDetectHolidays = obj.optBoolean("autoDetectHolidays", true),
+                            overtimeNote = obj.optString("overtimeNote", "").trim(),
+                            workdayCost = cost,
+                            triggerAtMillis = triggerAt,
+                            notified = obj.optBoolean("notified", false)
+                        )
+                    )
+                }
+            }.sortedBy { it.triggerAtMillis }
+        }.getOrDefault(emptyList())
+        cachedScheduledRepeatShifts = CachedJsonDecode(raw, parsed)
         return parsed
     }
 
@@ -662,6 +746,7 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_CUSTOM_EXPENSE_CATEGORIES = stringPreferencesKey("custom_expense_categories_serialized")
         private val KEY_HIDDEN_DEFAULT_EXPENSE_CATEGORIES = stringPreferencesKey("hidden_default_expense_categories_serialized")
         private val KEY_PAYDAY_AUTO_SPLIT_RULE = stringPreferencesKey("payday_auto_split_rule_serialized")
+        private val KEY_SCHEDULED_REPEAT_SHIFTS = stringPreferencesKey("scheduled_repeat_shifts_serialized")
     }
 
     private val safeData: Flow<Preferences> = context.dataStore.data.catch { exception ->
@@ -740,6 +825,17 @@ class UserPreferencesManager(private val context: Context) {
     val iouEntries: Flow<List<IouEntrySetting>> = safeData.map { prefs ->
         PreferenceJsonCodec.decodeIouEntries(prefs[KEY_IOU_ENTRIES])
     }.distinctUntilChanged()
+
+    val scheduledRepeatShifts: Flow<List<ScheduledRepeatShift>> = safeData.map { prefs ->
+        PreferenceJsonCodec.decodeScheduledRepeatShifts(prefs[KEY_SCHEDULED_REPEAT_SHIFTS])
+    }.distinctUntilChanged()
+
+    suspend fun setScheduledRepeatShifts(items: List<ScheduledRepeatShift>) {
+        val serialized = PreferenceJsonCodec.encodeScheduledRepeatShifts(items.sortedBy { it.triggerAtMillis })
+        context.dataStore.edit { prefs ->
+            prefs[KEY_SCHEDULED_REPEAT_SHIFTS] = serialized
+        }
+    }
 
     suspend fun setIouEntries(items: List<IouEntrySetting>) {
         val serialized = PreferenceJsonCodec.encodeIouEntries(items)
