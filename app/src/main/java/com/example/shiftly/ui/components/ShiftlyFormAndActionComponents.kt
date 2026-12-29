@@ -577,20 +577,12 @@ fun ShiftlyFormTextField(
         Surface(
             shape = ControlBoxShape,
             color = containerColor,
-            border = if (showBorder) BorderStroke(1.dp, colors.inputBorder) else null,
-            shadowElevation = 0.dp,
+            border = null,
+            shadowElevation = if (colors.isDark) 2.dp else 2.dp,
             tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = SheetInputHeight)
-                .clip(ControlBoxShape)
-                .then(
-                    if (!showBorder) {
-                        Modifier.shiftlyCardDepthOutline(ControlBoxShape, ShiftlyOutlineVariant.INPUT)
-                    } else {
-                        Modifier
-                    }
-                )
         ) {
             Row(
                 modifier = Modifier
@@ -709,20 +701,12 @@ fun ShiftlyFormSelectorField(
         Surface(
             shape = ControlBoxShape,
             color = containerColor,
-            border = if (showBorder) BorderStroke(1.dp, colors.inputBorder) else null,
-            shadowElevation = 0.dp,
+            border = null,
+            shadowElevation = if (colors.isDark) 2.dp else 2.dp,
             tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = SheetInputHeight)
-                .clip(ControlBoxShape)
-                .then(
-                    if (!showBorder) {
-                        Modifier.shiftlyCardDepthOutline(ControlBoxShape, ShiftlyOutlineVariant.INPUT)
-                    } else {
-                        Modifier
-                    }
-                )
                 .shiftlyPressClickable(role = Role.Button, onClick = onClick)
         ) {
             Row(

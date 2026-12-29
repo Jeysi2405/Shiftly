@@ -1342,9 +1342,9 @@ internal fun AddEditBankCardSheet(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                 .clip(ShiftlyShapes.Card)
                                 .background(colors.card, ShiftlyShapes.Card)
-                                .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                         ) {
                             FlatCardFieldRow(
                                 label = "Bank or wallet",
@@ -1416,9 +1416,9 @@ internal fun AddEditBankCardSheet(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .shiftlyLightCardElevation(ShiftlyShapes.Card)
                                     .clip(ShiftlyShapes.Card)
                                     .background(colors.card, ShiftlyShapes.Card)
-                                    .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                             ) {
                                 FlatCardFieldRow(
                                     label = "Card number",

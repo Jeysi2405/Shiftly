@@ -171,38 +171,29 @@ enum class ShiftlyOutlineVariant {
 }
 
 /**
- * Clean, flat, uniform thin outline applied consistently across cards, dialogs, and inputs.
+ * No-op compatibility modifier — card separation uses soft elevation via [shiftlyLightCardElevation]
+ * rather than hairline 1.dp borders.
  */
 @Composable
 fun Modifier.shiftlyCardDepthOutline(
     shape: Shape = ShiftlyShapes.Card,
     variant: ShiftlyOutlineVariant = ShiftlyOutlineVariant.CARD
-): Modifier {
-    if (variant == ShiftlyOutlineVariant.SHEET) return this
-    val colors = ShiftlyColors.current
-    val outlineColor = when (variant) {
-        ShiftlyOutlineVariant.CARD -> colors.cardOutline
-        ShiftlyOutlineVariant.INPUT -> colors.inputOutline
-        ShiftlyOutlineVariant.SHEET -> Color.Transparent
-    }
-    return this.border(width = 1.dp, color = outlineColor, shape = shape)
-}
+): Modifier = this
 
 /**
- * Canonical flat Shiftly card surface with a crisp uniform thin outline and zero drop shadow.
+ * Canonical elevated Shiftly card surface with zero hairline outline.
  */
 @Composable
 fun Modifier.shiftlyCard(
     shape: Shape = ShiftlyShapes.Card,
     containerColor: Color = ShiftlyColors.current.card,
-    lightElevation: Dp = 12.dp,
-    withOutline: Boolean = true
+    lightElevation: Dp = 4.dp,
+    withOutline: Boolean = false
 ): Modifier {
     return this
         .shiftlyLightCardElevation(shape = shape, elevation = lightElevation)
         .clip(shape)
         .background(containerColor, shape)
-        .then(if (withOutline) Modifier.shiftlyCardDepthOutline(shape = shape) else Modifier)
 }
 
 /**
@@ -811,13 +802,11 @@ fun ShiftlyDialogShell(
             Surface(
                 shape = DialogCardShape,
                 color = colors.sheetSurface,
-                shadowElevation = 0.dp,
+                shadowElevation = 8.dp,
                 modifier = Modifier
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()
                     .shiftlyDialogEntrance()
-                    .clip(DialogCardShape)
-                    .shiftlyCardDepthOutline(DialogCardShape, ShiftlyOutlineVariant.CARD)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

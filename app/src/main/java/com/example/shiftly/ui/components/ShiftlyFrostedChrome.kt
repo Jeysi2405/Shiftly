@@ -220,18 +220,31 @@ fun ShiftlyFrostedGlassSurface(
                     drawRect(brush = sheenBrush)
 
                     if (showTopHairline || showBottomHairline) {
-                        val strokePx = 1.dp.toPx()
-                        val hairlineAlpha = (if (isDark) 0.12f else 0.09f) * (0.35f + 0.65f * clamped)
-                        val hairline = hairlineBase.copy(alpha = hairlineAlpha)
-                        if (showTopHairline) {
-                            drawRect(color = hairline, topLeft = Offset.Zero, size = Size(size.width, strokePx))
-                        }
-                        if (showBottomHairline) {
-                            drawRect(
-                                color = hairline,
-                                topLeft = Offset(0f, size.height - strokePx),
-                                size = Size(size.width, strokePx)
-                            )
+                        val fadeHeight = 4.dp.toPx()
+                        val shadowAlpha = (if (isDark) 0.22f else 0.08f) * clamped
+                        if (shadowAlpha > 0.001f) {
+                            if (showTopHairline) {
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(Color.Black.copy(alpha = shadowAlpha), Color.Transparent),
+                                        startY = 0f,
+                                        endY = fadeHeight
+                                    ),
+                                    topLeft = Offset.Zero,
+                                    size = Size(size.width, fadeHeight)
+                                )
+                            }
+                            if (showBottomHairline) {
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = shadowAlpha)),
+                                        startY = (size.height - fadeHeight).coerceAtLeast(0f),
+                                        endY = size.height
+                                    ),
+                                    topLeft = Offset(0f, (size.height - fadeHeight).coerceAtLeast(0f)),
+                                    size = Size(size.width, fadeHeight)
+                                )
+                            }
                         }
                     }
                 }

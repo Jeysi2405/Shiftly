@@ -335,20 +335,12 @@ fun UtangScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Text(
-                                text = "${state.owedToMeOpenCount} open",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.textSecondary
-                            )
                         }
 
                         Box(
                             modifier = Modifier
                                 .width(1.dp)
-                                .height(46.dp)
+                                .height(40.dp)
                                 .background(dividerColor)
                         )
 
@@ -381,14 +373,6 @@ fun UtangScreen(
                                 color = if (state.iOweRemainingTotal > 0.004) colors.coralTextOnSurface else colors.textPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${state.iOweOpenCount} open",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.textSecondary
                             )
                         }
                     }

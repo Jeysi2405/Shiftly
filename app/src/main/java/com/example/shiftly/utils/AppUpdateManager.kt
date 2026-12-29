@@ -126,8 +126,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.22.6",
+            versionName = "4.23.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Changed the Home shift card header value to Log Shifts",
+                "Displayed Active loans and IOU cards in a two-column row on the Home screen",
+                "Removed hint text from the IOU card",
+                "Replaced hairline outlines with soft card elevations across the app"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.22.6",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Simplified Quick Add Shift to show only your saved Shift Templates for 1-tap logging with Undo",
                 "Updated Repeat Shifts to schedule upcoming shifts and prompt to confirm, edit, or skip when each shift ends",
@@ -136,7 +146,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.22.0",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Added named Shift Templates with custom name and hours in Log Shift, Repeat Shifts, and Settings",
                 "Added Payday Auto-Split to divide payday deposits across wallets and bank cards using fixed amounts, percentages of total pay, and an auto-remainder wallet",

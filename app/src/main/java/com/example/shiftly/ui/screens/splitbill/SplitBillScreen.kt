@@ -224,13 +224,11 @@ fun SplitBillScreen(
                     Surface(
                         shape = ShiftlyShapes.Card,
                         color = colors.sheetSurface,
-                        shadowElevation = 0.dp,
+                        shadowElevation = 8.dp,
                         modifier = Modifier
                             .widthIn(max = 340.dp)
                             .fillMaxWidth()
                             .shiftlyDialogEntrance()
-                            .clip(ShiftlyShapes.Card)
-                            .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,

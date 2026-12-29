@@ -10,6 +10,7 @@ import com.example.shiftly.data.local.WalletTransferEntity
 import com.example.shiftly.data.local.ExpenseEntity
 import com.example.shiftly.data.local.InAppNotificationItem
 import com.example.shiftly.data.local.InstallmentLoanWithPayments
+import com.example.shiftly.data.local.IouEntrySetting
 import com.example.shiftly.data.local.LoanDueStatus
 import com.example.shiftly.data.local.RecurringBillEntity
 import com.example.shiftly.data.local.ShiftEntity
@@ -192,6 +193,9 @@ data class HomeUiState(
     val currentMonth: YearMonth = YearMonth.now(),
     val currentMonthShiftDays: Set<Int> = emptySet(),
     val activeLoans: List<HomeActiveLoanItem> = emptyList(),
+    val openIouCount: Int = 0,
+    val owedToMeTotal: Double = 0.0,
+    val iOweTotal: Double = 0.0,
     val timelineItems: List<TimelineActivityItem> = emptyList(),
     val backupNudgeSubtitle: String? = null
 )
@@ -228,14 +232,16 @@ class HomeViewModel(
         val bankCards: List<BankCardEntity>,
         val hasCardVaultPin: Boolean,
         val wallets: List<WalletEntity>,
-        val walletTransfers: List<WalletTransferEntity>
+        val walletTransfers: List<WalletTransferEntity>,
+        val iouEntries: List<IouEntrySetting>
     )
 
     private val walletLedgerFlow = combine(
         repository.allWallets,
-        repository.allWalletTransfers
-    ) { wallets, transfers ->
-        wallets to transfers
+        repository.allWalletTransfers,
+        repository.iouEntries
+    ) { wallets, transfers, ious ->
+        Triple(wallets, transfers, ious)
     }
 
     private val cardAndPrivacyFlow = combine(
@@ -245,7 +251,7 @@ class HomeViewModel(
         repository.hasCardVaultPin,
         walletLedgerFlow
     ) { hidden, rate, cards, hasPin, ledger ->
-        arrayOf(hidden, rate, cards, hasPin, ledger.first, ledger.second)
+        arrayOf(hidden, rate, cards, hasPin, ledger.first, ledger.second, ledger.third)
     }
 
     private val settingsAndInboxFlow = combine(
@@ -264,7 +270,8 @@ class HomeViewModel(
             bankCards = extra[2] as List<BankCardEntity>,
             hasCardVaultPin = extra[3] as Boolean,
             wallets = extra[4] as List<WalletEntity>,
-            walletTransfers = extra[5] as List<WalletTransferEntity>
+            walletTransfers = extra[5] as List<WalletTransferEntity>,
+            iouEntries = extra[6] as List<IouEntrySetting>
         )
     }
 
@@ -371,6 +378,10 @@ class HomeViewModel(
             .map { it.dayOfMonth }
             .toSet()
 
+        val openIous = extra.iouEntries.filter { !it.isEffectivelySettled }
+        val owedToMeTotal = openIous.filter { it.isLent }.sumOf { it.remainingAmount }
+        val iOweTotal = openIous.filter { !it.isLent }.sumOf { it.remainingAmount }
+
         HomeUiState(
             currencySymbol = currency,
             cashFlowMonthLabel = cashFlowMonthLabel,
@@ -392,6 +403,9 @@ class HomeViewModel(
             currentMonth = currentMonth,
             currentMonthShiftDays = currentMonthShiftDays,
             activeLoans = activeLoans,
+            openIouCount = openIous.size,
+            owedToMeTotal = owedToMeTotal,
+            iOweTotal = iOweTotal,
             timelineItems = emptyList(),
             backupNudgeSubtitle = if (backupFreshness.needsNudge) backupFreshness.subtitle else null
         )

@@ -337,12 +337,16 @@ fun HomeScreenContent(
                     HomePayAndLoansRow(
                         cutoffSummary = state.cutoffSummary,
                         activeLoans = state.activeLoans,
+                        openIouCount = state.openIouCount,
+                        owedToMeTotal = state.owedToMeTotal,
+                        iOweTotal = state.iOweTotal,
                         currencySymbol = currency,
                         balancesHidden = state.balancesHidden,
                         currentMonth = state.currentMonth,
                         currentMonthShiftDays = state.currentMonthShiftDays,
                         onPayClick = onNavigateToDuties,
                         onLoansClick = onOpenLoans,
+                        onIouClick = onOpenUtang,
                         onPayClickWithBounds = { bounds ->
                             onCardFocusBounds(bounds)
                             onNavigateToDuties()
@@ -350,6 +354,10 @@ fun HomeScreenContent(
                         onLoansClickWithBounds = { bounds ->
                             onCardFocusBounds(bounds)
                             onOpenLoans()
+                        },
+                        onIouClickWithBounds = { bounds ->
+                            onCardFocusBounds(bounds)
+                            onOpenUtang()
                         }
                     )
                 }
