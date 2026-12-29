@@ -442,9 +442,6 @@ fun UtangScreen(
                 }
             } else {
                 item(key = "iou_list_group") {
-                    var isIouListExpanded by androidx.compose.runtime.saveable.rememberSaveable(activeTab.name) {
-                        mutableStateOf(true)
-                    }
                     val reduceMotionIou = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
                     Column(
                         modifier = Modifier
@@ -453,22 +450,6 @@ fun UtangScreen(
                                 placementSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listPlacementSpec(),
                                 fadeOutSpec = com.example.shiftly.ui.theme.ShiftlyMotion.listFadeOutSpec()
                             )
-                            .fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                            title = if (activeTab == IouTab.OWED_TO_ME) "Owed to me" else "I owe",
-                            countLabel = if (filteredEntries.size == 1) "1 record" else "${filteredEntries.size} records",
-                            expanded = isIouListExpanded,
-                            onToggle = { isIouListExpanded = !isIouListExpanded }
-                        )
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = isIouListExpanded,
-                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionIou),
-                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionIou)
-                        ) {
-                    Column(
-                        modifier = Modifier
                             .fillMaxWidth()
                             .shiftlyCard(ShiftlyShapes.Card)
                             .animateContentSize(
@@ -688,8 +669,6 @@ fun UtangScreen(
                                         .background(dividerColor)
                                 )
                             }
-                        }
-                    }
                         }
                     }
                 }
@@ -929,37 +908,6 @@ private fun RecordIouPaymentSheet(
             tabular = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
         )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(0.25 to "25%", 0.50 to "50%", 1.0 to "Full").forEach { (fraction, label) ->
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 38.dp)
-                        .clip(ShiftlyShapes.Chip)
-                        .background(flatFill, ShiftlyShapes.Chip)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            val amt = ShiftlyFormatters.round2(remaining * fraction)
-                            amountText = formatIouEditableAmount(amt)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                }
-            }
-        }
 
         Row(
             modifier = Modifier
@@ -1235,34 +1183,15 @@ private fun AddEditIouSheet(
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Amount",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ),
-                                color = colors.textSecondary
-                            )
-                            Text(
-                                text = if (selectedTab.isLent) "Owed to you" else "You owe",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ),
-                                color = when {
-                                    parsedAmount <= 0.0 -> colors.textMuted
-                                    selectedTab.isLent -> colors.mintTextOnSurface
-                                    else -> colors.coralTextOnSurface
-                                }
-                            )
-                        }
+                        Text(
+                            text = "Amount",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ),
+                            color = colors.textSecondary
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
@@ -1344,7 +1273,7 @@ private fun AddEditIouSheet(
                         ) {
                             if (personName.isEmpty()) {
                                 Text(
-                                    text = "Person name (e.g. Alex)",
+                                    text = "Person name",
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontFamily = GoogleSansFontFamily,
                                         fontSize = 15.sp

@@ -386,9 +386,14 @@ internal fun InstallmentLoanSummaryCard(
             ) {
                 if (isCompleted) {
                     Text(
-                        text = "Fully paid",
+                        text = formatLoanAmount(currencySymbol, loan.finalPrice, balancesHidden),
                         style = remainingAmountStyle,
-                        color = colors.mintTextOnSurface
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp)
                     )
                 } else if (balancesHidden) {
                     Text(
@@ -428,7 +433,11 @@ internal fun InstallmentLoanSummaryCard(
                 }
 
                 Text(
-                    text = "${formatLoanAmount(currencySymbol, loan.monthlyPay, balancesHidden)}/mo",
+                    text = if (isCompleted) {
+                        "${loan.termsInMonths} mos"
+                    } else {
+                        "${formatLoanAmount(currencySymbol, loan.monthlyPay, balancesHidden)}/mo"
+                    },
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = GoogleSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
@@ -439,45 +448,43 @@ internal fun InstallmentLoanSummaryCard(
                 )
             }
 
-            // Thin progress bar + single compact progress row
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                ShiftlyProgressBar(
-                    progress = entry.actualProgressFraction,
-                    color = barColor,
-                    trackColor = colors.progressTrack,
-                    height = 4.dp
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "$paidCount of ${loan.termsInMonths} paid · $progressPct%",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = colors.textMuted,
-                        maxLines = 1
+            if (!isCompleted) {
+                // Thin progress bar + single compact progress row
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ShiftlyProgressBar(
+                        progress = entry.actualProgressFraction,
+                        color = barColor,
+                        trackColor = colors.progressTrack,
+                        height = 4.dp
                     )
 
-                    Text(
-                        text = if (isCompleted) {
-                            "Completed"
-                        } else {
-                            "$monthsLeft mo${if (monthsLeft == 1) "" else "s"} left"
-                        },
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        ).tabular(),
-                        color = colors.textMuted,
-                        maxLines = 1
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "$paidCount/${loan.termsInMonths} paid",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ).tabular(),
+                            color = colors.textMuted,
+                            maxLines = 1
+                        )
+
+                        Text(
+                            text = "$progressPct%",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ).tabular(),
+                            color = colors.textMuted,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
@@ -814,17 +821,6 @@ fun ActiveLoansScreen(
                             }
                         }
                     }
-                }
-
-                if (attentionLoans.isNotEmpty()) {
-                    LoanDueReminderBanner(
-                        attentionLoans = attentionLoans,
-                        currencySymbol = currencySymbol,
-                        balancesHidden = balancesHidden,
-                        today = today,
-                        dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") },
-                        onSelectLoan = onSelectLoan
-                    )
                 }
 
                 if (sortedLoans.isEmpty()) {

@@ -212,34 +212,19 @@ fun NotificationInboxBottomSheet(
                     .padding(horizontal = 20.dp, vertical = 4.dp)
                     .heightIn(min = 44.dp)
             ) {
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = "Notifications",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 24.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    if (unreadCount > 0) {
-                        Text(
-                            text = if (unreadCount == 1) "1 unread" else "$unreadCount unread",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ).tabular(),
-                            color = colors.azureAccent
-                        )
-                    }
-                }
+                Text(
+                    text = "Notifications",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        lineHeight = 24.sp
+                    ),
+                    color = colors.textPrimary,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .semantics { heading() }
+                )
 
                 if (notifications.isNotEmpty()) {
                     Box(
@@ -290,16 +275,6 @@ fun NotificationInboxBottomSheet(
                             fontSize = 15.sp
                         ),
                         color = colors.textPrimary,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = "Shift, bill, loan, and IOU reminders will appear here.",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp
-                        ),
-                        color = colors.textMuted,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -366,20 +341,6 @@ fun NotificationInboxBottomSheet(
                         }
                     }
                 }
-
-                Text(
-                    text = "Tap to open · Swipe left to dismiss",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textMuted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp, start = 20.dp, end = 20.dp)
-                )
             }
         }
     }
@@ -788,19 +749,14 @@ fun HomeLoanPaymentFormContent(
             modifier = Modifier.fillMaxWidth()
         )
 
-        if (!isValid) {
-            val clue = when {
-                loan == null -> "Select a loan first"
-                isOverRemaining -> "Amount exceeds remaining balance"
-                else -> "Enter a payment amount above ${currencySymbol}0"
-            }
+        if (isOverRemaining) {
             Text(
-                text = clue,
+                text = "Exceeds remaining balance",
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = GoogleSansFontFamily,
                     fontSize = 12.sp
                 ),
-                color = if (isOverRemaining) colors.coralTextOnSurface else colors.textMuted,
+                color = colors.coralTextOnSurface,
                 modifier = Modifier.padding(horizontal = 2.dp)
             )
         }

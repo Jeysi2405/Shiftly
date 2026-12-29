@@ -264,7 +264,7 @@ fun LoanDetailScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isCompleted) "Status" else "Remaining",
+                                text = "Remaining",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = GoogleSansFontFamily,
                                     fontWeight = FontWeight.Medium,
@@ -272,15 +272,17 @@ fun LoanDetailScreen(
                                 ),
                                 color = colors.textMuted
                             )
-                            Text(
-                                text = if (isCompleted) "Completed" else "Next due",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ),
-                                color = colors.textMuted
-                            )
+                            if (!isCompleted) {
+                                Text(
+                                    text = "Next due",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = colors.textMuted
+                                )
+                            }
                         }
 
                         Row(
@@ -413,83 +415,66 @@ fun LoanDetailScreen(
                     }
                 }
 
-                // Financial breakdown (no duplicate End of contract, single-line Interest rate)
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                // Financial breakdown
+                Surface(
+                    shape = ShiftlyShapes.Card,
+                    color = colors.card,
+                    shadowElevation = 0.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shiftlyLightCardElevation(ShiftlyShapes.Card)
+                        .clip(ShiftlyShapes.Card)
+                        .shiftlyCardDepthOutline(ShiftlyShapes.Card)
                 ) {
-                    Text(
-                        text = "Financial breakdown",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.textMuted,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
+                    val breakdownItems = remember(loan, entry.actualTotalPaid, balancesHidden, colors) {
+                        buildList {
+                            add(LoanBreakdownItem("Principal", formatLoanAmount(currencySymbol, loan.principal, balancesHidden), colors.textPrimary))
+                            if (loan.downpayment > 0.0) {
+                                add(LoanBreakdownItem("Down payment", formatLoanAmount(currencySymbol, loan.downpayment, balancesHidden), colors.textPrimary))
+                            }
+                            add(
+                                LoanBreakdownItem(
+                                    "Interest rate",
+                                    if (loan.interestRatePercent > 0.0) {
+                                        val totalPct = loan.interestPercent ?: 0.0
+                                        "${formatLoanPercent(loan.interestRatePercent)}%/mo · ${formatLoanPercent(totalPct)}%"
+                                    } else {
+                                        "0%"
+                                    },
+                                    colors.textPrimary,
+                                    singleLine = true
+                                )
+                            )
+                            add(LoanBreakdownItem("Monthly pay", formatLoanAmount(currencySymbol, loan.monthlyPay, balancesHidden), colors.textPrimary))
+                            add(LoanBreakdownItem("Final price", formatLoanAmount(currencySymbol, loan.finalPrice, balancesHidden), colors.textPrimary))
+                            add(
+                                LoanBreakdownItem(
+                                    "Total interest",
+                                    formatLoanAmount(currencySymbol, loan.totalInterest.coerceAtLeast(0.0), balancesHidden),
+                                    if (loan.totalInterest > 0.0) colors.iosOrange else colors.mintInk
+                                )
+                            )
+                            add(LoanBreakdownItem("Total paid", formatLoanAmount(currencySymbol, entry.actualTotalPaid, balancesHidden), colors.mintInk))
+                        }
+                    }
 
-                    Surface(
-                        shape = ShiftlyShapes.Card,
-                        color = colors.card,
-                        shadowElevation = 0.dp,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shiftlyLightCardElevation(ShiftlyShapes.Card)
-                            .clip(ShiftlyShapes.Card)
-                            .shiftlyCardDepthOutline(ShiftlyShapes.Card)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        val breakdownItems = remember(loan, entry.actualTotalPaid, balancesHidden, colors) {
-                            buildList {
-                                add(LoanBreakdownItem("Principal", formatLoanAmount(currencySymbol, loan.principal, balancesHidden), colors.textPrimary))
-                                if (loan.downpayment > 0.0) {
-                                    add(LoanBreakdownItem("Down payment", formatLoanAmount(currencySymbol, loan.downpayment, balancesHidden), colors.textPrimary))
-                                }
-                                add(
-                                    LoanBreakdownItem(
-                                        "Interest rate",
-                                        if (loan.interestRatePercent > 0.0) {
-                                            val totalPct = loan.interestPercent ?: 0.0
-                                            "${formatLoanPercent(loan.interestRatePercent)}%/mo · ${formatLoanPercent(totalPct)}%"
-                                        } else {
-                                            "0%"
-                                        },
-                                        colors.textPrimary,
-                                        singleLine = true
-                                    )
-                                )
-                                add(LoanBreakdownItem("Monthly pay", formatLoanAmount(currencySymbol, loan.monthlyPay, balancesHidden), colors.textPrimary))
-                                add(LoanBreakdownItem("Terms", "${loan.termsInMonths} months", colors.textPrimary))
-                                add(LoanBreakdownItem("Final price", formatLoanAmount(currencySymbol, loan.finalPrice, balancesHidden), colors.textPrimary))
-                                add(
-                                    LoanBreakdownItem(
-                                        "Total interest",
-                                        formatLoanAmount(currencySymbol, loan.totalInterest.coerceAtLeast(0.0), balancesHidden),
-                                        if (loan.totalInterest > 0.0) colors.iosOrange else colors.mintInk
-                                    )
-                                )
-                                add(LoanBreakdownItem("Total paid", formatLoanAmount(currencySymbol, entry.actualTotalPaid, balancesHidden), colors.mintInk))
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            breakdownItems.chunked(2).forEach { pair ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                    verticalAlignment = Alignment.Top
-                                ) {
-                                    LoanBreakdownCell(item = pair[0], modifier = Modifier.weight(1f))
-                                    if (pair.size > 1) {
-                                        LoanBreakdownCell(item = pair[1], modifier = Modifier.weight(1f))
-                                    } else {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
+                        breakdownItems.chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                LoanBreakdownCell(item = pair[0], modifier = Modifier.weight(1f))
+                                if (pair.size > 1) {
+                                    LoanBreakdownCell(item = pair[1], modifier = Modifier.weight(1f))
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
                         }
@@ -539,7 +524,7 @@ fun LoanDetailScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "No payments recorded yet",
+                                        text = "No payments",
                                         style = MaterialTheme.typography.bodyMedium.copy(fontFamily = GoogleSansFontFamily),
                                         color = colors.textSecondary
                                     )
@@ -1234,37 +1219,25 @@ private fun LoanPayoffSimulatorSheet(
             val avalancheOrder = remember(activeLoans) {
                 activeLoans.sortedByDescending { it.loan.interestRatePercent }.joinToString(" → ") { it.loan.gadgetName }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(ShiftlyShapes.Card)
+                    .background(colors.inputSurface, ShiftlyShapes.Card)
+                    .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
-                    text = "Payoff order",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp
-                    ),
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 4.dp)
+                    text = "Smallest first: $snowballOrder",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = GoogleSansFontFamily),
+                    color = colors.textPrimary
                 )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(ShiftlyShapes.Card)
-                        .background(colors.inputSurface, ShiftlyShapes.Card)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.CARD)
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Smallest first: $snowballOrder",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = GoogleSansFontFamily),
-                        color = colors.textPrimary
-                    )
-                    Text(
-                        text = "Highest rate first: $avalancheOrder",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = GoogleSansFontFamily),
-                        color = colors.textSecondary
-                    )
-                }
+                Text(
+                    text = "Highest rate first: $avalancheOrder",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = GoogleSansFontFamily),
+                    color = colors.textSecondary
+                )
             }
         }
     }

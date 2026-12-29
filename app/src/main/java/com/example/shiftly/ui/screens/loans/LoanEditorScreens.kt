@@ -482,7 +482,7 @@ private fun LoanEditorFormContent(
                     .shiftlyCard(ShiftlyShapes.Card)
             ) {
                 LoanFlatInputRow(
-                    label = "Item or loan name",
+                    label = "Loan name",
                     value = gadgetName,
                     onValueChange = { gadgetName = it },
                     placeholder = "Loan name",
@@ -948,7 +948,7 @@ private fun LoanEditorFormContent(
             ) {
                 if (parsedTotalPrice > 0.0 && parsedDownpayment >= parsedTotalPrice) {
                     Text(
-                        text = "Total price must be higher than down payment.",
+                        text = "Total price must exceed down payment",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = GoogleSansFontFamily,
                             fontSize = 12.sp

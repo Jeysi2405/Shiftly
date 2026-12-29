@@ -126,8 +126,17 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.19.8",
+            versionName = "4.20.2",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Removed hint text from Notifications, IOU Tracker, and Active Loans",
+                "Removed duplicate section headers, banners, and status labels on IOU Tracker and Active Loans",
+                "Simplified loan cards and details to show only essential information"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.19.8",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Removed hint text from the Add to wallets bottom sheet",
                 "Removed section labels across screens and bottom sheets",
@@ -136,7 +145,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.19.2",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Used the Quick Add expense sheet for editing expenses across Expenses and Activity",
                 "Moved the detected PH holiday indicator directly below the shift sheet header label",
