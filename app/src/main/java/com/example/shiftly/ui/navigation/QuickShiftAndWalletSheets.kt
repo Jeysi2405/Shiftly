@@ -260,25 +260,7 @@ internal fun QuickLogShiftBottomSheet(
         dragHandleAlpha = dragHandleAlpha,
         verticalSpacing = 12.dp
     ) {
-        ShiftlySheetHeader(
-            title = "Log shift",
-            trailingContent = {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        )
+        ShiftlySheetHeader(title = "Log shift")
 
         QuickShiftFormContent(
             defaultDate = defaultDate,
@@ -1021,41 +1003,7 @@ internal fun QuickAddWalletPickerSheet(
                 }
 
                 // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 26.sp
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
-                    )
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onDismiss()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = if (colors.isDark) PureWhite else colors.textPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+                ShiftlySheetHeader(title = title)
 
                 Surface(
                     shape = ShiftlyShapes.Card,

@@ -1233,23 +1233,7 @@ internal fun QuickAddExpenseBottomSheet(
 
                 ShiftlySheetHeader(
                     title = "Add expense",
-                    modifier = Modifier.padding(start = 20.dp, end = 8.dp),
-                    trailingContent = {
-                        IconButton(
-                            onClick = {
-                                haptics.lightTick()
-                                onDismiss()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Close",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+                    modifier = Modifier.padding(horizontal = 20.dp)
                 )
 
                 QuickExpenseFormContent(

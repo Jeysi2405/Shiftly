@@ -1,7 +1,11 @@
 package com.example.shiftly.ui.screens.activity
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -582,12 +586,11 @@ fun RecentActivityScreenContent(
                                 modifier = Modifier
                                     .heightIn(min = 36.dp)
                                     .clip(CircleShape)
-                                    .background(colors.navActivePillFill, CircleShape)
                                     .shiftlyPressClickable(role = Role.Button) {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onOpenMonthPicker()
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -597,16 +600,28 @@ fun RecentActivityScreenContent(
                                     tint = colors.azureAccent,
                                     modifier = Modifier.size(14.dp)
                                 )
-                                Text(
-                                    text = monthChipLabel,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp
-                                    ).tabular(),
-                                    color = colors.azureAccent,
-                                    maxLines = 1
-                                )
+                                androidx.compose.animation.AnimatedContent(
+                                    targetState = monthChipLabel,
+                                    transitionSpec = {
+                                        androidx.compose.animation.fadeIn(
+                                            androidx.compose.animation.core.tween(180)
+                                        ) togetherWith androidx.compose.animation.fadeOut(
+                                            androidx.compose.animation.core.tween(120)
+                                        )
+                                    },
+                                    label = "activityMonthFade"
+                                ) { labelText ->
+                                    Text(
+                                        text = labelText,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp
+                                        ).tabular(),
+                                        color = colors.azureAccent,
+                                        maxLines = 1
+                                    )
+                                }
                             }
 
                             Box(

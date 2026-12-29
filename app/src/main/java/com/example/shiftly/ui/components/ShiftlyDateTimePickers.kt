@@ -174,10 +174,10 @@ internal fun ShiftlyPickerBottomSheetShell(
 
     ShiftlyModalBottomSheet(onDismiss = onDismiss) {
         // Title + optional extras + single subtle top-right 48.dp close button
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
         ) {
             Text(
                 text = title,
@@ -188,30 +188,22 @@ internal fun ShiftlyPickerBottomSheetShell(
                     lineHeight = 26.sp
                 ),
                 color = colors.textPrimary,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .weight(1f)
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (headerExtra != null) 44.dp else 8.dp)
                     .semantics { heading() }
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                headerExtra?.invoke(this)
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
+            if (headerExtra != null) {
+                Row(
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    headerExtra.invoke(this)
                 }
             }
         }
@@ -330,15 +322,28 @@ fun ShiftlyDatePickerDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    text = headerText,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp
-                    ).tabular(),
-                    color = colors.textPrimary
-                )
+                AnimatedContent(
+                    targetState = headerText,
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        } else {
+                            fadeIn(tween(180, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                                fadeOut(tween(120, easing = ShiftlyMotion.EmphasizedAccelerate))
+                        }
+                    },
+                    label = "datePickerHeaderFade"
+                ) { labelText ->
+                    Text(
+                        text = labelText,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp
+                        ).tabular(),
+                        color = colors.textPrimary
+                    )
+                }
                 Icon(
                     imageVector = PhosphorIcons.ArrowDown,
                     contentDescription = "Change year or month",
@@ -496,6 +501,18 @@ fun ShiftlyDatePickerDialog(
                 }
 
                 DatePickerViewMode.CALENDAR -> {
+                    AnimatedContent(
+                        targetState = displayedMonth,
+                        transitionSpec = {
+                            if (reduceMotion) {
+                                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                            } else {
+                                fadeIn(tween(180, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                                    fadeOut(tween(120, easing = ShiftlyMotion.EmphasizedAccelerate))
+                            }
+                        },
+                        label = "datePickerMonthFade"
+                    ) { activeMonth ->
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -521,9 +538,9 @@ fun ShiftlyDatePickerDialog(
                             }
                         }
 
-                        val firstOfMonth = displayedMonth.atDay(1)
+                        val firstOfMonth = activeMonth.atDay(1)
                         val leadingEmpty = firstOfMonth.dayOfWeek.value % 7 // Sun = 0 .. Sat = 6
-                        val daysInMonth = displayedMonth.lengthOfMonth()
+                        val daysInMonth = activeMonth.lengthOfMonth()
                         val totalCells = leadingEmpty + daysInMonth
                         val rowCount = (totalCells + 6) / 7
 
@@ -533,7 +550,7 @@ fun ShiftlyDatePickerDialog(
                                     val cellIndex = row * 7 + col
                                     val dayNum = cellIndex - leadingEmpty + 1
                                     if (dayNum in 1..daysInMonth) {
-                                        val cellDate = displayedMonth.atDay(dayNum)
+                                        val cellDate = activeMonth.atDay(dayNum)
                                         val isSelected = cellDate == selectedDate
                                         val isToday = cellDate == today
                                         Box(
@@ -582,6 +599,7 @@ fun ShiftlyDatePickerDialog(
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
@@ -949,80 +967,63 @@ fun ShiftlyManualTimeRangeDialog(
     }
 
     ShiftlyModalBottomSheet(onDismiss = onDismiss) {
-        // Header with back arrow on End time + keyboard toggle + close
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        // Header with back arrow on End time + centered title + keyboard toggle
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                if (isEndStep) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            commitKeyboardIfNeeded()
-                            isEndStep = false
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.ChevronLeft,
-                            contentDescription = "Back to start time",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+            if (isEndStep) {
+                IconButton(
+                    onClick = {
+                        haptics.lightTick()
+                        commitKeyboardIfNeeded()
+                        isEndStep = false
+                    },
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = PhosphorIcons.ChevronLeft,
+                        contentDescription = "Back to start time",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
-                Text(
-                    text = if (isEndStep) "End time" else "Start time",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        lineHeight = 26.sp
-                    ),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            Text(
+                text = if (isEndStep) "End time" else "Start time",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    lineHeight = 26.sp,
+                    textAlign = TextAlign.Center
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 52.dp)
+                    .semantics { heading() }
+            )
+            IconButton(
+                onClick = {
+                    haptics.lightTick()
+                    useKeyboardInput = !useKeyboardInput
+                },
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .size(48.dp)
             ) {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        useKeyboardInput = !useKeyboardInput
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (useKeyboardInput) PhosphorIcons.Schedule else PhosphorIcons.Keyboard,
-                        contentDescription = if (useKeyboardInput) "Switch to clock" else "Type time",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                Icon(
+                    imageVector = if (useKeyboardInput) PhosphorIcons.Schedule else PhosphorIcons.Keyboard,
+                    contentDescription = if (useKeyboardInput) "Switch to clock" else "Type time",
+                    tint = colors.iconNeutral,
+                    modifier = Modifier.size(21.dp)
+                )
             }
         }
 

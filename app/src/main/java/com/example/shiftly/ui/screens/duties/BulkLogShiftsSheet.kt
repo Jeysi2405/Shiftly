@@ -160,25 +160,7 @@ fun BulkLogShiftsBottomSheet(
     }
 
     ShiftlyModalBottomSheet(onDismiss = onDismiss, verticalSpacing = 14.dp) {
-        ShiftlySheetHeader(
-            title = "Repeat shifts",
-            trailingContent = {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        )
+        ShiftlySheetHeader(title = "Repeat shifts")
 
         // Schedule row (Last shift / Saved presets / Custom)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

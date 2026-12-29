@@ -590,7 +590,7 @@ fun ShiftlySheetDragHandle(modifier: Modifier = Modifier) {
 }
 
 /**
- * Material 3 modal sheet header: left-aligned bold Sora title with optional trailing content.
+ * Material 3 modal sheet header: centered bold title with optional trailing content.
  */
 @Composable
 fun ShiftlySheetHeader(
@@ -599,13 +599,11 @@ fun ShiftlySheetHeader(
     trailingContent: (@Composable RowScope.() -> Unit)? = null
 ) {
     val colors = ShiftlyColors.current
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .heightIn(min = 44.dp)
+            .padding(vertical = 2.dp)
     ) {
         Text(
             text = title,
@@ -614,14 +612,18 @@ fun ShiftlySheetHeader(
                 fontWeight = FontWeight.Bold
             ),
             color = colors.textPrimary,
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .weight(1f)
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .padding(horizontal = if (trailingContent != null) 44.dp else 8.dp)
                 .semantics { heading() }
         )
         if (trailingContent != null) {
             Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 content = trailingContent
@@ -729,30 +731,14 @@ fun ShiftlySheetBottomButtons(
 }
 
 /**
- * Compact header X icon button for dismissing modal bottom sheets.
+ * No-op: bottom sheet header X close buttons are intentionally omitted across the app.
  */
 @Composable
 fun ShiftlySheetCloseIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    IconButton(
-        onClick = {
-            haptics.lightTick()
-            onClick()
-        },
-        modifier = modifier.size(48.dp)
-    ) {
-        ShiftlyAnimatedIcon(
-            imageVector = PhosphorIcons.Close,
-            contentDescription = "Close",
-            tint = colors.iconNeutral,
-            animateOnMount = true,
-            modifier = Modifier.size(20.dp)
-        )
-    }
+    // Intentionally empty: bottom sheets dismiss via swipe-down or scrim tap.
 }
 
 /**

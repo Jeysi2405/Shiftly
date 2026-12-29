@@ -519,10 +519,11 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = title,
@@ -533,25 +534,8 @@ fun <T> ShiftlyBoldOptionPickerSheet(
                             lineHeight = 26.sp
                         ),
                         color = colors.textPrimary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
+                        modifier = Modifier.semantics { heading() }
                     )
-                    IconButton(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onDismiss()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = colors.iconNeutral,
-                            animateOnMount = true,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
                 }
 
                 Column(

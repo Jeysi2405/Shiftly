@@ -895,43 +895,28 @@ private fun RecordIouPaymentSheet(
     }
 
     ShiftlyModalBottomSheet(onDismiss = onDismiss, verticalSpacing = 12.dp) {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (entry.isLent) "Record repayment" else "Record payment",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary
-                )
-                Text(
-                    text = "${entry.personName} · ${formatHomeCurrency(currencySymbol, remaining)} remaining",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = colors.textMuted
-                )
-            }
-            IconButton(
-                onClick = {
-                    haptics.lightTick()
-                    onDismiss()
-                },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = PhosphorIcons.Close,
-                    contentDescription = "Close",
-                    tint = colors.iconNeutral
-                )
-            }
+            Text(
+                text = if (entry.isLent) "Record repayment" else "Record payment",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                ),
+                color = colors.textPrimary
+            )
+            Text(
+                text = "${entry.personName} · ${formatHomeCurrency(currencySymbol, remaining)} remaining",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontSize = 12.sp
+                ).tabular(),
+                color = colors.textMuted
+            )
         }
 
         IouFlatInput(
@@ -1181,12 +1166,11 @@ private fun AddEditIouSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Header
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 20.dp, vertical = 4.dp)
+                    .heightIn(min = 48.dp)
             ) {
                 Text(
                     text = if (existingEntry == null) "Add IOU" else "Edit IOU",
@@ -1196,37 +1180,23 @@ private fun AddEditIouSheet(
                         fontSize = 20.sp
                     ),
                     color = colors.textPrimary,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.align(Alignment.Center)
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (onRequestDelete != null) {
-                        IconButton(
-                            onClick = {
-                                haptics.lightTick()
-                                onRequestDelete()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.DeleteOutline,
-                                contentDescription = "Delete IOU",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(21.dp)
-                            )
-                        }
-                    }
+                if (onRequestDelete != null) {
                     IconButton(
                         onClick = {
                             haptics.lightTick()
-                            onDismiss()
+                            onRequestDelete()
                         },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .size(48.dp)
                     ) {
                         Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
+                            imageVector = PhosphorIcons.DeleteOutline,
+                            contentDescription = "Delete IOU",
                             tint = colors.iconNeutral,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }

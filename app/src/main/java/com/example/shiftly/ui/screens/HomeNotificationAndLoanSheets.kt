@@ -206,15 +206,15 @@ fun NotificationInboxBottomSheet(
                 .padding(bottom = 20.dp)
         ) {
             // Clean header
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 20.dp, vertical = 4.dp)
+                    .heightIn(min = 44.dp)
             ) {
                 Column(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
@@ -241,46 +241,27 @@ fun NotificationInboxBottomSheet(
                     }
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    if (notifications.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .shiftlyPressClickable(role = Role.Button) {
-                                    haptics.lightTick()
-                                    onClearAll()
-                                }
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "Clear all",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 13.sp
-                                ),
-                                color = colors.textSecondary
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onDismiss()
-                        },
-                        modifier = Modifier.size(48.dp)
+                if (notifications.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .shiftlyPressClickable(role = Role.Button) {
+                                haptics.lightTick()
+                                onClearAll()
+                            }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = colors.iconNeutral,
-                            animateOnMount = true,
-                            modifier = Modifier.size(20.dp)
+                        Text(
+                            text = "Clear all",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp
+                            ),
+                            color = colors.textSecondary
                         )
                     }
                 }
@@ -909,10 +890,11 @@ fun HomeLoanPaymentBottomSheet(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Log payment",
@@ -922,25 +904,8 @@ fun HomeLoanPaymentBottomSheet(
                             fontSize = 20.sp
                         ),
                         color = colors.textPrimary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
+                        modifier = Modifier.semantics { heading() }
                     )
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onDismiss()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        ShiftlyAnimatedIcon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = colors.iconNeutral,
-                            animateOnMount = true,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
                 }
 
                 HomeLoanPaymentFormContent(

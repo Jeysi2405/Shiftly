@@ -174,10 +174,11 @@ fun AppUpdateBottomSheet(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = when (state) {
@@ -192,24 +193,8 @@ fun AppUpdateBottomSheet(
                         fontSize = 20.sp
                     ),
                     color = colors.textPrimary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() }
+                    modifier = Modifier.semantics { heading() }
                 )
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
             }
 
             when (state) {
@@ -839,11 +824,12 @@ fun ExportCsvBottomSheet(
                     )
                 }
 
-                // Header with single top-right close button (no bottom Close button)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                // Header
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Export CSV",
@@ -854,24 +840,8 @@ fun ExportCsvBottomSheet(
                             lineHeight = 26.sp
                         ),
                         color = colors.textPrimary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
+                        modifier = Modifier.semantics { heading() }
                     )
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onDismiss()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
                 }
 
                 ExportCsvActionRow(
@@ -1432,25 +1402,7 @@ fun <T> SettingsOptionPickerSheet(
     val haptics = rememberShiftlyHaptics()
 
     com.example.shiftly.ui.components.ShiftlyModalBottomSheet(onDismiss = onDismiss) {
-        com.example.shiftly.ui.components.ShiftlySheetHeader(
-            title = title,
-            trailingContent = {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        )
+        com.example.shiftly.ui.components.ShiftlySheetHeader(title = title)
 
         Surface(
             shape = ShiftlyShapes.Card,
@@ -1556,25 +1508,7 @@ fun SettingsHourlyRateSheet(
     val canSave = parsedRate != null && parsedRate.isFinite() && parsedRate > 0.0
 
     com.example.shiftly.ui.components.ShiftlyModalBottomSheet(onDismiss = onDismiss) {
-        com.example.shiftly.ui.components.ShiftlySheetHeader(
-            title = "Default hourly rate",
-            trailingContent = {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        )
+        com.example.shiftly.ui.components.ShiftlySheetHeader(title = "Default hourly rate")
 
         com.example.shiftly.ui.components.ShiftlyFormTextField(
             value = rateText,

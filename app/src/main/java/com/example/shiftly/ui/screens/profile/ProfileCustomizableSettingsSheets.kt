@@ -116,22 +116,7 @@ internal fun formatBreakDurationLabel(minutes: Int): String {
 
 @Composable
 private fun SettingsSheetCloseButton(onDismiss: () -> Unit) {
-    val colors = ShiftlyColors.current
-    val haptics = rememberShiftlyHaptics()
-    IconButton(
-        onClick = {
-            haptics.lightTick()
-            onDismiss()
-        },
-        modifier = Modifier.size(48.dp)
-    ) {
-        Icon(
-            imageVector = PhosphorIcons.Close,
-            contentDescription = "Close",
-            tint = colors.iconNeutral,
-            modifier = Modifier.size(20.dp)
-        )
-    }
+    // Intentionally empty: bottom sheet X close buttons are omitted across the app.
 }
 
 @Composable

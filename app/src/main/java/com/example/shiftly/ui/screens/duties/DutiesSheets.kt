@@ -163,25 +163,7 @@ fun DayTypePickerBottomSheet(
     val haptics = rememberShiftlyHaptics()
 
     ShiftlyModalBottomSheet(onDismiss = onDismiss) {
-        ShiftlySheetHeader(
-            title = "Day type",
-            trailingContent = {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = if (colors.isDark) PureWhite else colors.textPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        )
+        ShiftlySheetHeader(title = "Day type")
 
         Surface(
             shape = ShiftlyShapes.Card,
@@ -644,56 +626,37 @@ fun ScheduledTimePickerBottomSheet(
                 ShiftlySheetHeader(
                     title = "Scheduled time",
                     trailingContent = {
+                        val addInteraction = remember { MutableInteractionSource() }
                         Row(
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(CircleShape)
+                                .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
+                                .shiftlyPressEffect(addInteraction)
+                                .shiftlyPressClickable(role = Role.Button) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    showAddTimeSheet = true
+                                }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            val addInteraction = remember { MutableInteractionSource() }
-                            Row(
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.azureAccent.copy(alpha = 0.14f), CircleShape)
-                                    .shiftlyPressEffect(addInteraction)
-                                    .shiftlyPressClickable(role = Role.Button) {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        showAddTimeSheet = true
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Add,
-                                    contentDescription = null,
-                                    tint = if (colors.isDark) PureWhite else colors.textPrimary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "Add time",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.sp
-                                    ),
-                                    color = colors.azureAccent,
-                                    maxLines = 1
-                                )
-                            }
-                            IconButton(
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onDismiss()
-                                },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Close,
-                                    contentDescription = "Close",
-                                    tint = if (colors.isDark) PureWhite else colors.textPrimary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = PhosphorIcons.Add,
+                                contentDescription = null,
+                                tint = if (colors.isDark) PureWhite else colors.textPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Add time",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = colors.azureAccent,
+                                maxLines = 1
+                            )
                         }
                     }
                 )
@@ -880,25 +843,7 @@ fun ManualShiftBottomSheet(
         dragHandleAlpha = if (hasChildPickerOpen) 0f else 1f,
         verticalSpacing = 12.dp
     ) {
-        ShiftlySheetHeader(
-            title = title,
-            trailingContent = {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        )
+        ShiftlySheetHeader(title = title)
 
         QuickShiftFormContent(
             defaultDate = selectedDate,
@@ -973,25 +918,7 @@ fun ManualShiftSheetContent(
             .padding(top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ShiftlySheetHeader(
-            title = title,
-            trailingContent = {
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        )
+        ShiftlySheetHeader(title = title)
 
         QuickShiftFormContent(
             defaultDate = selectedDate,
@@ -1110,13 +1037,16 @@ fun ShiftDayPreviewBottomSheet(
                         )
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                     ) {
                         Column(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(horizontal = 48.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
@@ -1140,29 +1070,18 @@ fun ShiftDayPreviewBottomSheet(
                             )
                         }
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = { onDelete(shift) },
-                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Delete,
-                                    contentDescription = "Delete shift",
-                                    tint = colors.iconNeutral,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            IconButton(
-                                onClick = onDismiss,
-                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            ) {
-                                Icon(
-                                    imageVector = PhosphorIcons.Close,
-                                    contentDescription = "Close",
-                                    tint = colors.iconNeutral,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
+                        IconButton(
+                            onClick = { onDelete(shift) },
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        ) {
+                            Icon(
+                                imageVector = PhosphorIcons.Delete,
+                                contentDescription = "Delete shift",
+                                tint = colors.iconNeutral,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
 
@@ -1252,46 +1171,30 @@ fun ShiftDayPreviewBottomSheet(
                 } else {
                     val dayTotalEarned = shifts.sumOf { it.totalEarned }
                     val dayTotalMinutes = shifts.sumOf { it.durationMinutes.toLong() }
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = fullDateText,
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Bold
-                                ).tabular(),
-                                color = colors.textPrimary,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                            Text(
-                                text = "$weekdayText · ${shifts.size} shifts · ${formatDurationCompact(dayTotalMinutes)} · ${formatHomeCurrency(currencySymbol, dayTotalEarned)}",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium
-                                ).tabular(),
-                                color = colors.textSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        IconButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Close",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        Text(
+                            text = fullDateText,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Bold
+                            ).tabular(),
+                            color = colors.textPrimary,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = "$weekdayText · ${shifts.size} shifts · ${formatDurationCompact(dayTotalMinutes)} · ${formatHomeCurrency(currencySymbol, dayTotalEarned)}",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.Medium
+                            ).tabular(),
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
                     Column(
@@ -1460,50 +1363,31 @@ fun PaydayDepositComparisonBottomSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = "Deposit payday",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    Text(
-                        text = "${pendingDeposit.title} × ${pendingDeposit.dateRange}",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontSize = 12.5.sp
-                        ),
-                        color = colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                Text(
+                    text = "Deposit payday",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    ),
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Text(
+                    text = "${pendingDeposit.title} × ${pendingDeposit.dateRange}",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontSize = 12.5.sp
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             // Live Estimated vs. Actual comparison card

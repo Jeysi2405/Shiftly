@@ -917,10 +917,10 @@ fun AddExpenseSheetContent(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
             ) {
                 Text(
                     text = if (isEditing) "Edit expense" else "Add expense",
@@ -931,36 +931,22 @@ fun AddExpenseSheetContent(
                     ),
                     color = colors.textPrimary,
                     modifier = Modifier
-                        .weight(1f)
+                        .align(Alignment.Center)
                         .semantics { heading() }
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isEditing && onDelete != null) {
-                        IconButton(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onDelete()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Delete,
-                                contentDescription = "Delete expense",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+                if (isEditing && onDelete != null) {
                     IconButton(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onDismiss()
+                            onDelete()
                         },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .size(48.dp)
                     ) {
                         Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
+                            imageVector = PhosphorIcons.Delete,
+                            contentDescription = "Delete expense",
                             tint = colors.iconNeutral,
                             modifier = Modifier.size(20.dp)
                         )
@@ -1423,10 +1409,11 @@ fun CategoryPromptSheet(
                 }
 
                 // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Select category",
@@ -1437,24 +1424,8 @@ fun CategoryPromptSheet(
                             lineHeight = 26.sp
                         ),
                         color = colors.textPrimary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
+                        modifier = Modifier.semantics { heading() }
                     )
-                    IconButton(
-                        onClick = {
-                            haptics.lightTick()
-                            onDismiss()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = if (colors.isDark) PureWhite else colors.textPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
                 }
 
                 // Compact 2-column grid of flat borderless tiles

@@ -146,10 +146,11 @@ internal fun NewAccountChoiceSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "Add to wallets",
@@ -161,20 +162,6 @@ internal fun NewAccountChoiceSheet(
                     color = colors.textPrimary,
                     modifier = Modifier.semantics { heading() }
                 )
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
             }
 
             Column(
@@ -329,10 +316,11 @@ internal fun CashInHandSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "Cash on hand",
@@ -344,20 +332,6 @@ internal fun CashInHandSheet(
                     color = colors.textPrimary,
                     modifier = Modifier.semantics { heading() }
                 )
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
             }
 
             // Compact current balance strip
@@ -545,10 +519,10 @@ internal fun AddEditWalletSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
             ) {
                 Text(
                     text = when {
@@ -563,38 +537,24 @@ internal fun AddEditWalletSheet(
                     ),
                     color = colors.textPrimary,
                     modifier = Modifier
-                        .weight(1f)
+                        .align(Alignment.Center)
                         .semantics { heading() }
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (onDelete != null) {
-                        IconButton(
-                            onClick = {
-                                haptics.lightTick()
-                                onDelete()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.DeleteOutline,
-                                contentDescription = "Delete wallet",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(21.dp)
-                            )
-                        }
-                    }
+                if (onDelete != null) {
                     IconButton(
                         onClick = {
                             haptics.lightTick()
-                            onDismiss()
+                            onDelete()
                         },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .size(48.dp)
                     ) {
                         Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
+                            imageVector = PhosphorIcons.DeleteOutline,
+                            contentDescription = "Delete wallet",
                             tint = colors.iconNeutral,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
@@ -840,10 +800,11 @@ internal fun WalletTransferSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "Transfer",
@@ -855,20 +816,6 @@ internal fun WalletTransferSheet(
                     color = colors.textPrimary,
                     modifier = Modifier.semantics { heading() }
                 )
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
             }
 
             // Compact From <-> To bar with 1-tap swap

@@ -1,9 +1,13 @@
 package com.example.shiftly.ui.screens.payroll
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +20,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -768,12 +773,46 @@ fun PayrollTrackerScreen(
             isScrolled = isScrolled,
             onBack = onBack,
             trailing = {
-                ShiftlyTopBarActionPill(
-                    label = state.selectedYear.toString(),
-                    trailingIcon = PhosphorIcons.ArrowDown,
-                    isAccent = false,
-                    onClick = { showYearPicker = true }
-                )
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .clip(CircleShape)
+                        .shiftlyPressClickable(role = Role.Button) {
+                            showYearPicker = true
+                        }
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = state.selectedYear,
+                        transitionSpec = {
+                            androidx.compose.animation.fadeIn(
+                                androidx.compose.animation.core.tween(180)
+                            ) togetherWith androidx.compose.animation.fadeOut(
+                                androidx.compose.animation.core.tween(120)
+                            )
+                        },
+                        label = "payrollYearFade"
+                    ) { yr ->
+                        Text(
+                            text = yr.toString(),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            ).tabular(),
+                            color = colors.textPrimary,
+                            maxLines = 1
+                        )
+                    }
+                    Icon(
+                        imageVector = PhosphorIcons.ArrowDown,
+                        contentDescription = "Select year",
+                        tint = colors.iconNeutral,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             },
             modifier = Modifier.align(Alignment.TopCenter)
         )
@@ -886,58 +925,39 @@ private fun EditDeductionsBottomSheet(
         sheetState = sheetState,
         verticalSpacing = 12.dp
     ) {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = "Monthly deductions",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ),
-                    color = colors.textPrimary
-                )
-                Text(
-                    text = if (selectedMode == DeductionCalculationMode.AUTO_EARNINGS) {
-                        if (usingSample) {
-                            "Sample ${formatHomeCurrency(currencySymbol, liveTotal)}/mo at ${formatHomeCurrency(currencySymbol, 18_000.0)}/mo"
-                        } else {
-                            "Est. ${formatHomeCurrency(currencySymbol, liveTotal)}/mo"
-                        }
+            Text(
+                text = "Monthly deductions",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                ),
+                color = colors.textPrimary
+            )
+            Text(
+                text = if (selectedMode == DeductionCalculationMode.AUTO_EARNINGS) {
+                    if (usingSample) {
+                        "Sample ${formatHomeCurrency(currencySymbol, liveTotal)}/mo at ${formatHomeCurrency(currencySymbol, 18_000.0)}/mo"
                     } else {
-                        "Total ${formatHomeCurrency(currencySymbol, liveTotal)}/mo"
-                    },
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = GoogleSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
-                    ).tabular(),
-                    color = if (liveTotal > 0.004) colors.azureAccent else colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            IconButton(
-                onClick = {
-                    haptics.lightTick()
-                    onDismiss()
+                        "Est. ${formatHomeCurrency(currencySymbol, liveTotal)}/mo"
+                    }
+                } else {
+                    "Total ${formatHomeCurrency(currencySymbol, liveTotal)}/mo"
                 },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = PhosphorIcons.Close,
-                    contentDescription = "Close",
-                    tint = colors.iconNeutral,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp
+                ).tabular(),
+                color = if (liveTotal > 0.004) colors.azureAccent else colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
 
         ShiftlySlidingSegmentedControl(

@@ -1,11 +1,15 @@
 package com.example.shiftly.ui.screens.duties
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -1193,25 +1197,7 @@ fun EditHourlyRateBottomSheet(
                             .background(colors.dragHandle)
                     )
                 }
-                ShiftlySheetHeader(
-                    title = "Edit hourly rate",
-                    trailingContent = {
-                        IconButton(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onDismiss()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.Close,
-                                contentDescription = "Close",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                )
+                ShiftlySheetHeader(title = "Edit hourly rate")
 
                 ShiftlyFormTextField(
                     label = "Hourly rate",
@@ -1346,6 +1332,7 @@ fun ShiftCalendarCard(
     }
 
     var showMonthPicker by remember { mutableStateOf(false) }
+    val calendarReduceMotion = rememberReduceMotionEnabled()
     val monthYearLabel = remember(displayedMonth, locale) {
         displayedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
     }
@@ -1369,28 +1356,40 @@ fun ShiftCalendarCard(
                     modifier = Modifier
                         .defaultMinSize(minHeight = 36.dp)
                         .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
                         .shiftlyPressClickable(role = Role.Button) {
                             showMonthPicker = true
                         }
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Text(
-                        text = monthYearLabel,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ).tabular(),
-                        color = colors.textPrimary
-                    )
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = monthYearLabel,
+                        transitionSpec = {
+                            if (calendarReduceMotion) {
+                                androidx.compose.animation.fadeIn(tween(0)) togetherWith androidx.compose.animation.fadeOut(tween(0))
+                            } else {
+                                androidx.compose.animation.fadeIn(tween(180, easing = com.example.shiftly.ui.theme.ShiftlyMotion.FluidEasing)) togetherWith
+                                    androidx.compose.animation.fadeOut(tween(120, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedAccelerate))
+                            }
+                        },
+                        label = "shiftCalendarMonthLabelFade"
+                    ) { labelText ->
+                        Text(
+                            text = labelText,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            ).tabular(),
+                            color = colors.textPrimary
+                        )
+                    }
                     Icon(
                         imageVector = PhosphorIcons.ArrowDown,
                         contentDescription = "Choose month and year",
                         tint = colors.iconNeutral,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -1414,11 +1413,20 @@ fun ShiftCalendarCard(
                 }
             }
 
-            ShiftlyDirectionalSlideContent(
+            androidx.compose.animation.AnimatedContent(
                 targetState = displayedMonth,
+                transitionSpec = {
+                    if (calendarReduceMotion) {
+                        androidx.compose.animation.fadeIn(tween(0)) togetherWith androidx.compose.animation.fadeOut(tween(0))
+                    } else {
+                        androidx.compose.animation.fadeIn(tween(180, easing = com.example.shiftly.ui.theme.ShiftlyMotion.FluidEasing)) togetherWith
+                            androidx.compose.animation.fadeOut(tween(120, easing = com.example.shiftly.ui.theme.ShiftlyMotion.EmphasizedAccelerate))
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateContentSize(com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(rememberReduceMotionEnabled()))
+                    .animateContentSize(com.example.shiftly.ui.theme.ShiftlyMotion.sizeSpring(calendarReduceMotion)),
+                label = "shiftCalendarMonthFade"
             ) { month ->
                 val monthLayout = remember(month) {
                     val firstDayOfMonth = month.atDay(1)

@@ -126,8 +126,19 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.16.9",
+            versionName = "4.17.6",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Unified the month and year selector across the app to match Quick Add's month and year picker",
+                "Removed the background fill behind the year and month text on month and year selectors",
+                "Centered bottom sheet titles across all screens",
+                "Removed the X close button from all bottom sheets",
+                "Added smooth fade-in animation when switching months and years"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.16.9",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Replaced Light mode card and nav bar shadows with a crisp thin outline (Light mode only)",
                 "Added Cash flow label in the top right corner of the Home Cash Flow card",
@@ -139,7 +150,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.16.0",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Updated Light mode card shadows to a 50% hardness bottom-left directional shadow",
                 "Switched Activity expense icons to category icons with blue Shift, red Expense, and green Loan icon badges, and removed hint text",

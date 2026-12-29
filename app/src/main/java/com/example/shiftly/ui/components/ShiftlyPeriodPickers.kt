@@ -286,139 +286,85 @@ fun ShiftlyMonthYearPickerSheet(
     var pickedYear by remember(selectedMonth) { mutableIntStateOf(selectedMonth.year) }
 
     ShiftlyModalBottomSheet(onDismiss = onDismiss) {
+        ShiftlySheetHeader(
+            title = if (step == MonthYearStep.YEAR) "Select year" else "Select month & year"
+        )
+
+        // Uniform borderless Year & Month header matching Quick Add MM/YY selector (no background on year text)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = if (step == MonthYearStep.YEAR) "Select year" else "Select month & year",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            val selectedMonthLabel = remember(selectedMonth, pickedYear, locale) {
+                if (pickedYear == selectedMonth.year) {
+                    selectedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+                } else {
+                    pickedYear.toString()
+                }
+            }
+            val headerText = when (step) {
+                MonthYearStep.YEAR -> "Select year"
+                MonthYearStep.MONTH -> selectedMonthLabel
+            }
+
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() }
-            )
-            IconButton(
-                onClick = {
-                    haptics.lightTick()
-                    onDismiss()
-                },
-                modifier = Modifier.size(48.dp)
+                    .defaultMinSize(minHeight = 44.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .shiftlyPressClickable(role = Role.Button) {
+                        haptics.lightTick()
+                        step = if (step == MonthYearStep.YEAR) MonthYearStep.MONTH else MonthYearStep.YEAR
+                    }
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                AnimatedContent(
+                    targetState = headerText,
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        } else {
+                            fadeIn(tween(180, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                                fadeOut(tween(120, easing = ShiftlyMotion.EmphasizedAccelerate))
+                        }
+                    },
+                    label = "monthYearHeaderTextFade"
+                ) { textValue ->
+                    Text(
+                        text = textValue,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp
+                        ).tabular(),
+                        color = colors.textPrimary
+                    )
+                }
                 Icon(
-                    imageVector = PhosphorIcons.Close,
-                    contentDescription = "Close",
+                    imageVector = PhosphorIcons.ArrowDown,
+                    contentDescription = "Switch year view",
                     tint = colors.iconNeutral,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
-        }
-
-        // Uniform quick actions row: Year stepper/toggle + This month (+ optional All time)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .shiftlyPressClickable(enabled = pickedYear > minYear, role = Role.Button) {
-                            haptics.lightTick()
-                            pickedYear = (pickedYear - 1).coerceAtLeast(minYear)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.ChevronLeft,
-                        contentDescription = "Previous year",
-                        tint = if (pickedYear > minYear) colors.textPrimary else colors.disabledContent,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier
-                        .heightIn(min = 38.dp)
-                        .clip(CircleShape)
-                        .background(
-                            color = if (step == MonthYearStep.YEAR) colors.navActivePillFill else colors.inputSurface,
-                            shape = CircleShape
-                        )
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            step = if (step == MonthYearStep.YEAR) MonthYearStep.MONTH else MonthYearStep.YEAR
-                        }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = pickedYear.toString(),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
-                        ).tabular(),
-                        color = if (step == MonthYearStep.YEAR) colors.azureAccent else colors.textPrimary
-                    )
-                    Icon(
-                        imageVector = PhosphorIcons.ArrowDown,
-                        contentDescription = "Switch year view",
-                        tint = if (step == MonthYearStep.YEAR) colors.azureAccent else colors.textMuted,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(colors.inputSurface, CircleShape)
-                        .shiftlyPressClickable(enabled = pickedYear < maxYear, role = Role.Button) {
-                            haptics.lightTick()
-                            pickedYear = (pickedYear + 1).coerceAtMost(maxYear)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.ChevronRight,
-                        contentDescription = "Next year",
-                        tint = if (pickedYear < maxYear) colors.textPrimary else colors.disabledContent,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 if (onClearFilter != null) {
                     Box(
                         modifier = Modifier
                             .heightIn(min = 36.dp)
                             .clip(CircleShape)
-                            .background(colors.inputSurface, CircleShape)
                             .shiftlyPressClickable(role = Role.Button) {
                                 haptics.lightTick()
                                 onClearFilter()
                                 onDismiss()
                             }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -426,50 +372,63 @@ fun ShiftlyMonthYearPickerSheet(
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = GoogleSansFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp
+                                fontSize = 13.sp
                             ),
-                            color = colors.textSecondary
+                            color = colors.azureAccent
                         )
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .heightIn(min = 36.dp)
-                        .clip(CircleShape)
-                        .background(colors.navActivePillFill, CircleShape)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            onSelectMonthYear(todayYm.year, todayYm.monthValue)
-                            onDismiss()
-                        }
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "This month",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.azureAccent
-                    )
+                if (step == MonthYearStep.MONTH) {
+                    IconButton(
+                        onClick = {
+                            if (pickedYear > minYear) {
+                                haptics.lightTick()
+                                pickedYear = (pickedYear - 1).coerceAtLeast(minYear)
+                            }
+                        },
+                        enabled = pickedYear > minYear,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.ChevronLeft,
+                            contentDescription = "Previous year",
+                            tint = if (pickedYear > minYear) colors.iconNeutral else colors.disabledContent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            if (pickedYear < maxYear) {
+                                haptics.lightTick()
+                                pickedYear = (pickedYear + 1).coerceAtMost(maxYear)
+                            }
+                        },
+                        enabled = pickedYear < maxYear,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = PhosphorIcons.ChevronRight,
+                            contentDescription = "Next year",
+                            tint = if (pickedYear < maxYear) colors.iconNeutral else colors.disabledContent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
 
         AnimatedContent(
-            targetState = step,
+            targetState = step to pickedYear,
             transitionSpec = {
                 if (reduceMotion) {
                     fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                 } else {
-                    fadeIn(tween(145, easing = ShiftlyMotion.FluidEasing)) togetherWith
-                        fadeOut(tween(100, easing = ShiftlyMotion.EmphasizedAccelerate))
+                    fadeIn(tween(180, easing = ShiftlyMotion.FluidEasing)) togetherWith
+                        fadeOut(tween(120, easing = ShiftlyMotion.EmphasizedAccelerate))
                 }
             },
             label = "monthYearStepFade"
-        ) { activeStep ->
+        ) { (activeStep, activeYear) ->
             when (activeStep) {
                 MonthYearStep.YEAR -> {
                     Column(
@@ -477,31 +436,28 @@ fun ShiftlyMonthYearPickerSheet(
                             .fillMaxWidth()
                             .heightIn(max = 264.dp)
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         yearOptions.chunked(3).forEach { rowYears ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 rowYears.forEach { yr ->
-                                    val isSelectedYear = yr == pickedYear
+                                    val isSelectedYear = yr == activeYear
                                     val isCurrentYear = yr == todayYm.year
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
                                             .heightIn(min = 48.dp)
                                             .clip(ControlBoxShape)
-                                            .then(
-                                                if (isSelectedYear) {
-                                                    Modifier.background(brush = colors.accentBrush(), shape = ControlBoxShape)
-                                                } else {
-                                                    Modifier
-                                                        .background(
-                                                            if (isCurrentYear) colors.navActivePillFill else colors.inputSurface,
-                                                            ControlBoxShape
-                                                        )
-                                                }
+                                            .background(
+                                                color = when {
+                                                    isSelectedYear -> colors.azurePrimary
+                                                    isCurrentYear -> colors.navActivePillFill
+                                                    else -> colors.inputSurface
+                                                },
+                                                shape = ControlBoxShape
                                             )
                                             .shiftlyPressClickable(role = Role.RadioButton) {
                                                 haptics.lightTick()
@@ -537,16 +493,16 @@ fun ShiftlyMonthYearPickerSheet(
                 MonthYearStep.MONTH -> {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         months.chunked(3).forEach { rowMonths ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 rowMonths.forEach { monthNum ->
-                                    val isSelected = pickedYear == selectedMonth.year && monthNum == selectedMonth.monthValue
-                                    val isCurrentMonth = pickedYear == todayYm.year && monthNum == todayYm.monthValue
+                                    val isSelected = activeYear == selectedMonth.year && monthNum == selectedMonth.monthValue
+                                    val isCurrentMonth = activeYear == todayYm.year && monthNum == todayYm.monthValue
                                     val label = remember(monthNum, locale) {
                                         Month.of(monthNum).getDisplayName(TimeTextStyle.SHORT, locale)
                                     }
@@ -555,20 +511,17 @@ fun ShiftlyMonthYearPickerSheet(
                                             .weight(1f)
                                             .heightIn(min = 48.dp)
                                             .clip(ControlBoxShape)
-                                            .then(
-                                                if (isSelected) {
-                                                    Modifier.background(brush = colors.accentBrush(), shape = ControlBoxShape)
-                                                } else {
-                                                    Modifier
-                                                        .background(
-                                                            if (isCurrentMonth) colors.navActivePillFill else colors.inputSurface,
-                                                            ControlBoxShape
-                                                        )
-                                                }
+                                            .background(
+                                                color = when {
+                                                    isSelected -> colors.azurePrimary
+                                                    isCurrentMonth -> colors.navActivePillFill
+                                                    else -> colors.inputSurface
+                                                },
+                                                shape = ControlBoxShape
                                             )
                                             .shiftlyPressClickable(role = Role.RadioButton) {
                                                 haptics.lightTick()
-                                                onSelectMonthYear(pickedYear, monthNum)
+                                                onSelectMonthYear(activeYear, monthNum)
                                                 onDismiss()
                                             }
                                             .semantics(mergeDescendants = true) {
@@ -620,66 +573,7 @@ fun ShiftlyYearPickerSheet(
     }
 
     ShiftlyModalBottomSheet(onDismiss = onDismiss) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Select year",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = GoogleSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
-                ),
-                color = colors.textPrimary,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() }
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .heightIn(min = 34.dp)
-                        .clip(CircleShape)
-                        .background(colors.navActivePillFill, CircleShape)
-                        .shiftlyPressClickable(role = Role.Button) {
-                            haptics.lightTick()
-                            onSelectYear(currentYear)
-                            onDismiss()
-                        }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "This year",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp
-                        ),
-                        color = colors.azureAccent
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
+        ShiftlySheetHeader(title = "Select year")
 
         Column(
             modifier = Modifier
@@ -796,38 +690,9 @@ fun ShiftlyMonthPickerSheet(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (selectedYear != null) "Select month & year" else "Month",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
-                    )
-                    IconButton(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onDismiss()
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = colors.iconNeutral,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+                ShiftlySheetHeader(
+                    title = if (selectedYear != null) "Select month & year" else "Month"
+                )
 
                 if (selectedYear != null && availableYears.isNotEmpty() && onSelectYear != null) {
                     Row(

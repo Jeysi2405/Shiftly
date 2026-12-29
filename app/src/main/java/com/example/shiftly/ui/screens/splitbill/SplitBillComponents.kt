@@ -310,12 +310,11 @@ fun NewSplitBillSheetContent(
             .navigationBarsPadding()
             .imePadding()
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "Add split bill",
@@ -326,20 +325,6 @@ fun NewSplitBillSheetContent(
                 ),
                 color = colors.textPrimary
             )
-            IconButton(
-                onClick = {
-                    haptics.lightTick()
-                    onDismiss()
-                },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = PhosphorIcons.Close,
-                    contentDescription = "Close",
-                    tint = colors.iconNeutral,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
         }
 
         Column(

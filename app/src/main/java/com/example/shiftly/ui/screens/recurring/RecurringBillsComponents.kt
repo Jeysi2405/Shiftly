@@ -413,12 +413,11 @@ fun AddEditRecurringBillSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Header
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 20.dp, vertical = 4.dp)
+                    .heightIn(min = 48.dp)
             ) {
                 Text(
                     text = if (editingBill == null) "Add bill" else "Edit bill",
@@ -428,36 +427,23 @@ fun AddEditRecurringBillSheet(
                         fontSize = 20.sp
                     ),
                     color = colors.textPrimary,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.align(Alignment.Center)
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (editingBill != null && onDelete != null) {
-                        IconButton(
-                            onClick = {
-                                haptics.lightTick()
-                                onDelete()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = PhosphorIcons.DeleteOutline,
-                                contentDescription = "Delete bill",
-                                tint = colors.iconNeutral,
-                                modifier = Modifier.size(21.dp)
-                            )
-                        }
-                    }
+                if (editingBill != null && onDelete != null) {
                     IconButton(
                         onClick = {
                             haptics.lightTick()
-                            onDismiss()
+                            onDelete()
                         },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .size(48.dp)
                     ) {
                         Icon(
-                            imageVector = PhosphorIcons.Close,
-                            contentDescription = "Close",
-                            tint = colors.iconNeutral
+                            imageVector = PhosphorIcons.DeleteOutline,
+                            contentDescription = "Delete bill",
+                            tint = colors.iconNeutral,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }

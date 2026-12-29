@@ -943,42 +943,28 @@ private fun LoanPayoffSimulatorSheet(
     ShiftlyToolSheetContainer(
         title = "Payoff simulator",
         onDismiss = onDismiss,
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (hasSimulation) {
-                    Text(
-                        text = "Reset",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GoogleSansFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = colors.azureAccent,
-                        modifier = Modifier
-                            .clip(ShiftlyShapes.Chip)
-                            .clickable(role = Role.Button) {
-                                haptics.lightTick()
-                                extraMonthlyText = ""
-                                lumpSumText = ""
-                            }
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        haptics.lightTick()
-                        onDismiss()
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = PhosphorIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.iconNeutral,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+        trailingContent = if (hasSimulation) {
+            {
+                Text(
+                    text = "Reset",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ),
+                    color = colors.azureAccent,
+                    modifier = Modifier
+                        .clip(ShiftlyShapes.Chip)
+                        .clickable(role = Role.Button) {
+                            haptics.lightTick()
+                            extraMonthlyText = ""
+                            lumpSumText = ""
+                        }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                )
             }
+        } else {
+            null
         }
     ) {
         // Live outcome hero card right at the top
