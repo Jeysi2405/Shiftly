@@ -466,60 +466,68 @@ internal fun QuickShiftFormContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Shift hours section (saved presets + Custom hours + Edit presets)
+        // 1. Shift hours buttons filling the full bottom sheet width
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            QuickAddSectionLabel(
-                text = "Shift hours",
-                trailingAction = if (availablePresets.isEmpty()) "+ Save preset" else "Edit presets",
-                onTrailingClick = { showPresetTimePicker = true }
-            )
+            if (availablePresets.isNotEmpty()) {
+                availablePresets.chunked(2).forEach { rowPresets ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        rowPresets.forEach { preset ->
+                            val isSelected = displayedMatchedPreset?.id == preset.id
+                            QuickAddSelectChip(
+                                label = preset.label,
+                                leadingIcon = PhosphorIcons.AccessTime,
+                                selected = isSelected,
+                                onClick = {
+                                    startHour = preset.startHour24
+                                    startMinute = preset.startMinute
+                                    endHour = preset.endHour24
+                                    endMinute = preset.endMinute
+                                    hasChosenTime = true
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                availablePresets.forEach { preset ->
-                    val isSelected = displayedMatchedPreset?.id == preset.id
-                    QuickAddSelectChip(
-                        label = preset.label,
-                        leadingIcon = PhosphorIcons.AccessTime,
-                        selected = isSelected,
-                        onClick = {
-                            startHour = preset.startHour24
-                            startMinute = preset.startMinute
-                            endHour = preset.endHour24
-                            endMinute = preset.endMinute
-                            hasChosenTime = true
-                        }
-                    )
-                }
-
                 QuickAddSelectChip(
                     label = if (hasCustomTime) compactTimeRange else "Custom hours",
                     leadingIcon = PhosphorIcons.AccessTime,
                     selected = hasCustomTime,
-                    onClick = { showManualTimeSheet = true }
+                    onClick = { showManualTimeSheet = true },
+                    modifier = Modifier.weight(1f)
+                )
+                QuickAddSelectChip(
+                    label = if (availablePresets.isEmpty()) "Save preset" else "Edit presets",
+                    leadingIcon = if (availablePresets.isEmpty()) PhosphorIcons.Add else PhosphorIcons.Edit,
+                    selected = false,
+                    onClick = { showPresetTimePicker = true },
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
 
-        // 2. Clearly labeled Shift date quick chips
+        // 2. Shift date quick buttons filling the full bottom sheet width
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            QuickAddSectionLabel(text = "Shift date")
             val isCustomDate = selectedDate != today && selectedDate != yesterday
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -529,7 +537,8 @@ internal fun QuickShiftFormContent(
                     onClick = {
                         userOverrodeDayType = false
                         selectedDate = today
-                    }
+                    },
+                    modifier = Modifier.weight(1f)
                 )
                 QuickAddSelectChip(
                     label = "Yesterday",
@@ -537,13 +546,15 @@ internal fun QuickShiftFormContent(
                     onClick = {
                         userOverrodeDayType = false
                         selectedDate = yesterday
-                    }
+                    },
+                    modifier = Modifier.weight(1f)
                 )
                 QuickAddSelectChip(
-                    label = if (isCustomDate) selectedDate.format(shortDateFormatter) else "Choose date",
+                    label = if (isCustomDate) selectedDate.format(shortDateFormatter) else "Date",
                     leadingIcon = PhosphorIcons.CalendarToday,
                     selected = isCustomDate,
-                    onClick = { showDatePicker = true }
+                    onClick = { showDatePicker = true },
+                    modifier = Modifier.weight(1f)
                 )
             }
             if (detectedHoliday != null) {
@@ -589,7 +600,6 @@ internal fun QuickShiftFormContent(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            QuickAddSectionLabel(text = "Details")
             QuickAddGroupedCard {
                 QuickAddDetailRow(
                     icon = PhosphorIcons.CalendarMonth,
@@ -1054,7 +1064,6 @@ internal fun QuickAddWalletPickerSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(ShiftlyShapes.Card)
-                        .shiftlyCardDepthOutline(ShiftlyShapes.Card, ShiftlyOutlineVariant.INPUT)
                 ) {
                     Column(
                         modifier = Modifier

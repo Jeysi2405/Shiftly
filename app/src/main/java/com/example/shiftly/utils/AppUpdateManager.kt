@@ -126,8 +126,18 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.12.2",
+            versionName = "4.12.3",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Changed the Home Pay card calendar day indicator to a circle",
+                "Removed section labels across Quick Add",
+                "Expanded Quick Shift buttons to fill the full width of the bottom sheet",
+                "Removed outlines from all cards in Quick Add"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.12.2",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Improved scrolling smoothness by moving frosted glass top-bar animations into the GPU draw phase and caching blur effects",
                 "Eliminated redundant scroll-frame recompositions on Home and Tools cards and removed unused timeline recomputation in Home state updates",
@@ -137,7 +147,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.12.1",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Combined Repeat and Log Shift into one shadowed frosted floating bottom bar on the Work Shift screen",
                 "Added soft light-mode shadows around cards and sections across the app",

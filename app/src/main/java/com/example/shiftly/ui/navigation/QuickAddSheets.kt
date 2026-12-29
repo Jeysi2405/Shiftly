@@ -843,8 +843,7 @@ internal fun QuickAddGroupedCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(QuickAddCardShape)
-            .background(colors.inputSurface, QuickAddCardShape)
-            .shiftlyCardDepthOutline(QuickAddCardShape, ShiftlyOutlineVariant.INPUT),
+            .background(colors.inputSurface, QuickAddCardShape),
         content = content
     )
 }
@@ -1062,7 +1061,6 @@ internal fun QuickAddHeroAmountCard(
             .fillMaxWidth()
             .clip(QuickAddCardShape)
             .background(colors.inputSurface, QuickAddCardShape)
-            .shiftlyCardDepthOutline(QuickAddCardShape, ShiftlyOutlineVariant.CARD)
     ) {
         Column(
             modifier = Modifier
@@ -1488,21 +1486,11 @@ internal fun QuickExpenseFormContent(
             }
         )
 
-        // 2. Clearly labeled Category picker
+        // 2. Category picker
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            QuickAddSectionLabel(
-                text = "Category",
-                trailingAction = if (onAddCustomCategory != null) {
-                    if (showNewCategoryInput) "Cancel" else "+ New category"
-                } else null,
-                onTrailingClick = if (onAddCustomCategory != null) {
-                    { showNewCategoryInput = !showNewCategoryInput }
-                } else null
-            )
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1516,6 +1504,14 @@ internal fun QuickExpenseFormContent(
                         leadingIcon = categoryMaterialIcon(category),
                         selected = selectedCategory.equals(category, ignoreCase = true),
                         onClick = { selectedCategory = category }
+                    )
+                }
+                if (onAddCustomCategory != null) {
+                    QuickAddSelectChip(
+                        label = if (showNewCategoryInput) "Cancel" else "New",
+                        leadingIcon = if (showNewCategoryInput) PhosphorIcons.Close else PhosphorIcons.Add,
+                        selected = showNewCategoryInput,
+                        onClick = { showNewCategoryInput = !showNewCategoryInput }
                     )
                 }
             }
@@ -1576,12 +1572,11 @@ internal fun QuickExpenseFormContent(
             }
         }
 
-        // 3. Clearly labeled Details card (Pay from, Date, Time, Receipt photo)
+        // 3. Details card (Pay from, Date, Time, Receipt photo)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            QuickAddSectionLabel(text = "Details")
             QuickAddGroupedCard {
                 QuickAddDetailRow(
                     icon = PhosphorIcons.AccountBalanceWallet,
@@ -1863,7 +1858,6 @@ private fun QuickLoanFormContent(
                     .fillMaxWidth()
                     .clip(QuickAddCardShape)
                     .background(colors.inputSurface, QuickAddCardShape)
-                    .shiftlyCardDepthOutline(QuickAddCardShape, ShiftlyOutlineVariant.CARD)
                     .padding(horizontal = 20.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1939,24 +1933,21 @@ private fun QuickLoanFormContent(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1. Clearly labeled Loan picker when multiple active loans exist
+            // 1. Loan picker when multiple active loans exist
             if (activeLoans.size > 1) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QuickAddSectionLabel(text = "Select loan")
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        activeLoans.forEach { loanItem ->
-                            QuickAddSelectChip(
-                                label = loanItem.name,
-                                selected = loanItem.id == selectedLoan?.id,
-                                onClick = { selectedLoanId = loanItem.id }
-                            )
-                        }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    activeLoans.forEach { loanItem ->
+                        QuickAddSelectChip(
+                            label = loanItem.name,
+                            selected = loanItem.id == selectedLoan?.id,
+                            onClick = { selectedLoanId = loanItem.id }
+                        )
                     }
                 }
             }
@@ -1983,40 +1974,35 @@ private fun QuickLoanFormContent(
                     isError = isOverRemaining
                 )
 
-                // 3. Clearly labeled Quick Amount presets
+                // 3. Quick Amount presets
                 val hasFullOption = loanItem.remainingBalance > loanItem.suggestedPayment + 0.01
                 if (hasFullOption) {
                     val monthlyFormatted = ShiftlyFormatters.formatEditableDecimal(loanItem.suggestedPayment)
                     val fullFormatted = ShiftlyFormatters.formatEditableDecimal(loanItem.remainingBalance)
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuickAddSectionLabel(text = "Quick amount")
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            QuickAddSelectChip(
-                                label = "Monthly pay",
-                                subtitle = formatHomeCurrency(currencySymbol, loanItem.suggestedPayment),
-                                selected = amountText == monthlyFormatted,
-                                onClick = { amountText = monthlyFormatted },
-                                modifier = Modifier.weight(1f)
-                            )
-                            QuickAddSelectChip(
-                                label = "Pay in full",
-                                subtitle = formatHomeCurrency(currencySymbol, loanItem.remainingBalance),
-                                selected = amountText == fullFormatted,
-                                onClick = { amountText = fullFormatted },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        QuickAddSelectChip(
+                            label = "Monthly pay",
+                            subtitle = formatHomeCurrency(currencySymbol, loanItem.suggestedPayment),
+                            selected = amountText == monthlyFormatted,
+                            onClick = { amountText = monthlyFormatted },
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickAddSelectChip(
+                            label = "Pay in full",
+                            subtitle = formatHomeCurrency(currencySymbol, loanItem.remainingBalance),
+                            selected = amountText == fullFormatted,
+                            onClick = { amountText = fullFormatted },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
 
-            // 4. Clearly labeled Payment details card
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickAddSectionLabel(text = "Payment details")
-                QuickAddGroupedCard {
+            // 4. Payment details card
+            QuickAddGroupedCard {
                     QuickAddDetailRow(
                         icon = PhosphorIcons.AccountBalanceWallet,
                         label = "Pay from",
@@ -2034,7 +2020,6 @@ private fun QuickLoanFormContent(
                         onClick = { showDatePicker = true }
                     )
                 }
-            }
 
             ShiftlyBlueSaveButton(
                 text = payLabel,

@@ -1001,39 +1001,45 @@ private fun HomeMiniShiftCalendar(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(24.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .then(
-                                        when {
-                                            isLogged -> Modifier.background(colors.azurePrimary, RoundedCornerShape(8.dp))
-                                            isToday -> Modifier
-                                                .background(colors.inputSurface, RoundedCornerShape(8.dp))
-                                                .border(1.dp, colors.azureAccent, RoundedCornerShape(8.dp))
-                                            else -> Modifier
-                                        }
-                                    ),
+                                    .height(26.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = dayNum.toString(),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = if (isLogged || isToday) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 11.sp
-                                    ).tabular(),
-                                    color = when {
-                                        isLogged -> colors.onAccent
-                                        isToday -> colors.azureAccent
-                                        else -> colors.textSecondary
-                                    },
-                                    maxLines = 1
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(CircleShape)
+                                        .then(
+                                            when {
+                                                isLogged -> Modifier.background(colors.azurePrimary, CircleShape)
+                                                isToday -> Modifier
+                                                    .background(colors.inputSurface, CircleShape)
+                                                    .border(1.dp, colors.azureAccent, CircleShape)
+                                                else -> Modifier
+                                            }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = dayNum.toString(),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = GoogleSansFontFamily,
+                                            fontWeight = if (isLogged || isToday) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 11.sp
+                                        ).tabular(),
+                                        color = when {
+                                            isLogged -> colors.onAccent
+                                            isToday -> colors.azureAccent
+                                            else -> colors.textSecondary
+                                        },
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         } else {
                             Spacer(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(24.dp)
+                                    .height(26.dp)
                             )
                         }
                     }
