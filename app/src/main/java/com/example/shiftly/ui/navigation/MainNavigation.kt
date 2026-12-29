@@ -1292,16 +1292,8 @@ fun FloatingPillBottomBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(14.dp)
-                    .background(
-                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color(0xFF1A2233).copy(alpha = 0.06f),
-                                Color(0xFF1A2233).copy(alpha = 0.14f)
-                            )
-                        )
-                    )
+                    .height(1.dp)
+                    .background(colors.cardOutline)
             )
         }
         ShiftlyFrostedGlassSurface(

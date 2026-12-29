@@ -302,32 +302,18 @@ fun SettingsCutoffScheduleSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = schedule.label,
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = 15.sp
-                                ).tabular(),
-                                color = titleColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = subtitleText,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = subtitleColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Text(
+                            text = schedule.label,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = GoogleSansFontFamily,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 15.sp
+                            ).tabular(),
+                            color = titleColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
                         if (isSelected) {
                             Icon(
                                 imageVector = PhosphorIcons.Check,
@@ -368,28 +354,16 @@ fun SettingsCutoffScheduleSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = "1st cutoff ends on",
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 14.sp
-                                    ),
-                                    color = colors.textPrimary
-                                )
-                                Text(
-                                    text = "Day 1 to 27 of each month",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 12.sp
-                                    ),
-                                    color = colors.textMuted
-                                )
-                            }
+                            Text(
+                                text = "1st cutoff ends on",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 14.sp
+                                ),
+                                color = colors.textPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -439,32 +413,16 @@ fun SettingsCutoffScheduleSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = "2nd cutoff ends on",
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 14.sp
-                                    ),
-                                    color = colors.textPrimary
-                                )
-                                Text(
-                                    text = if (secondDay >= CutoffCalculator.END_OF_MONTH_DAY) {
-                                        "Adapts to 28, 29, 30, or 31"
-                                    } else {
-                                        "Rolls into next month"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = GoogleSansFontFamily,
-                                        fontSize = 12.sp
-                                    ),
-                                    color = colors.textMuted
-                                )
-                            }
+                            Text(
+                                text = "2nd cutoff ends on",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = GoogleSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 14.sp
+                                ),
+                                color = colors.textPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -682,19 +640,6 @@ fun SettingsShiftReminderTimeSheet(
                 }
             }
         }
-
-        Text(
-            text = if (notificationsEnabled) {
-                "Sends a reminder once per day if you have not logged a shift yet."
-            } else {
-                "Turn on Notifications in Settings to receive daily shift reminders."
-            },
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = GoogleSansFontFamily,
-                fontSize = 12.sp
-            ),
-            color = colors.textMuted
-        )
 
         ShiftlyBlueSaveButton(
             text = "Save reminder time",

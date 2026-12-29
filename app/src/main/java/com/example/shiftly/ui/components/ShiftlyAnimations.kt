@@ -265,7 +265,8 @@ fun ShiftlyCollapsibleSectionHeader(
     expanded: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
-    countLabel: String? = null
+    countLabel: String? = null,
+    countAtEnd: Boolean = false
 ) {
     val colors = ShiftlyColors.current
     val haptics = rememberShiftlyHaptics()
@@ -311,7 +312,7 @@ fun ShiftlyCollapsibleSectionHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (!countLabel.isNullOrBlank()) {
+            if (!countAtEnd && !countLabel.isNullOrBlank()) {
                 Text(
                     text = countLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
@@ -324,13 +325,31 @@ fun ShiftlyCollapsibleSectionHeader(
                 )
             }
         }
-        Icon(
-            imageVector = com.example.shiftly.ui.components.icons.PhosphorIcons.ArrowDown,
-            contentDescription = if (expanded) "Collapse $title" else "Expand $title",
-            tint = colors.iconNeutral,
-            modifier = Modifier
-                .size(16.dp)
-                .graphicsLayer { rotationZ = chevronRotationState.value }
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (countAtEnd && !countLabel.isNullOrBlank()) {
+                Text(
+                    text = countLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = GoogleSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+            }
+            Icon(
+                imageVector = com.example.shiftly.ui.components.icons.PhosphorIcons.ArrowDown,
+                contentDescription = if (expanded) "Collapse $title" else "Expand $title",
+                tint = colors.iconNeutral,
+                modifier = Modifier
+                    .size(16.dp)
+                    .graphicsLayer { rotationZ = chevronRotationState.value }
+            )
+        }
     }
 }

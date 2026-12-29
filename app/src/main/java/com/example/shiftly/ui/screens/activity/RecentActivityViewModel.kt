@@ -21,6 +21,7 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -114,7 +115,7 @@ sealed class RecentActivityItem {
 
 @Immutable
 data class RecentActivityGroup(
-    val dateKey: LocalDate,
+    val monthKey: YearMonth,
     val headerLabel: String,
     val items: List<RecentActivityItem>
 )
@@ -288,17 +289,25 @@ class RecentActivityViewModel(
             .distinct()
             .sortedDescending()
 
-        val groups = filtered
-            .groupBy { LocalDate.ofEpochDay(it.sortEpochDay) }
+        val locale = Locale.getDefault()
+        val monthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+        val groupedEntries = filtered
+            .groupBy { it.monthGroupKey }
             .entries
             .sortedByDescending { it.key }
-            .map { (dateKey, dayItems) ->
-                RecentActivityGroup(
-                    dateKey = dateKey,
-                    headerLabel = dayItems.first().monthGroupLabel,
-                    items = dayItems
-                )
+        val hasMultipleYears = groupedEntries.map { it.key.year }.distinct().size > 1
+        val groups = groupedEntries.map { (monthKey, monthItems) ->
+            val header = if (hasMultipleYears) {
+                monthKey.format(monthYearFormatter)
+            } else {
+                monthKey.month.getDisplayName(TextStyle.FULL, locale)
             }
+            RecentActivityGroup(
+                monthKey = monthKey,
+                headerLabel = header,
+                items = monthItems
+            )
+        }
 
         val loggedDays = items
             .asSequence()

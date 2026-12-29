@@ -900,16 +900,6 @@ private fun SettingsScreenContent(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "Version $installedVersion",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = GoogleSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp
-                                ).tabular(),
-                                color = colors.textMuted.copy(alpha = 0.72f),
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
                                 text = "© 2026 All rights reserved",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = GoogleSansFontFamily,

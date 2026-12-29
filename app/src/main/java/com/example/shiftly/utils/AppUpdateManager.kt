@@ -126,8 +126,20 @@ object AppUpdateManager {
 
     val LOCAL_FALLBACK_RELEASE_LOG: List<ReleaseLogEntry> = listOf(
         ReleaseLogEntry(
-            versionName = "4.16.0",
+            versionName = "4.16.9",
             publishedDate = "Current Release",
+            changes = listOf(
+                "Replaced Light mode card and nav bar shadows with a crisp thin outline (Light mode only)",
+                "Added Cash flow label in the top right corner of the Home Cash Flow card",
+                "Removed the version line from the Settings footer and moved the app version beside App updates",
+                "Removed hint text from the Shift reminder time and Cutoff schedule sheets",
+                "Grouped Activity into collapsible monthly sections showing the month (plus year only when multiple years exist) and log count number on the right",
+                "Displayed each transaction date beside its amount in Activity rows"
+            )
+        ),
+        ReleaseLogEntry(
+            versionName = "4.16.0",
+            publishedDate = "Previous Release",
             changes = listOf(
                 "Updated Light mode card shadows to a 50% hardness bottom-left directional shadow",
                 "Switched Activity expense icons to category icons with blue Shift, red Expense, and green Loan icon badges, and removed hint text",
@@ -140,7 +152,7 @@ object AppUpdateManager {
         ),
         ReleaseLogEntry(
             versionName = "4.14.2",
-            publishedDate = "Previous Release",
+            publishedDate = "",
             changes = listOf(
                 "Removed the summary card above the search bar on the Expenses screen",
                 "Replaced Tools floating bottom bars with circular icon-only FAB buttons (with Repeat stacked above Log Shift on Work Shift) that show labels when held",

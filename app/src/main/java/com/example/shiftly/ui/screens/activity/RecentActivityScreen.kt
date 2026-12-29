@@ -474,78 +474,54 @@ fun RecentActivityScreenContent(
                     }
                 }
             } else {
-                item(key = "activity_transactions_collapsible", contentType = "activity_collapsible") {
-                    var isAllExpanded by androidx.compose.runtime.saveable.rememberSaveable {
+                items(
+                    items = state.groups,
+                    key = { group -> "month_${group.monthKey}" },
+                    contentType = { "activity_month_group" }
+                ) { group ->
+                    val reduceMotionAct = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
+                    var isMonthExpanded by androidx.compose.runtime.saveable.rememberSaveable(group.monthKey.toString()) {
                         mutableStateOf(true)
                     }
-                    val totalShown = remember(state.groups) { state.groups.sumOf { it.items.size } }
-                    val reduceMotionAct = com.example.shiftly.ui.theme.rememberReduceMotionEnabled()
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                            title = "Transactions",
-                            countLabel = if (totalShown == 1) "1 item" else "$totalShown items",
-                            expanded = isAllExpanded,
-                            onToggle = { isAllExpanded = !isAllExpanded },
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                            title = group.headerLabel,
+                            countLabel = "${group.items.size}",
+                            countAtEnd = true,
+                            expanded = isMonthExpanded,
+                            onToggle = { isMonthExpanded = !isMonthExpanded }
                         )
+
                         androidx.compose.animation.AnimatedVisibility(
-                            visible = isAllExpanded,
+                            visible = isMonthExpanded,
                             enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionAct),
                             exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionAct)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .shiftlyCard(ShiftlyShapes.Card, withOutline = false)
                             ) {
-                                state.groups.forEach { group ->
-                                    var isDayExpanded by androidx.compose.runtime.saveable.rememberSaveable(group.dateKey.toString()) {
-                                        mutableStateOf(true)
-                                    }
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        com.example.shiftly.ui.components.ShiftlyCollapsibleSectionHeader(
-                                            title = group.headerLabel,
-                                            countLabel = "${group.items.size}",
-                                            expanded = isDayExpanded,
-                                            onToggle = { isDayExpanded = !isDayExpanded }
+                                group.items.forEachIndexed { idx, item ->
+                                    RecentActivityRow(
+                                        item = item,
+                                        currencySymbol = state.currencySymbol,
+                                        balancesHidden = state.balancesHidden,
+                                        onClick = { onItemClick(item) }
+                                    )
+                                    if (idx < group.items.lastIndex) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp)
+                                                .height(1.dp)
+                                                .background(dividerColor)
                                         )
-
-                                        androidx.compose.animation.AnimatedVisibility(
-                                            visible = isDayExpanded,
-                                            enter = com.example.shiftly.ui.theme.ShiftlyMotion.expandEnter(reduceMotionAct),
-                                            exit = com.example.shiftly.ui.theme.ShiftlyMotion.shrinkExit(reduceMotionAct)
-                                        ) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .shiftlyCard(ShiftlyShapes.Card, withOutline = false)
-                                            ) {
-                                                group.items.forEachIndexed { idx, item ->
-                                                    RecentActivityRow(
-                                                        item = item,
-                                                        currencySymbol = state.currencySymbol,
-                                                        balancesHidden = state.balancesHidden,
-                                                        onClick = { onItemClick(item) }
-                                                    )
-                                                    if (idx < group.items.lastIndex) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .padding(horizontal = 16.dp)
-                                                                .height(1.dp)
-                                                                .background(dividerColor)
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
                                     }
                                 }
                             }
@@ -825,8 +801,19 @@ private fun RecentActivityRow(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Text(
+                text = item.dateLabel,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = GoogleSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = colors.textMuted,
+                maxLines = 1
+            )
             Text(
                 text = formattedAmount,
                 style = MaterialTheme.typography.titleSmall.copy(

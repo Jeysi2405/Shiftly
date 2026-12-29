@@ -188,7 +188,7 @@ fun Modifier.smokedGlassSheet(
     .background(ShiftlyColors.current.sheetSurface, shape)
 
 /**
- * 50%-hardness bottom-left directional shadow applied around cards and sections in Light mode only.
+ * Thin 1.dp outline applied around cards and grouped sections in Light mode only (zero shadow).
  */
 @Composable
 fun Modifier.shiftlyLightCardElevation(
@@ -197,45 +197,7 @@ fun Modifier.shiftlyLightCardElevation(
 ): Modifier {
     val colors = ShiftlyColors.current
     if (colors.isDark) return this
-    val resolvedElevation = if (elevation > 0.dp) elevation else 12.dp
-    val shadowColorArgb = Color(0xFF1A2233).copy(alpha = 0.22f).toArgb()
-    val fillColorArgb = colors.card.toArgb()
-    val frameworkPaint = remember(shadowColorArgb, fillColorArgb) {
-        Paint().asFrameworkPaint().apply {
-            isAntiAlias = true
-            color = fillColorArgb
-        }
-    }
-    return this.drawBehind {
-        val blurPx = (resolvedElevation * 0.50f).toPx().coerceAtLeast(1f)
-        val dxPx = -3.dp.toPx()
-        val dyPx = 4.dp.toPx()
-        val outline = shape.createOutline(size, layoutDirection, this)
-        frameworkPaint.setShadowLayer(blurPx, dxPx, dyPx, shadowColorArgb)
-        drawIntoCanvas { canvas ->
-            when (outline) {
-                is Outline.Rounded -> {
-                    val rr = outline.roundRect
-                    canvas.nativeCanvas.drawRoundRect(
-                        rr.left,
-                        rr.top,
-                        rr.right,
-                        rr.bottom,
-                        rr.topLeftCornerRadius.x,
-                        rr.topLeftCornerRadius.y,
-                        frameworkPaint
-                    )
-                }
-                is Outline.Rectangle -> {
-                    val r = outline.rect
-                    canvas.nativeCanvas.drawRect(r.left, r.top, r.right, r.bottom, frameworkPaint)
-                }
-                is Outline.Generic -> {
-                    canvas.nativeCanvas.drawPath(outline.path.asAndroidPath(), frameworkPaint)
-                }
-            }
-        }
-    }
+    return this.border(width = 1.dp, color = colors.cardOutline, shape = shape)
 }
 
 /**
@@ -618,23 +580,64 @@ fun HomeCashFlowHeroCard(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!hasAnyMovement) {
-                    ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
-                        Text(
-                            text = if (hidden) "$currency ×××××" else "${currency}0",
-                            style = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 34.sp,
-                                lineHeight = 40.sp,
-                                letterSpacing = (-0.6).sp,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = colors.textMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        if (!hasAnyMovement) {
+                            ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
+                                Text(
+                                    text = if (hidden) "$currency ×××××" else "${currency}0",
+                                    style = MaterialTheme.typography.displayMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 34.sp,
+                                        lineHeight = 40.sp,
+                                        letterSpacing = (-0.6).sp,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = colors.textMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        } else {
+                            ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
+                                Text(
+                                    text = if (hidden) "$currency ×××××" else formatHomeCurrency(currency, animatedNetCashFlow),
+                                    style = MaterialTheme.typography.displayMedium.copy(
+                                        fontFamily = GoogleSansFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 36.sp,
+                                        lineHeight = 42.sp,
+                                        letterSpacing = (-0.8).sp,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
+
+                    Text(
+                        text = "Cash flow",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = GoogleSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.5.sp,
+                            lineHeight = 18.sp
+                        ),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+                if (!hasAnyMovement) {
                     Text(
                         text = "No activity this month",
                         style = MaterialTheme.typography.bodySmall.copy(
@@ -647,24 +650,6 @@ fun HomeCashFlowHeroCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                } else {
-                    ShiftlyPrivacyContent(hidden = isHidden) { hidden ->
-                        Text(
-                            text = if (hidden) "$currency ×××××" else formatHomeCurrency(currency, animatedNetCashFlow),
-                            style = MaterialTheme.typography.displayMedium.copy(
-                                fontFamily = GoogleSansFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 36.sp,
-                                lineHeight = 42.sp,
-                                letterSpacing = (-0.8).sp,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
             }
 
